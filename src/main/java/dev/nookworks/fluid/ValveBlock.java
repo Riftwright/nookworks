@@ -3,12 +3,13 @@ package dev.nookworks.fluid;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -67,7 +69,7 @@ public class ValveBlock extends CopperFittingBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
-            turn(level, pos, state.setValue(OPEN, open));
+            turn(level, pos, state.setValue(OPEN, open), player);
             player.sendOverlayMessage(Component.translatable(open ? "message.nookworks.valve.open" : "message.nookworks.valve.shut"));
         }
         return InteractionResult.SUCCESS;
@@ -82,16 +84,20 @@ public class ValveBlock extends CopperFittingBlock {
         boolean powered = level.hasNeighborSignal(pos);
         if (powered != state.getValue(POWERED)) {
             // as a trapdoor: the signal coming on opens it, going off shuts it; a hand may turn it in between
-            turn(level, pos, state.setValue(POWERED, powered).setValue(OPEN, powered));
+            turn(level, pos, state.setValue(POWERED, powered).setValue(OPEN, powered), null);
         }
     }
 
-    /** Sets the valve's state, with the sound of it turning, and lets the line see it change at once. */
-    private static void turn(Level level, BlockPos pos, BlockState state) {
+    /**
+     * Sets the valve's state, with the sound of it turning and the vibration a trapdoor makes ({@code who} turned it,
+     * or null for a signal), and lets the line see it change at once.
+     */
+    private static void turn(Level level, BlockPos pos, BlockState state, @Nullable Entity who) {
         boolean was = level.getBlockState(pos).getValue(OPEN);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         if (was != state.getValue(OPEN)) {
-            level.playSound(null, pos, SoundEvents.COPPER_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.7F, state.getValue(OPEN) ? 1.3F : 0.9F);
+            level.playSound(null, pos, ModSounds.VALVE_TURN.get(), SoundSource.BLOCKS, 0.7F, state.getValue(OPEN) ? 1.3F : 0.9F);
+            level.gameEvent(who, state.getValue(OPEN) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
         }
         level.invalidateCapabilities(pos); // a shut valve offers the pipes beside it nothing to fill
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof ValveBlockEntity valve) {

@@ -17,34 +17,29 @@ import dev.nookworks.registry.ModOil;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * The r15 survival playthrough (2026-10-14, AI_review/r15/playthrough): the wood vinegar advancement given for loading a
- * Distiller, "Missing a reagent" saying nothing of which, the Sifter without a JEI page, the advancement tab hidden until
- * a thing of ours was made, and eight wood vinegar that came out five methanol.
+ * The r15 survival playthrough (2026-10-14, AI_review/r15/playthrough): "Missing a reagent" saying nothing of which, the
+ * Sifter without a JEI page, the advancement tab hidden until a thing of ours was made, and eight wood vinegar that came
+ * out five methanol. (Its wood vinegar advancement, given for loading a Distiller, went with the tab's rebuild of
+ * 2026-11-29.)
  */
 final class R15PlaythroughTests {
     private R15PlaythroughTests() {}
 
     static void register() {
-        test("wood_vinegar_advancement_is_for_a_field_sprinkled", R15PlaythroughTests::woodVinegarAdvancement);
         test("missing_reagent_is_named", R15PlaythroughTests::missingReagentNamed);
         test("sifter_has_a_jei_page", R15PlaythroughTests::sifterPage);
         test("advancement_tab_opens_with_the_first_log", R15PlaythroughTests::tabOpensWithTheFirstLog);
@@ -56,36 +51,6 @@ final class R15PlaythroughTests {
         AdvancementHolder holder = helper.getLevel().getServer().getAdvancements().get(Nookworks.id(id));
         check(helper, holder != null, id + " is loaded");
         return () -> player.getAdvancements().getOrStartProgress(holder).isDone();
-    }
-
-    private static BlockHitResult top(GameTestHelper helper, BlockPos pos) {
-        BlockPos at = helper.absolutePos(pos);
-        return new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false);
-    }
-
-    /**
-     * "Keep Off the Beds" is for wood vinegar sprinkled on a field: vanilla's item_used_on_block gave it for any click with
-     * the bottle on a block, and the playthrough had it for loading a Distiller.
-     */
-    private static void woodVinegarAdvancement(GameTestHelper helper) {
-        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        BooleanSupplier done = done(helper, player, "wood_vinegar");
-        BlockPos distiller = new BlockPos(1, 1, 1);
-        helper.setBlock(distiller, ModBlocks.DISTILLER.get());
-        ItemStack bottle = new ItemStack(ModOil.WOOD_VINEGAR.get());
-        // what the game says when a block is clicked with the bottle in hand, as the Distiller was to load it
-        CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(player, helper.absolutePos(distiller), bottle);
-        check(helper, !done.getAsBoolean(), "a Distiller clicked with the bottle is no field sprinkled");
-        player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
-        bottle.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, top(helper, distiller)));
-        check(helper, !done.getAsBoolean() && player.getMainHandItem().is(ModOil.WOOD_VINEGAR.get()),
-                "used on a block that is no field, nothing is sprinkled and it is not earned");
-        BlockPos field = new BlockPos(3, 1, 3);
-        helper.setBlock(field, Blocks.FARMLAND);
-        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, top(helper, field)));
-        check(helper, player.getMainHandItem().is(Items.GLASS_BOTTLE), "sprinkled: the bottle comes back empty");
-        check(helper, done.getAsBoolean(), "sprinkled on farmland, it is earned");
-        helper.succeed();
     }
 
     /** The translation keys in {@code text} and its siblings, in order. */
@@ -140,8 +105,7 @@ final class R15PlaythroughTests {
 
     /**
      * The Nookworks tab is there from the first log, as vanilla's own tab is with a crafting table: it stayed hidden
-     * until a rope, sconce, crate, Sifter or stone hammer was made. A crafting table opens it too; the tab's own
-     * advancements still hang from what they take.
+     * until a rope, sconce, crate, Sifter or stone hammer was made. A crafting table opens it too.
      */
     private static void tabOpensWithTheFirstLog(GameTestHelper helper) {
         for (ItemStack first : List.of(new ItemStack(Items.SPRUCE_LOG), new ItemStack(Items.CRAFTING_TABLE))) {
@@ -151,7 +115,6 @@ final class R15PlaythroughTests {
             player.getInventory().add(first.copy()); // (add empties the stack it is given)
             CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), first);
             check(helper, root.getAsBoolean(), "opened by " + first);
-            check(helper, !done(helper, player, "sifter").getAsBoolean(), "and nothing under it with it");
         }
         helper.succeed();
     }

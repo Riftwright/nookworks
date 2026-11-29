@@ -107,7 +107,7 @@ public final class Elevators {
         }
         player.connection.teleport(new PositionMoveRotation(target, Vec3.ZERO, 0.0F, 0.0F), Relative.ROTATION);
         player.resetFallDistance();
-        player.level().playSound(null, to.above(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.4F);
+        player.level().playSound(null, to.above(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.4F);
         return true;
     }
 

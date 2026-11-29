@@ -12,6 +12,7 @@ import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.fml.ModList;
@@ -34,7 +35,7 @@ public final class ModCrops {
     /** Rubbed off brown rice. A fertilizer too, used like bone meal. */
     public static final DeferredItem<BoneMealItem> RICE_BRAN = ModItems.ITEMS.registerItem("rice_bran", BoneMealItem::new);
     public static final DeferredBlock<RicePolisherBlock> RICE_POLISHER = ModBlocks.BLOCKS.registerBlock("rice_polisher",
-            RicePolisherBlock::new, p -> p.mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+            RicePolisherBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> RICE_POLISHER_ITEM = ModItems.ITEMS.registerSimpleBlockItem(RICE_POLISHER);
     /** Sifted, rarely, from End Gravel; sown in farmland it grows into a plant drawn by lot (dev.nookworks.crop.EndSeedPlant). */
     public static final DeferredBlock<EndSproutBlock> END_SPROUT = ModBlocks.BLOCKS.registerBlock("end_sprout",

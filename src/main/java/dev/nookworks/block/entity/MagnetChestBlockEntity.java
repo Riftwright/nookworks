@@ -3,13 +3,13 @@ package dev.nookworks.block.entity;
 import java.util.List;
 
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.ContainerUser;
@@ -35,7 +35,7 @@ import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
  * ticks. Handy under farms and mob grinders where standing around would get you hurt. Items opted out with
  * the "PreventRemoteMovement" tag are left alone. Hoppers can empty it as usual.
  */
-public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
+public class MagnetChestBlockEntity extends BaseContainerBlockEntity implements dev.nookworks.feature.DrawRights.Owned {
     public static final int RADIUS = 5;
     private static final int INTERVAL = 4;
 
@@ -44,12 +44,12 @@ public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
-            MagnetChestBlockEntity.this.playSound(SoundEvents.IRON_TRAPDOOR_OPEN);
+            MagnetChestBlockEntity.this.playSound(ModSounds.IRON_LID_OPEN.get());
         }
 
         @Override
         protected void onClose(Level level, BlockPos pos, BlockState state) {
-            MagnetChestBlockEntity.this.playSound(SoundEvents.IRON_TRAPDOOR_CLOSE);
+            MagnetChestBlockEntity.this.playSound(ModSounds.IRON_LID_CLOSE.get());
         }
 
         @Override
@@ -60,6 +60,30 @@ public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
             return player.containerMenu instanceof ChestMenu menu && menu.getContainer() == MagnetChestBlockEntity.this;
         }
     };
+
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it does is counted to them (the pack's quests: dev.nookworks.feature.OwnerCredits, given at their next
+     * login if they are away).
+     */
+    private java.util.@org.jspecify.annotations.Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
+    @Override
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@org.jspecify.annotations.Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
+    }
 
     public MagnetChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MAGNET_CHEST.get(), pos, state);
@@ -108,6 +132,8 @@ public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
             if (rest.getCount() == stack.getCount()) {
                 continue; // full
             }
+            dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.ITEMS_PULLED_IN,
+                    stack.getCount() - rest.getCount());
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + 0.2, entity.getZ(), 3, 0.1, 0.1, 0.1, 0.02);
             if (rest.isEmpty()) {
                 entity.discard();
@@ -180,6 +206,7 @@ public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, this.items);
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
     }
 
     @Override
@@ -187,5 +214,6 @@ public class MagnetChestBlockEntity extends BaseContainerBlockEntity {
         super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, this.items);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 }

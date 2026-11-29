@@ -62,7 +62,11 @@ public final class HammerMining {
             return; // hitting dirt with a plain hammer must not sweep the stone around it
         }
         Direction face = hitFace(player, origin);
-        ExtraBreaks.breakAll(player, tool, targets(level, player, tool, origin, event.getState(), face));
+        int extra = ExtraBreaks.breakAllCounted(player, tool, targets(level, player, tool, origin, event.getState(), face));
+        if (extra > 0) {
+            ModAdvancements.award(player, "hammer", "swing"); // the block clicked and one more at least, in one swing
+            player.awardStat(net.minecraft.stats.Stats.CUSTOM.get(dev.nookworks.registry.ModStats.HAMMER_EXTRA_BLOCKS.get()), extra);
+        }
     }
 
     /** The face the player is looking at; falls back to the nearest looking direction. */

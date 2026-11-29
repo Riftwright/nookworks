@@ -9,17 +9,8 @@
     }
   ],
   "criteria": {
-    "pearl": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "nookworks:lode_pearl"
-            ]
-          }
-        ]
-      }
+    "home": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
@@ -35,7 +26,7 @@
   },
   "requirements": [
     [
-      "pearl"
+      "home"
     ]
   ],
   "sends_telemetry_event": false,

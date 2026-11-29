@@ -1,13 +1,13 @@
 package dev.nookworks.client.gui;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.spawner.SpawnerControllerBlockEntity;
 import dev.nookworks.spawner.SpawnerControllerExtensions;
@@ -323,7 +323,7 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         if (!this.menu.enabled()) {
             return Component.translatable(k + "off_hint");
         }
-        return Component.translatable(k + "using", String.format(Locale.ROOT, "%,d", this.menu.costPerTick()));
+        return Component.translatable(k + "using", Decimals.grouped(this.menu.costPerTick()));
     }
 
     private MachineStatus.Tone statusTone() {
@@ -345,9 +345,9 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         if (this.isHovering(8, BAR_Y, this.imageWidth - 16, 8, mouseX, mouseY)) {
             int perSpawner = this.menu.settings().energyPerTick();
             graphics.setTooltipForNextFrame(this.font, List.of(
-                    Component.translatable("gui.nookworks.machine.energy", String.format(Locale.ROOT, "%,d", this.menu.energy()),
-                            String.format(Locale.ROOT, "%,d", SpawnerLinkReceiverBlockEntity.capacity())),
-                    Component.translatable("gui.nookworks.spawner_controller.cost", String.format(Locale.ROOT, "%,d", perSpawner))
+                    Component.translatable("gui.nookworks.machine.energy", Decimals.grouped(this.menu.energy()),
+                            Decimals.grouped(SpawnerLinkReceiverBlockEntity.capacity())),
+                    Component.translatable("gui.nookworks.spawner_controller.cost", Decimals.grouped(perSpawner))
                             .withStyle(ChatFormatting.GRAY)),
                     Optional.empty(), mouseX, mouseY);
             return;

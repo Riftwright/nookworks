@@ -44,9 +44,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.nookworks.fluid.PipePorts;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * Experience Tank block. A bucket or a bottle fills or empties it. It has a tap low on its front: turn it with a click
@@ -185,7 +187,8 @@ public class ExperienceTankBlock extends BaseEntityBlock {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity tank) {
             boolean open = !state.getValue(OPEN);
             level.setBlock(pos, state.setValue(OPEN, open), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.COPPER_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.6F, open ? 1.4F : 1.1F);
+            level.playSound(null, pos, ModSounds.VALVE_TURN.get(), SoundSource.BLOCKS, 0.6F, open ? 1.4F : 1.1F);
+            level.gameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
             player.sendOverlayMessage(Component.translatable(open ? "nookworks.experience.tap_open" : "nookworks.experience.tap_shut",
                     tank.amount(), ExperienceTankBlockEntity.CAPACITY));
         }

@@ -6,7 +6,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.Clicks;
-import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModKitchen;
 import net.minecraft.ChatFormatting;
@@ -36,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -137,7 +137,7 @@ public class PlateBlock extends BaseEntityBlock {
                 plate.serve(plated);
                 give(player, bowl);
                 level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
-                ModAdvancements.award(player, "set_table", "served");
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a book put on a shelf
             }
             return InteractionResult.SUCCESS;
         }
@@ -149,7 +149,7 @@ public class PlateBlock extends BaseEntityBlock {
                 plate.place(stack, player);
                 give(player, new ItemStack(this)); // the plate it came on: this one is its plate now
                 level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.5F, 1.12F);
-                ModAdvancements.award(player, "set_table", "served");
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -168,7 +168,7 @@ public class PlateBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             plate.place(stack, player);
             level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.5F, 1.12F);
-            ModAdvancements.award(player, "set_table", "served");
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -200,6 +200,7 @@ public class PlateBlock extends BaseEntityBlock {
                 level.removeBlock(pos, false);
                 player.setItemInHand(InteractionHand.MAIN_HAND, lifted);
                 level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.45F, 0.88F);
+                level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
                 return InteractionResult.SUCCESS;
             } else {
                 off = plate.take();
@@ -207,6 +208,7 @@ public class PlateBlock extends BaseEntityBlock {
             give(player, off);
             TrayBlock.keepHandEmpty(player.getInventory());
             level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.35F, 1.25F);
+            level.gameEvent(player, level.getBlockState(pos).is(this) ? GameEvent.BLOCK_CHANGE : GameEvent.BLOCK_DESTROY, pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -260,6 +262,7 @@ public class PlateBlock extends BaseEntityBlock {
             return false;
         }
         level.playSound(null, at, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.5F, 1.06F);
+        level.gameEvent(player, GameEvent.BLOCK_PLACE, at);
         return true;
     }
 

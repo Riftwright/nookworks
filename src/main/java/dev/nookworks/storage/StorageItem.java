@@ -1,8 +1,8 @@
 package dev.nookworks.storage;
 
-import java.util.Locale;
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -40,7 +40,7 @@ public class StorageItem extends BlockItem {
         StorageContents contents = stack.getOrDefault(ModDataComponents.STORAGE.get(), StorageContents.EMPTY);
         if (!contents.isEmpty()) {
             builder.accept(Component.translatable("tooltip.nookworks.storage.contents",
-                    String.format(Locale.ROOT, "%,d", contents.totalItems()), contents.entries().size()).withStyle(ChatFormatting.GRAY));
+                    Decimals.grouped(contents.totalItems()), contents.entries().size()).withStyle(ChatFormatting.GRAY));
         }
     }
 }

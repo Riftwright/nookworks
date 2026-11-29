@@ -68,7 +68,7 @@ import net.minecraft.world.phys.Vec3;
  * come up empty, the small things - nuggets, raw zinc, gems, seeds - turning up more often, and the coarse stuff as
  * often as before. Only the machine uses it; sifting by hand does not.
  */
-public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, MachineInfo {
+public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, MachineInfo, dev.nookworks.feature.DrawRights.Owned {
     public static final TagKey<Item> SIFTABLE = TagKey.create(Registries.ITEM, Nookworks.id("siftable"));
     public static final int INPUT = 0;
     public static final int MESH = 10;
@@ -86,8 +86,31 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
     /** When the buffer is next passed on below: a hopper's beat after a try that found no room. */
     private final OutputRetry outputRetry = new OutputRetry();
 
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it sifts is counted to them (MachineJobs: the pack's quests), given at their next login if they are away.
+     */
+    private java.util.@Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
     public SifterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SIFTER.get(), pos, state);
+    }
+
+    @Override
+    public java.util.@Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
     }
 
     public static ResourceKey<LootTable> tableFor(ItemStack stack) {
@@ -179,7 +202,10 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
         // without it (coarse salt through the mesh took twice as long, for nothing).
         boolean throughMesh = sifter.fine()
                 && serverLevel.getServer().reloadableRegistries().getLootTable(tableFor(one, true)) != LootTable.EMPTY;
-        sifter.pending.addAll(sift(serverLevel, pos, one, sifter.fine()));
+        List<ItemStack> found = sift(serverLevel, pos, one, sifter.fine());
+        // a job for its owner whatever it turned up: a block sifted for nothing is sifted all the same
+        dev.nookworks.machine.MachineJobs.done(serverLevel, pos, state, sifter.owner, null, List.of(one), found, false);
+        sifter.pending.addAll(found);
         // heard now and then as it works, as by hand: what it sifts giving way, softer (a block a second, every one of
         // them, ran into a patter)
         if (serverLevel.getRandom().nextInt(3) == 0) {
@@ -271,6 +297,7 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, this.items);
         output.putInt("Cooldown", this.cooldown);
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
         this.redstone.save(output);
         if (!this.pending.isEmpty()) {
             output.store("Pending", ItemStack.CODEC.listOf(), List.copyOf(this.pending));
@@ -283,6 +310,7 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
         this.items.clear(); // what is read fills only the slots saved: a slot emptied by /data stayed as it was
         ContainerHelper.loadAllItems(input, this.items);
         this.cooldown = input.getIntOr("Cooldown", 0);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         this.redstone = RedstoneMode.load(input);
         this.pending.clear();
         input.read("Pending", ItemStack.CODEC.listOf()).ifPresent(this.pending::addAll);

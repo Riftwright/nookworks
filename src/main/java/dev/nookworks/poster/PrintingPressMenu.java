@@ -270,7 +270,7 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
                     && !(player instanceof ServerPlayer server && Photos.mayShow(server, this.press.photo()))) {
                 return false;
             }
-            this.press.setRunning(!this.press.running());
+            this.press.setRunning(!this.press.running(), player);
             return true;
         }
         int index = id - 1;

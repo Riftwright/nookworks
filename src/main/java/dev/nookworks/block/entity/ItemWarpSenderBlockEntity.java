@@ -112,6 +112,8 @@ public class ItemWarpSenderBlockEntity extends BlockEntity implements Container,
         BlockPos receiver = sender.receiverFor(serverLevel, pos);
         ItemStack rest = receiver == null ? stack : sender.deliverTo(serverLevel, receiver, stack);
         if (rest.getCount() != stack.getCount()) {
+            dev.nookworks.feature.OwnerCredits.custom(serverLevel, sender.owner, dev.nookworks.registry.ModStats.ITEMS_WARPED,
+                    stack.getCount() - rest.getCount());
             sender.buffer.set(0, rest);
             sender.setChanged();
             serverLevel.sendParticles(ParticleTypes.PORTAL, receiver.getX() + 0.5, receiver.getY() + 0.5,

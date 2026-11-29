@@ -847,6 +847,13 @@ final class StorageTests {
         cowData.putString("CustomName", "Moo");
         whole.set(ModDataComponents.CAPTURED_DATA.get(), CustomData.of(cowData));
         sample.accept(ModDataComponents.CAPTURED_DATA.get(), whole);
+        ItemStack fromTheIf = MobBottleItem.filled(EntityTypes.VILLAGER);
+        fromTheIf.set(ModDataComponents.BOTTLED_IN.get(), net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.DIMENSION, Nookworks.id("if")));
+        sample.accept(ModDataComponents.BOTTLED_IN.get(), fromTheIf);
+        ItemStack recovered = new ItemStack(ModItems.CRUSHER.get()); // taken up whole by the Wrench's Recover mode
+        recovered.set(ModDataComponents.RECOVERED.get(), net.minecraft.util.Unit.INSTANCE);
+        sample.accept(ModDataComponents.RECOVERED.get(), recovered);
         ItemStack receiver = new ItemStack(ModItems.SPAWNER_LINK_RECEIVER.get());
         receiver.set(ModDataComponents.SPAWNER_LINK.get(),
                 GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 2, 3))));

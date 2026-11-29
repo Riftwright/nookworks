@@ -14,6 +14,7 @@ import dev.nookworks.block.MotorBlock;
 import dev.nookworks.drive.DriveNetwork;
 import dev.nookworks.drive.DriveWheelBlockEntity;
 import dev.nookworks.feature.DrawRights;
+import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -301,6 +302,10 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             this.progress = 0;
             for (BlockEntity machine : served) {
                 ((Crankable) machine).turn(level);
+            }
+            if (wheels.stream().anyMatch(wheel -> !wheel.belts().isEmpty())) {
+                ModAdvancements.awardOwner(level, this.owner(), "motor", "belt"); // a belt, not the shaft alone
+                dev.nookworks.feature.OwnerCredits.beltTurn(level, this.owner(), served.size()); // nookworks:belt_turn
             }
         }
         savePower(this); // only its turn's progress to keep: nothing reads it with a comparator

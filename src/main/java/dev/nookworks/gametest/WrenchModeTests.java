@@ -55,6 +55,7 @@ final class WrenchModeTests {
         test("wrench_recovers_a_machine_with_its_items_liquid_and_power", WrenchModeTests::recover);
         test("wrench_recovers_in_creative_too", WrenchModeTests::creative);
         test("wrench_recover_leaves_blocks_not_in_its_tag", WrenchModeTests::notTagged);
+        test("wrench_recovers_a_nested_timer", WrenchModeTests::timer);
         test("wrench_recover_keeps_out_of_a_claim_and_adventure_mode", WrenchModeTests::claimed);
         test("wrench_parts_fences_and_they_stay_parted", WrenchModeTests::fences);
         test("wrench_parts_walls_and_they_stay_parted", WrenchModeTests::walls);
@@ -214,6 +215,18 @@ final class WrenchModeTests {
         useTop(helper, player, wrench(WrenchMode.RECOVER), at);
         helper.assertBlockNotPresent(ModBlocks.COPPER_TANK.get(), at);
         check(helper, count(player, ModItems.COPPER_TANK.get()) == 1, "a creative player gets the tank");
+        helper.succeed();
+    }
+
+    /** The Nested Timer comes up too (the user, 2026-11-28: 「タイマーは回収できた方がいいかな」), a redstone part as the machines'. */
+    private static void timer(GameTestHelper helper) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, ModBlocks.NESTED_TIMER.get().defaultBlockState());
+        check(helper, helper.getBlockState(at).is(WrenchRecovery.PICKUP), "the timer is in the tag");
+        ServerPlayer player = player(helper, GameType.SURVIVAL, true);
+        useTop(helper, player, wrench(WrenchMode.RECOVER), at);
+        helper.assertBlockNotPresent(ModBlocks.NESTED_TIMER.get(), at);
+        check(helper, count(player, ModBlocks.NESTED_TIMER.get().asItem()) == 1, "the timer is in the inventory");
         helper.succeed();
     }
 

@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -112,6 +113,7 @@ public class TrayBlock extends BaseEntityBlock {
             boolean dough = stack.is(ModKitchen.BREAD_DOUGH.get());
             tray.place(level, player, stack);
             level.playSound(null, pos, dough ? ModSounds.TRAY_DOUGH.get() : ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a book put on a shelf
         }
         return InteractionResult.SUCCESS;
     }
@@ -144,6 +146,7 @@ public class TrayBlock extends BaseEntityBlock {
                 player.setItemInHand(InteractionHand.MAIN_HAND, lifted);
                 // lifted, not broken: the tray's own knock, lower (it was a wooden block breaking, and said so in subtitles)
                 level.playSound(null, pos, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.45F, 0.9F);
+                level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -154,6 +157,7 @@ public class TrayBlock extends BaseEntityBlock {
             }
             keepHandEmpty(player.getInventory());
             level.playSound(null, pos, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.3F, 1.2F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.SUCCESS;
     }

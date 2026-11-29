@@ -157,6 +157,9 @@ public class KitchenTapBlockEntity extends BlockEntity implements DrawRights.Own
         if (Move.transfer(this.spout, below, kind, Math.min(PER_TICK, held)) > 0) {
             this.filling = 0;
             this.pouredNow(kind.getFluid());
+            if (this.level.getBlockEntity(this.worldPosition.below()) instanceof IronPotBlockEntity pot) {
+                pot.pouredFromTap(); // the pack's quest "a kitchen with running water"
+            }
             return true;
         }
         // a vessel that takes only whole buckets (a cauldron): poured for as long as the cup's worth would run, then

@@ -350,6 +350,8 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
         this.energy.set((int) (this.energy.getAmountAsLong() - MachineTuning.energy(FE_PER_CUT)));
         level.destroyBlock(hit, true); // its own loot, as broken by an empty hand: a pumpkin, three to seven slices of melon
         level.playSound(null, hit, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.4F, 1.9F);
+        // what it cut drops into the world, as by hand: nothing it made as items of its own
+        MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(), List.of(), true);
     }
 
     /** Fells the tree the log belongs to, from the bottom of its trunk, if it is a natural tree and the surge is stored. */
@@ -388,6 +390,8 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
             level.destroyBlock(log, true);
         }
         level.playSound(null, hit, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.6F);
+        MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(), List.of(), true);
+        dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.TREES_FELLED_BY_LASER, 1);
         return Fell.FELLED;
     }
 

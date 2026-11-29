@@ -20,8 +20,10 @@ import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
  * until then they were NeoForge's furnace_fuels and compostables data maps, and for the wood the vanilla tags it is in.
  * The amounts are the ones those gave: the wood as vanilla's own pieces of each kind, a support as a fence, a bucket of
  * oil or biodiesel 16,000 ticks (a block of coal's), the compost chances 30, 50, 65 and 85 in a hundred. The wooden
- * furniture burns as a crafting table does (r21: it caught fire but no furnace took it); a wall shelf, on iron
- * brackets, does not, nor the Crate, which keeps what it holds when broken: a furnace would burn it with its contents.
+ * furniture burns as a crafting table does (r21: it caught fire but no furnace took it), and so do the wooden
+ * workstations that spill what they hold when broken (r25); a wall shelf, on iron brackets, does not, nor the Crate,
+ * which keeps what it holds when broken: a furnace would burn it with its contents. A wood chip, a plank crushed to
+ * one, burns as bamboo does: four of a log's give less than the log.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class FuelAndCompost {
@@ -44,15 +46,21 @@ public final class FuelAndCompost {
                         wood + "_bench", wood + "_desk");
             }
         }
+        burns(event, ContextIntProviders.COOKING_TIME_WOOD_BLOCKS, "rice_polisher", "nukadoko", "trading_counter");
+        burns(event, ContextIntProviders.COOKING_TIME_WOOD_SLABS, "wooden_tray");
+        burns(event, ContextIntProviders.COOKING_TIME_BAMBOO, "wood_chips");
         burns(event, ContextIntProviders.COOKING_TIME_COAL_BLOCK, "vegetable_oil_bucket", "biodiesel_bucket");
 
         compost(event, ContextIntProviders.COMPOSTABLE_LOW, "dawnwood_leaves", "rare_seed", "brown_rice", "white_rice",
                 "corn_kernels", "sunflower_seeds", "end_seed");
         compost(event, ContextIntProviders.COMPOSTABLE_LOW_MEDIUM, "oil_cake", "rice_bran", "bread_dough", "risen_dough",
-                "udon_dough", "raw_udon", "pancake_batter");
-        compost(event, ContextIntProviders.COMPOSTABLE_MEDIUM, "corn", "onion");
+                "udon_dough", "raw_udon", "pancake_batter", "donut_dough");
+        // the vegetables pickled and the wheat ground as the vegetables and wheat; what is baked or cooked of them as
+        // bread and a baked potato. No fish nor meat, as vanilla's composter takes none
+        compost(event, ContextIntProviders.COMPOSTABLE_MEDIUM, "corn", "onion", "carrot_nukazuke", "beetroot_nukazuke",
+                "flour", "breadcrumbs");
         compost(event, ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH, "rice_bale", "grilled_corn", "pancake", "donut",
-                "fried_egg", "boiled_egg", "tamagoyaki");
+                "fried_egg", "boiled_egg", "tamagoyaki", "french_fries", "salt_onigiri");
     }
 
     private static void burns(ModifyDefaultComponentsEvent event, ResourceKey<ContextIntProvider> time, String... items) {

@@ -99,6 +99,7 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
         press.payWork(FE_PER_TICK);
         if (++press.progress >= MachineTuning.time(TICKS_PER_PRESS)) {
             press.progress = 0;
+            press.jobDone(level, null, java.util.List.of(in.copyWithCount(Compressing.TAKES)), java.util.List.of(result));
             in.shrink(Compressing.TAKES);
             press.items.set(OUTPUT, result);
             press.flush(server, pos);

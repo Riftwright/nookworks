@@ -223,6 +223,7 @@ public class BarterTerminalBlockEntity extends MachineBlockEntity implements Mac
                 this.admiring++;
             }
         }
+        this.countBarters(level, inside);
         MachineStatus status = switch (this.room.fault()) {
             case NO_FAN -> MachineStatus.NO_FAN;
             case OPEN -> MachineStatus.ROOM_OPEN;
@@ -306,7 +307,9 @@ public class BarterTerminalBlockEntity extends MachineBlockEntity implements Mac
                     || piglin.getBrain().hasMemoryValue(MemoryModuleType.ADMIRING_DISABLED)) {
                 continue;
             }
-            piglin.setItemSlot(EquipmentSlot.OFFHAND, gold.split(1));
+            ItemStack handed = gold.split(1);
+            piglin.setItemSlot(EquipmentSlot.OFFHAND, handed);
+            this.bartering.put(piglin.getUUID(), handed.copy());
             this.moved = true;
             piglin.setGuaranteedDrop(EquipmentSlot.OFFHAND);
             piglin.getBrain().setMemoryWithExpiry(MemoryModuleType.ADMIRING_ITEM, true, ADMIRE_TICKS);
@@ -314,6 +317,37 @@ public class BarterTerminalBlockEntity extends MachineBlockEntity implements Mac
             piglin.getNavigation().stop();
             this.admiring++;
         }
+    }
+
+    /**
+     * Piglins handed gold by the terminal and not yet done looking at it, with the gold. Not saved: a barter under way
+     * as the world is closed is let go uncounted.
+     */
+    private final java.util.Map<java.util.UUID, ItemStack> bartering = new java.util.HashMap<>();
+
+    /**
+     * Each piglin handed its gold that has given it up - thrown what it gives for it, as vanilla's piglin does - is a
+     * barter: one more of {@code nookworks:piglin_barters} and a job of the terminal's for its owner (what it throws is
+     * drawn in with the rest of the floor, so no item of it is told). One gone from the room with its gold is none.
+     */
+    private void countBarters(ServerLevel level, List<AbstractPiglin> inside) {
+        if (this.bartering.isEmpty()) {
+            return;
+        }
+        java.util.Set<java.util.UUID> here = new java.util.HashSet<>();
+        for (AbstractPiglin piglin : inside) {
+            here.add(piglin.getUUID());
+            ItemStack gold = this.bartering.get(piglin.getUUID());
+            if (gold != null && !piglin.getBrain().hasMemoryValue(MemoryModuleType.ADMIRING_ITEM)
+                    && !ItemStack.isSameItem(piglin.getOffhandItem(), gold)) {
+                this.bartering.remove(piglin.getUUID());
+                if (piglin.isAdult()) {
+                    dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.PIGLIN_BARTERS, 1);
+                    this.jobDone(level, null, List.of(gold), List.of());
+                }
+            }
+        }
+        this.bartering.keySet().retainAll(here);
     }
 
     /** What lies on the room's floor - what the piglins threw - drawn in through its vents. */

@@ -53,7 +53,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
  * or a shulker box bound for a Storage Barrel, which takes neither (a bundle held so stopped the sorter for good). A
  * hopper cannot put either in, and one it holds already goes back up.
  */
-public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
+public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.feature.DrawRights.Owned {
     /** Room for the bigger sorter; each uses {@link SorterTier#filterSlots} of them. */
     public static final int FILTER_SLOTS = 18;
     /** The Keep Out row: what the sorter never takes in. */
@@ -107,6 +107,30 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
      */
     @SuppressWarnings("unchecked")
     private final @Nullable BlockCapabilityCache<ResourceHandler<ItemResource>, @Nullable Direction>[] sides = new BlockCapabilityCache[6];
+
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it does is counted to them (the pack's quests: dev.nookworks.feature.OwnerCredits, given at their next
+     * login if they are away).
+     */
+    private java.util.@org.jspecify.annotations.Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
+    @Override
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@org.jspecify.annotations.Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
+    }
 
     public SorterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SORTER.get(), pos, state);
@@ -279,6 +303,7 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
             int offered = Math.min(batch, stack.getCount());
             int moved = sorter.output(server, pos, side, stack.copyWithCount(offered));
             if (moved > 0) {
+                dev.nookworks.feature.OwnerCredits.custom(server, sorter.owner, dev.nookworks.registry.ModStats.ITEMS_SORTED, moved);
                 stack.shrink(moved);
                 sorter.setChanged();
                 sorter.clickNowAndThen(server, pos);
@@ -544,6 +569,7 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
             ContainerHelper.saveAllItems(output.child("Deny"), this.deny.getItems());
         }
         this.settings.save(output.child("Settings"));
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
         if (this.redstone != dev.nookworks.machine.RedstoneMode.ALWAYS) {
             // as a sorter from before loads with none: an old one saves as it was
             this.redstone.save(output, REDSTONE_KEY);
@@ -563,6 +589,7 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
         input.child("Filter").ifPresent(f -> ContainerHelper.loadAllItems(f, this.filter.getItems()));
         input.child("Deny").ifPresent(d -> ContainerHelper.loadAllItems(d, this.deny.getItems()));
         input.child("Settings").ifPresent(this.settings::load);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         // a sorter from before had no mode and ran whatever the signal: so it goes on (one built into a redstone
         // contraption is not stopped by an update); a new one stops while powered, as a machine does
         this.redstone = dev.nookworks.machine.RedstoneMode.load(input, REDSTONE_KEY, dev.nookworks.machine.RedstoneMode.ALWAYS);

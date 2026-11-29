@@ -17,7 +17,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
-/** What is in each set-down bottle, in its colour: tint index i is the liquid of the bottle in place i. */
+/**
+ * What is in each set-down bottle, in its colour: tint index i is the liquid of the bottle in place i. The bits broken
+ * bottles throw are glass and take no tint (they took the first bottle's liquid's colour, as a Sight Glass's took water's).
+ */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class BottleTint {
     @SubscribeEvent
@@ -35,6 +38,11 @@ public final class BottleTint {
                 public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
                     return level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles
                             ? BottleLook.liquid(bottles.bottle(place)) : -1;
+                }
+
+                @Override
+                public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                    return -1;
                 }
             });
         }

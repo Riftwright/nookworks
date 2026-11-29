@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.mixin.VillagerAccessor;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.registry.ModTrading;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -299,7 +300,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
         int level0 = v.getVillagerData().level();
         if (level0 > this.villagerLevel) {
             // a level up: the little bell on the counter rings (once: the level is saved, so a reload does not ring it again)
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6F, 1.6F);
+            level.playSound(null, pos, ModSounds.TRADING_COUNTER_BELL.get(), SoundSource.BLOCKS, 0.6F, 1.6F);
         }
         if (level0 != this.villagerLevel) {
             this.villagerLevel = level0;
@@ -350,6 +351,8 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
             if (this.owner != null) {
                 v.getGossips().add(this.owner, GossipType.TRADING, 2); // the reputation a trade gives (ReputationEventType.TRADE)
             }
+            // its owner's own count: no player traded, so not vanilla's traded_with_villager (DECISIONS, the Trading Counter)
+            dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.COUNTER_TRADES, 1);
             level.broadcastEntityEvent(v, (byte) 14); // the sparkle a trade gives
             level.playSound(null, v, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6F, 1.0F);
             this.setChanged();

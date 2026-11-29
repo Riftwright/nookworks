@@ -2,11 +2,11 @@ package dev.nookworks.client.gui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksNetwork;
 import dev.nookworks.client.PhotoTextures;
@@ -874,8 +874,8 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         }
         if (this.isHovering(this.energyX(), this.energyY() - 10, 10, ENERGY_H + 10, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(this.font, List.of(
-                    Component.translatable("gui.nookworks.machine.energy", String.format(Locale.ROOT, "%,d", this.menu.energy()),
-                            String.format(Locale.ROOT, "%,d", PrintingPressBlockEntity.CAPACITY)),
+                    Component.translatable("gui.nookworks.machine.energy", Decimals.grouped(this.menu.energy()),
+                            Decimals.grouped(PrintingPressBlockEntity.CAPACITY)),
                     Component.translatable("gui.nookworks.machine.uses", MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)).withStyle(ChatFormatting.GRAY)),
                     Optional.empty(), mouseX, mouseY);
             return;

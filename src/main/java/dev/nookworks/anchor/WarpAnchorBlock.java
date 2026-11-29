@@ -1,9 +1,9 @@
 package dev.nookworks.anchor;
 
+import dev.nookworks.registry.ModSounds;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -60,8 +62,9 @@ public class WarpAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             BlockState next = state.cycle(ON);
             level.setBlock(pos, next, Block.UPDATE_ALL);
-            level.playSound(null, pos, next.getValue(ON) ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
+            level.playSound(null, pos, next.getValue(ON) ? ModSounds.WARP_ANCHOR_ON.get() : ModSounds.WARP_ANCHOR_OFF.get(),
                     SoundSource.BLOCKS, 0.5F, 1.6F);
+            level.gameEvent(player, next.getValue(ON) ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -69,5 +72,11 @@ public class WarpAnchorBlock extends BaseEntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new WarpAnchorBlockEntity(pos, state);
+    }
+
+    /** It stands over a step high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

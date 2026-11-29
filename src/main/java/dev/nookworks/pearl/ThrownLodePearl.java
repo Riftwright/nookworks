@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 import dev.nookworks.feature.Elevators;
+import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.ifworld.IfGates;
 import dev.nookworks.ifworld.IfWorld;
 import dev.nookworks.registry.ModEntities;
@@ -221,6 +222,7 @@ public class ThrownLodePearl extends ThrowableItemProjectile {
         fromLevel.playSound(null, from, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
         there.playSound(null, lodestone.above(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
         there.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.get().x, spot.get().y + 1.0, spot.get().z, 24, 0.3, 0.6, 0.3, 0.05);
+        ModAdvancements.award(moved, "lode_pearl", "home");
         return Trip.HOME;
     }
 

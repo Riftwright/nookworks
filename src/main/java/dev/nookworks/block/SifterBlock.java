@@ -74,7 +74,12 @@ public class SifterBlock extends BaseEntityBlock {
         }
         ItemStack one = stack.copyWithCount(1);
         // By hand the mesh is not used: what it costs is time, and sifting by hand takes none to pay with.
-        for (ItemStack result : SifterBlockEntity.sift(serverLevel, pos, one)) {
+        java.util.List<ItemStack> found = SifterBlockEntity.sift(serverLevel, pos, one);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sifter) {
+            // the player's own job, as the machine's is its owner's (the pack's quests: what was sifted out, how often)
+            dev.nookworks.machine.MachineJobs.doneBy(sifter, pos, state, null, java.util.List.of(one), found, false);
+        }
+        for (ItemStack result : found) {
             // out on top as a block's drop comes out, but not a drop: with the block_drops rule off, a block's drops are
             // not made, and the dirt put in would be gone for nothing
             ItemEntity item = new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, result);

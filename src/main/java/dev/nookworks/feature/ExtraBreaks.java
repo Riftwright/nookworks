@@ -52,8 +52,14 @@ public final class ExtraBreaks {
      * skipping blocks the player may not touch there (spawn protection, the world border).
      */
     public static void breakAll(ServerPlayer player, ItemStack tool, List<BlockPos> targets) {
+        breakAllCounted(player, tool, targets); // kept as it was: add-ons' area tools call it
+    }
+
+    /** As {@link #breakAll}, and how many of the targets were broken. */
+    public static int breakAllCounted(ServerPlayer player, ItemStack tool, List<BlockPos> targets) {
         breaking = true;
         int shown = 0;
+        int broken = 0;
         Vec3 eye = player.getEyePosition();
         Set<BlockPos> nearest = new HashSet<>(targets.stream()
                 .sorted(Comparator.comparingDouble(pos -> pos.distToCenterSqr(eye)))
@@ -68,7 +74,11 @@ public final class ExtraBreaks {
                     continue; // spawn protection or the world border: vanilla only asks this of the block clicked
                 }
                 BlockState state = player.level().getBlockState(pos);
-                if (player.gameMode.destroyBlock(pos) && nearest.contains(pos) && player.connection != null) { // a test's player has none
+                if (!player.gameMode.destroyBlock(pos)) {
+                    continue;
+                }
+                broken++;
+                if (nearest.contains(pos) && player.connection != null) { // a test's player has none
                     shown++;
                     player.connection.send(new ClientboundLevelEventPacket(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos,
                             Block.getId(state), false));
@@ -77,6 +87,7 @@ public final class ExtraBreaks {
         } finally {
             breaking = false;
         }
+        return broken;
     }
 
     /**

@@ -36,7 +36,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
  * its own the moment the generator ran dry. Its screen is lit ({@link SpawnerControllerBlock#LIT}) only while it runs:
  * on a receiver, with spawners linked, on power.
  */
-public class SpawnerControllerBlockEntity extends BlockEntity implements MenuProvider, Readout {
+public class SpawnerControllerBlockEntity extends BlockEntity implements MenuProvider, Readout, dev.nookworks.feature.DrawRights.Owned {
     public static final int PERIOD = 10;
     /** The receiver's buffer, which the controller draws on. */
     public static final int CAPACITY = SpawnerLinkReceiverBlockEntity.CAPACITY;
@@ -82,6 +82,30 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
             return SpawnerControllerMenu.DATA_COUNT;
         }
     };
+
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it does is counted to them (the pack's quests: dev.nookworks.feature.OwnerCredits, given at their next
+     * login if they are away).
+     */
+    private java.util.@org.jspecify.annotations.Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
+    @Override
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@org.jspecify.annotations.Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
+    }
 
     public SpawnerControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SPAWNER_CONTROLLER.get(), pos, state);
@@ -192,7 +216,9 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         receiver.energy().set((int) (stored - cost));
         long until = level.getGameTime() + PERIOD + 5;
         for (SpawnerBlockEntity spawner : spawners) {
-            ControlledSpawner.of(spawner.getSpawner()).nookworks$control(applied, until);
+            ControlledSpawner control = ControlledSpawner.of(spawner.getSpawner());
+            control.nookworks$control(applied, until);
+            control.nookworks$paidBy(this.owner, this.worldPosition); // each mob it makes on this power is its owner's
         }
     }
 
@@ -257,6 +283,7 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         super.saveAdditional(output);
         output.store("Settings", SpawnerSettings.CODEC, this.settings);
         this.redstone.save(output);
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
     }
 
     @Override
@@ -264,5 +291,6 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         super.loadAdditional(input);
         this.settings = input.read("Settings", SpawnerSettings.CODEC).orElse(SpawnerSettings.DEFAULT);
         this.redstone = RedstoneMode.load(input);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 }

@@ -3,7 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:machine_chassis"
+        "nookworks:vegetable_oil_bottle",
+        "nookworks:vegetable_oil_bucket"
       ],
       "any": true
     },
@@ -16,22 +17,13 @@
     }
   ],
   "criteria": {
-    "motor": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "nookworks:motor"
-            ]
-          }
-        ]
-      }
+    "belt": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
     "icon": {
-      "id": "nookworks:motor"
+      "id": "nookworks:drive_wheel"
     },
     "title": {
       "translate": "advancements.nookworks.motor.title"
@@ -42,9 +34,9 @@
   },
   "requirements": [
     [
-      "motor"
+      "belt"
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "nookworks:machine_chassis"
+  "parent": "nookworks:oil_press"
 }

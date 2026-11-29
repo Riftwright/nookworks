@@ -55,6 +55,7 @@
     "nookworks:absorption_pad",
     "nookworks:ventilation_fan",
     "nookworks:duct",
-    "nookworks:range_hood"
+    "nookworks:range_hood",
+    "nookworks:nested_timer"
   ]
 }

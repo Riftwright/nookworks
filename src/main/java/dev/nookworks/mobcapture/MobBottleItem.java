@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.barter.PiglinShelter;
 import dev.nookworks.feature.Permission;
@@ -95,11 +96,20 @@ public class MobBottleItem extends Item {
         return stack;
     }
 
-    /** A bottle holding {@code mob} itself, saved the way the game saves it to disk. */
+    /** A bottle holding {@code mob} itself, saved the way the game saves it to disk, and the dimension it was bottled in. */
     public static ItemStack filled(Entity mob) {
         ItemStack stack = filled(mob.getType());
         stack.set(ModDataComponents.CAPTURED_DATA.get(), CustomData.of(save(mob)));
+        stack.set(ModDataComponents.BOTTLED_IN.get(), mob.level().dimension());
         return stack;
+    }
+
+    /**
+     * The dimension the mob in {@code bottle} was bottled in, or null (an empty bottle, one filled before it was kept, a
+     * Spawn Egg Brewer's bottle made up by kind). API: the pack's quests (a villager brought home from the If).
+     */
+    public static net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.Level> bottledIn(ItemStack bottle) {
+        return bottle.get(ModDataComponents.BOTTLED_IN.get());
     }
 
     /** LivingEntity#dropEquipment: what a mob carries that falls when it dies, a donkey's chest and load, an allay's item. */
@@ -486,6 +496,7 @@ public class MobBottleItem extends Item {
         ItemStack empty = bottle.copyWithCount(1);
         empty.remove(ModDataComponents.CAPTURED_ENTITY.get());
         empty.remove(ModDataComponents.CAPTURED_DATA.get());
+        empty.remove(ModDataComponents.BOTTLED_IN.get());
         empty.set(DataComponents.MAX_STACK_SIZE, empty.getPrototype().getOrDefault(DataComponents.MAX_STACK_SIZE, 1));
         return empty;
     }
@@ -578,7 +589,7 @@ public class MobBottleItem extends Item {
             builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.baby").withStyle(ChatFormatting.GRAY));
         }
         data.getFloat("Health").ifPresent(health -> builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.health",
-                String.format(Locale.ROOT, "%.1f", health)).withStyle(ChatFormatting.GRAY)));
+                Decimals.fixed(health, 1)).withStyle(ChatFormatting.GRAY)));
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();

@@ -22,7 +22,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
  * or with nothing in it, costs nothing. Out of power the ring goes dark and the cooking stops where it is, to go on
  * when the power is back - not until there is a second's worth, so a trickle does not flicker the ring.
  */
-public class ElectricStoveBlockEntity extends BlockEntity implements MachineAlerts.Alerting {
+public class ElectricStoveBlockEntity extends BlockEntity implements MachineAlerts.Alerting, dev.nookworks.feature.DrawRights.Owned {
     public static final int CAPACITY = 8_000;
     /**
      * A quarter of an Electric Furnace's: it heats one pot. (It was 20; the user, 2026-11-14: 消費電力はもう少し少なくても
@@ -41,6 +41,30 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
     private boolean ranDry;
     /** What it is doing, in a machine's words, for the stop that is heard and the Machine Bell (not saved: the next tick says). */
     private MachineStatus status = MachineStatus.IDLE;
+
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it does is counted to them (the pack's quests: dev.nookworks.feature.OwnerCredits, given at their next
+     * login if they are away).
+     */
+    private java.util.@org.jspecify.annotations.Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
+    @Override
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@org.jspecify.annotations.Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
+    }
 
     public ElectricStoveBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ELECTRIC_STOVE.get(), pos, state);
@@ -117,6 +141,7 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
         super.saveAdditional(output);
         this.energy.serialize(output.child("energy"));
         output.putBoolean("ran_dry", this.ranDry);
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
     }
 
     @Override
@@ -127,5 +152,6 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
             this.energy.set(CAPACITY);
         }
         this.ranDry = input.getBooleanOr("ran_dry", false);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 }

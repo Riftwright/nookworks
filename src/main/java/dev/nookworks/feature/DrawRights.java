@@ -207,6 +207,10 @@ public final class DrawRights {
             if (owner != null && !level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof Owned owned && owned.owner() == null) {
                 owned.setOwner(owner);
             }
+            if (!level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof dev.nookworks.machine.MachineBlockEntity machine
+                    && machine.takeRecovered()) {
+                ModAdvancements.quest(event.getEntity() instanceof net.minecraft.world.entity.player.Player player ? player : null, "moved_machine");
+            }
             if (owner != null && !level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof DispenserBlockEntity dispenser
                     && !dispenser.hasData(PLACED_BY)) {
                 dispenser.setData(PLACED_BY, owner);

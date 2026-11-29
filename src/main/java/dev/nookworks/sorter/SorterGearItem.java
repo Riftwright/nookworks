@@ -1,6 +1,6 @@
 package dev.nookworks.sorter;
 
-import java.util.Locale;
+import dev.nookworks.Decimals;
 import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
@@ -35,7 +35,7 @@ public class SorterGearItem extends Item {
         if (gear.batch > 1) {
             return Component.translatable("tooltip.nookworks.sorter_gear.batch", gear.batch);
         }
-        return Component.translatable("tooltip.nookworks.sorter_gear.interval", String.format(Locale.ROOT, "%.1f", gear.interval / 20.0));
+        return Component.translatable("tooltip.nookworks.sorter_gear.interval", Decimals.of(gear.interval / 20.0, 1));
     }
 
     @Override

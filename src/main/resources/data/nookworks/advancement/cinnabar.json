@@ -3,14 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:machine_chassis"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:retort"
+        "nookworks:diesel_generator",
+        "nookworks:generator"
       ],
       "any": true
     }
@@ -46,5 +40,5 @@
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "nookworks:retort"
+  "parent": "nookworks:generator"
 }

@@ -11,12 +11,12 @@ import com.mojang.serialization.Codec;
 import dev.nookworks.block.DiceBlock;
 import dev.nookworks.block.DiceTumble;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.Level;
@@ -50,6 +50,21 @@ public class DiceBlockEntity extends BlockEntity {
     private double heard = -1;
     private double @Nullable [] shapePose;
     private @Nullable VoxelShape shape;
+
+    /** Whether the roll under way began at a redstone signal (not a click, nor a dispenser's throw). Not saved. */
+    private boolean bySignal;
+
+    /** The roll just begun came of a redstone signal. */
+    public void rolledBySignal() {
+        this.bySignal = true;
+    }
+
+    /** Whether the roll ending now came of a signal; asking forgets it. */
+    public boolean takeRolledBySignal() {
+        boolean was = this.bySignal;
+        this.bySignal = false;
+        return was;
+    }
 
     public DiceBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DICE.get(), pos, state);
@@ -184,7 +199,7 @@ public class DiceBlockEntity extends BlockEntity {
             double at = impacts[i];
             if (at > die.heard && at <= now) {
                 float volume = (float) Math.min(0.7, 0.15 + impacts[i + 1] * 0.12);
-                level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, SoundEvents.BONE_BLOCK_HIT, SoundSource.BLOCKS,
+                level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, ModSounds.DICE_CLACK.get(), SoundSource.BLOCKS,
                         volume, 1.4F + (float) ((i * 0.37) % 0.4), false);
                 die.heard = at;
             }

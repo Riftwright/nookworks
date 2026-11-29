@@ -53,7 +53,6 @@ import dev.nookworks.spawner.SpawnerControllerMenu;
 import dev.nookworks.spawner.SpawnerLinkSenderBlockEntity;
 import dev.nookworks.spawner.SpawnerPickup;
 import dev.nookworks.storage.StorageSpill;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -136,7 +135,6 @@ final class R21FixTests {
         test("an_iron_pot_names_the_liquid_its_things_cook_in", R21FixTests::potNamesTheLiquid);
         test("an_iron_pot_cooking_keeps_its_liquid_from_a_bottle", R21FixTests::cookingPotKeepsLiquid);
         test("a_stirring_tank_sends_no_biodiesel_into_a_line_going_nowhere", 600, R21FixTests::lineGoingNowhere);
-        test("too_hot_is_the_velarium_ingots_to_give", R21FixTests::tooHotFromVelariumOnly);
         test("round_three_rules_hold", R21FixTests::roundThreeRules);
     }
 
@@ -722,25 +720,6 @@ final class R21FixTests {
                 .thenWaitUntil(() -> check(helper, helper.getBlockEntity(generatorAt, GeneratorBlockEntity.class).fuelStored() > 0,
                         "with a Generator on the line, the biodiesel goes up and on to it"))
                 .thenSucceed();
-    }
-
-    /**
-     * "Too Hot to Handle" comes with a Red-Hot Velarium Ingot's burn; the same burn from elsewhere (nookTechnology's red-hot
-     * steel shares the damage type) gives nothing.
-     */
-    private static void tooHotFromVelariumOnly(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        AdvancementHolder tooHot = level.getServer().getAdvancements().get(Nookworks.id("too_hot"));
-        check(helper, tooHot != null, "the advancement loads");
-        ServerPlayer other = clicker(helper);
-        other.hurtServer(level, level.damageSources().source(Quenching.BURN), 1.0F);
-        check(helper, !other.getAdvancements().getOrStartProgress(tooHot).isDone(), "a red-hot burn from elsewhere gives nothing");
-        ServerPlayer player = clicker(helper);
-        player.getInventory().add(Quenching.stamp(new ItemStack(ModItems.RED_HOT_VELARIUM_INGOT.get()), level.getGameTime()));
-        player.getInventory().tick();
-        check(helper, player.getAdvancements().getOrStartProgress(tooHot).isDone(), "a Red-Hot Velarium Ingot taken in hand gives it");
-        level.getServer().getPlayerList().remove(other);
-        done(helper, player);
     }
 
     /**

@@ -86,7 +86,11 @@ public class DiceBlock extends HorizontalDirectionalBlock implements EntityBlock
             BlockState next = state.setValue(POWERED, powered);
             level.setBlock(pos, next, Block.UPDATE_CLIENTS);
             if (powered) {
+                boolean rolling = next.getValue(ROLL) > 0;
                 roll(level, pos, next);
+                if (!rolling && level.getBlockEntity(pos) instanceof DiceBlockEntity die) {
+                    die.rolledBySignal(); // the pack's quest "a contraption": told as it comes to rest
+                }
             }
         }
     }
@@ -149,6 +153,9 @@ public class DiceBlock extends HorizontalDirectionalBlock implements EntityBlock
         }
         level.setBlock(pos, settled, Block.UPDATE_ALL);
         level.updateNeighbourForOutputSignal(pos, this);
+        if (level.getBlockEntity(pos) instanceof DiceBlockEntity die && die.takeRolledBySignal()) {
+            dev.nookworks.feature.ModAdvancements.questNear(level, pos, 16, "dice_by_redstone");
+        }
     }
 
     @Override

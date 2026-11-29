@@ -105,6 +105,14 @@ public final class WrenchRecovery {
             player.getItemInHand(hand).hurtAndBreak(1, player, hand); // nothing taken, no wear (r1 review)
         }
         net.minecraft.world.item.Item self = block.asItem();
+        if (blockEntity instanceof dev.nookworks.machine.MachineBlockEntity) {
+            for (ItemStack stack : caught) {
+                if (stack.is(self) && !stack.getComponentsPatch().isEmpty()) {
+                    // a machine taken up with its power or liquids in it: set down again, it is the pack's "moved workshop"
+                    stack.set(dev.nookworks.registry.ModDataComponents.RECOVERED.get(), net.minecraft.util.Unit.INSTANCE);
+                }
+            }
+        }
         caught.sort(Comparator.comparing(stack -> !stack.is(self))); // the block's own item first, then what it held
         for (ItemStack stack : caught) {
             give(player, stack);

@@ -127,6 +127,7 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
         this.payWork(FE_PER_TICK);
         if (++this.progress >= this.cookTime) {
             this.progress = 0;
+            this.jobDone(level, holder.get().id().identifier(), java.util.List.of(input.copyWithCount(1)), java.util.List.of(result));
             input.shrink(1);
             if (out.isEmpty()) {
                 this.items.set(OUTPUT, result);

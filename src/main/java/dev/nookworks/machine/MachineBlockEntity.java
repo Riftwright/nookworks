@@ -334,12 +334,76 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     @Override
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
+        this.recovered = components.get(ModDataComponents.RECOVERED.get()) != null;
         restoreEnergy(this.energy, components);
         Tanks.forgetStackLimit(components);
         for (var fluid : components.getOrDefault(ModDataComponents.HELD_FLUIDS.get(),
                 List.<SimpleFluidContent>of())) {
             this.restoreFluid(fluid.copy());
         }
+    }
+
+    /** One job done on power that used up and made no item (a bucket of water pumped, a batch of biodiesel stirred): see {@link MachineJobs}. */
+    protected final void jobDone(Level level) {
+        this.jobDone(level, null, List.of(), List.of());
+    }
+
+    /**
+     * One job done on power, from the machine's own work: what it followed ({@code recipe}, for a machine of recipes), what
+     * it used up and what it made, for its owner - see {@link MachineJobs}.
+     */
+    protected final void jobDone(Level level, net.minecraft.resources.@Nullable Identifier recipe, List<ItemStack> consumed, List<ItemStack> made) {
+        MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, recipe, consumed, made, true);
+    }
+
+    /** What its slots hold now, copied: to tell afterwards what a job used up and made ({@link #usedSince}, {@link #madeSince}). */
+    protected final List<ItemStack> snapshot() {
+        List<ItemStack> copy = new ArrayList<>(this.items.size());
+        for (ItemStack stack : this.items) {
+            copy.add(stack.copy());
+        }
+        return copy;
+    }
+
+    /** What has gone out of its slots since {@code before} ({@link #snapshot}): each slot's loss, as it was. */
+    protected final List<ItemStack> usedSince(List<ItemStack> before) {
+        List<ItemStack> used = new ArrayList<>();
+        for (int slot = 0; slot < Math.min(before.size(), this.items.size()); slot++) {
+            ItemStack was = before.get(slot);
+            ItemStack now = this.items.get(slot);
+            int lost = ItemStack.isSameItemSameComponents(was, now) ? was.getCount() - now.getCount() : was.getCount();
+            if (!was.isEmpty() && lost > 0) {
+                used.add(was.copyWithCount(lost));
+            }
+        }
+        return used;
+    }
+
+    /** What has come into its slots since {@code before} ({@link #snapshot}): each slot's gain. */
+    protected final List<ItemStack> madeSince(List<ItemStack> before) {
+        List<ItemStack> made = new ArrayList<>();
+        for (int slot = 0; slot < Math.min(before.size(), this.items.size()); slot++) {
+            ItemStack was = before.get(slot);
+            ItemStack now = this.items.get(slot);
+            int gained = ItemStack.isSameItemSameComponents(was, now) ? now.getCount() - was.getCount() : now.getCount();
+            if (!now.isEmpty() && gained > 0) {
+                made.add(now.copyWithCount(gained));
+            }
+        }
+        return made;
+    }
+
+    /**
+     * Set down from an item the Wrench's Recover mode took up with what it held in it (WrenchRecovery marks it), until the
+     * place event tells its placer (quest advancement {@code moved_machine}). Not saved.
+     */
+    private boolean recovered;
+
+    /** Whether it was just set down from an item the Wrench took up with its contents; asking forgets it. */
+    public boolean takeRecovered() {
+        boolean was = this.recovered;
+        this.recovered = false;
+        return was;
     }
 
     @Override

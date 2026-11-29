@@ -616,8 +616,10 @@ final class BlockTests {
         var advancements = helper.getLevel().getServer().getAdvancements().getAllAdvancements().stream()
                 .filter(holder -> holder.id().getNamespace().equals(Nookworks.MODID))
                 // recipe unlocks (recipes/...) are vanilla's hidden kind, with nothing to show; hidden/ ones only keep count
-                // of something for a feature (the Wandering Trader's village map: been in a village yet?)
-                .filter(holder -> !holder.id().getPath().startsWith("recipes/") && !holder.id().getPath().startsWith("hidden/"))
+                // of something for a feature (the Wandering Trader's village map: been in a village yet?); quest/ ones are the
+                // pack's quest book's, with nothing to show (QuestSupportTests)
+                .filter(holder -> !holder.id().getPath().startsWith("recipes/") && !holder.id().getPath().startsWith("hidden/")
+                        && !holder.id().getPath().startsWith("quest/"))
                 .toList();
         check(helper, advancements.size() >= 20, "our advancements should have loaded, got " + advancements.size());
 

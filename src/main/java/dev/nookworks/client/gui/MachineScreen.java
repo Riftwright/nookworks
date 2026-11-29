@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
@@ -546,7 +547,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         };
     }
 
-    private static String number(int n) {
-        return String.format(Locale.ROOT, "%,d", n);
+    private static Component number(int n) {
+        return Decimals.grouped(n);
     }
 }

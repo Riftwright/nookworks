@@ -200,6 +200,7 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
             level.removeBlock(bottom, false);
             if (load != null) {
                 TiedLoads.moveWithRope(load, 1);
+                dev.nookworks.feature.ModAdvancements.quest(player, "load_lifted"); // the pack's quest: a load hoisted
             }
             level.playSound(null, heardAt(player, bottom), state.getSoundType(level, bottom, player).getBreakSound(), SoundSource.BLOCKS, 1.0F, 1.1F);
             level.gameEvent(player, GameEvent.BLOCK_DESTROY, bottom);

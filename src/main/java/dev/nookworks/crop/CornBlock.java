@@ -62,6 +62,17 @@ public class CornBlock extends DoublePlantBlock implements BonemealableBlock {
         return age >= DOUBLE_FROM;
     }
 
+    /** Picked ripe by a player: one more of their {@code nookworks:crops_harvested} ({@link dev.nookworks.crop.Harvests}). */
+    @Override
+    public void playerDestroy(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player, BlockPos pos,
+            BlockState state, net.minecraft.world.level.block.entity.@org.jspecify.annotations.Nullable BlockEntity blockEntity,
+            ItemStack destroyedWith) {
+        super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
+        if (state.getValue(AGE) >= MAX_AGE) {
+            Harvests.picked(player);
+        }
+    }
+
     /**
      * Broken from the top, the plant drops as it does from the bottom - with the tool in hand, so Fortune counts either
      * way. Left to vanilla, the lower half went with its top without a tool, and Fortune only from below.

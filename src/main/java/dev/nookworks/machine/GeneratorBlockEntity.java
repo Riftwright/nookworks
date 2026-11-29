@@ -101,6 +101,7 @@ public class GeneratorBlockEntity extends MachineBlockEntity implements MachineI
             gen.addEnergy(MachineTuning.generated(FE_PER_TICK));
             gen.lastBurned = level.getGameTime();
         }
+        PowerNetworks.tell(server, pos, gen.owner);
         boolean lit = allowed && gen.burnTime > 0 && level.getGameTime() - gen.lastBurned <= EMBERS;
         // Running while the fire shows, as the flame says: on a light load it burns every other tick, its store full in
         // between, and the screen said Running and Full by turns.

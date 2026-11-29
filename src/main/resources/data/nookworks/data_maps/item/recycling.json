@@ -574,6 +574,36 @@
     },
     "nookworks:planter": {
       "metal": 19
+    },
+    "nookworks:unlit_lantern": {
+      "metal": 0.89
+    },
+    "nookworks:unlit_soul_lantern": {
+      "metal": 0.89
+    },
+    "nookworks:unlit_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_exposed_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_weathered_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_oxidized_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_waxed_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_waxed_exposed_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_waxed_weathered_copper_lantern": {
+      "metal": 0.92
+    },
+    "nookworks:unlit_waxed_oxidized_copper_lantern": {
+      "metal": 0.92
     }
   }
 }

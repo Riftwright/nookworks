@@ -167,6 +167,11 @@ neoForge {
                 systemProperty 'nookworks.captureCompat', project.file('src/main/resources/data/nookworks/structure/compat').absolutePath
                 systemProperty 'nookworks.captureCompatName', project.mod_version.toString().replace('.', '_')
             }
+            // -PblockAudit -PonlyTests=block_audit writes build/block_audit.json: every block and item of ours and vanilla's,
+            // their sounds, hardness, tools, burning, tags and components, for an audit beside vanilla (gametest/BlockAudit)
+            if (project.hasProperty('blockAudit')) {
+                systemProperty 'nookworks.blockAudit', project.file('build/block_audit.json').absolutePath
+            }
             // For hunting a test that fails now and then: -PonlyTests=dark_matter_,if_mirror_ runs only the tests whose
             // names start so, and -PrepeatTests=40 runs each of them that many times, each in a batch of its own.
             if (project.hasProperty('onlyTests')) {

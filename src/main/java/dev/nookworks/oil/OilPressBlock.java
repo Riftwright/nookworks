@@ -47,6 +47,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 
 /**
  * See {@link OilPressBlockEntity}. Right-click with seeds to load it, with a glass bottle or a bucket to pour oil off,
@@ -160,7 +161,11 @@ public class OilPressBlock extends MachineBlock {
         }
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof OilPressBlockEntity press) {
             if (!player.isShiftKeyDown()) {
-                press.turn(server);
+                if (player instanceof net.minecraft.server.level.ServerPlayer hand) {
+                    dev.nookworks.machine.HandTurns.byHand(hand, () -> press.turn(server));
+                } else {
+                    press.turn(server);
+                }
             } else if (!press.getItem(OilPressBlockEntity.CAKE).isEmpty() || !press.getItem(OilPressBlockEntity.INPUT).isEmpty()) {
                 // the cakes, or with none the seeds put in (r21: seeds meant for sowing had to be pressed through)
                 ItemStack cakes = press.getItem(OilPressBlockEntity.CAKE).isEmpty() ? press.takeInput()
@@ -184,5 +189,11 @@ public class OilPressBlock extends MachineBlock {
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.OIL_PRESS.get(), OilPressBlockEntity::serverTick);
+    }
+
+    /** It stands a block high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

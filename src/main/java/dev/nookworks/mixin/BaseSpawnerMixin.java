@@ -113,6 +113,28 @@ abstract class BaseSpawnerMixin implements ControlledSpawner {
         this.nookworks$until = untilGameTime;
     }
 
+    /** Whose power pays for the settings in force, and where their controller stands: see ControlledSpawner. Not saved. */
+    @Unique
+    private java.util.@Nullable UUID nookworks$payer;
+    @Unique
+    private @Nullable BlockPos nookworks$controller;
+
+    @Override
+    public void nookworks$paidBy(java.util.@Nullable UUID owner, @Nullable BlockPos controller) {
+        this.nookworks$payer = owner;
+        this.nookworks$controller = controller == null ? null : controller.immutable();
+    }
+
+    /** A mob made while a controller's settings are in force, on its owner's power: counted to them. */
+    @ModifyExpressionValue(method = "serverTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerLevel;tryAddFreshEntityWithPassengers(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean nookworks$paidSpawn(boolean added, @Local(argsOnly = true) ServerLevel level) {
+        if (added && this.nookworks$payer != null && this.nookworks$controller != null && this.nookworks$activeControl(level) != null) {
+            ControlledSpawner.spawned(level, this.nookworks$payer, this.nookworks$controller);
+        }
+        return added;
+    }
+
     @Override
     public @Nullable SpawnerSettings nookworks$activeControl(Level level) {
         if (this.nookworks$settings != null && level.getGameTime() > this.nookworks$until) {

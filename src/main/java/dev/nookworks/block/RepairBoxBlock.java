@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -240,5 +241,11 @@ public class RepairBoxBlock extends BaseEntityBlock {
     protected BlockState mirror(BlockState state, Mirror mirror) {
         BlockState turned = state.rotate(mirror.getRotation(state.getValue(FACING)));
         return mirror == Mirror.NONE ? turned : turned.setValue(TYPE, state.getValue(TYPE).getOpposite());
+    }
+
+    /** It stands nearly a block high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

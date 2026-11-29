@@ -220,6 +220,15 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
         }
     }
 
+    /** Who pressed the button for the copy under way (not saved: a print begun before a restart is nobody's). */
+    private java.util.@Nullable UUID printer;
+
+    /** Starts or cancels the job, for {@code player} who pressed the button: see {@link #setRunning(boolean)}. */
+    public void setRunning(boolean running, @Nullable Player player) {
+        this.setRunning(running);
+        this.printer = this.running && player != null ? player.getUUID() : null;
+    }
+
     /** Starts or cancels the job: one copy of the chosen design. Starting with no design chosen does nothing. */
     public void setRunning(boolean running) {
         boolean next = running && this.selected != null;
@@ -292,12 +301,20 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
         press.status = MachineStatus.RUNNING;
         press.payWork(FE_PER_TICK);
         if (++press.progress >= MachineTuning.time(TICKS)) {
+            java.util.List<ItemStack> before = press.snapshot();
+            boolean photo = !labels && PHOTO.equals(press.selected);
+            java.util.UUID printer = press.printer;
             if (labels) {
                 press.printLabels();
             } else {
                 press.print(design);
             }
             press.setRunning(false); // one copy per press of the button
+            press.jobDone(level, null, press.usedSince(before), press.madeSince(before));
+            if (photo && printer != null) {
+                // the pack's quest "print a memory": a print is a Poster by id, so no item check can tell it
+                dev.nookworks.feature.ModAdvancements.quest(server.getServer().getPlayerList().getPlayer(printer), "printed_photo");
+            }
         }
         press.setChanged();
     }

@@ -107,6 +107,10 @@ public class Nookworks {
         MercuryFluids.register(modEventBus);
         ExperienceFluids.register(modEventBus);
         OilFluids.register(modEventBus);
+        dev.nookworks.registry.ModStats.STAT_TYPES.register(modEventBus);
+        dev.nookworks.registry.ModStats.CUSTOM_STATS.register(modEventBus);
+        dev.nookworks.feature.QuestTriggers.TRIGGERS.register(modEventBus);
+        dev.nookworks.travel.DoorDimensions.ATTACHMENT_TYPES.register(modEventBus);
         registerGameTests(modEventBus);
     }
 

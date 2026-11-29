@@ -72,6 +72,9 @@ public final class RopeSignals {
         return true;
     }
 
+    /** The lights a post's signal lights at once for the quest advancement {@code lit_line}. */
+    public static final int LIT_LINE = 4;
+
     /** Every light hung on a line tied at {@code post}, switched {@code on} or off. How many changed. */
     public static int switchLines(ServerLevel level, BlockPos post, boolean on) {
         double reach = RopeSpans.MAX_LENGTH + 2;
@@ -93,6 +96,10 @@ public final class RopeSignals {
                 }
             }
             changed += light.switchLight(level, on) ? 1 : 0;
+        }
+        if (on && changed >= LIT_LINE) {
+            // the pack's quest "a lit street": a line of lights lit by one lever, for those within sight of the post
+            dev.nookworks.feature.ModAdvancements.questNear(level, post, 16, "lit_line");
         }
         return changed;
     }

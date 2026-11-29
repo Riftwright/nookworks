@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -92,7 +93,11 @@ public class RicePolisherBlock extends MachineBlock {
         }
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof RicePolisherBlockEntity polisher) {
             if (!player.isShiftKeyDown()) {
-                polisher.turn(server);
+                if (player instanceof net.minecraft.server.level.ServerPlayer hand) {
+                    dev.nookworks.machine.HandTurns.byHand(hand, () -> polisher.turn(server));
+                } else {
+                    polisher.turn(server);
+                }
             } else {
                 var taken = polisher.takeOut();
                 if (!taken.isEmpty()) {
@@ -127,5 +132,11 @@ public class RicePolisherBlock extends MachineBlock {
             BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.RICE_POLISHER.get(),
                 RicePolisherBlockEntity::serverTick);
+    }
+
+    /** It stands nearly a block high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

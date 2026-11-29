@@ -42,7 +42,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * its bottles where they were. Hoppers: top feeds bottles and eggs, the sides feed blaze powder, the bottom takes
  * spawn eggs and the emptied bottles.
  */
-public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, Readout {
+public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, Readout, dev.nookworks.feature.DrawRights.Owned {
     public static final int BOTTLE = 0;
     public static final int EGG = 1;
     public static final int FUEL = 2;
@@ -87,6 +87,30 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
             return SpawnEggBrewerMenu.DATA_COUNT;
         }
     };
+
+    /**
+     * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
+     * kept. What it does is counted to them (the pack's quests: dev.nookworks.feature.OwnerCredits, given at their next
+     * login if they are away).
+     */
+    private java.util.@org.jspecify.annotations.Nullable UUID owner;
+    private final dev.nookworks.feature.DrawRights drawRights = new dev.nookworks.feature.DrawRights();
+
+    @Override
+    public java.util.@org.jspecify.annotations.Nullable UUID owner() {
+        return this.owner;
+    }
+
+    @Override
+    public void setOwner(java.util.@org.jspecify.annotations.Nullable UUID owner) {
+        this.owner = owner;
+        this.setChanged();
+    }
+
+    @Override
+    public dev.nookworks.feature.DrawRights drawRights() {
+        return this.drawRights;
+    }
 
     public SpawnEggBrewerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SPAWN_EGG_BREWER.get(), pos, state);
@@ -236,6 +260,9 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         }
         brewer.progress = 0;
         brewer.fuel--;
+        // a job for its owner: the bottle as it went in (its mob, an add-on's mark) and the egg, for the spawn egg made
+        dev.nookworks.machine.MachineJobs.done(level, pos, state, brewer.owner, null,
+                java.util.List.of(brewer.items.get(BOTTLE).copy(), brewer.items.get(EGG).copyWithCount(1)), java.util.List.of(result), false);
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             // the egg keeps the kind only: what the mob carried falls on top, as it would had it died
             MobBottleItem.spillCarried(server, brewer.items.get(BOTTLE), net.minecraft.world.phys.Vec3.atBottomCenterOf(pos.above()));
@@ -274,6 +301,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         output.putInt("Progress", this.progress);
         output.putInt("Fuel", this.fuel);
         this.redstone.save(output);
+        output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
     }
 
     @Override
@@ -284,6 +312,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         this.progress = input.getIntOr("Progress", 0);
         this.fuel = input.getIntOr("Fuel", 0);
         this.redstone = RedstoneMode.load(input);
+        this.owner = input.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
     // ---- Container ----

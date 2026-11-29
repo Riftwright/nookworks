@@ -36,12 +36,21 @@ public final class MockPlayers {
 
     /** {@link #inLevel}, putting each line it is shown over its hotbar into {@code said} (a refused click's reason). */
     public static ServerPlayer hearing(GameTestHelper helper, GameType mode, List<Component> said) {
-        return join(helper, mode, said);
+        return join(helper, mode, said, UUID.randomUUID());
+    }
+
+    /** {@link #inLevel}, as the player of {@code id} joining: one who was away, coming back (what was kept for them is given). */
+    public static ServerPlayer joining(GameTestHelper helper, GameType mode, UUID id) {
+        return join(helper, mode, null, id);
     }
 
     private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said) {
+        return join(helper, mode, said, UUID.randomUUID());
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said, UUID id) {
         MinecraftServer server = helper.getLevel().getServer();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "test-mock-player"), false);
         ServerPlayer player = said == null ? new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation())
                 : new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
                     @Override

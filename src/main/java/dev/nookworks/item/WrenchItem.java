@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.JoinOverrides;
-import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.feature.WrenchRecovery;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModSounds;
@@ -280,9 +279,6 @@ public class WrenchItem extends Item {
                         case JOINED -> "message.nookworks.wrench.side_on";
                     }, Component.translatable("direction.nookworks." + side.getSerializedName())));
                     context.getItemInHand().hurtAndBreak(1, player, context.getHand());
-                    if (now == FluidPipeBlockEntity.SideSetting.PULLING) {
-                        ModAdvancements.award(player, "wrench", "pull");
-                    }
                 }
             }
             return InteractionResult.SUCCESS;

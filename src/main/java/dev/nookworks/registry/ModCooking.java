@@ -14,6 +14,7 @@ import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -56,7 +57,7 @@ public final class ModCooking {
                     .noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
     public static final DeferredItem<BlockItem> KITCHEN_TAP_ITEM = ModItems.ITEMS.registerSimpleBlockItem(KITCHEN_TAP);
     public static final DeferredBlock<NukadokoBlock> NUKADOKO = ModBlocks.BLOCKS.registerBlock("nukadoko",
-            NukadokoBlock::new, p -> p.mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD).noOcclusion());
+            NukadokoBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> NUKADOKO_ITEM = ModItems.ITEMS.registerSimpleBlockItem(NUKADOKO);
 
     public static final DeferredItem<Item> COOKED_RICE = bowlFood("cooked_rice", 6, 0.6F);

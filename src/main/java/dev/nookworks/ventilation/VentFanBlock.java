@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -71,6 +72,7 @@ public class VentFanBlock extends BaseEntityBlock {
             next = next.setValue(ON, next.getValue(SWITCHED) || next.getValue(POWERED) || next.getValue(DRIVEN));
             level.setBlock(pos, next, Block.UPDATE_ALL);
             level.playSound(null, pos, ModSounds.SWITCH_CLICK.get(), SoundSource.BLOCKS, 0.4F, next.getValue(SWITCHED) ? 1.08F : 0.92F);
+            level.gameEvent(player, next.getValue(SWITCHED) ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
         }
         return InteractionResult.SUCCESS;
     }

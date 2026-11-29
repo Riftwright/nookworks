@@ -51,7 +51,7 @@ final class QuenchingTests {
     static void register() {
         test("velarium_heats_red_hot_one_at_a_time", QuenchingTests::heatsRedHot);
         test("a_red_hot_ingot_cannot_be_held_and_cools", QuenchingTests::cannotBeHeld);
-        test("a_red_hot_ingot_in_hand_earns_too_hot", QuenchingTests::tooHot);
+        test("a_red_hot_ingot_in_a_bare_hand_burns_and_is_dropped", QuenchingTests::burnsABareHand);
         test("oil_cauldron_quenches_what_a_hopper_feeds_it", 60, QuenchingTests::quenchesFromAHopper);
         test("a_dispenser_dips_a_red_hot_ingot", 40, QuenchingTests::dispenserDips);
         test("velarium_gear_takes_tempered_ingots_and_reinforced_rods", QuenchingTests::gearTakesTempered);
@@ -93,13 +93,15 @@ final class QuenchingTests {
     }
 
     /**
-     * Burned by a red-hot ingot, a survival player has "Too Hot to Handle" (a viewer's idea, 2026-10-23), an advancement
-     * hidden in the tab until had.
+     * A joined survival player (not the helper's mock) who takes a red-hot ingot into a bare hand is burnt and lets it go,
+     * as before. "Too Hot to Handle" went to nookTechnology (2026-11-29), which has the red-hot steel too: Nookworks has
+     * no advancement of that name now, and the burn gives nothing of ours.
      */
-    private static void tooHot(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        var advancement = server.getAdvancements().get(dev.nookworks.Nookworks.id("too_hot"));
-        check(helper, advancement != null && advancement.value().display().map(d -> d.hidden()).orElse(false), "a hidden advancement");
+    private static void burnsABareHand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        check(helper, server.getAdvancements().get(dev.nookworks.Nookworks.id("too_hot")) == null,
+                "no nookworks:too_hot advancement is loaded: the joke is nookTechnology's");
         net.minecraft.server.level.ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
         var aside = helper.absoluteVec(new Vec3(0.5, 8, 0.5));
         player.snapTo(aside.x, aside.y, aside.z);
@@ -107,10 +109,21 @@ final class QuenchingTests {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
         player.connection.markClientLoaded(); // a player just joined cannot be hurt until its client says it has loaded
-        check(helper, !player.getAdvancements().getOrStartProgress(advancement).isDone(), "not had before");
-        player.getInventory().add(redHot(helper.getLevel(), 0));
+        float health = player.getHealth();
+        player.getInventory().add(redHot(level, 0));
         player.getInventory().tick();
-        check(helper, player.getAdvancements().getOrStartProgress(advancement).isDone(), "had once the ingot burns");
+        check(helper, player.getInventory().countItem(ModItems.RED_HOT_VELARIUM_INGOT.get()) == 0, "it does not stay in the hand");
+        check(helper, player.getHealth() < health, "it burns: " + player.getHealth() + " of " + health);
+        var dropped = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3),
+                e -> e.getItem().is(ModItems.RED_HOT_VELARIUM_INGOT.get()));
+        check(helper, dropped.size() == 1, "it is dropped: " + dropped.size());
+        var earned = server.getAdvancements().getAllAdvancements().stream()
+                .filter(holder -> holder.id().getNamespace().equals(dev.nookworks.Nookworks.MODID)
+                        && !holder.id().getPath().startsWith("recipes/") && !holder.id().getPath().startsWith("hidden/")
+                        && !holder.id().getPath().startsWith("quest/"))
+                .filter(holder -> player.getAdvancements().getOrStartProgress(holder).isDone())
+                .map(holder -> holder.id().toString()).toList();
+        check(helper, earned.isEmpty(), "and the burn earns nothing of ours: " + earned);
         server.getPlayerList().remove(player);
         helper.succeed();
     }

@@ -1,13 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:sifter"
-      ],
-      "any": true
-    }
-  ],
   "criteria": {
     "log": {
       "trigger": "minecraft:inventory_changed",
@@ -31,8 +22,7 @@
     },
     "description": {
       "translate": "advancements.nookworks.dawnwood.description"
-    },
-    "frame": "goal"
+    }
   },
   "requirements": [
     [

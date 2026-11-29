@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -57,7 +58,7 @@ public final class ModOil {
     public static final DeferredItem<BucketItem> WOOD_VINEGAR_BUCKET = ModItems.ITEMS.registerItem("wood_vinegar_bucket",
             p -> new BucketItem(OilFluids.WOOD_VINEGAR.get(), p), p -> p.craftRemainder(Items.BUCKET).stacksTo(1));
     public static final DeferredBlock<OilPressBlock> OIL_PRESS = ModBlocks.BLOCKS.registerBlock("oil_press",
-            OilPressBlock::new, p -> p.mapColor(MapColor.WOOD).strength(2.5F, ModBlocks.KEEPER_BLAST_RESISTANCE) // a keeper of oil
+            OilPressBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F, ModBlocks.KEEPER_BLAST_RESISTANCE) // a keeper of oil
                     .sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> OIL_PRESS_ITEM = ModItems.ITEMS.registerSimpleBlockItem(OIL_PRESS);
     /** Turns the handle of a hand-worked machine on FE. Here because the Oil Press is the first such machine. */

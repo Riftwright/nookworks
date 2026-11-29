@@ -146,9 +146,10 @@ public final class DaemonTravel {
         if (doors.doorIn(from.dimension()) == null) {
             doors.record(from.dimension(), door); // a door set down by a command, or from before it was kept
         }
-        TeleportTransition transition = doors.isHome(from.dimension(), door) ? out(player, from, door, doors) : home(player, doors);
-        if (transition != null) {
-            go(player, from, door, transition);
+        boolean outward = doors.isHome(from.dimension(), door);
+        TeleportTransition transition = outward ? out(player, from, door, doors) : home(player, doors);
+        if (transition != null && go(player, from, door, transition) && outward) {
+            DoorDimensions.wentOut(player, transition.newLevel().dimension()); // the pack's quest: worlds through one door
         }
     }
 
@@ -453,7 +454,7 @@ public final class DaemonTravel {
      * teleport itself takes a rider off their mount: before, a refused trip left them dismounted and the gate armed for
      * their next change of dimension, half a minute on.
      */
-    private static void go(ServerPlayer player, ServerLevel from, BlockPos door, TeleportTransition transition) {
+    private static boolean go(ServerPlayer player, ServerLevel from, BlockPos door, TeleportTransition transition) {
         ResourceKey<Level> toward = transition.newLevel().dimension();
         sureFor = player;
         sureGate = !toward.equals(from.dimension()) && player.connection.hasChannel(NookworksNetwork.DaemonTrip.TYPE)
@@ -467,14 +468,15 @@ public final class DaemonTravel {
         }
         if (moved == null) {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.refused"));
-            return;
+            return false;
         }
-        from.playSound(null, door, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
+        from.playSound(null, door, SoundEvents.PLAYER_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
         ServerLevel to = transition.newLevel();
         BlockPos at = BlockPos.containing(transition.position());
-        to.playSound(null, at, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
+        to.playSound(null, at, SoundEvents.PLAYER_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
         to.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, 20, 0.3, 0.6, 0.3, 0.02);
         LAST.put(player, to.getServer().getTickCount());
+        return true;
     }
 
     /**

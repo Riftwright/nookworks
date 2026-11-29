@@ -1,12 +1,9 @@
 package dev.nookworks.item;
 
-import dev.nookworks.Nookworks;
 import dev.nookworks.feature.WoodVinegar;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -58,14 +55,6 @@ public class WoodVinegarItem extends Item {
                 ItemStack stack = context.getItemInHand();
                 player.setItemInHand(context.getHand(), ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                 player.sendOverlayMessage(Component.translatable("message.nookworks.wood_vinegar.sprinkled", treated));
-            }
-            if (player instanceof ServerPlayer sprinkler && treated > 0) {
-                // the advancement is the mod's to award: any click with the bottle on a block (loading a Distiller)
-                // counted while vanilla's item_used_on_block gave it
-                AdvancementHolder field = server.getServer().getAdvancements().get(Nookworks.id("wood_vinegar"));
-                if (field != null) {
-                    sprinkler.getAdvancements().award(field, "vinegar");
-                }
             }
         }
         return InteractionResult.SUCCESS;

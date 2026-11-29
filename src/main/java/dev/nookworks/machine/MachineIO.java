@@ -246,8 +246,9 @@ public final class MachineIO {
         } else {
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 BlockPos beside = pos.relative(side);
-                // not into lava, fire or water beside it, which only an open cell under it ever took before
-                if (level.isLoaded(beside) && open(level, beside) && level.getFluidState(beside).isEmpty()
+                // not into lava, fire or water beside it, which only an open cell under it ever took before; nor into the
+                // next chunk before its entities are in (as the front of handOut: nookTechnology's find, 2026-11-28)
+                if (level.isLoaded(beside) && entitiesLoaded(level, beside) && open(level, beside) && level.getFluidState(beside).isEmpty()
                         && !level.getBlockState(beside).is(BlockTags.FIRE) && railBelow(level, beside) == null) {
                     at = new Vec3(beside.getX() + 0.5, beside.getY() + 0.1, beside.getZ() + 0.5);
                     break;
@@ -451,12 +452,15 @@ public final class MachineIO {
      */
     private static final class Network {
         final List<Receiver> receivers;
+        /** The generators of ours the cables touch (they take no power in, so are no receivers): for PowerNetworks. */
+        final List<BlockPos> generators;
         final boolean cut;
         final long until;
         boolean stale;
 
-        Network(List<Receiver> receivers, boolean cut, long until) {
+        Network(List<Receiver> receivers, List<BlockPos> generators, boolean cut, long until) {
             this.receivers = receivers;
+            this.generators = generators;
             this.cut = cut;
             this.until = until;
         }
@@ -580,6 +584,27 @@ public final class MachineIO {
         return reach(level, origin).cut;
     }
 
+    /**
+     * The generators of ours (Generator, Diesel Generator, Creative Generator) on the networks of the cables beside
+     * {@code origin} (or of the cable there), as walked and kept: {@code origin} itself among them when it is one.
+     */
+    public static List<BlockPos> generators(ServerLevel level, BlockPos origin) {
+        Set<BlockPos> found = new java.util.LinkedHashSet<>();
+        LevelChunk here = loadedChunk(level, origin);
+        if (here != null && isGenerator(here.getBlockEntity(origin))) {
+            found.add(origin.immutable());
+        }
+        for (Network network : reach(level, origin).networks) {
+            found.addAll(network.generators);
+        }
+        return List.copyOf(found);
+    }
+
+    private static boolean isGenerator(@Nullable BlockEntity blockEntity) {
+        return blockEntity instanceof GeneratorBlockEntity || blockEntity instanceof DieselGeneratorBlockEntity
+                || blockEntity instanceof CreativeGeneratorBlockEntity;
+    }
+
     private static Reach reach(ServerLevel level, BlockPos origin) {
         Kept kept = KEPT.computeIfAbsent(level.dimension(), k -> new Kept());
         long now = level.getGameTime();
@@ -672,6 +697,7 @@ public final class MachineIO {
     /** Walks the cables from {@code start}, up to the reach, and keeps the network for every cable walked. */
     private static Network walk(ServerLevel level, Kept kept, BlockPos start, long now) {
         Map<BlockPos, List<Direction>> found = new LinkedHashMap<>();
+        Set<BlockPos> generators = new java.util.LinkedHashSet<>();
         Set<BlockPos> seen = new HashSet<>();
         List<BlockPos> walked = new ArrayList<>();
         ArrayDeque<BlockPos> cables = new ArrayDeque<>();
@@ -681,7 +707,7 @@ public final class MachineIO {
         while (!cables.isEmpty() && walked.size() < reach) {
             BlockPos cable = cables.poll();
             walked.add(cable);
-            visit(level, cable, seen, cables, found);
+            visit(level, cable, seen, cables, found, generators);
         }
         boolean cut = !cables.isEmpty();
         if (cut && !toldOfCut) {
@@ -691,7 +717,7 @@ public final class MachineIO {
         }
         List<Receiver> receivers = new ArrayList<>(found.size());
         found.forEach((pos, sides) -> receivers.add(new Receiver(pos, List.copyOf(sides))));
-        Network network = new Network(List.copyOf(receivers), cut, until(now, start));
+        Network network = new Network(List.copyOf(receivers), List.copyOf(generators), cut, until(now, start));
         for (BlockPos cable : walked) {
             kept.byCable.put(cable, network);
         }
@@ -727,7 +753,7 @@ public final class MachineIO {
      * each side a cable touches. Nothing in an unloaded chunk is looked at.
      */
     private static void visit(ServerLevel level, BlockPos cable, Set<BlockPos> seen, ArrayDeque<BlockPos> cables,
-            Map<BlockPos, List<Direction>> found) {
+            Map<BlockPos, List<Direction>> found, Set<BlockPos> generators) {
         LevelChunk chunk = loadedChunk(level, cable);
         BlockState state = chunk == null ? null : chunk.getBlockState(cable);
         if (state == null || !(state.getBlock() instanceof EnergyCableBlock)) {
@@ -750,6 +776,8 @@ public final class MachineIO {
                 }
             } else if (receives(level, nextChunk, next, nextState, dir.getOpposite())) {
                 addSide(found, next, dir.getOpposite());
+            } else if (nextState.hasBlockEntity() && isGenerator(nextChunk.getBlockEntity(next))) {
+                generators.add(next.immutable());
             }
         }
     }

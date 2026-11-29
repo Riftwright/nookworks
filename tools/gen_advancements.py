@@ -70,145 +70,77 @@ VELARIUM = ("velarium_sword", "velarium_pickaxe", "velarium_axe", "velarium_shov
 CHAIRS = [f"{w}_chair" for w in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar",
                                  "crimson", "warped", "bamboo", "dawnwood")]
 
+VELARIUM_ARMOR = ("velarium_helmet", "velarium_chestplate", "velarium_leggings", "velarium_boots")
+
+
+def wearing(slot, items):
+    """Wear one of these in this slot: 26.3's equipment predicate, as vanilla's Light as a Rabbit writes it. The
+    inventory changes as a piece is put on, which sets the trigger off."""
+    return {"trigger": "minecraft:inventory_changed", "conditions": {"player": {
+        "type": "minecraft:entity_properties", "entity": "this",
+        "predicate": {"minecraft:equipment": {slot: {"items": [f"nookworks:{i}" for i in items]}}}}}}
+
+
+def ate(tag):
+    return {"trigger": "minecraft:consume_item", "conditions": {"item": {"items": f"#nookworks:{tag}"}}}
+
+
 # id: (parent, icon, frame, criteria)
 #
-# Each hangs from what it really takes, so the tab reads in the order things can be done: off the root only what can be
-# made from the start, out of vanilla's materials; the rest under the step of ours it needs (the machine it is made in,
-# the material it is made of). A thing that takes two of ours hangs from the one that comes later in play, and its
-# line or a sibling says the other (brass from the Retort, its zinc sifted out of gravel). Vanilla's own gates - the
-# Nether's quartz for a comparator, diamonds - are vanilla's to show: a thing behind only those stays off the root.
-# A thing made of vanilla's materials alone that is only of use with a thing of ours hangs from that one instead, as a
-# player meets it: the Energy Cable from the machines, the Filament Bulb from the rope it hangs on, the Spawn Egg Brewer
-# from the Mob Bottle, the Frying Pan and a dish set out from the Iron Pot, the Water Pump and the Wrench from the pipe.
-# (Reviewed 2026-11-22: the Printing Press hung from the poster it does not take, Caustic Soda from brass beside the
-# Electrolytic Cell it is made in, the Spawner Controller from the Machine Chassis it is not made of.)
+# Rebuilt from zero on 2026-11-28/29 (DECISIONS, "Advancements and the quest book, rebuilt from zero"): a moment worth
+# remembering at vanilla's temperature, one to three a part - something done, tasted, found or reached, never a thing
+# made (making is the pack's quest book's to guide). Light: nothing asks for a collection, as a player of Nookworks
+# alone uses only the parts they want. What no vanilla trigger tells is the mod's to award (feature/ModAdvancements).
+# Each still hangs from what it really takes. Ids are the old ones where the moment is the same.
 TREE = {
-    # from the start
-    "rope": ("root", "rope", "task", {"rope": has("rope", "thin_rope")}),
-    "filament_bulb": ("rope", "filament_bulb", "task", {"bulb": has("filament_bulb")}),
-    "dried_fish": ("rope", "dried_fish", "task", {"fish": has("dried_fish")}),
+    # home
     "seat": ("root", "oak_chair", "task", {"seat": riding("seat")}),
-    "hammer": ("root", "iron_hammer", "task", {"hammer": has(*HAMMERS)}),
-    "nourished_soil": ("root", "nourished_soil", "task", {"soil": has("nourished_soil")}),
-    "flour": ("root", "flour", "task", {"flour": has("flour")}),
-    # under the salt it takes, as udon is: salt comes long after flour (a Generator, a Retort, the Sifter)
-    "bread": ("salt", "minecraft:bread", "task", {"risen": has("risen_dough")}),
+    "rope": ("root", "thin_rope", "task", {"hung": by_the_mod()}),  # a thing hung on a span between two posts
+    "dried_fish": ("rope", "dried_fish", "task", {"fish": has("dried_fish")}),
+    "poster": ("root", "poster", "task", {"hung": by_the_mod()}),  # a Poster put up on a wall
+    # soil and wood
+    "rare_seed": ("root", "rare_seed", "task", {"seed": has("rare_seed")}),
+    "dawnwood": ("rare_seed", "dawnwood_log", "task", {"log": has("dawnwood_log")}),
+    # the kitchen
+    "meal": ("root", "tonkatsu", "task", {"ate": ate("home_cooking")}),
+    # hidden until had: raw meat or fish that disagreed (feature/FoodPoisoning, as the symptoms start)
+    "food_poisoning": ("root", "minecraft:rotten_flesh", "task", {"sick": by_the_mod()}),
+    # tools
+    "hammer": ("root", "iron_hammer", "task", {"swing": by_the_mod()}),  # two or more blocks out of one swing
+    "lode_pearl": ("root", "lode_pearl", "task", {"home": by_the_mod()}),  # a Lode Pearl's landing at its lodestone
+    # the workshop
     "oil_press": ("root", "vegetable_oil_bottle", "task", {"oil": has("vegetable_oil_bottle", "vegetable_oil_bucket")}),
-    "oil_lamp": ("oil_press", "oil_lamp", "task", {"lamp": has("oil_lamp")}),
-    "tonkatsu": ("oil_press", "tonkatsu", "goal", {"tonkatsu": has("tonkatsu")}),
-    "copper_pipe": ("root", "copper_pipe", "task", {"pipe": has("copper_pipe")}),
-    "workbench": ("root", "iron_workbench", "task", {"workbench": has("iron_workbench", "brass_workbench")}),
-    "storage": ("root", "iron_storage_barrel", "task",
-                {"storage": has("iron_storage_barrel", "gold_storage_barrel", "diamond_storage_barrel", "netherite_storage_barrel",
-                                "velarium_storage_barrel")}),
-    "storage_upgrade": ("storage", "iron_storage_upgrade", "task",
-                        {"upgrade": has("iron_storage_upgrade", "gold_storage_upgrade", "diamond_storage_upgrade",
-                                        "netherite_storage_upgrade", "velarium_storage_upgrade")}),
-    "magnet": ("root", "magnet", "task", {"magnet": has("magnet", "advanced_magnet")}),
-    "lode_pearl": ("root", "lode_pearl", "task", {"pearl": has("lode_pearl")}),
-    "dark_matter": ("root", "dark_matter", "task", {"dark": placed("dark_matter")}),
-    "mob_bottle": ("root", "mob_bottle", "task", {"bottled": by_the_mod()}),  # MobBottleItem.tryCapture
-    "spawn_egg_brewer": ("mob_bottle", "spawn_egg_brewer", "task", {"brewer": has("spawn_egg_brewer")}),
-    "experience": ("root", "experience_bucket", "task", {"bucket": has("experience_bucket")}),
-    "repair_box": ("experience", "repair_box", "task", {"box": has("repair_box")}),
-    "item_sorter": ("root", "item_sorter", "task", {"sorter": has("item_sorter", "precision_sorter")}),
-    "sorter_gear": ("item_sorter", "gold_sorter_gear", "task",
-                    {"gear": has("gold_sorter_gear", "diamond_sorter_gear", "netherite_sorter_gear", "velarium_sorter_gear")}),
-    # sifting, and what turns up in it
-    "sifter": ("root", "sifter", "task", {"sifter": has("sifter")}),
-    # by a tag of its own, which takes the common onion tag in: with Farmer's Delight the Sifter gives its onions instead
-    "new_crops": ("sifter", "corn", "task", {"crop": {"trigger": "minecraft:inventory_changed",
-                                                       "conditions": {"items": [{"items": "#nookworks:new_crops"}]}}}),
-    # with Farmer's Delight the Sifter gives its rice instead of ours: planting either counts
-    "rice": ("sifter", "brown_rice", "task", {"rice": placed_any("rice_crops")}),
-    "white_rice": ("rice", "white_rice", "task", {"rice": has("white_rice")}),
-    "cooked_rice": ("white_rice", "cooked_rice", "task", {"rice": has("cooked_rice")}),
-    "rare_seed": ("sifter", "rare_seed", "task", {"seed": has("rare_seed")}),
-    "dawnwood": ("rare_seed", "dawnwood_log", "goal", {"log": has("dawnwood_log")}),
-    "zinc": ("sifter", "raw_zinc", "task", {"zinc": has("raw_zinc")}),
-    "ventilation": ("zinc", "ventilation_fan", "task", {"air": has("range_hood", "ventilation_fan")}),
-    # machines, and the power they run on
-    "machine_chassis": ("root", "machine_chassis", "task", {"machine_chassis": has("machine_chassis")}),
-    "generator": ("machine_chassis", "generator", "task", {"generator": has("generator")}),
-    "energy_cable": ("machine_chassis", "energy_cable", "task", {"cable": has("energy_cable")}),
-    "electric_furnace": ("machine_chassis", "electric_furnace", "task", {"furnace": has("electric_furnace")}),
-    "crusher": ("machine_chassis", "crusher", "task", {"crusher": has("crusher")}),
-    "wood_chips": ("crusher", "wood_chips", "task", {"chips": has("wood_chips")}),
-    "compressor": ("machine_chassis", "compressor", "task", {"compressor": has("compressor")}),
-    "recycler": ("crusher", "recycler", "task", {"recycler": has("recycler")}),
-    "spawner_controller": ("root", "spawner_controller", "task", {"controller": has("spawner_controller")}),
-    "barter_terminal": ("machine_chassis", "barter_terminal", "task", {"terminal": has("barter_terminal")}),
-    # the Sealed Retort (a powered machine), and what is made in it
-    "retort": ("machine_chassis", "retort", "task", {"retort": has("retort")}),
-    # WoodVinegarItem.useOn, once a field has taken it: any click with the bottle on a block (loading a Distiller) counted
-    "wood_vinegar": ("retort", "wood_vinegar", "task", {"vinegar": by_the_mod()}),
-    "crude_salt": ("retort", "crude_salt", "task", {"crude_salt": has("crude_salt")}),
-    "salt": ("crude_salt", "salt", "task", {"salt": has("salt")}),
-    "udon": ("salt", "udon", "task", {"udon": has("udon")}),
-    "nukazuke": ("salt", "carrot_nukazuke", "task", {"pickle": has("carrot_nukazuke", "beetroot_nukazuke")}),
-    "cinnabar": ("retort", "minecraft:cinnabar", "task", {"cinnabar": has("minecraft:cinnabar")}),
+    "motor": ("oil_press", "drive_wheel", "task", {"belt": by_the_mod()}),  # a belted hand machine turned, to the Motor's owner
+    "generator": ("root", "generator", "goal", {"job": by_the_mod()}),  # a powered machine's first job done, to its owner
+    "experience": ("generator", "experience_bucket", "task", {"bucket": has("experience_bucket")}),
+    # mercury and Velarium, the longest road
+    "cinnabar": ("generator", "minecraft:cinnabar", "task", {"cinnabar": has("minecraft:cinnabar")}),
     "mercury": ("cinnabar", "mercury_bucket", "task", {"mercury": has("mercury_bucket")}),
-    "sulfur_dust": ("cinnabar", "sulfur_dust", "task", {"dust": has("sulfur_dust")}),
+    "velarium_nugget": ("mercury", "velarium_nugget", "goal", {"nugget": has("velarium_nugget")}),
+    "tempered": ("velarium_nugget", "tempered_velarium_ingot", "task", {"tempered": has("tempered_velarium_ingot")}),
+    "velarium_gear": ("tempered", "velarium_chestplate", "goal",
+                      {slot: wearing(slot, VELARIUM_ARMOR) for slot in ("head", "chest", "legs", "feet")}),
+    # the If, and mobs
     "if_world": ("mercury", "if_mirror", "goal", {"if": {"trigger": "minecraft:changed_dimension", "conditions": {"to": "nookworks:if"}}}),
-    "amalgam": ("mercury", "gold_amalgam", "task", {"amalgam": has("gold_amalgam", "iron_amalgam", "copper_amalgam", "mixed_amalgam")}),
-    "distilled": ("amalgam", "distiller", "task", {"distiller": has("distiller")}),
-    "velarium_nugget": ("distilled", "velarium_nugget", "goal", {"nugget": has("velarium_nugget")}),
-    "velarium_ingot": ("velarium_nugget", "velarium_ingot", "task", {"ingot": has("velarium_ingot")}),
-    "tempered": ("velarium_ingot", "tempered_velarium_ingot", "task", {"tempered": has("tempered_velarium_ingot")}),
-    # hidden until had: a red-hot ingot taken in a bare hand burns (a viewer's idea, 2026-10-23). Granted by
-    # RedHotIngotItem: the burn's damage type is shared with add-ons' red-hot items (nookTechnology's steel), whose burn
-    # gave this velarium one in the steel era (r21 round three)
-    "too_hot": ("velarium_ingot", "red_hot_velarium_ingot", "task", {"burned": by_the_mod()}),
-    "velarium_gear": ("tempered", "velarium_chestplate", "challenge", {"gear": has(*VELARIUM)}),
-    # brass, and what is built of it
-    "brass": ("retort", "brass_ingot", "task", {"brass": has("brass_ingot")}),
-    "sight_glass": ("brass", "sight_glass", "task", {"glass": has("sight_glass")}),
-    "copper_tank": ("sight_glass", "copper_tank", "task", {"tank": has("copper_tank")}),
-    "trading_counter": ("brass", "trading_counter", "task", {"counter": placed("trading_counter")}),
-    "wool_shears": ("brass", "wool_shears", "task", {"shorn": shorn("wool_shears")}),
-    "daemon_door": ("dawnwood", "daemon_door", "task", {"door": placed("daemon_door")}),
-    "electrolytic_cell": ("brass", "electrolytic_cell", "task", {"cell": has("electrolytic_cell")}),
-    "caustic_soda": ("electrolytic_cell", "caustic_soda", "task", {"soda": has("caustic_soda")}),
-    "biodiesel": ("caustic_soda", "biodiesel_bucket", "task", {"biodiesel": has("biodiesel_bottle", "biodiesel_bucket")}),
-    # under the fuel it alone burns, the last of what it takes in play; its line names the Generator and tank it is built of
-    "diesel_generator": ("biodiesel", "diesel_generator", "task", {"engine": has("diesel_generator")}),
-    "wood_pulp": ("caustic_soda", "wood_pulp", "task", {"pulp": has("wood_pulp")}),
-    "fine_paper": ("wood_pulp", "fine_paper", "goal", {"paper": has("fine_paper")}),
-    "poster": ("fine_paper", "poster", "task", {"poster": has("poster")}),
-    "printing_press": ("fine_paper", "printing_press", "task", {"press": has("printing_press")}),
-    "label": ("printing_press", "label", "task", {"label": has("label")}),
-    # the kitchen (1.3, 1.7): the pot, the pan, a dish set out, the tap that fills them and the stove that heats them
-    "iron_pot": ("root", "iron_pot", "task", {"pot": has("iron_pot")}),
-    "frying_pan": ("iron_pot", "frying_pan", "task", {"pan": has("frying_pan")}),
-    "set_table": ("iron_pot", "plate", "task", {"served": by_the_mod()}),  # PlateBlock.useItemOn, food set on a Plate
-    "kitchen_tap": ("brass", "kitchen_tap", "task", {"tap": placed("kitchen_tap")}),
-    "electric_stove": ("machine_chassis", "electric_stove", "task", {"stove": has("electric_stove")}),
-    # moving things, and people
-    "item_warp": ("brass", "item_warp_sender", "task", {"warp": has("item_warp_sender", "horizontal_item_warp_sender")}),
-    "elevator": ("brass", "elevator", "task", {"elevator": has("elevator")}),
-    "warp_anchor": ("dark_matter", "warp_anchor", "task", {"anchor": has("warp_anchor")}),
-    "camera": ("brass", "camera", "task", {"camera": has("camera")}),  # not a photo taken: a server may switch photos off
-    "building_wand": ("root", "building_wand", "task", {"wand": has("building_wand", "reinforced_building_wand")}),
-    # machines, and what goes with the pipes
-    "motor": ("machine_chassis", "motor", "task", {"motor": has("motor")}),
-    "planter": ("machine_chassis", "planter", "task", {"planter": has("planter")}),
-    "stone_maker": ("machine_chassis", "stone_maker", "task", {"maker": has("stone_maker")}),
-    "laser": ("machine_chassis", "laser", "task", {"laser": has("laser")}),
-    "water_pump": ("copper_pipe", "water_pump", "task", {"pump": has("water_pump")}),
-    "wrench": ("copper_pipe", "wrench", "task", {"pull": by_the_mod()}),  # WrenchItem, a pipe's side set to pull
+    "mob_bottle": ("root", "mob_bottle", "task", {"bottled": by_the_mod()}),  # MobBottleItem.tryCapture
 }
 
 # What an advancement asks for that is no item in hand stands for this item of ours: a deed done with it, a block of no
-# item, a place reached through it. Every other advancement stands for the items its criteria name.
+# item, a place reached through it. Every other advancement stands for the items its criteria name. An empty list:
+# nothing of ours, so no part takes it away.
 STANDS_FOR = {
     "seat": CHAIRS,
-    "rice": ["brown_rice"],
+    "rope": ["thin_rope", "thin_chain", "rope"],
+    "poster": ["poster"],
+    "meal": ["iron_pot", "frying_pan"],
+    "food_poisoning": [],
+    "hammer": list(HAMMERS),
+    "lode_pearl": ["lode_pearl"],
+    "motor": ["motor"],  # the Drive Wheel is in no part: the Motor alone says whether a belt can turn anything
+    "generator": ["generator", "diesel_generator"],
+    "velarium_gear": list(VELARIUM_ARMOR),
     "mob_bottle": ["mob_bottle"],
-    "wood_vinegar": ["wood_vinegar"],
     "if_world": ["if_mirror"],
-    "too_hot": ["red_hot_velarium_ingot"],
-    "set_table": ["plate"],
-    "wrench": ["wrench"],
 }
 
 
@@ -251,8 +183,39 @@ def conditions_of(name, can_go):
     return found
 
 
-# Shown in the tab only once had: a joke found by doing it
-HIDDEN = {"too_hot"}
+# Shown in the tab only once had: a joke found by doing it. ("Too Hot to Handle" went to nookTechnology, 2026-11-29.)
+HIDDEN = {"food_poisoning"}
+
+# The pack's quest advancements, nookworks:quest/<name> (DECISIONS, "What the quest book counts"): no display, so
+# nothing in the tab, no toast, no chat line - what the quest book asks that only the mod can tell, awarded by its code
+# (feature/ModAdvancements.quest, criterion "done"; Nook Quests resets quest/ ones). Each name: the groups of items of
+# ours it stands for, every group needed and any item of a group enough - a part switched off takes the quest's
+# advancement with it, as the tab's.
+QUEST = {
+    "load_lifted": [["rope"]],  # a tied load hoisted a block or more on its rope (RopeBlock)
+    "lit_line": [["thin_rope", "thin_chain", "rope"]],  # four lights or more lit at once by a post's signal (RopeSignals)
+    "dice_by_redstone": [["dice"]],  # a die rolled by a redstone signal comes to rest (DiceBlock)
+    "two_dishes": [["iron_pot", "frying_pan"]],  # two different dishes done in one pot, taken out (IronPotBlock)
+    "tap_kitchen": [["kitchen_tap"], ["electric_stove"], ["iron_pot", "frying_pan"]],  # a dish of tap water done on a stove
+    "tank_filled": [["copper_tank"], ["copper_pipe"]],  # a Copper Tank filled to the brim through a pipe
+    "replanted": [],  # saplings set again by Rootbound after a felling (feature/Rootbound)
+    "moved_machine": [["wrench"]],  # a machine taken up by the Wrench with its contents, set down again
+    "printed_photo": [["printing_press"], ["camera"]],  # a photo printed at the Printing Press, for who pressed print
+    "bottled_enchanting": [["liquid_experience_bottle"]],  # a Liquid Experience Bottle made a Bottle o' Enchanting
+    "full_table": [["plate"]],  # sat down at a table whose plates hold four different dishes (furniture/FullTable)
+    "rescued_trader": [["mob_bottle"], ["trading_counter"], ["if_mirror"]],  # a villager from the If set to work at a counter
+}
+QUEST_OUT = OUT / "quest"
+
+
+def quest_advancement(groups, can_go):
+    data = {"criteria": {"done": by_the_mod()}, "requirements": [["done"]], "sends_telemetry_event": False}
+    conditions = []
+    for group in groups:
+        items = sorted(f"nookworks:{i}" for i in group)
+        if all(i in can_go for i in items):
+            conditions.append({"type": "nookworks:available", "items": items, "any": True})
+    return {"neoforge:conditions": conditions, **data} if conditions else data
 
 
 def advancement(parent, icon, frame, criteria):
@@ -279,7 +242,15 @@ def main():
             display["hidden"] = True
         (OUT / f"{name}.json").write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
         written += 1
-    print(f"wrote {written} advancements (root is kept by hand)")
+    # the ones the table no longer has go: their files would load as advancements still
+    gone = [f for f in OUT.glob("*.json") if f.stem != "root" and f.stem not in TREE]
+    QUEST_OUT.mkdir(exist_ok=True)
+    for name, groups in QUEST.items():
+        (QUEST_OUT / f"{name}.json").write_bytes((json.dumps(quest_advancement(groups, can_go), indent=2) + "\n").encode("utf-8"))
+    gone += [f for f in QUEST_OUT.glob("*.json") if f.stem not in QUEST]
+    for f in gone:
+        f.unlink()
+    print(f"wrote {written} advancements (root is kept by hand) and {len(QUEST)} quest ones, removed {len(gone)}")
 
 
 if __name__ == "__main__":

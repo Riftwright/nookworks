@@ -129,6 +129,7 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
         maker.payWork(energy);
         if (++maker.progress >= MachineTuning.time(TICKS_PER_ITEM)) {
             maker.progress = 0;
+            maker.jobDone(level, null, java.util.List.of(), java.util.List.of(new ItemStack(product)));
             if (held.isEmpty()) {
                 maker.items.set(OUTPUT, new ItemStack(product));
             } else {

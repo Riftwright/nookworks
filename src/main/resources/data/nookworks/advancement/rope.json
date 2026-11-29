@@ -1,22 +1,12 @@
 {
   "criteria": {
-    "rope": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "nookworks:rope",
-              "nookworks:thin_rope"
-            ]
-          }
-        ]
-      }
+    "hung": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
     "icon": {
-      "id": "nookworks:rope"
+      "id": "nookworks:thin_rope"
     },
     "title": {
       "translate": "advancements.nookworks.rope.title"
@@ -27,7 +17,7 @@
   },
   "requirements": [
     [
-      "rope"
+      "hung"
     ]
   ],
   "sends_telemetry_event": false,

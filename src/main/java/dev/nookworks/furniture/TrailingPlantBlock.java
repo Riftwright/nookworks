@@ -1,9 +1,11 @@
 package dev.nookworks.furniture;
 
+import dev.nookworks.registry.GlazedPots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -56,6 +58,12 @@ public class TrailingPlantBlock extends Block implements BonemealableBlock {
             return Blocks.AIR.defaultBlockState();
         }
         return side == Direction.DOWN ? state.setValue(TIP, !neighbourState.is(this)) : state;
+    }
+
+    /** A middle-click picks the planter they grow from, as on vanilla's vines' bodies (r25: it picked nothing). */
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        return new ItemStack(this == GlazedPots.TRAIL_PINK.get() ? GlazedPots.HANGING_PINK.get() : GlazedPots.HANGING_GREEN.get());
     }
 
     /** The planter these strands grow from, or null. */

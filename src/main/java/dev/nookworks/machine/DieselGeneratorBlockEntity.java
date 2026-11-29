@@ -79,6 +79,8 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
             gen.burning -= FE_PER_TICK;
             gen.addEnergy(MachineTuning.generated(FE_PER_TICK));
             gen.lastBurned = level.getGameTime();
+            dev.nookworks.feature.OwnerCredits.custom(server, gen.owner, dev.nookworks.registry.ModStats.DIESEL_ENERGY,
+                    MachineTuning.generated(FE_PER_TICK));
         }
         boolean lit = allowed && gen.hasFuel() && level.getGameTime() - gen.lastBurned <= EMBERS;
         // Running while its lamp is lit, as a Generator is while its fire shows, so a light load does not show
@@ -91,6 +93,7 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
         if (state.getValue(DieselGeneratorBlock.LIT) != lit) {
             level.setBlock(pos, state.setValue(DieselGeneratorBlock.LIT, lit), 3);
         }
+        PowerNetworks.tell(server, pos, gen.owner);
     }
 
     /** Takes a gulp from the tank when what is burning will not last the tick; whether there is a tick's fuel now. */

@@ -70,7 +70,9 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
         recycler.payWork(FE_PER_TICK);
         if (++recycler.progress >= MachineTuning.time(recipe.ticks())) {
             recycler.progress = 0;
+            ItemStack used = recycler.items.get(INPUT).copyWithCount(1);
             ItemStack out = recipe.outputFor(recycler.items.get(INPUT), level.getRandom());
+            recycler.jobDone(level, null, java.util.List.of(used), java.util.List.of(out));
             recycler.items.get(INPUT).shrink(1);
             recycler.store(out);
             recycler.flush(server, pos);

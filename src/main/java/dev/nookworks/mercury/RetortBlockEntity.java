@@ -206,6 +206,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
         this.showFire(level, pos, true);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            List<ItemStack> before = this.snapshot();
             if (fromTank) {
                 this.water.set(0, this.water.getResource(0), this.waterStored() - BUCKET);
             } else {
@@ -221,6 +222,13 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
                 recipe.remainder().ifPresent(item -> this.addOutput(new ItemStack(item))); // no bucket came in with piped water
             }
             recipe.liquid().ifPresent(given -> Tanks.set(this.liquid, given.getFluid(), this.liquidStored() + given.getAmount()));
+            // a data map's job: what went in from the slots (with piped water, the bucket its entry is for), what came out
+            List<ItemStack> used = this.usedSince(before);
+            if (fromTank) {
+                used.add(new ItemStack(Items.WATER_BUCKET));
+            }
+            this.jobDone(level, null, used, this.madeSince(before));
+            dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.MERCURY_MADE, recipe.mercury());
             this.experience.keep(this.level, this.worldPosition, recipe.experience());
             if (this.liquidStored() > 0) {
                 this.outlet.push(level, pos, this, this.liquid);

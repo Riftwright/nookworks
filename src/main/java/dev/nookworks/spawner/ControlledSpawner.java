@@ -22,6 +22,25 @@ public interface ControlledSpawner {
     /** Applies {@code settings} until the given game time. */
     void nookworks$control(SpawnerSettings settings, long untilGameTime);
 
+    /**
+     * Whose power pays for the settings in force, and the controller's place: each mob the spawner makes under them is
+     * counted to {@code owner} (statistic {@code nookworks:spawner_spawns} and a job of the controller's, MachineJobs).
+     */
+    void nookworks$paidBy(java.util.@Nullable UUID owner, net.minecraft.core.@Nullable BlockPos controller);
+
+    /**
+     * A mob the spawner at {@code spawner} made under a controller's settings, paid for by {@code owner} through the
+     * controller at {@code controller}: counted to them. BaseSpawnerMixin calls it.
+     */
+    static void spawned(net.minecraft.server.level.ServerLevel level, java.util.UUID owner, net.minecraft.core.BlockPos controller) {
+        dev.nookworks.feature.OwnerCredits.custom(level, owner, dev.nookworks.registry.ModStats.SPAWNER_SPAWNS, 1);
+        net.minecraft.world.level.block.state.BlockState there = level.isLoaded(controller) ? level.getBlockState(controller) : null;
+        if (there == null || !there.is(dev.nookworks.registry.ModBlocks.SPAWNER_CONTROLLER.get())) {
+            there = dev.nookworks.registry.ModBlocks.SPAWNER_CONTROLLER.get().defaultBlockState();
+        }
+        dev.nookworks.machine.MachineJobs.done(level, controller, there, owner, null, java.util.List.of(), java.util.List.of(), true);
+    }
+
     /** The settings in force right now, or null for vanilla behaviour. */
     @Nullable SpawnerSettings nookworks$activeControl(Level level);
 

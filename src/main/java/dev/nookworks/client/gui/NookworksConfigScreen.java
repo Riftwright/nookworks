@@ -9,6 +9,7 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.SettingsGroups.Entry;
@@ -338,23 +339,16 @@ public final class NookworksConfigScreen extends Screen {
 
     static Component format(Opt opt, double v) {
         boolean whole = opt.value() instanceof ModConfigSpec.IntValue;
-        String n = whole ? String.format(Locale.ROOT, "%,d", Math.round(v))
-                : v == Math.rint(v) ? String.format(Locale.ROOT, "%.1f", v) : String.format(Locale.ROOT, "%s", trim(v));
+        Component n = whole ? Decimals.grouped(Math.round(v)) : v == Math.rint(v) ? Decimals.fixed(v, 1) : Decimals.of(v, 2);
         return switch (opt.unit()) {
-            case PLAIN -> Component.literal(n);
+            case PLAIN -> n;
             case BLOCKS -> Component.translatable("nookworks.settings.unit.blocks", n);
             case TIMES -> Component.translatable("nookworks.settings.unit.times", n);
             case PERCENT -> Component.translatable("nookworks.settings.unit.percent", n);
             case CHANCE -> Component.translatable("nookworks.settings.unit.percent", String.valueOf(Math.round(v * 100)));
-            case TICKS -> Component.translatable("nookworks.settings.unit.ticks", n, trim(v / 20.0));
+            case TICKS -> Component.translatable("nookworks.settings.unit.ticks", n, Decimals.of(v / 20.0, 2));
             case STACKS -> Component.translatable("nookworks.settings.unit.stacks", n);
         };
-    }
-
-    private static String trim(double v) {
-        String s = String.format(Locale.ROOT, "%.2f", v);
-        s = s.contains(".") ? s.replaceAll("0+$", "").replaceAll("\\.$", "") : s;
-        return s;
     }
 
     // ---- drawing

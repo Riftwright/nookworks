@@ -940,5 +940,104 @@
         "volume": 0.22
       }
     ]
+  },
+  "block.valve.turn": {
+    "subtitle": "subtitles.nookworks.block.valve.turn",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event"
+      }
+    ]
+  },
+  "block.iron_lid.open": {
+    "subtitle": "subtitles.nookworks.block.iron_lid.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event"
+      }
+    ]
+  },
+  "block.iron_lid.close": {
+    "subtitle": "subtitles.nookworks.block.iron_lid.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.close",
+        "type": "event"
+      }
+    ]
+  },
+  "block.dice.clack": {
+    "subtitle": "subtitles.nookworks.block.dice.roll",
+    "sounds": [
+      {
+        "name": "minecraft:block.bone_block.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "item.building_wand.fail": {
+    "subtitle": "subtitles.nookworks.item.building_wand.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.dispenser.fail",
+        "type": "event"
+      }
+    ]
+  },
+  "block.warp_anchor.on": {
+    "subtitle": "subtitles.nookworks.block.warp_anchor.on",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event"
+      }
+    ]
+  },
+  "block.warp_anchor.off": {
+    "subtitle": "subtitles.nookworks.block.warp_anchor.off",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event"
+      }
+    ]
+  },
+  "block.warp_anchor.stop": {
+    "subtitle": "subtitles.nookworks.block.warp_anchor.stop",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event"
+      }
+    ]
+  },
+  "block.trading_counter.bell": {
+    "subtitle": "subtitles.nookworks.block.trading_counter.bell",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "block.machine_bell.switch": {
+    "subtitle": "subtitles.nookworks.block.machine_bell.switch",
+    "sounds": [
+      {
+        "name": "minecraft:block.comparator.click",
+        "type": "event"
+      }
+    ]
+  },
+  "block.nested_timer.tick": {
+    "subtitle": "subtitles.nookworks.block.nested_timer.tick",
+    "sounds": [
+      {
+        "name": "minecraft:block.comparator.click",
+        "type": "event"
+      }
+    ]
   }
 }

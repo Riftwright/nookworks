@@ -1,13 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:sifter"
-      ],
-      "any": true
-    }
-  ],
   "criteria": {
     "seed": {
       "trigger": "minecraft:inventory_changed",
@@ -39,5 +30,5 @@
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "nookworks:sifter"
+  "parent": "nookworks:root"
 }

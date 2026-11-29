@@ -1,8 +1,8 @@
 package dev.nookworks.client.gui;
 
 import java.util.List;
-import java.util.Locale;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.RepairBoxBlockEntity;
 import dev.nookworks.experience.RepairBoxMenu;
 import dev.nookworks.machine.MachineLayout;
@@ -149,8 +149,8 @@ public class RepairBoxScreen extends AbstractContainerScreen<RepairBoxMenu> impl
         super.extractTooltip(graphics, mouseX, mouseY);
     }
 
-    private static String number(int n) {
-        return String.format(Locale.ROOT, "%,d", n);
+    private static Component number(int n) {
+        return Decimals.grouped(n);
     }
 
     @Override

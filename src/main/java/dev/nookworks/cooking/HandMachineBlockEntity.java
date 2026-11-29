@@ -95,6 +95,9 @@ public abstract class HandMachineBlockEntity extends MachineBlockEntity implemen
         }
         if (++this.turns >= recipe.turns()) {
             this.turns = 0;
+            // turned by a hand, the job is that player's (a Motor's turn counts none: HandTurns)
+            dev.nookworks.machine.HandTurns.jobDone(this.worldPosition, this.getBlockState(),
+                    java.util.List.of(this.items.get(INPUT).copyWithCount(1)), java.util.List.of(recipe.output()));
             this.items.get(INPUT).shrink(1);
             ItemStack out = this.items.get(OUTPUT);
             if (out.isEmpty()) {

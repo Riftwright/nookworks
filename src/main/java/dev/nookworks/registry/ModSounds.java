@@ -123,6 +123,29 @@ public final class ModSounds {
     /** A Kitchen Tap's stream while it pours: one file made to loop, held on by client/TapStream. */
     public static final Supplier<SoundEvent> KITCHEN_TAP_POUR = event("block.kitchen_tap.pour");
 
+    // Borrowed vanilla sounds given subtitles of their own (r25: with subtitles on, a lift said "Enderman teleports" and a
+    // die "Block breaking"). Each plays the same vanilla sound as before (sounds.json), until one made for it is heard
+    // and chosen by the user; the names are the ones the sound sweep makes them under.
+    /** A Valve, or an Experience Tank's tap, turned open or shut. */
+    public static final Supplier<SoundEvent> VALVE_TURN = event("block.valve.turn");
+    /** A metal lid lifted and let down: the Magnet Chest's, the Repair Box's. */
+    public static final Supplier<SoundEvent> IRON_LID_OPEN = event("block.iron_lid.open");
+    public static final Supplier<SoundEvent> IRON_LID_CLOSE = event("block.iron_lid.close");
+    /** A die's corner striking as it tumbles, or a die thrown at an If mirror. */
+    public static final Supplier<SoundEvent> DICE_CLACK = event("block.dice.clack");
+    /** A Building Wand that can do nothing where it is used. */
+    public static final Supplier<SoundEvent> BUILDING_WAND_FAIL = event("item.building_wand.fail");
+    /** A Warp Anchor switched on or off by hand, and a warp it stops. */
+    public static final Supplier<SoundEvent> WARP_ANCHOR_ON = event("block.warp_anchor.on");
+    public static final Supplier<SoundEvent> WARP_ANCHOR_OFF = event("block.warp_anchor.off");
+    public static final Supplier<SoundEvent> WARP_ANCHOR_STOP = event("block.warp_anchor.stop");
+    /** The little bell on a Trading Counter, rung when its villager levels up. */
+    public static final Supplier<SoundEvent> TRADING_COUNTER_BELL = event("block.trading_counter.bell");
+    /** A Machine Bell's signal switched by hand. */
+    public static final Supplier<SoundEvent> MACHINE_BELL_SWITCH = event("block.machine_bell.switch");
+    /** A Nested Timer's pulse. */
+    public static final Supplier<SoundEvent> NESTED_TIMER_TICK = event("block.nested_timer.tick");
+
     private ModSounds() {}
 
     private static Supplier<SoundEvent> event(String name) {
