@@ -7,6 +7,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.Event;
@@ -41,6 +44,23 @@ public final class RegisterColorHandlersEvent {
                 return level == null || pos == null ? source.color(state) : source.colorInWorld(state, level, pos);
             };
             this.event.register(colour, blocks);
+            if (!byIndex.isEmpty()) {
+                for (Block block : blocks) {
+                    PARTICLE_TINTS.put(block, byIndex.get(0));
+                }
+            }
+        }
+
+        /** Tint index 0's source of each block registered here: what its break particles are tinted by. */
+        private static final Map<Block, BlockTintSource> PARTICLE_TINTS = new ConcurrentHashMap<>();
+
+        /**
+         * The colour of a block's break particles, as 26.3 asks {@code BlockTintSource.colorAsTerrainParticle}; null for a
+         * block not registered here, which keeps 1.21.1's own (its {@code BlockColor} at index 0).
+         */
+        public static @org.jspecify.annotations.Nullable Integer terrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+            BlockTintSource source = PARTICLE_TINTS.get(state.getBlock());
+            return source == null ? null : source.colorAsTerrainParticle(state, level, pos);
         }
     }
 

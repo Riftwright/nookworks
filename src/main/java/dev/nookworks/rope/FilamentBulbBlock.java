@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -135,5 +136,11 @@ public class FilamentBulbBlock extends Block {
             BlockPos pos, BlockPos neighbourPos) {
         return side == Direction.UP && !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, side, neighbourState, level, pos, neighbourPos);
+    }
+
+    /** It hangs at a mob's head height: no way through (as a hanging lantern). (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

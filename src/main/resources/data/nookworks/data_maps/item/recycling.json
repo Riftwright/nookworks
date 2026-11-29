@@ -407,6 +407,12 @@
     },
     "nookworks:planter": {
       "metal": 19
+    },
+    "nookworks:unlit_lantern": {
+      "metal": 0.89
+    },
+    "nookworks:unlit_soul_lantern": {
+      "metal": 0.89
     }
   }
 }

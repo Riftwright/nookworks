@@ -266,7 +266,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
         }
         boolean flushed = this.flush(level, pos);
         MachineStatus blocked = !isFormed(level, pos) ? MachineStatus.INCOMPLETE
-                : !flushed ? MachineStatus.OUTPUT_BLOCKED
+                : !flushed ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
                 : this.mercury.space() < recipe.mercury() ? MachineStatus.MERCURY_FULL
                 : METHANOL_TANK - this.methanolStored() < methanolMade(recipe) ? MachineStatus.TANK_FULL : null;
@@ -291,6 +291,9 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            // what it used: the charge, or with the tank's wood vinegar, the bottle its entry is for
+            List<ItemStack> used = List.of(fromTank ? new ItemStack(ModOil.WOOD_VINEGAR.get()) : this.items.get(INPUT).copyWithCount(1));
+            List<ItemStack> madeItems = new java.util.ArrayList<>();
             if (fromTank) {
                 Tanks.set(this.woodVinegar, OilFluids.WOOD_VINEGAR.get(), this.woodVinegarStored() - WOOD_VINEGAR_RUN);
                 this.leaveWater(level, pos, WOOD_VINEGAR_RUN - methanolMade(recipe));
@@ -309,9 +312,16 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
                             this.methanolStored() + Math.min(room, made.getCount() * OilFluids.BOTTLE));
                     continue;
                 }
+                madeItems.add(made.copy());
                 if (!this.addOutput(made)) {
                     Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, made);
                 }
+            }
+            this.jobDone(level, null, used, madeItems);
+            if (!fromTank && (used.getFirst().is(dev.nookworks.registry.ModItems.GOLD_AMALGAM.get())
+                    || used.getFirst().is(dev.nookworks.registry.ModItems.IRON_AMALGAM.get())
+                    || used.getFirst().is(dev.nookworks.registry.ModItems.COPPER_AMALGAM.get()))) {
+                dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.AMALGAMS_DISTILLED, 1);
             }
             if (this.methanolStored() > 0) {
                 this.pushMethanol(level, pos);

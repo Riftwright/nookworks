@@ -113,7 +113,7 @@ public final class Elevators {
         // position on the server (its client zeroes its own movement on the axes not relative)
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
-        player.level().playSound(null, to.above(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.4F);
+        player.level().playSound(null, to.above(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.4F);
         return true;
     }
 

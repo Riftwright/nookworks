@@ -130,6 +130,8 @@
     "nookworks:condenser",
     "nookworks:barter_terminal",
     "nookworks:electric_stove",
-    "nookworks:planter"
+    "nookworks:planter",
+    "nookworks:unlit_lantern",
+    "nookworks:unlit_soul_lantern"
   ]
 }

@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -117,6 +118,7 @@ public class PlacedBottlesBlock extends BaseEntityBlock implements RemovalHooks 
             TrayBlock.keepHandEmpty(player.getInventory());
             // taken up, not poured out (it was the sound of a bottle emptied)
             level.playSound(null, pos, ModSounds.PLACED_BOTTLES_CLINK.get(), SoundSource.BLOCKS, 0.4F, 1.2F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a book put on a shelf
             refresh(level, pos, bottles);
         }
         return InteractionResult.SUCCESS;
@@ -168,7 +170,8 @@ public class PlacedBottlesBlock extends BaseEntityBlock implements RemovalHooks 
             return false;
         }
         Block block = ModBlocks.PLACED_BOTTLES.get();
-        if (!level.getBlockState(at).is(block)) {
+        boolean added = level.getBlockState(at).is(block);
+        if (!added) {
             if (level instanceof ServerLevel server && !Permission.mayPlace(server, at, face, player, block.defaultBlockState())) {
                 return false;
             }
@@ -177,9 +180,11 @@ public class PlacedBottlesBlock extends BaseEntityBlock implements RemovalHooks 
         if (!(level.getBlockEntity(at) instanceof PlacedBottlesBlockEntity bottles) || !bottles.add(held)) {
             return false;
         }
+        dev.nookworks.decor.SetDown.placed(player, at, held);
         held.consume(1, player);
         refresh(level, at, bottles);
         level.playSound(null, at, ModSounds.PLACED_BOTTLES_CLINK.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
+        level.gameEvent(player, added ? GameEvent.BLOCK_CHANGE : GameEvent.BLOCK_PLACE, at);
         return true;
     }
 

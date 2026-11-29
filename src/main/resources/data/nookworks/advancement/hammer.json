@@ -15,23 +15,8 @@
     }
   ],
   "criteria": {
-    "hammer": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "nookworks:stone_hammer",
-              "nookworks:copper_hammer",
-              "nookworks:iron_hammer",
-              "nookworks:golden_hammer",
-              "nookworks:diamond_hammer",
-              "nookworks:netherite_hammer",
-              "nookworks:velarium_hammer"
-            ]
-          }
-        ]
-      }
+    "swing": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
@@ -47,7 +32,7 @@
   },
   "requirements": [
     [
-      "hammer"
+      "swing"
     ]
   ],
   "sends_telemetry_event": false,

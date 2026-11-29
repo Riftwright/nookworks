@@ -43,10 +43,25 @@
     "nookworks:pancake_batter": {
       "chance": 0.5
     },
+    "nookworks:donut_dough": {
+      "chance": 0.5
+    },
     "nookworks:corn": {
       "chance": 0.65
     },
     "nookworks:onion": {
+      "chance": 0.65
+    },
+    "nookworks:carrot_nukazuke": {
+      "chance": 0.65
+    },
+    "nookworks:beetroot_nukazuke": {
+      "chance": 0.65
+    },
+    "nookworks:flour": {
+      "chance": 0.65
+    },
+    "nookworks:breadcrumbs": {
       "chance": 0.65
     },
     "nookworks:rice_bale": {
@@ -68,6 +83,12 @@
       "chance": 0.85
     },
     "nookworks:tamagoyaki": {
+      "chance": 0.85
+    },
+    "nookworks:french_fries": {
+      "chance": 0.85
+    },
+    "nookworks:salt_onigiri": {
       "chance": 0.85
     }
   }

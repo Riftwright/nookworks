@@ -32,4 +32,17 @@ public class OnionBlock extends CropBlock {
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[this.getAge(state)];
     }
+
+    /** Picked ripe by a player: one more of their {@code nookworks:crops_harvested} ({@link dev.nookworks.crop.Harvests}). */
+    @Override
+    public void playerDestroy(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, BlockPos pos,
+            BlockState state, net.minecraft.world.level.block.entity.@org.jspecify.annotations.Nullable BlockEntity blockEntity,
+            net.minecraft.world.item.ItemStack destroyedWith) {
+        super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
+        if (this.isMaxAge(state)) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+                Harvests.picked(server); // PORT: 1.21.1 hands the player and level as such, on both sides
+            }
+        }
+    }
 }

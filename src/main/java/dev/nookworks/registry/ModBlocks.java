@@ -235,7 +235,7 @@ public final class ModBlocks {
                     .sound(SoundType.LANTERN).noOcclusion().forceSolidOff().pushReaction(PushReaction.DESTROY)));
     /** The Standing Mirror: the If Mirror's Dawnwood frame round a plain glass that reflects (dev.nookworks.decor.StandingMirrorBlock). */
     public static final DeferredBlock<dev.nookworks.decor.StandingMirrorBlock> STANDING_MIRROR = BLOCKS.registerBlock("standing_mirror",
-            dev.nookworks.decor.StandingMirrorBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_ORANGE).strength(2.0F, 3.0F).sound(SoundType.WOOD)
+            dev.nookworks.decor.StandingMirrorBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD)
                     .noOcclusion().pushReaction(PushReaction.DESTROY)));
     /** Books standing on in a row past a full Bookend, five to a block (dev.nookworks.decor.BookendBlock). No item. */
     public static final DeferredBlock<dev.nookworks.decor.BookendBlock> BOOK_ROW = BLOCKS.registerBlock("book_row",
@@ -285,21 +285,21 @@ public final class ModBlocks {
     /** What the Crusher makes of cobbled deepslate and netherrack, for the Sifter: rock is crushed before it is sifted. */
     public static final DeferredBlock<ColoredFallingBlock> DEEPSLATE_GRAVEL = BLOCKS.registerBlock(
             "deepslate_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFF46464E), p),
-            Props.block(p -> p.mapColor(MapColor.DEEPSLATE).strength(0.6F).sound(SoundType.GRAVEL)));
+            Props.block(p -> p.mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL)));
     public static final DeferredBlock<ColoredFallingBlock> NETHER_GRIT = BLOCKS.registerBlock(
             "nether_grit", p -> new ColoredFallingBlock(new ColorRGBA(0xFF7A3030), p),
-            Props.block(p -> p.mapColor(MapColor.NETHER).strength(0.5F).sound(SoundType.NETHERRACK)));
+            Props.block(p -> p.mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(SoundType.NETHERRACK)));
     /** And of End Stone (the user, 2026-10-10): sifted, chorus, ender pearls and the End's other things come out. */
     public static final DeferredBlock<ColoredFallingBlock> END_GRAVEL = BLOCKS.registerBlock(
             "end_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFFC9C98C), p),
-            Props.block(p -> p.mapColor(MapColor.SAND).strength(0.6F).sound(SoundType.GRAVEL)));
+            Props.block(p -> p.mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL)));
     /**
      * And of basalt (the user, 2026-11-14: 「玄武岩を粉砕すると、玄武岩の砂利的なものができて、それをふるうといろいろ出てくる」),
      * the Stone Maker's with blue ice: sifted, iron sand, flint, and now and then sulfur, amethyst and cinnabar.
      */
     public static final DeferredBlock<ColoredFallingBlock> BASALT_GRAVEL = BLOCKS.registerBlock(
             "basalt_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFF34343A), p),
-            Props.block(p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.6F).sound(SoundType.GRAVEL)));
+            Props.block(p -> p.mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL)));
     /**
      * Cinnabar, the rock mercury is roasted out of: what Basalt Gravel gives the Sifter now and then. 26.3 has it in
      * vanilla (from its sulfur caves); 1.21.1 has none, so it is ours, a plain block as 26.3's (its strength, tool, colour
@@ -415,7 +415,7 @@ public final class ModBlocks {
      */
     private static DeferredBlock<StorageBlock> storage(String name, StorageTier tier, SoundType sound) {
         return BLOCKS.registerBlock(name, p -> new StorageBlock(tier, p),
-                Props.block(p -> p.mapColor(MapColor.WOOD).strength(3.0F, 1200.0F).sound(sound)));
+                Props.block(p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(3.0F, 1200.0F).sound(sound)));
     }
 
     private static DeferredBlock<SorterBlock> sorter(String name, SorterTier tier, SoundType sound) {

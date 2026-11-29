@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -106,6 +107,12 @@ public class TrashCanBlock extends BaseEntityBlock implements RemovalHooks {
             player.displayClientMessage(can.statusLine(), true);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** It stands nearly a block high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

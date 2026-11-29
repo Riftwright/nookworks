@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -311,6 +312,7 @@ public class BookendBlock extends BaseEntityBlock implements RemovalHooks {
         held.consume(1, player);
         refresh(level, at, target);
         level.playSound(null, at, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(player, GameEvent.BLOCK_CHANGE, at); // a sculk sensor hears it, as at a chiseled bookshelf
         return true;
     }
 
@@ -333,6 +335,7 @@ public class BookendBlock extends BaseEntityBlock implements RemovalHooks {
             }
             TrayBlock.keepHandEmpty(player.getInventory());
             level.playSound(null, end, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, end);
             refresh(level, end, books);
         }
         return InteractionResult.SUCCESS;

@@ -24,6 +24,8 @@ public abstract class PortButton extends AbstractButton {
     private Component inactiveMessage;
     /** The press under way, for {@link #onPress()} when 1.21.1 presses the button itself. */
     private @Nullable InputWithModifiers pressing;
+    /** 26.3's: when set, whether the sprite is drawn lit, in place of hovered or focused (a tab that stays chosen). */
+    private java.util.function.@Nullable Supplier<Boolean> overrideRenderHighlightedSprite;
 
     protected PortButton(int x, int y, int width, int height, Component message) {
         super(x, y, width, height, message);
@@ -69,8 +71,14 @@ public abstract class PortButton extends AbstractButton {
 
     /** Vanilla's button: plain, lit while hovered or focused, dim while inactive. */
     protected final void extractDefaultSprite(GuiGraphicsExtractor graphics) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(),
+        boolean lit = this.overrideRenderHighlightedSprite != null ? this.overrideRenderHighlightedSprite.get() : this.isHoveredOrFocused();
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(this.active, lit), this.getX(), this.getY(),
                 this.getWidth(), this.getHeight(), FastColor.ARGB32.colorFromFloat(this.alpha, 1.0F, 1.0F, 1.0F));
+    }
+
+    /** 26.3's: the sprite drawn lit while {@code highlighted} says so, whatever the pointer does. */
+    public void setOverrideRenderHighlightedSprite(java.util.function.Supplier<Boolean> highlighted) {
+        this.overrideRenderHighlightedSprite = highlighted;
     }
 
     // ---- input ----

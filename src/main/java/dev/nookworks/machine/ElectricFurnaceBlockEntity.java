@@ -106,14 +106,14 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
         var holder = this.recipeFor(level, input);
         if (holder.isEmpty()) {
             this.progress = 0;
-            this.status = MachineStatus.IDLE;
+            this.status = this.idleOrHeld(OUTPUT_SLOTS);
             return false;
         }
         SingleRecipeInput recipeInput = new SingleRecipeInput(input);
         ItemStack result = holder.get().value().assemble(recipeInput, level.registryAccess());
         ItemStack out = this.items.get(OUTPUT);
         if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize())) {
-            this.status = MachineStatus.OUTPUT_BLOCKED;
+            this.status = this.outputWaits();
             return false;
         }
         if (!this.redstoneAllows()) {
@@ -129,6 +129,7 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
         this.payWork(FE_PER_TICK);
         if (++this.progress >= this.cookTime) {
             this.progress = 0;
+            this.jobDone(level, holder.get().id(), java.util.List.of(input.copyWithCount(1)), java.util.List.of(result));
             input.shrink(1);
             if (out.isEmpty()) {
                 this.items.set(OUTPUT, result);
@@ -154,7 +155,7 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
      * hopper's beat later ({@link OutputRetry}).
      */
     private void flush(ServerLevel level, BlockPos pos) {
-        if (!this.outputRetry.due(level)) {
+        if (this.holdsOutput() || !this.outputRetry.due(level)) {
             return;
         }
         boolean waiting = false;

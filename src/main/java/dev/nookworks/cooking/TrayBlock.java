@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -117,6 +118,7 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
             boolean dough = stack.is(ModKitchen.BREAD_DOUGH.get());
             tray.place(level, player, stack);
             level.playSound(null, pos, dough ? ModSounds.TRAY_DOUGH.get() : ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a book put on a shelf
         }
         return ItemInteractionResult.SUCCESS;
     }
@@ -149,6 +151,7 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
                 player.setItemInHand(InteractionHand.MAIN_HAND, lifted);
                 // lifted, not broken: the tray's own knock, lower (it was a wooden block breaking, and said so in subtitles)
                 level.playSound(null, pos, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.45F, 0.9F);
+                level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -159,6 +162,7 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
             }
             keepHandEmpty(player.getInventory());
             level.playSound(null, pos, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.3F, 1.2F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.SUCCESS;
     }
@@ -187,6 +191,28 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.TRAY.get(), TrayBlockEntity::serverTick);
+    }
+
+    /**
+     * Broken, it tells a comparator reading it through a block, as a chest does: one there kept its last reading, the
+     * block gone (r23 self-review: a removal tells comparators only when what takes its place gives a reading).
+     */
+    @Override
+    public void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
+        dev.nookworks.port.core.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+
+    /** A comparator reads how full it is ({@link ComparatorReading}). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof TrayBlockEntity be ? ComparatorReading.of(be.itemHandler()) : 0;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

@@ -104,6 +104,7 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            this.jobDone(level);
             if (!Boolean.TRUE.equals(refills(level, below))) {  // known by now: the status check waits on null
                 level.setBlockAndUpdate(below, Blocks.AIR.defaultBlockState());
             }

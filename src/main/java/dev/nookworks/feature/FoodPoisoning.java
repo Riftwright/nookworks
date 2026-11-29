@@ -203,6 +203,7 @@ public final class FoodPoisoning {
         }
         player.setData(INCUBATING, Incubation.NONE);
         now.illness().strike(player);
+        ModAdvancements.award(player, "food_poisoning", "sick");
     }
 
     @SubscribeEvent

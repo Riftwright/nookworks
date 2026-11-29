@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -126,6 +127,12 @@ public class ChevalMirrorBlock extends HorizontalDirectionalBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /** Its frame stands two blocks high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it

@@ -2,10 +2,10 @@ package dev.nookworks.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
-import java.util.Locale;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.storage.StorageMenu;
 import net.minecraft.ChatFormatting;
@@ -199,8 +199,8 @@ public class StorageScreen extends dev.nookworks.port.gui.PortContainerScreen<St
         }
         if (this.isHovering(8, this.fillY() - 2, BAR_X + BAR_W - 8, FILL_H + 4, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(this.font, Component.translatable("gui.nookworks.storage.fill",
-                    String.format(Locale.ROOT, "%,d", this.menu.storedStacks()),
-                    String.format(Locale.ROOT, "%,d", this.menu.tier().stackCapacity())), mouseX, mouseY);
+                    Decimals.grouped(this.menu.storedStacks()),
+                    Decimals.grouped(this.menu.tier().stackCapacity())), mouseX, mouseY);
             return;
         }
         super.extractTooltip(graphics, mouseX, mouseY);

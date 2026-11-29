@@ -315,6 +315,11 @@ def recycling():
         values[f"minecraft:{item}"] = {"metal": n, "kind": "gold"}
     for item, (n, gold) in OURS.items():
         values[f"nookworks:{item}"] = {"metal": n, "kind": "gold"} if gold else {"metal": n}
+    # our unlit lanterns, as much metal as the lit ones they were (r25: an unlit one was refused till it was lit again)
+    values["nookworks:unlit_lantern"] = values["nookworks:unlit_soul_lantern"] = {"metal": JUNK["lantern"]}
+    for wax in ("", "waxed_"):
+        for age in AGES:
+            values[f"nookworks:unlit_{wax}{age}copper_lantern"] = {"metal": COPPER_JUNK["copper_lantern"]}
     return values
 
 

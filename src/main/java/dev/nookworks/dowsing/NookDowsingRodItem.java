@@ -1,11 +1,11 @@
 package dev.nookworks.dowsing;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -208,7 +208,7 @@ public class NookDowsingRodItem extends Item {
             if (!rod.isEmpty()) {
                 rod.remove(DataComponents.LODESTONE_TRACKER);
             }
-            String radius = String.format(Locale.ROOT, "%,d", DowsingSearch.RADIUS);
+            Component radius = Decimals.grouped(DowsingSearch.RADIUS);
             seeker.displayClientMessage(what != null
                     ? Component.translatable("message.nookworks.nook_dowsing_rod.none_of", name(what), radius)
                     : result.outcome() == DowsingSearch.Outcome.NOT_HERE
@@ -224,14 +224,14 @@ public class NookDowsingRodItem extends Item {
             // a structure's place is where it starts, at no height of its own: how far, and no depth
             long distance = Math.max(10, Math.round(across / 10.0) * 10);
             seeker.displayClientMessage(Component.translatable("message.nookworks.nook_dowsing_rod.found_of", name(what),
-                    String.format(Locale.ROOT, "%,d", distance)), true);
+                    Decimals.grouped(distance)), true);
         } else if (across < STRAIGHT) {
             seeker.displayClientMessage(Component.translatable(at.getY() < from.getY()
                     ? "message.nookworks.nook_dowsing_rod.below" : "message.nookworks.nook_dowsing_rod.above", at.getY()), true);
         } else {
             long distance = Math.round(across / 10.0) * 10; // across the ground, in tens
             seeker.displayClientMessage(Component.translatable("message.nookworks.nook_dowsing_rod.found",
-                    String.format(Locale.ROOT, "%,d", distance), at.getY()), true);
+                    Decimals.grouped(distance), at.getY()), true);
         }
         ServerLevel here = seeker.serverLevel();
         here.playSound(null, seeker.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.9F);

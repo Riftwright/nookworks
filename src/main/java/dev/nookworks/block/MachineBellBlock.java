@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -33,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -145,7 +145,8 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock imp
             boolean on = !state.getValue(SIGNAL);
             server.setBlock(pos, state.setValue(SIGNAL, on), Block.UPDATE_ALL);
             server.updateNeighborsAt(pos, this); // a weak signal only: its neighbours are all it reaches
-            server.playSound(null, pos, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.4F, on ? 0.6F : 0.5F);
+            server.playSound(null, pos, ModSounds.MACHINE_BELL_SWITCH.get(), SoundSource.BLOCKS, 0.4F, on ? 0.6F : 0.5F);
+            server.gameEvent(player, on ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
             player.displayClientMessage(Component.translatable(on ? "message.nookworks.machine_bell.signal_on" : "message.nookworks.machine_bell.signal_off"), true);
         }
         return InteractionResult.SUCCESS;

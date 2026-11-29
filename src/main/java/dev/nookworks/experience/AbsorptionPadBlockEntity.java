@@ -155,14 +155,23 @@ public class AbsorptionPadBlockEntity extends BlockEntity implements PreRemoveSi
                     orb.value = orb.getValue() - fit; // PORT: 1.21.1's value is a plain field (the client keeps the orb's old size)
                 }
                 this.add(ExperienceFluids.millibuckets(fit));
+                this.absorbed(fit);
             }
             return;
         }
         this.add(taken * each);
+        this.absorbed(taken * orb.getValue());
         if (taken >= count) {
             orb.discard();
         } else {
             merged.nookworks$setCount(count - taken);
+        }
+    }
+
+    /** {@code points} taken in from orbs: its owner's statistic {@code nookworks:experience_absorbed} (a player's levels drained count none). */
+    private void absorbed(int points) {
+        if (this.level instanceof net.minecraft.server.level.ServerLevel server) {
+            dev.nookworks.feature.OwnerCredits.custom(server, this.owner, dev.nookworks.registry.ModStats.EXPERIENCE_ABSORBED, points);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.nookworks.cooking;
 
+import net.minecraft.core.Direction;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.Clicks;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -104,6 +106,34 @@ public class NukadokoBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.NUKADOKO.get(), NukadokoBlockEntity::serverTick);
+    }
+
+    /**
+     * Broken, it tells a comparator reading it through a block, as a chest does: one there kept its last reading, the
+     * block gone (r23 self-review: a removal tells comparators only when what takes its place gives a reading).
+     */
+    @Override
+    public void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
+        dev.nookworks.port.core.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+
+    /** A comparator reads how full it is ({@link ComparatorReading}). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof NukadokoBlockEntity be ? ComparatorReading.of(be.itemHandler()) : 0;
+    }
+
+    /** It stands over a step high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

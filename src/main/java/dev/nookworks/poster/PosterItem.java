@@ -3,6 +3,7 @@ package dev.nookworks.poster;
 import java.util.List;
 import java.util.function.Consumer;
 
+import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.photo.PhotoPrints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -49,6 +50,7 @@ public class PosterItem extends Item {
         if (level instanceof ServerLevel server) {
             poster.playPlacementSound();
             server.addFreshEntity(poster);
+            ModAdvancements.award(player, "poster", "hung");
         }
         stack.consume(1, player);
         return InteractionResult.SUCCESS;

@@ -137,8 +137,13 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements R
             } else if (!Permission.mayPlace(server, cell, Direction.UP, player)) {
                 player.displayClientMessage(Component.translatable("message.nookworks.trading_counter.not_yours"), true);
             } else {
+                boolean rescued = dev.nookworks.ifworld.IfWorld.KEY.equals(MobBottleItem.bottledIn(stack));
                 Entity out = MobBottleItem.letOut(server, stack, at, player.hasInfiniteMaterials()); // kept: a new one each time
                 if (out != null) {
+                    if (rescued) {
+                        // the pack's quest: a villager bottled in the If, brought home and set to work behind a counter
+                        dev.nookworks.feature.ModAdvancements.quest(player, "rescued_trader");
+                    }
                     ItemStack empty = MobBottleItem.emptied(stack);
                     if (!player.hasInfiniteMaterials()) {
                         stack.shrink(1);

@@ -18,10 +18,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Unit;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CustomData;
@@ -173,6 +176,20 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<List<Integer>>> CAMERA_PHOTOS = COMPONENTS.registerComponentType("camera_photos",
             b -> b.persistent(ExtraCodecs.POSITIVE_INT.listOf(0, Photos.KEPT))
                     .networkSynchronized(ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Photos.KEPT))));
+
+    /**
+     * The dimension a Mob Bottle's mob was bottled in (MobBottleItem#filled), for the pack's quests: a villager rescued
+     * from the If and set to work at home (quest advancement {@code rescued_trader}). Bottles filled before it have none.
+     */
+    public static final Supplier<DataComponentType<ResourceKey<Level>>> BOTTLED_IN = COMPONENTS.registerComponentType("bottled_in",
+            b -> b.persistent(ResourceKey.codec(Registries.DIMENSION)).networkSynchronized(ResourceKey.streamCodec(Registries.DIMENSION)));
+
+    /**
+     * On a machine's item the Wrench's Recover mode took up with what it held still in it (WrenchRecovery): the machine
+     * set down from it tells its placer (quest advancement {@code moved_machine}), and the mark goes with that.
+     */
+    public static final Supplier<DataComponentType<Unit>> RECOVERED = COMPONENTS.registerComponentType("recovered",
+            b -> b.persistent(Unit.CODEC).networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(Unit.INSTANCE)));
 
     /** An id's namespace as the game allows one (lower case, digits, {@code _ . -}), or an error. */
     private static DataResult<String> namespace(String namespace) {

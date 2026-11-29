@@ -44,7 +44,7 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
                 // what it was crushing is gone while it waited for room: the next thing put in starts from nothing
                 crusher.progress = 0;
             }
-            crusher.status = MachineStatus.OUTPUT_BLOCKED;
+            crusher.status = crusher.outputWaits();
             return;
         }
         CrushingRecipe recipe = CrushingRecipe.of(crusher.items.get(INPUT));
@@ -65,7 +65,9 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
         crusher.payWork(FE_PER_TICK);
         if (++crusher.progress >= MachineTuning.time(TICKS_PER_ITEM)) {
             crusher.progress = 0;
+            ItemStack used = crusher.items.get(INPUT).copyWithCount(1);
             ItemStack out = recipe.outputFor(crusher.items.get(INPUT), level.getRandom());
+            crusher.jobDone(level, null, java.util.List.of(used), java.util.List.of(out));
             crusher.items.get(INPUT).shrink(1);
             crusher.items.set(OUTPUT, out);
             crusher.flush(server, pos);
@@ -89,7 +91,7 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
         if (out.isEmpty()) {
             return true;
         }
-        if (!this.outputRetry.due(level)) {
+        if (this.holdsOutput() || !this.outputRetry.due(level)) {
             return false;
         }
         ItemStack rest = MachineIO.deliverBelow(level, pos, out);

@@ -88,6 +88,19 @@ public class RicePaniclesBlock extends BushBlock implements BonemealableBlock {
         return new ItemStack(ModCrops.BROWN_RICE.get());
     }
 
+    /** Picked ripe by a player: one more of their {@code nookworks:crops_harvested} ({@link dev.nookworks.crop.Harvests}). */
+    @Override
+    public void playerDestroy(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, BlockPos pos,
+            BlockState state, net.minecraft.world.level.block.entity.@org.jspecify.annotations.Nullable BlockEntity blockEntity,
+            ItemStack destroyedWith) {
+        super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
+        if (state.getValue(AGE) >= MAX_AGE) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+                Harvests.picked(server); // PORT: 1.21.1 hands the player and level as such, on both sides
+            }
+        }
+    }
+
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it
     @Override
     protected MapCodec<? extends RicePaniclesBlock> codec() {

@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.barter.PiglinShelter;
 import dev.nookworks.feature.Permission;
@@ -95,11 +96,20 @@ public class MobBottleItem extends Item {
         return stack;
     }
 
-    /** A bottle holding {@code mob} itself, saved the way the game saves it to disk. */
+    /** A bottle holding {@code mob} itself, saved the way the game saves it to disk, and the dimension it was bottled in. */
     public static ItemStack filled(Entity mob) {
         ItemStack stack = filled(mob.getType());
         stack.set(ModDataComponents.CAPTURED_DATA.get(), CustomData.of(save(mob)));
+        stack.set(ModDataComponents.BOTTLED_IN.get(), mob.level().dimension());
         return stack;
+    }
+
+    /**
+     * The dimension the mob in {@code bottle} was bottled in, or null (an empty bottle, one filled before it was kept, a
+     * Spawn Egg Brewer's bottle made up by kind). API: the pack's quests (a villager brought home from the If).
+     */
+    public static net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.Level> bottledIn(ItemStack bottle) {
+        return bottle.get(ModDataComponents.BOTTLED_IN.get());
     }
 
     /** LivingEntity#dropEquipment: what a mob carries that falls when it dies, a donkey's chest and load, an allay's item. */
@@ -417,7 +427,7 @@ public class MobBottleItem extends Item {
             return InteractionResult.FAIL;
         }
         Entity released = data == null ? type.spawn(level, null, context.getPlayer(), pos, MobSpawnType.BUCKET, true, false)
-                : release(level, type, data, Vec3.atBottomCenterOf(pos), context.getPlayer(),
+                : release(level, type, data, Vec3.atBottomCenterOf(pos), context.getPlayer(), false,
                         context.getPlayer() != null && context.getPlayer().hasInfiniteMaterials());
         if (released == null) {
             return InteractionResult.FAIL;
@@ -454,6 +464,14 @@ public class MobBottleItem extends Item {
      * in the block - a Trading Counter's villager on a slab or a carpet, not stood inside it.
      */
     public static @Nullable Entity letOut(ServerLevel level, ItemStack bottle, Vec3 at, boolean again) {
+        return letOut(level, bottle, at, again, false);
+    }
+
+    /**
+     * As {@link #letOut(ServerLevel, ItemStack, Vec3, boolean)}; {@code roomy}: only where the mob, at its own size, has
+     * room - none from a dispenser into a wall (r23 self-review) - and null, the mob kept, where it has not.
+     */
+    public static @Nullable Entity letOut(ServerLevel level, ItemStack bottle, Vec3 at, boolean again, boolean roomy) {
         EntityType<?> type = captured(bottle);
         CompoundTag data = capturedData(bottle);
         if (type == null || !bottleable(type) || data != null && data.sizeInBytes() > MAX_BYTES || vanishesHere(level, type)) {
@@ -462,8 +480,11 @@ public class MobBottleItem extends Item {
         if (data != null && opOnly(type)) {
             data = null;
         }
+        if (data == null && roomy && !level.noCollision(type.getSpawnAABB(at.x, at.y, at.z))) {
+            return null;
+        }
         return data == null ? type.spawn(level, null, null, BlockPos.containing(at), MobSpawnType.BUCKET, true, false)
-                : release(level, type, data, at, null, again);
+                : release(level, type, data, at, null, roomy, again);
     }
 
     /** Whether a {@code type} let out here would be gone at once: a monster, on Peaceful. */
@@ -486,6 +507,7 @@ public class MobBottleItem extends Item {
         ItemStack empty = bottle.copyWithCount(1);
         empty.remove(ModDataComponents.CAPTURED_ENTITY.get());
         empty.remove(ModDataComponents.CAPTURED_DATA.get());
+        empty.remove(ModDataComponents.BOTTLED_IN.get());
         empty.set(DataComponents.MAX_STACK_SIZE, empty.getPrototype().getOrDefault(DataComponents.MAX_STACK_SIZE, 1));
         return empty;
     }
@@ -495,7 +517,7 @@ public class MobBottleItem extends Item {
      * up (in creative), so the same mob may come out more than once - each time as a new one.
      */
     private static @Nullable Entity release(ServerLevel level, EntityType<?> type, CompoundTag data, Vec3 at,
-            @Nullable Player player, boolean again) {
+            @Nullable Player player, boolean roomy, boolean again) {
         Entity mob;
         try (var reporter = new ProblemReporter.ScopedCollector(() -> "mob_bottle", LOGGER)) {
             mob = ValueIO.create(type, TagValueInput.create(reporter, level.registryAccess(), data), level, MobSpawnType.BUCKET).orElse(null);
@@ -514,6 +536,11 @@ public class MobBottleItem extends Item {
         // player online (a creative player's bottle is not used up, so its mob can come out twice, here and in the
         // Nether): the world will not hold two entities with one id, and would drop one of them later.
         // (a check of the loaded world only: from a creative bottle it is always a new id, the first copy perhaps unloaded)
+        // measured as the mob it is: a small slime's type is sized for its spawning, four times its width, and from a
+        // dispenser facing sideways that met the dispenser itself (r24 CX-03)
+        if (roomy && !level.noCollision(mob, mob.getBoundingBox())) {
+            return null;
+        }
         if (again || inUse(level.getServer(), mob.getUUID())) {
             mob.setUUID(UUID.randomUUID());
         }
@@ -572,7 +599,7 @@ public class MobBottleItem extends Item {
             builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.baby").withStyle(ChatFormatting.GRAY));
         }
         Nbt.getFloat(data, "Health").ifPresent(health -> builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.health",
-                String.format(Locale.ROOT, "%.1f", health)).withStyle(ChatFormatting.GRAY)));
+                Decimals.fixed(health, 1)).withStyle(ChatFormatting.GRAY)));
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();

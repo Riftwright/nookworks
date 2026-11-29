@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Permission;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -184,7 +185,7 @@ public final class WandWork {
         if (placed > 0) {
             level.playSound(null, clicked, template.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
         } else {
-            level.playSound(null, clicked, SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.6F, 1.0F);
+            level.playSound(null, clicked, ModSounds.BUILDING_WAND_FAIL.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         }
         if (placed >= budget && budget < targets.size()) {
             say(player, "worn", placed);
@@ -541,7 +542,7 @@ public final class WandWork {
     }
 
     private static void fail(ServerLevel level, Player player, BlockPos at, @Nullable String key) {
-        level.playSound(null, at, SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.6F, 1.0F);
+        level.playSound(null, at, ModSounds.BUILDING_WAND_FAIL.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         if (key != null) {
             say(player, key);
         }

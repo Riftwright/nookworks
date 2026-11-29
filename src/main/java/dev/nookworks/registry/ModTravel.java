@@ -12,6 +12,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -42,7 +43,8 @@ public final class ModTravel {
 
     /** A standing glass in a Dawnwood frame: wood's strength, glass's sound. */
     public static final DeferredBlock<IfMirrorBlock> IF_MIRROR = ModBlocks.BLOCKS.registerBlock("if_mirror", IfMirrorBlock::new,
-            Props.block(p -> p.mapColor(MapColor.COLOR_ORANGE).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
+            Props.block(p -> p.mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<DoubleHighBlockItem> IF_MIRROR_ITEM = ModItems.ITEMS.registerItem("if_mirror",
             p -> new DoubleHighBlockItem(IF_MIRROR.get(), p), Props.item(p -> p));
 

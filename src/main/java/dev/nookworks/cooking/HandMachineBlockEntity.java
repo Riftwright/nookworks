@@ -98,6 +98,9 @@ public abstract class HandMachineBlockEntity extends MachineBlockEntity implemen
         }
         if (++this.turns >= recipe.turns()) {
             this.turns = 0;
+            // turned by a hand, the job is that player's (a Motor's turn counts none: HandTurns)
+            dev.nookworks.machine.HandTurns.jobDone(this.worldPosition, this.getBlockState(),
+                    java.util.List.of(this.items.get(INPUT).copyWithCount(1)), java.util.List.of(recipe.output()));
             this.items.get(INPUT).shrink(1);
             ItemStack out = this.items.get(OUTPUT);
             if (out.isEmpty()) {
@@ -139,8 +142,8 @@ public abstract class HandMachineBlockEntity extends MachineBlockEntity implemen
 
     private void pushOut(ServerLevel level) {
         ItemStack stack = this.items.get(OUTPUT);
-        if (stack.isEmpty()) {
-            return;
+        if (stack.isEmpty() || dev.nookworks.machine.MotorBlockEntity.holdsHandOut(this)) {
+            return; // nothing made, or a motor stopped by redstone holds it in
         }
         int before = stack.getCount();
         Direction front = this.getBlockState().getOptionalValue(BlockStateProperties.HORIZONTAL_FACING).orElse(Direction.NORTH);

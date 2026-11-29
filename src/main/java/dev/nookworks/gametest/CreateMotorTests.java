@@ -9,6 +9,7 @@ import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity;
 
+import dev.nookworks.block.MotorBlock;
 import dev.nookworks.compat.create.CreateDrives;
 import dev.nookworks.compat.create.CreateEnds;
 import dev.nookworks.compat.create.CreateGoggles;
@@ -61,6 +62,30 @@ final class CreateMotorTests {
         NookworksGameTests.test("create_powered_clutch_takes_off_the_load", 140, CreateMotorTests::clutchCutsTheLoad);
         NookworksGameTests.test("create_block_reaching_a_machine_twice_turns_it_once", 160, CreateMotorTests::reachedTwice);
         NookworksGameTests.test("create_client_reads_the_servers_load", 100, CreateMotorTests::clientFigure);
+        NookworksGameTests.test("create_motor_set_down_points_at_a_shaft", CreateMotorTests::pointsAtAShaft);
+    }
+
+    /**
+     * A Motor set down points its shaft at what it drives (26.3's 1.8): beside Create, a Create Shaft or Cogwheel whose
+     * end faces it is that - whatever face was clicked and wherever the player looks - and a shaft lying across it is
+     * not, nor a Create block with no shaft that way (a Millstone takes its drive from below only).
+     */
+    private static void pointsAtAShaft(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos motor = helper.absolutePos(new BlockPos(2, 1, 2));
+        CreateTests.shaft(helper, new BlockPos(3, 1, 2), Direction.Axis.X); // east of the Motor, end on
+        check(helper, MotorBlock.shaftFor(level, motor, Direction.DOWN, Direction.NORTH) == Direction.EAST,
+                "toward a shaft end on: " + MotorBlock.shaftFor(level, motor, Direction.DOWN, Direction.NORTH));
+        CreateTests.shaft(helper, new BlockPos(3, 1, 2), Direction.Axis.Z); // the same shaft lying across
+        Direction across = MotorBlock.shaftFor(level, motor, Direction.DOWN, Direction.NORTH);
+        check(helper, across != Direction.EAST, "not into a shaft lying across: " + across);
+        helper.setBlock(new BlockPos(3, 1, 2), CreateTests.createBlock("cogwheel").defaultBlockState()
+                .setValue(com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS, Direction.Axis.X));
+        check(helper, MotorBlock.shaftFor(level, motor, Direction.DOWN, Direction.NORTH) == Direction.EAST, "toward a cogwheel's axle");
+        helper.setBlock(new BlockPos(3, 1, 2), net.minecraft.world.level.block.Blocks.AIR);
+        helper.setBlock(new BlockPos(2, 2, 2), CreateTests.createBlock("millstone"));
+        check(helper, MotorBlock.shaftFor(level, motor, Direction.DOWN, Direction.NORTH) == Direction.UP, "up into a Millstone's drive");
+        helper.succeed();
     }
 
     // ---- helpers ----

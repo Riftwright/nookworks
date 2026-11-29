@@ -2,6 +2,7 @@ package dev.nookworks.photo;
 
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -11,14 +12,26 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * A photograph taken with the Camera (the user, 2026-10-11: カメラを持ってスクショ, then the Printing Press prints it as a
  * poster). {@link #WIDTH} x {@link #HEIGHT} pixels of the view - the largest print, 4 x 3 blocks at the 16 pixels a block
  * the posters have, so no print is ever enlarged - as red, green and blue bytes, row by row from the top left; with who
- * took it, the day it was taken, and whether it was ever printed (an unprinted one pushed out of the camera is let go).
+ * took it, the day it was taken, whether it was ever printed (an unprinted one pushed out of the camera is let go), and
+ * the dimension it was taken in ({@code dimension}, saved from 1.10.0: older photos have none), for the pack's quests -
+ * read from a print by {@link Photos#dimensionOf(MinecraftServer, ItemStack)}.
  */
-public record Photo(byte[] pixels, String author, UUID authorId, long day, boolean printed) {
+public record Photo(byte[] pixels, String author, UUID authorId, long day, boolean printed, Optional<ResourceKey<Level>> dimension) {
+    /** A photo of no known dimension, as one taken before they were kept (and as add-ons' tests make them). */
+    public Photo(byte[] pixels, String author, UUID authorId, long day, boolean printed) {
+        this(pixels, author, authorId, day, printed, Optional.empty());
+    }
+
     public static final int WIDTH = 64;
     public static final int HEIGHT = 48;
     public static final int BYTES = WIDTH * HEIGHT * 3;
@@ -56,11 +69,12 @@ public record Photo(byte[] pixels, String author, UUID authorId, long day, boole
             Codec.STRING.fieldOf("author").forGetter(Photo::author),
             UUIDUtil.CODEC.fieldOf("author_id").forGetter(Photo::authorId),
             Codec.LONG.fieldOf("day").forGetter(Photo::day),
-            Codec.BOOL.optionalFieldOf("printed", false).forGetter(Photo::printed))
+            Codec.BOOL.optionalFieldOf("printed", false).forGetter(Photo::printed),
+            ResourceKey.codec(Registries.DIMENSION).optionalFieldOf("dimension").forGetter(Photo::dimension))
             .apply(i, Photo::new));
 
     public Photo asPrinted() {
-        return this.printed ? this : new Photo(this.pixels, this.author, this.authorId, this.day, true);
+        return this.printed ? this : new Photo(this.pixels, this.author, this.authorId, this.day, true, this.dimension);
     }
 
     /**

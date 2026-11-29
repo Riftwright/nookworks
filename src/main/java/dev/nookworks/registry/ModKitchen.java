@@ -53,8 +53,8 @@ public final class ModKitchen {
 
     /** A board with a rim for the kitchen table: dough rises on it, and food is served on it. */
     public static final DeferredBlock<TrayBlock> WOODEN_TRAY = ModBlocks.BLOCKS.registerBlock("wooden_tray", TrayBlock::new,
-            Props.block(p -> p.mapColor(MapColor.WOOD).strength(0.5F).sound(SoundType.WOOD).ignitedByLava().noOcclusion().pushReaction(PushReaction.DESTROY)
-                    .forceSolidOn()));
+            Props.block(p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(0.5F).sound(SoundType.WOOD).ignitedByLava().noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).forceSolidOn()));
     public static final DeferredItem<BlockItem> WOODEN_TRAY_ITEM = ModItems.ITEMS.registerSimpleBlockItem(WOODEN_TRAY);
     /** A white glazed plate for the table: one dish served on it (the user, 2026-10-31). */
     public static final DeferredBlock<PlateBlock> PLATE = ModBlocks.BLOCKS.registerBlock("plate", PlateBlock::new,
@@ -137,10 +137,15 @@ public final class ModKitchen {
                 .craftRemainder(Items.BOWL)));
     }
 
-    /** Straw burns as hay does. */
+    /** Straw burns as hay does, and a hanging planter's trailing leaves as vines (r25: they never burnt). */
     @SubscribeEvent
     static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> ((FireBlockAccessor) (FireBlock) Blocks.FIRE).nookworks$setFlammable(RICE_BALE.get(), 60, 20));
+        event.enqueueWork(() -> {
+            FireBlockAccessor fire = (FireBlockAccessor) (FireBlock) Blocks.FIRE;
+            fire.nookworks$setFlammable(RICE_BALE.get(), 60, 20);
+            fire.nookworks$setFlammable(GlazedPots.TRAIL_GREEN.get(), 15, 100);
+            fire.nookworks$setFlammable(GlazedPots.TRAIL_PINK.get(), 15, 100);
+        });
     }
 
     /** Loads this class, so its blocks and items are registered with the rest. */

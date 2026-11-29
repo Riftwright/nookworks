@@ -16,7 +16,10 @@ import dev.nookworks.furniture.StoolBlock;
 import dev.nookworks.furniture.WallShelfBlock;
 import dev.nookworks.wood.DawnwoodLeavesBlock;
 import dev.nookworks.wood.SupportBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoatItem;
@@ -191,7 +194,7 @@ public final class ModWoods {
         for (String wood : SUPPORT_WOODS) {
             boolean nether = wood.equals("crimson") || wood.equals("warped");
             DeferredBlock<SupportBlock> block = ModBlocks.BLOCKS.registerBlock(wood + "_support", SupportBlock::new, Props.block(p -> {
-                p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
+                p.mapColor(planksColour(wood)).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
                         .sound(nether ? SoundType.NETHER_WOOD : wood.equals("bamboo") ? SoundType.BAMBOO_WOOD
                                 : wood.equals("cherry") ? SoundType.CHERRY_WOOD : SoundType.WOOD);
                 return nether ? p : p.ignitedByLava();
@@ -263,10 +266,22 @@ public final class ModWoods {
     /** Furniture of {@code wood}: soft as planks, sounding as that wood does, and burning unless it grew in the Nether. */
     private static BlockBehaviour.Properties furniture(BlockBehaviour.Properties p, String wood) {
         boolean nether = wood.equals("crimson") || wood.equals("warped");
-        p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
+        p.mapColor(planksColour(wood)).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
                 .sound(nether ? SoundType.NETHER_WOOD : wood.equals("bamboo") ? SoundType.BAMBOO_WOOD
                         : wood.equals("cherry") ? SoundType.CHERRY_WOOD : SoundType.WOOD);
         return nether ? p : p.ignitedByLava();
+    }
+
+    /** The colour {@code wood}'s planks show on a map, which its supports and furniture show too (r25: all showed oak's). */
+    private static MapColor planksColour(String wood) {
+        if (wood.equals("dawnwood")) {
+            return HEARTWOOD;
+        }
+        Block planks = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(wood + "_planks"));
+        if (planks == Blocks.AIR) {
+            throw new IllegalStateException("no planks of " + wood);
+        }
+        return planks.defaultMapColor();
     }
 
     private static DeferredBlock<RotatedPillarBlock> log(String name, MapColor colour) {

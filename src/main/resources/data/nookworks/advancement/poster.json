@@ -3,63 +3,14 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:machine_chassis"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:retort"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:brass_ingot"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:caustic_soda"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:wood_pulp"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:fine_paper"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
         "nookworks:poster"
       ],
       "any": true
     }
   ],
   "criteria": {
-    "poster": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "nookworks:poster"
-          }
-        ]
-      }
+    "hung": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
@@ -75,9 +26,9 @@
   },
   "requirements": [
     [
-      "poster"
+      "hung"
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "nookworks:fine_paper"
+  "parent": "nookworks:root"
 }

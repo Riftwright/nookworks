@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.block.Clicks;
+import dev.nookworks.feature.ModAdvancements;
 import dev.nookworks.feature.Permission;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -90,6 +91,7 @@ public final class RopeHanging {
             server.addFreshEntity(hung);
             stack.consume(1, player);
             level.playSound(null, BlockPos.containing(pick.point()), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
+            ModAdvancements.award(player, "rope", "hung"); // a span between two posts; a dangling rope's end is not one
         }
         return InteractionResult.SUCCESS;
     }

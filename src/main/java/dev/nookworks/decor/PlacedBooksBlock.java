@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -227,6 +228,7 @@ public class PlacedBooksBlock extends BaseEntityBlock implements RemovalHooks {
             }
             TrayBlock.keepHandEmpty(player.getInventory());
             level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a chiseled bookshelf
             refresh(level, pos, books);
         }
         return InteractionResult.SUCCESS;
@@ -279,7 +281,8 @@ public class PlacedBooksBlock extends BaseEntityBlock implements RemovalHooks {
             return false;
         }
         Block block = ModBlocks.PLACED_BOOKS.get();
-        if (!level.getBlockState(at).is(block)) {
+        boolean added = level.getBlockState(at).is(block);
+        if (!added) {
             BlockState fresh = fresh(face);
             if (level instanceof ServerLevel server && !Permission.mayPlace(server, at, face, player, fresh)) {
                 return false;
@@ -292,9 +295,11 @@ public class PlacedBooksBlock extends BaseEntityBlock implements RemovalHooks {
                 || !books.add(held, yaw, level.getBlockState(at).getValue(STANDING), level.getRandom())) {
             return false;
         }
+        dev.nookworks.decor.SetDown.placed(player, at, held);
         held.consume(1, player);
         refresh(level, at, books);
         level.playSound(null, at, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(player, added ? GameEvent.BLOCK_CHANGE : GameEvent.BLOCK_PLACE, at);
         return true;
     }
 

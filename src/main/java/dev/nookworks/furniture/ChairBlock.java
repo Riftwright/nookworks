@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -128,6 +129,15 @@ public class ChairBlock extends HorizontalDirectionalBlock implements SimpleWate
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /**
+     * Its back stands a block high: no way through for mobs, which go round a chair, not over its seat (DECISIONS,
+     * "Mobs' way through"). A stool or bench has no back and stays a way over, as low as a step.
+     */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return this instanceof StoolBlock && super.isPathfindable(state, type);
     }
 
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it

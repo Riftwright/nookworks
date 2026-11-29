@@ -7,7 +7,10 @@ import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -46,5 +49,11 @@ public class LiquidCauldronBlock extends LayeredCauldronBlock {
         } else {
             LiquidExperienceBlock.burn(server, living);
         }
+    }
+
+    /** A middle-click picks the Cauldron, as on vanilla's filled cauldrons (r25: it picked nothing). */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+        return new ItemStack(Items.CAULDRON);
     }
 }

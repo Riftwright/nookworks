@@ -31,7 +31,8 @@ import dev.nookworks.port.render.RegisterColorHandlersEvent;
  * 2026-11-01: its coal tar, black, looked like an empty glass in the plain grey every such liquid was drawn in): the
  * window's light grey, tint 0, multiplied by the liquid's colour - its still texture's average, through its own tint,
  * as the game draws it. The block's client is told the liquid ({@link WindowFluid}). A liquid it cannot read stays the
- * grey it was. Water in a Sight Glass is tinted as the water where it stands, as before.
+ * grey it was. Water in a Sight Glass is tinted as the water where it stands, as before. The bits a broken one throws
+ * are its frame's (brass, copper) and take no tint: they came out dark blue, or black with coal tar (the user, 2026-11-27).
  */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class WindowTint {
@@ -57,6 +58,11 @@ public final class WindowTint {
             public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
                 return inWindow(level, pos);
             }
+
+            @Override
+            public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                return -1;
+            }
         }), ModBlocks.COPPER_TANK.get());
         BlockTintSource water = BlockTintSources.water();
         event.register(List.of(new BlockTintSource() {
@@ -69,6 +75,11 @@ public final class WindowTint {
             public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
                 return state.hasProperty(LineContent.PROPERTY) && state.getValue(LineContent.PROPERTY) == LineContent.OTHER
                         ? inWindow(level, pos) : water.colorInWorld(state, level, pos);
+            }
+
+            @Override
+            public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                return -1;
             }
         }), ModBlocks.SIGHT_GLASS.get());
     }

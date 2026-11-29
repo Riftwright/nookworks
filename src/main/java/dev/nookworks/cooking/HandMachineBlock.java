@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -94,7 +95,11 @@ public abstract class HandMachineBlock extends MachineBlock {
         }
         if (level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof HandMachineBlockEntity machine) {
             if (!player.isShiftKeyDown()) {
-                machine.turn(server);
+                if (player instanceof net.minecraft.server.level.ServerPlayer hand) {
+                    dev.nookworks.machine.HandTurns.byHand(hand, () -> machine.turn(server));
+                } else {
+                    machine.turn(server);
+                }
             } else {
                 ItemStack out = machine.takeOut();
                 if (!out.isEmpty()) {
@@ -115,5 +120,11 @@ public abstract class HandMachineBlock extends MachineBlock {
             Player player, InteractionHand hand, BlockHitResult hit) {
         ItemInteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
         return result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && !stack.isEmpty() ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : result;
+    }
+
+    /** A hand machine stands over a step high: no way through for mobs. (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 }

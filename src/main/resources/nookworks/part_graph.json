@@ -6858,6 +6858,36 @@
    "if": []
   },
   {
+   "how": "recycling nookworks:unlit_lantern",
+   "out": [
+    "nookworks:scrap"
+   ],
+   "in": [
+    [
+     "nookworks:unlit_lantern"
+    ]
+   ],
+   "at": [
+    "nookworks:recycler"
+   ],
+   "if": []
+  },
+  {
+   "how": "recycling nookworks:unlit_soul_lantern",
+   "out": [
+    "nookworks:scrap"
+   ],
+   "in": [
+    [
+     "nookworks:unlit_soul_lantern"
+    ]
+   ],
+   "at": [
+    "nookworks:recycler"
+   ],
+   "if": []
+  },
+  {
    "how": "recycling nookworks:water_pump",
    "out": [
     "nookworks:scrap"

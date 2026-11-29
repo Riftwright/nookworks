@@ -281,7 +281,7 @@ public final class AgentInput {
                 Nookworks.LOGGER.info("[agent-input] {}", line.trim());
                 write(dir.resolve("agent_output.txt"), "ok " + line.trim() + "\n", true);
             } catch (RuntimeException e) {
-                Nookworks.LOGGER.warn("[agent-input] failed: {} ({})", line.trim(), e.toString());
+                Nookworks.LOGGER.warn("[agent-input] failed: {} ({})", line.trim(), e.toString(), e);
                 write(dir.resolve("agent_output.txt"), "failed " + line.trim() + ": " + e + "\n", true);
             }
         }
@@ -401,6 +401,17 @@ public final class AgentInput {
             case "maxfps" -> {
                 mc.options.enableVsync().set(false);
                 mc.options.framerateLimit().set(Integer.parseInt(a[1]));
+            }
+            // PORT: the tests 1.21.1's test server cannot run, as they touch client classes: failed, with what is wrong
+            case "clientcheck" -> {
+                java.util.List<String> problems = switch (a[1]) {
+                    case "tooltips" -> dev.nookworks.gametest.DataTests.tooltipProblems();
+                    default -> throw new IllegalArgumentException("no client check " + a[1]);
+                };
+                Nookworks.LOGGER.info("[agent-input] client check {}: {}", a[1], problems.isEmpty() ? "ok" : problems);
+                if (!problems.isEmpty()) {
+                    throw new IllegalStateException(String.join(" | ", problems));
+                }
             }
             case "mixinaudit" -> {
                 Nookworks.LOGGER.info("[agent-input] mixin audit: loading every mixin's target class");

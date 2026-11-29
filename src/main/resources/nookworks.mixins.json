@@ -50,7 +50,8 @@
     "client.AbstractContainerScreenMixin",
     "client.ClientLevelMirrorMixin",
     "client.GameRendererMirrorLightMixin",
-    "client.BlockElementAngleMixin"
+    "client.BlockElementAngleMixin",
+    "client.TerrainParticleTintMixin"
   ],
   "injectors": {
     "defaultRequire": 0

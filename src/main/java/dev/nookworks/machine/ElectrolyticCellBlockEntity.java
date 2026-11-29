@@ -90,7 +90,7 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
         if (this.mercury.amount() < Math.max(this.mercury.capacity() / 2, recipe == null ? 0 : Math.max(MERCURY_NEEDED, recipe.mercury()))) {
             MercuryNetwork.pull(level, pos, this, PIPE_RATE);
         }
-        MachineStatus blocked = !this.flush(level, pos) ? MachineStatus.OUTPUT_BLOCKED
+        MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
                 : this.waterStored() < recipe.water() ? MachineStatus.LOW_WATER
                 : recipe.needsMercury() && this.mercury.amount() < Math.max(MERCURY_NEEDED, recipe.mercury()) ? MachineStatus.NO_MERCURY
@@ -107,7 +107,8 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
-            ItemStack out = recipe.output(this.items.get(INPUT).copyWithCount(1));
+            ItemStack used = this.items.get(INPUT).copyWithCount(1);
+            ItemStack out = recipe.output(used.copy());
             this.items.get(INPUT).shrink(1);
             Tanks.set(this.water, Fluids.WATER, this.waterStored() - recipe.water());
             if (recipe.mercury() > 0) {
@@ -116,11 +117,29 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
             if (level.getRandom().nextFloat() < recipe.bonusChance()) {
                 out.grow(Math.min(recipe.bonus(), out.getMaxStackSize() - out.getCount())); // a stack at most
             }
+            this.jobDone(level, null, java.util.List.of(used), java.util.List.of(out));
+            if (restoresCopper(used, out)) {
+                dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.COPPER_RESTORED, 1);
+            }
             this.addOutput(out);
             this.flush(level, pos);
         }
         this.setChanged();
         return true;
+    }
+
+    /**
+     * Whether a run on {@code input} that made {@code out} brought weathered copper back bright: one of the cell's
+     * restoring entries - an exposed, weathered or oxidized thing (waxed or not, vanilla's, ours or another mod's named as
+     * vanilla names them) made into one that is none of these. Salt, zinc and an add-on's other work are not.
+     */
+    public static boolean restoresCopper(ItemStack input, ItemStack out) {
+        return weathered(input) && !out.isEmpty() && !weathered(out);
+    }
+
+    private static boolean weathered(ItemStack stack) {
+        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.contains("exposed") || path.contains("weathered") || path.contains("oxidized");
     }
 
     @Override

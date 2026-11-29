@@ -131,6 +131,19 @@ public class GrillBlock extends BaseEntityBlock implements RemovalHooks {
         return below.is(IronPotBlock.CONDUCTS_HEAT) && IronPotBlock.heatsThrough(level.getBlockState(pos.below(2)));
     }
 
+    /** Whether the grill at {@code pos} is cooking something now, and so smoking (Ventilation): hot, with food not yet done. */
+    public static boolean cooking(Level level, BlockPos pos) {
+        if (!hot(level, pos) || !(level.getBlockEntity(pos) instanceof GrillBlockEntity grill)) {
+            return false;
+        }
+        for (int slot = 0; slot < GrillBlockEntity.SLOTS; slot++) {
+            if (!grill.items().get(slot).isEmpty() && !grill.done(slot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
@@ -244,6 +257,28 @@ public class GrillBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     protected boolean isPathfindable(BlockState state, PathComputationType type) {
         return state.getValue(OVER_FIRE) && super.isPathfindable(state, type);
+    }
+
+    /**
+     * Broken, it tells a comparator reading it through a block, as a chest does: one there kept its last reading, the
+     * block gone (r23 self-review: a removal tells comparators only when what takes its place gives a reading).
+     */
+    @Override
+    public void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
+        dev.nookworks.port.core.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+
+    /** A comparator reads how full it is ({@link ComparatorReading}). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof GrillBlockEntity be ? ComparatorReading.of(be.itemHandler()) : 0;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

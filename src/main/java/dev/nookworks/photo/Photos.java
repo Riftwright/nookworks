@@ -149,6 +149,25 @@ public final class Photos {
         }).orElse(null);
     }
 
+    /**
+     * The dimension photo {@code number} was taken in; empty for a photo gone, or one taken before dimensions were kept.
+     * API (nookTechnology's Monitor asks it of the photo it shows).
+     */
+    public static Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> dimensionOf(MinecraftServer server, int number) {
+        Photo photo = get(server, number);
+        return photo == null ? Optional.empty() : photo.dimension();
+    }
+
+    /**
+     * The dimension the photo a print is of was taken in: {@code stack} a Poster of a printed photo (the Printing Press's
+     * copy). Empty for anything else - a design's poster, a blank sheet - a photo gone, or one taken before dimensions were
+     * kept. API, for add-ons (nookTechnology's Monitor: a photo taken in the If, shown at home).
+     */
+    public static Optional<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> dimensionOf(MinecraftServer server, ItemStack stack) {
+        PhotoPrints.Print print = stack.is(ModItems.POSTER.get()) ? PhotoPrints.parse(dev.nookworks.poster.Posters.idOf(stack)) : null;
+        return print == null ? Optional.empty() : dimensionOf(server, print.photo());
+    }
+
     /** Keeps {@code photo} under the next number, which it returns; 0 when its file could not be written (nothing is kept). */
     public static int add(MinecraftServer server, Photo photo) {
         Index index = index(server);
@@ -262,7 +281,8 @@ public final class Photos {
         }
         MinecraftServer server = player.level().getServer();
         long day = server.overworld().getDayTime() / 24000L; // 1.21.1's overworld time (26.3: its clock's)
-        int id = add(server, new Photo(pixels.clone(), player.getName().getString(), player.getUUID(), day, false));
+        int id = add(server, new Photo(pixels.clone(), player.getName().getString(), player.getUUID(), day, false,
+                Optional.of(player.level().dimension())));
         if (id == 0) {
             player.getCooldowns().addCooldown(camera.getItem(), COOLDOWN);
             player.displayClientMessage(Component.translatable("item.nookworks.camera.failed"), true);

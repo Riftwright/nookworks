@@ -2,13 +2,14 @@ package dev.nookworks.block.entity;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.NestedTimerBlock;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.menu.NestedTimerMenu;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -53,7 +54,7 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
     public static Component time(int ticks) {
         String k = "gui.nookworks.nested_timer.";
         if (ticks < 1_200) {
-            return Component.translatable(k + "seconds", ticks % 20 == 0 ? Integer.toString(ticks / 20) : Double.toString(ticks / 20.0));
+            return Component.translatable(k + "seconds", Decimals.of(ticks / 20.0, 2));
         }
         int seconds = ticks / 20;
         return seconds % 60 == 0 ? Component.translatable(k + "minutes", seconds / 60)
@@ -180,7 +181,7 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
     private void pulse(Level level, BlockPos pos) {
         this.onFor = PULSE;
         this.output(level, pos, true);
-        level.playSound(null, pos, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.2F, 1.4F);
+        level.playSound(null, pos, ModSounds.NESTED_TIMER_TICK.get(), SoundSource.BLOCKS, 0.2F, 1.4F);
         this.setChanged();
     }
 

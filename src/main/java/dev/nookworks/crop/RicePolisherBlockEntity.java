@@ -111,12 +111,16 @@ public class RicePolisherBlockEntity extends MachineBlockEntity implements Crank
         }
         if (++this.turns >= TURNS) {
             this.turns = 0;
+            java.util.List<ItemStack> made = new java.util.ArrayList<>(java.util.List.of(new ItemStack(ModCrops.WHITE_RICE.get())));
+            ItemStack used = input.copyWithCount(1);
             input.shrink(1);
             this.keep(RICE_OUT, new ItemStack(ModCrops.WHITE_RICE.get()));
             if (++this.grains >= GRAINS_PER_BRAN) {
                 this.grains = 0;
                 this.keep(BRAN_OUT, new ItemStack(ModCrops.RICE_BRAN.get()));
+                made.add(new ItemStack(ModCrops.RICE_BRAN.get()));
             }
+            dev.nookworks.machine.HandTurns.jobDone(this.worldPosition, this.getBlockState(), java.util.List.of(used), made);
             this.pushOut(level);
         }
         this.setChanged();
@@ -152,6 +156,10 @@ public class RicePolisherBlockEntity extends MachineBlockEntity implements Crank
 
     /** What it has made, into a container under it, else one in front of it, else out of its front. */
     private void pushOut(ServerLevel level) {
+        if (this.items.get(RICE_OUT).isEmpty() && this.items.get(BRAN_OUT).isEmpty()
+                || dev.nookworks.machine.MotorBlockEntity.holdsHandOut(this)) {
+            return; // nothing made, or a motor stopped by redstone holds it in
+        }
         Direction front = this.getBlockState().getValue(RicePolisherBlock.FACING);
         for (int slot : OUTPUT_SLOTS) {
             ItemStack stack = this.items.get(slot);

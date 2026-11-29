@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -204,6 +205,12 @@ public class WallShelfBlock extends HorizontalDirectionalBlock implements Simple
         }
         return state.rotate(mirror.getRotation(state.getValue(FACING))).setValue(LEFT, state.getValue(RIGHT)).setValue(RIGHT, state.getValue(LEFT))
                 .setValue(LEFT_APART, state.getValue(RIGHT_APART)).setValue(RIGHT_APART, state.getValue(LEFT_APART));
+    }
+
+    /** Its board is at a mob's head height: no way through (as vanilla's shelf). (DECISIONS, "Mobs' way through") */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it

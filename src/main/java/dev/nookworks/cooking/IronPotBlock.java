@@ -164,6 +164,16 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
     }
 
     /**
+     * {@code player} takes a dish out of {@code pot}: with two different dishes done in it at once, the pack's quest "two
+     * dishes in one pot" is theirs.
+     */
+    private static void tookDishes(Player player, IronPotBlockEntity pot) {
+        if (pot.dishKinds() >= 2) {
+            dev.nookworks.feature.ModAdvancements.quest(player, "two_dishes");
+        }
+    }
+
+    /**
      * Whether the pot at {@code pos} has heat under it: on a grill over a lit campfire, or on a block in #heats_pots (a
      * block with a "lit" state only while lit). A campfire itself is not in the tag - a pot needs the grill to sit on.
      * Or on a block in #conducts_heat (a hopper) over a lit fire of either kind: the heat comes up through it.
@@ -370,6 +380,7 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
                 return ItemInteractions.of(Clicks.REFUSED);
             }
             if (!level.isClientSide()) {
+                tookDishes(player, pot);
                 ItemStack plated = Plating.of(pot.serve());
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, plated));
                 if (hand == InteractionHand.MAIN_HAND && !player.getMainHandItem().is(ModKitchen.PLATE_ITEM.get())) {
@@ -382,6 +393,7 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
         if (!pot.dish().isEmpty() && pot.container() != null && stack.is(pot.container())) {
             if (!level.isClientSide()) {
                 Item container = pot.container();
+                tookDishes(player, pot);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, pot.serve()));
                 if (hand == InteractionHand.MAIN_HAND && !player.getMainHandItem().is(container)) {
                     // the last bowl in hand became the dish: off the hand, as a Tray gives back, or the next click put a
@@ -504,12 +516,14 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
             if (player.isSecondaryUseActive()) {
                 out.add(pot.takeIngredient());
             } else if (!pot.dish().isEmpty() && pot.container() == null) {
+                tookDishes(player, pot);
                 // every dish done that a hand takes, at once: what fried side by side comes out together
                 for (int n = 0; n <= IronPotBlockEntity.SLOTS && !pot.dish().isEmpty() && pot.container() == null; n++) {
                     out.add(pot.takeDish());
                 }
                 out.addAll(pot.takeFreed());
             } else if (!pot.dish().isEmpty()) {
+                tookDishes(player, pot);
                 out.addAll(pot.serveIntoFreed()); // into the bowls the rice came in
             } else {
                 out.addAll(pot.takeFreed());
@@ -572,6 +586,28 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.IRON_POT.get(), IronPotBlockEntity::serverTick);
+    }
+
+    /**
+     * Broken, it tells a comparator reading it through a block, as a chest does: one there kept its last reading, the
+     * block gone (r23 self-review: a removal tells comparators only when what takes its place gives a reading).
+     */
+    @Override
+    public void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
+        dev.nookworks.port.core.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+
+    /** A comparator reads how full it is ({@link IronPotBlockEntity#comparatorReading}). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof IronPotBlockEntity be ? be.comparatorReading() : 0;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

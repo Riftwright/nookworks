@@ -229,7 +229,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
         if (this.mercury.amount() < Math.max(this.mercury.capacity() / 2, recipe == null ? 0 : recipe.mercury())) {
             MercuryNetwork.pull(level, pos, this, PIPE_RATE);
         }
-        MachineStatus blocked = !this.flush(level, pos) ? MachineStatus.OUTPUT_BLOCKED
+        MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
                 : this.mercury.amount() < recipe.mercury() ? MachineStatus.NO_MERCURY : null;
         if (blocked != null) {
@@ -251,6 +251,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            this.jobDone(level, null, List.of(this.items.get(INPUT).copyWithCount(1)), List.of(recipe.output()));
             this.items.get(INPUT).shrink(1);
             this.mercury.drain(recipe.mercury(), false);
             this.addOutput(recipe.output());
@@ -262,7 +263,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
 
     private void stirBiodiesel(ServerLevel level, BlockPos pos) {
         boolean piped = this.fromMethanolTank();
-        MachineStatus blocked = !this.flush(level, pos) ? MachineStatus.OUTPUT_BLOCKED
+        MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
                 : piped && this.methanolStored() < METHANOL_PER_BATCH ? MachineStatus.LOW_METHANOL
                 : this.catalystLeft <= 0 && !this.items.get(CATALYST).is(ModItems.CAUSTIC_SODA.get()) ? MachineStatus.NO_REAGENT
                 : this.oilStored() < OIL_PER_BATCH ? MachineStatus.LOW_OIL
@@ -286,6 +287,15 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            // what it used of items: the methanol's bottle, unless piped, and a caustic soda when one is opened
+            List<ItemStack> used = new java.util.ArrayList<>();
+            if (!piped) {
+                used.add(this.items.get(INPUT).copyWithCount(1));
+            }
+            if (this.catalystLeft <= 0) {
+                used.add(this.items.get(CATALYST).copyWithCount(1));
+            }
+            this.jobDone(level, null, used, List.of()); // the biodiesel is a liquid, no item
             if (piped) {
                 Tanks.set(this.methanol, OilFluids.METHANOL.get(), this.methanolStored() - METHANOL_PER_BATCH);
             } else {
@@ -308,7 +318,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
     }
 
     private void stirMud(ServerLevel level, BlockPos pos) {
-        MachineStatus blocked = !this.flush(level, pos) ? MachineStatus.OUTPUT_BLOCKED
+        MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
                 : this.waterStored() < WATER_PER_MUD ? MachineStatus.LOW_WATER : null;
         if (blocked != null) {
             this.status = blocked;
@@ -326,6 +336,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
         this.payWork(FE_PER_TICK);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
+            this.jobDone(level, null, List.of(this.items.get(INPUT).copyWithCount(1)), List.of(new ItemStack(Items.MUD)));
             this.items.get(INPUT).shrink(1);
             Tanks.set(this.water, Fluids.WATER, this.waterStored() - WATER_PER_MUD);
             this.addOutput(new ItemStack(Items.MUD));

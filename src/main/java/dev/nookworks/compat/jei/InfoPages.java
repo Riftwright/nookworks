@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.feature.Features;
 import dev.nookworks.machine.MachineTuning;
@@ -273,12 +274,11 @@ public final class InfoPages {
 
     /** The pages that give a machine's power or pace in figures. */
     private static final Set<String> TUNED_PAGES = Set.of("stone_maker", "generator", "diesel_generator", "laser", "planter",
-            "electric_furnace", "electrolytic_cell", "water_pump", "motor", "spawner_control", "compressor", "recycler",
+            "electric_furnace", "electrolytic_cell", "water_pump", "motor", "drive_wheel", "spawner_control", "compressor", "recycler",
             "crusher", "stirring_tank", "retort");
 
-    private static String factor(ModConfigSpec.DoubleValue value) {
-        double f = MachineTuning.factor(value);
-        return f == Math.rint(f) ? Integer.toString((int) f) : Double.toString(f);
+    private static Component factor(ModConfigSpec.DoubleValue value) {
+        return Decimals.of(MachineTuning.factor(value), 3);
     }
 
     private InfoPages() {}

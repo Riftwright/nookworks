@@ -3,14 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:machine_chassis"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:retort"
+        "nookworks:diesel_generator",
+        "nookworks:generator"
       ],
       "any": true
     },
@@ -24,31 +18,7 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:copper_amalgam",
-        "nookworks:gold_amalgam",
-        "nookworks:iron_amalgam",
-        "nookworks:mixed_amalgam"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:distiller"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
         "nookworks:velarium_nugget"
-      ],
-      "any": true
-    },
-    {
-      "type": "nookworks:available",
-      "items": [
-        "nookworks:velarium_ingot"
       ],
       "any": true
     },
@@ -62,38 +32,103 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:velarium_axe",
         "nookworks:velarium_boots",
         "nookworks:velarium_chestplate",
-        "nookworks:velarium_hammer",
         "nookworks:velarium_helmet",
-        "nookworks:velarium_hoe",
-        "nookworks:velarium_leggings",
-        "nookworks:velarium_pickaxe",
-        "nookworks:velarium_shovel",
-        "nookworks:velarium_sword"
+        "nookworks:velarium_leggings"
       ],
       "any": true
     }
   ],
   "criteria": {
-    "gear": {
+    "head": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "items": [
+        "player": [
           {
-            "items": [
-              "nookworks:velarium_sword",
-              "nookworks:velarium_pickaxe",
-              "nookworks:velarium_axe",
-              "nookworks:velarium_shovel",
-              "nookworks:velarium_hoe",
-              "nookworks:velarium_hammer",
-              "nookworks:velarium_helmet",
-              "nookworks:velarium_chestplate",
-              "nookworks:velarium_leggings",
-              "nookworks:velarium_boots"
-            ]
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "equipment": {
+                "head": {
+                  "items": [
+                    "nookworks:velarium_helmet",
+                    "nookworks:velarium_chestplate",
+                    "nookworks:velarium_leggings",
+                    "nookworks:velarium_boots"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "chest": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "equipment": {
+                "chest": {
+                  "items": [
+                    "nookworks:velarium_helmet",
+                    "nookworks:velarium_chestplate",
+                    "nookworks:velarium_leggings",
+                    "nookworks:velarium_boots"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "legs": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "equipment": {
+                "legs": {
+                  "items": [
+                    "nookworks:velarium_helmet",
+                    "nookworks:velarium_chestplate",
+                    "nookworks:velarium_leggings",
+                    "nookworks:velarium_boots"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "feet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "equipment": {
+                "feet": {
+                  "items": [
+                    "nookworks:velarium_helmet",
+                    "nookworks:velarium_chestplate",
+                    "nookworks:velarium_leggings",
+                    "nookworks:velarium_boots"
+                  ]
+                }
+              }
+            }
           }
         ]
       }
@@ -109,11 +144,14 @@
     "description": {
       "translate": "advancements.nookworks.velarium_gear.description"
     },
-    "frame": "challenge"
+    "frame": "goal"
   },
   "requirements": [
     [
-      "gear"
+      "head",
+      "chest",
+      "legs",
+      "feet"
     ]
   ],
   "sends_telemetry_event": false,

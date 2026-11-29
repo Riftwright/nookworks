@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "sick": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:rotten_flesh"
+    },
+    "title": {
+      "translate": "advancements.nookworks.food_poisoning.title"
+    },
+    "description": {
+      "translate": "advancements.nookworks.food_poisoning.description"
+    },
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "sick"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "nookworks:root"
+}

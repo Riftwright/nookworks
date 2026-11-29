@@ -1,0 +1,40 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:frying_pan",
+        "nookworks:iron_pot"
+      ],
+      "any": true
+    }
+  ],
+  "criteria": {
+    "ate": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": "#nookworks:home_cooking"
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nookworks:tonkatsu"
+    },
+    "title": {
+      "translate": "advancements.nookworks.meal.title"
+    },
+    "description": {
+      "translate": "advancements.nookworks.meal.description"
+    }
+  },
+  "requirements": [
+    [
+      "ate"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "nookworks:root"
+}

@@ -85,7 +85,71 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
 
     /** What a neighbour on {@code side} sees: the tank, but from below one that only lets fluid out. */
     public ResourceHandler<FluidResource> handlerFor(@Nullable Direction side) {
-        return side == Direction.DOWN ? this.bottom : this.fluid;
+        return side == Direction.DOWN ? this.bottom : side == null ? this.fluid : this.piped(side);
+    }
+
+    /**
+     * The game time liquid last came in from a Copper Pipe (a Sight Glass, a Valve) on one of its sides, or never: a tank
+     * filled to the brim so is the pack's quest "fill a tank" ({@link #changed}). Not saved.
+     */
+    private long pipedAt = Long.MIN_VALUE;
+    /** Whether it was full at the last change, so the brim is told once as it is reached. Not saved. */
+    private boolean wasFull;
+
+    /**
+     * Marks liquid as coming in from a pipe now (API): for an add-on that fills this tank through a handler of its own -
+     * nookTechnology's column of stacked tanks, seen by pipes as one - and so passes by the side handler that marks it.
+     * Call it as the liquid goes in; a fill to the brim in this tick is then the pack's quest "fill a tank".
+     */
+    public void pipedIn() {
+        if (this.level != null) {
+            this.pipedAt = this.level.getGameTime();
+        }
+    }
+
+    /** The tank as the neighbour on {@code side} sees it: as it is, a pipe's putting in marked. */
+    private ResourceHandler<FluidResource> piped(Direction side) {
+        ResourceHandler<FluidResource> tank = this.fluid;
+        return new ResourceHandler<>() {
+            @Override
+            public int size() {
+                return tank.size();
+            }
+
+            @Override
+            public FluidResource getResource(int index) {
+                return tank.getResource(index);
+            }
+
+            @Override
+            public long getAmountAsLong(int index) {
+                return tank.getAmountAsLong(index);
+            }
+
+            @Override
+            public long getCapacityAsLong(int index, FluidResource resource) {
+                return tank.getCapacityAsLong(index, resource);
+            }
+
+            @Override
+            public boolean isValid(int index, FluidResource resource) {
+                return tank.isValid(index, resource);
+            }
+
+            @Override
+            public int insert(int index, FluidResource resource, int amount, dev.nookworks.port.transfer.TransactionContext transaction) {
+                Level level = CopperTankBlockEntity.this.level;
+                if (level != null && level.getBlockEntity(CopperTankBlockEntity.this.worldPosition.relative(side)) instanceof CopperPipeBlockEntity) {
+                    CopperTankBlockEntity.this.pipedAt = level.getGameTime();
+                }
+                return tank.insert(index, resource, amount, transaction);
+            }
+
+            @Override
+            public int extract(int index, FluidResource resource, int amount, dev.nookworks.port.transfer.TransactionContext transaction) {
+                return tank.extract(index, resource, amount, transaction);
+            }
+        };
     }
 
     /**
@@ -117,6 +181,12 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
 
     private void changed() {
         this.setChanged();
+        boolean full = this.amount() >= CAPACITY;
+        if (full && !this.wasFull && this.level instanceof net.minecraft.server.level.ServerLevel server
+                && this.pipedAt == server.getGameTime()) {
+            dev.nookworks.feature.ModAdvancements.questNear(server, this.worldPosition, 16, "tank_filled");
+        }
+        this.wasFull = full;
         if (this.level != null && !this.level.isClientSide()) {
             this.level.updateNeighbourForOutputSignal(this.worldPosition, this.getBlockState().getBlock());
         }

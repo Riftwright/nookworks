@@ -345,9 +345,11 @@ public class PlanterBlockEntity extends BaseContainerBlockEntity implements Mach
                     level.playSound(null, spot, plant.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.7F, 1.0F);
                 }
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, spot.getX() + 0.5, spot.getY() + 0.3, spot.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0);
+                ItemStack planted = stack.copyWithCount(1);
                 stack.shrink(1);
                 this.energy.set((int) (this.energy.getAmountAsLong() - MachineTuning.energy(FE_PER_PLANT)));
                 this.setChanged();
+                MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(planted), List.of(), true);
                 return true;
             }
         }

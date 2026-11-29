@@ -55,6 +55,21 @@
     "nookworks:rare_seed": {
       "burn_time": 100
     },
+    "nookworks:rice_polisher": {
+      "burn_time": 300
+    },
+    "nookworks:nukadoko": {
+      "burn_time": 300
+    },
+    "nookworks:trading_counter": {
+      "burn_time": 300
+    },
+    "nookworks:wooden_tray": {
+      "burn_time": 150
+    },
+    "nookworks:wood_chips": {
+      "burn_time": 50
+    },
     "nookworks:vegetable_oil_bucket": {
       "burn_time": 16000
     },

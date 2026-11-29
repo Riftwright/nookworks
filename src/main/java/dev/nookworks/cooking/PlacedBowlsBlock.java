@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -130,6 +131,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock implements RemovalHooks {
             }
             TrayBlock.keepHandEmpty(player.getInventory());
             level.playSound(null, pos, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.3F, 1.25F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a book put on a shelf
             refresh(level, pos, bowls);
         }
         return InteractionResult.SUCCESS;
@@ -176,7 +178,8 @@ public class PlacedBowlsBlock extends BaseEntityBlock implements RemovalHooks {
             return false;
         }
         Block block = ModKitchen.PLACED_BOWLS.get();
-        if (!level.getBlockState(at).is(block)) {
+        boolean added = level.getBlockState(at).is(block);
+        if (!added) {
             BlockState state = block.defaultBlockState().setValue(FACING, player.getDirection().getOpposite());
             if (level instanceof ServerLevel server && !Permission.mayPlace(server, at, face, player, state)) {
                 return false;
@@ -189,6 +192,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock implements RemovalHooks {
         held.consume(1, player);
         refresh(level, at, bowls);
         level.playSound(null, at, ModSounds.TRAY_KNOCK.get(), SoundSource.BLOCKS, 0.5F, 1.07F);
+        level.gameEvent(player, added ? GameEvent.BLOCK_CHANGE : GameEvent.BLOCK_PLACE, at);
         return true;
     }
 

@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:vegetable_oil_bottle",
+        "nookworks:vegetable_oil_bucket"
+      ],
+      "any": true
+    },
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:motor"
+      ],
+      "any": true
+    }
+  ],
+  "criteria": {
+    "belt": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "nookworks:drive_wheel"
+    },
+    "title": {
+      "translate": "advancements.nookworks.motor.title"
+    },
+    "description": {
+      "translate": "advancements.nookworks.motor.description"
+    }
+  },
+  "requirements": [
+    [
+      "belt"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "nookworks:oil_press"
+}

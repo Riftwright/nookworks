@@ -151,7 +151,7 @@ final class SaveCompat {
      * for an old fixture touch none of 1.21.1's, and one told by {@link #before} holds for a 1.21.1 fixture of that mod
      * version as for the 26.3 line's.
      */
-    static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1");
+    static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1", "1_10_0_mc1_21_1");
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -448,6 +448,31 @@ final class SaveCompat {
             // from before loads with none, and is set right as its chunk loads, by the pipes beside it (none here)
             now.addProperty("state", state.substring(0, state.length() - 1) + ",port_east=false,port_north=false,port_south=false,port_west=false]");
         }
+        String motor = now.get("state").getAsString();
+        if (motor.startsWith(Nookworks.MODID + ":motor[") && !motor.contains("socket_")) {
+            // after 1.7 (the user, 2026-11-23): a Motor shows a socket where a cable joins its side (block/MotorBlock,
+            // socket_*); one from before loads with none, and is set right as its chunk loads, by the cables beside it
+            // (none here)
+            now.addProperty("state", motor.substring(0, motor.length() - 1)
+                    + ",socket_down=false,socket_east=false,socket_north=false,socket_south=false,socket_up=false,socket_west=false]");
+        }
+        String vent = now.get("state").getAsString();
+        String[] parted = vent.startsWith(Nookworks.MODID + ":duct[") ? new String[] {"down", "east", "north", "south", "up", "west"}
+                : vent.matches(Nookworks.MODID + ":[a-z_]*(chimney|_flue)\\[.*") ? new String[] {"east", "north", "south", "west"} : new String[0];
+        if (parted.length > 0 && !vent.contains("_off=")) {
+            // after 1.7 (the user, 2026-11-23): a Duct's sides, and a Chimney's four, are parted with the Wrench
+            // (ventilation/DuctBlock.toggleSide: *_off, as a pipe's); one from before was parted nowhere, and loads so
+            TreeMap<String, String> properties = new TreeMap<>();
+            for (String pair : vent.substring(vent.indexOf('[') + 1, vent.length() - 1).split(",")) {
+                properties.put(pair.substring(0, pair.indexOf('=')), pair.substring(pair.indexOf('=') + 1));
+            }
+            for (String side : parted) {
+                properties.put(side + "_off", "false");
+            }
+            StringBuilder out = new StringBuilder(vent.substring(0, vent.indexOf('[') + 1));
+            properties.forEach((key, value) -> out.append(out.charAt(out.length() - 1) == '[' ? "" : ",").append(key).append('=').append(value));
+            now.addProperty("state", out.append(']').toString());
+        }
         String machine = now.get("state").getAsString();
         String block = machine.contains("[") ? machine.substring(0, machine.indexOf('[')) : machine;
         String[] ports = PORTED.getOrDefault(block, new String[0]);
@@ -504,6 +529,12 @@ final class SaveCompat {
             // 1.0.1: a Filament Bulb switches off and on by hand and by redstone (rope/FilamentBulbBlock, LIT and
             // POWERED); one from before had no switch, and loads on, as it was, having seen no signal
             now.addProperty("state", Nookworks.MODID + ":filament_bulb[lit=true,powered=false]");
+        }
+        String support = now.get("state").getAsString();
+        if (support.matches(Nookworks.MODID + ":[a-z_]+_support\\[.*") && !support.contains("waterlogged=")) {
+            // after 1.9 (r25): a Support can be set in water (wood/SupportBlock, waterlogged); one from before was dry,
+            // and loads so
+            now.addProperty("state", support.substring(0, support.length() - 1) + ",waterlogged=false]");
         }
         return now;
     }

@@ -119,12 +119,12 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
     private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
-            RepairBoxBlockEntity.this.playSound(state, SoundEvents.IRON_TRAPDOOR_OPEN);
+            RepairBoxBlockEntity.this.playSound(state, ModSounds.IRON_LID_OPEN.get());
         }
 
         @Override
         protected void onClose(Level level, BlockPos pos, BlockState state) {
-            RepairBoxBlockEntity.this.playSound(state, SoundEvents.IRON_TRAPDOOR_CLOSE);
+            RepairBoxBlockEntity.this.playSound(state, ModSounds.IRON_LID_CLOSE.get());
         }
 
         @Override
@@ -403,8 +403,18 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
                 wanted -= mb;
             }
         }
+        int was = worst.getDamageValue();
         worst.setDamageValue(Math.max(0, worst.getDamageValue() - REPAIR_PER_STEP));
         holder.setChanged();
+        if (holder.level instanceof ServerLevel server) {
+            // for the owner of the box holding it: the durability mended, and an item mended whole a job (MachineJobs)
+            dev.nookworks.feature.OwnerCredits.custom(server, holder.owner, dev.nookworks.registry.ModStats.DURABILITY_REPAIRED,
+                    was - worst.getDamageValue());
+            if (!worst.isDamaged()) {
+                dev.nookworks.machine.MachineJobs.done(server, holder.worldPosition, holder.getBlockState(), holder.owner, null, java.util.List.of(),
+                        java.util.List.of(), true);
+            }
+        }
         if (holder.level != null && !worst.isDamaged()) {
             // done with it: a light ring, so a box across the workshop says so (the user, 2026-10-10)
             holder.level.playSound(null, holder.worldPosition, ModSounds.REPAIR_BOX_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);

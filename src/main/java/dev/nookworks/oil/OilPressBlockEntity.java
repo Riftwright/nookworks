@@ -164,9 +164,14 @@ public class OilPressBlockEntity extends MachineBlockEntity implements Crankable
         }
         if (++this.turns >= recipe.turns()) {
             this.turns = 0;
+            ItemStack used = input.copyWithCount(1);
             input.shrink(1);
             this.oil.set(0, FluidResource.of(OilFluids.SOURCE.get()), this.stored() + recipe.oil());
-            if (level.getRandom().nextFloat() < recipe.cake()) {
+            boolean caked = level.getRandom().nextFloat() < recipe.cake();
+            // the oil is a liquid, no item; the cake is (turned by a hand, the job is that player's: HandTurns)
+            dev.nookworks.machine.HandTurns.jobDone(this.worldPosition, this.getBlockState(), java.util.List.of(used),
+                    caked ? java.util.List.of(new ItemStack(ModOil.OIL_CAKE.get())) : java.util.List.of());
+            if (caked) {
                 ItemStack cake = this.items.get(CAKE);
                 if (cake.isEmpty()) {
                     this.items.set(CAKE, new ItemStack(ModOil.OIL_CAKE.get()));
@@ -217,6 +222,9 @@ public class OilPressBlockEntity extends MachineBlockEntity implements Crankable
 
     /** The cakes it holds, sent on: under it, else in front, else out of its spout. */
     private void handOutCakes(ServerLevel level) {
+        if (dev.nookworks.machine.MotorBlockEntity.holdsHandOut(this)) {
+            return; // a motor stopped by redstone holds them in
+        }
         ItemStack cakes = this.items.get(CAKE);
         int before = cakes.getCount();
         MachineIO.handOut(level, this.worldPosition, this.getBlockState().getValue(OilPressBlock.FACING), cakes);

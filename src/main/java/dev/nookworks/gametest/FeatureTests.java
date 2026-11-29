@@ -16,7 +16,6 @@ import dev.nookworks.cooking.PotRecipe;
 import dev.nookworks.crop.RicePolisherBlockEntity;
 import dev.nookworks.feature.WoodVinegar;
 import dev.nookworks.furniture.SeatEntity;
-import dev.nookworks.item.WoolShearsItem;
 import dev.nookworks.label.LabelEntity;
 import dev.nookworks.label.LabelItem;
 import dev.nookworks.machine.CrankMotion;
@@ -44,10 +43,10 @@ import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
 import dev.nookworks.port.storage.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -87,9 +86,8 @@ final class FeatureTests {
     }
 
     /**
-     * A few advancements, earned the way a player earns them: one piece of Velarium gear (not all ten at once, as the
-     * criterion once asked), sitting down on a chair, bottling a pig, and planting rice (ours, or Farmer's Delight's,
-     * which the Sifter gives instead when it is installed: the advancement asks for a block of #nookworks:rice_crops).
+     * A few advancements, earned the way a player earns them: one piece of Velarium armour worn (not all four at once, and
+     * not a Velarium sword carried, as the tab rebuilt on 2026-11-29 asks), sitting down on a chair, bottling a pig.
      */
     private static void advancementsEarned(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -102,7 +100,11 @@ final class FeatureTests {
         ItemStack sword = new ItemStack(ModItems.VELARIUM_SWORD.get());
         player.getInventory().add(sword.copy()); // (add empties the stack it is given)
         CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), sword);
-        check(helper, done.test("velarium_gear"), "one Velarium sword is enough");
+        check(helper, !done.test("velarium_gear"), "a Velarium sword carried is no armour worn");
+        ItemStack boots = new ItemStack(ModItems.VELARIUM_BOOTS.get());
+        player.setItemSlot(EquipmentSlot.FEET, boots.copy());
+        CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), boots);
+        check(helper, done.test("velarium_gear"), "one piece of Velarium armour worn is enough: " + player.getItemBySlot(EquipmentSlot.FEET));
 
         BlockPos chair = new BlockPos(1, 2, 1);
         helper.setBlock(chair, ModWoods.CHAIRS.get("oak").get());
@@ -119,23 +121,6 @@ final class FeatureTests {
         check(helper, !done.test("mob_bottle"), "a bottle clicked on a mob it does not take is not bottling it");
         MobBottleItem.tryCapture(player, InteractionHand.MAIN_HAND, pig);
         check(helper, done.test("mob_bottle"), "bottling a pig");
-
-        // the Fine Shears' advancement: a sheep shorn, not any click with them in hand
-        var sheep = helper.spawn(EntityType.SHEEP, new BlockPos(1, 2, 5));
-        ItemStack shears = new ItemStack(ModItems.WOOL_SHEARS.get());
-        CriteriaTriggers.PLAYER_INTERACTED_WITH_ENTITY.trigger(player, shears, sheep);
-        check(helper, !done.test("wool_shears"), "the shears clicked on a sheep left woolly are no shearing");
-        WoolShearsItem.shear(level, sheep, player, shears);
-        CriteriaTriggers.PLAYER_INTERACTED_WITH_ENTITY.trigger(player, shears, sheep);
-        check(helper, done.test("wool_shears"), "a sheep shorn with the Fine Shears");
-
-        BlockPos paddy = new BlockPos(5, 2, 5);
-        helper.setBlock(paddy, ModCrops.RICE_CROP.get());
-        check(helper, helper.getBlockState(paddy).is(TagKey.create(Registries.BLOCK,
-                Nookworks.id("rice_crops"))), "our rice is in the tag");
-        CriteriaTriggers.PLACED_BLOCK.trigger(player, helper.absolutePos(paddy),
-                new ItemStack(ModCrops.BROWN_RICE.get()));
-        check(helper, done.test("rice"), "planting rice");
         helper.succeed();
     }
 

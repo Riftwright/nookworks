@@ -20,7 +20,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.nookworks.port.storage.ValueInput;
 import dev.nookworks.port.storage.ValueOutput;
-import dev.nookworks.port.transfer.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import dev.nookworks.port.transfer.ResourceHandler;
 import dev.nookworks.port.transfer.FluidResource;
@@ -83,6 +82,8 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
             gen.burning -= FE_PER_TICK;
             gen.addEnergy(MachineTuning.generated(FE_PER_TICK));
             gen.lastBurned = level.getGameTime();
+            dev.nookworks.feature.OwnerCredits.custom(server, gen.owner, dev.nookworks.registry.ModStats.DIESEL_ENERGY,
+                    MachineTuning.generated(FE_PER_TICK));
         }
         boolean lit = allowed && gen.hasFuel() && level.getGameTime() - gen.lastBurned <= EMBERS;
         // Running while its lamp is lit, as a Generator is while its fire shows, so a light load does not show
@@ -95,6 +96,7 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
         if (state.getValue(DieselGeneratorBlock.LIT) != lit) {
             level.setBlock(pos, state.setValue(DieselGeneratorBlock.LIT, lit), 3);
         }
+        PowerNetworks.tell(server, pos, gen.owner);
     }
 
     /** Takes a gulp from the tank when what is burning will not last the tick; whether there is a tick's fuel now. */
@@ -125,7 +127,8 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
     private void pourSlot(ServerLevel level) {
         ItemStack held = this.items.get(0);
         int amount = mbIn(held);
-        if (amount <= 0 || !this.pour(amount)) {
+        // stopped by redstone it still pours, but only what leaves its empty in the slot: it puts nothing out (2026-11-25)
+        if (amount <= 0 || held.getCount() > 1 && !this.redstoneAllows() || !this.pour(amount)) {
             return;
         }
         ItemStack empty = new ItemStack(held.is(ModOil.BIODIESEL_BUCKET.get()) ? Items.BUCKET : Items.GLASS_BOTTLE);
@@ -154,7 +157,7 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
 
     /** Into whatever takes items under it, or else onto its top. */
     private void putAside(ServerLevel level, ItemStack stack) {
-        var below = level.getCapability(Capabilities.Item.BLOCK, this.worldPosition.below(), Direction.UP);
+        var below = MachineIO.itemsAt(level, this.worldPosition.below(), Direction.UP);
         if (below != null) {
             stack.shrink(Move.insert(below, ItemResource.of(stack), stack.getCount()));
         }

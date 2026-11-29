@@ -539,17 +539,25 @@ final class EarlyReviewTests {
         helper.succeed();
     }
 
-    /** One kind of reagent to a Retort slot: a hopper of copper leaves a slot for the zinc. */
+    /**
+     * One kind to a Retort slot: a hopper of copper goes onto the copper and leaves the other slots for the zinc; and
+     * through a face nothing that would take the zinc's slot - a cinnabar beside the copper, but no log after it.
+     */
     static void retortKeepsARoomForEachReagent(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 1, 3);
         helper.setBlock(pos, ModBlocks.RETORT.get());
         var retort = helper.getBlockEntity(pos, RetortBlockEntity.class);
-        retort.setItem(0, new ItemStack(Items.COPPER_INGOT, 64));
-        int first = RetortBlockEntity.FIRST_REAGENT;
-        check(helper, retort.canPlaceItem(first, new ItemStack(Items.COPPER_INGOT)), "copper may take one reagent slot");
-        retort.setItem(first, new ItemStack(Items.COPPER_INGOT, 64));
-        check(helper, !retort.canPlaceItem(first + 1, new ItemStack(Items.COPPER_INGOT)), "but not the other as well");
-        check(helper, retort.canPlaceItem(first + 1, new ItemStack(ModItems.ZINC_INGOT.get())), "which is left for the zinc");
+        retort.setItem(0, new ItemStack(Items.COPPER_INGOT, 32));
+        check(helper, !retort.canPlaceItem(1, new ItemStack(Items.COPPER_INGOT)), "copper goes onto the copper, not into another slot");
+        check(helper, retort.canPlaceItem(1, new ItemStack(ModItems.ZINC_INGOT.get())), "which are left for the zinc");
+        check(helper, retort.canPlaceItemThroughFace(1, new ItemStack(ModItems.ZINC_INGOT.get()), Direction.UP), "a hopper's zinc too");
+        check(helper, retort.canPlaceItemThroughFace(1, new ItemStack(dev.nookworks.registry.ModItems.CINNABAR.get()), Direction.UP),
+                "a hopper's cinnabar beside the copper, a slot left for the zinc");
+        retort.setItem(1, new ItemStack(dev.nookworks.registry.ModItems.CINNABAR.get()));
+        check(helper, !retort.canPlaceItemThroughFace(2, new ItemStack(Items.OAK_LOG), Direction.UP),
+                "but no log after it, into the zinc's slot");
+        check(helper, retort.canPlaceItem(2, new ItemStack(Items.OAK_LOG)), "by hand it may");
+        check(helper, !retort.canPlaceItem(1, new ItemStack(Items.COBBLESTONE)), "nothing the Retort does not cook");
         helper.succeed();
     }
 
@@ -781,6 +789,17 @@ final class EarlyReviewTests {
         check(helper, !rice.canSurvive(level, helper.absolutePos(new BlockPos(4, 4, 4))), "but not on nothing");
         helper.setBlock(new BlockPos(4, 1, 4), Blocks.MUD);
         check(helper, rice.canSurvive(level, helper.absolutePos(new BlockPos(4, 2, 4))), "and on mud, as in a paddy");
+        // and on grass, podzol and mycelium too: 26.3's #dirt no longer holds them (#grass_blocks does), which left rice
+        // unplantable on a flooded field of grass (found by Nook of the Dead, 2026-11-22); not on stone
+        BlockPos[] grounds = {new BlockPos(0, 1, 0), new BlockPos(0, 1, 2), new BlockPos(0, 1, 4), new BlockPos(2, 1, 4)};
+        Block[] soils = {Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MYCELIUM, Blocks.STONE};
+        for (int i = 0; i < grounds.length; i++) {
+            helper.setBlock(grounds[i], soils[i]);
+            helper.setBlock(grounds[i].above(), Blocks.WATER);
+            boolean stands = rice.canSurvive(level, helper.absolutePos(grounds[i].above()));
+            check(helper, stands == (soils[i] != Blocks.STONE), "rice in water on " + soils[i] + ": " + stands);
+            helper.setBlock(grounds[i].above(), Blocks.AIR); // gone before it can flow round the plant tested below
+        }
         helper.setBlock(plant, rice);
         check(helper, helper.getBlockState(plant).getFluidState().isSource(), "and it keeps its water");
         for (int i = 0; i < 12; i++) {

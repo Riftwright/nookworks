@@ -1,10 +1,10 @@
 package dev.nookworks.client;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.block.OilLampBlock;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
-import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -34,7 +34,7 @@ public final class HeldFluidTooltips {
         Integer power = stack.get(ModDataComponents.HELD_ENERGY.get());
         if (power != null && power > 0) {
             event.getToolTip().add(Math.min(at++, event.getToolTip().size()),
-                    Component.translatable("tooltip.nookworks.held_energy", String.format(Locale.ROOT, "%,d", power)).withStyle(ChatFormatting.GRAY));
+                    Component.translatable("tooltip.nookworks.held_energy", Decimals.grouped(power)).withStyle(ChatFormatting.GRAY));
         }
         Integer batches = stack.get(ModDataComponents.CATALYST_LEFT.get());
         if (batches != null && batches > 0) {

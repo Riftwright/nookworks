@@ -13,7 +13,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import dev.nookworks.port.storage.ValueInput;
 import dev.nookworks.port.storage.ValueOutput;
-import dev.nookworks.port.transfer.Capabilities;
 import dev.nookworks.port.transfer.ItemUtil;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -111,13 +110,13 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
         maker.flush(server, pos);
         Item product = maker.product();
         if (product == null) {
-            maker.status = MachineStatus.IDLE; // the lava, or what cools it, not in: the status line says which go in
+            maker.status = maker.idleOrHeld(OUTPUT); // the lava, or what cools it, not in: the status line says which go in
             savePower(maker);
             return;
         }
         ItemStack held = maker.items.get(OUTPUT);
         if (!held.isEmpty() && (!held.is(product) || held.getCount() >= held.getMaxStackSize())) {
-            maker.status = MachineStatus.OUTPUT_BLOCKED; // full, or holding what it made before it was switched
+            maker.status = maker.outputWaits(); // full, or holding what it made before it was switched
             return;
         }
         if (!maker.redstoneAllows()) {
@@ -133,6 +132,7 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
         maker.payWork(energy);
         if (++maker.progress >= MachineTuning.time(TICKS_PER_ITEM)) {
             maker.progress = 0;
+            maker.jobDone(level, null, java.util.List.of(), java.util.List.of(new ItemStack(product)));
             if (held.isEmpty()) {
                 maker.items.set(OUTPUT, new ItemStack(product));
             } else {
@@ -148,11 +148,11 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
     /** Into the container below, if there is one - with no room at the last try, a hopper's beat later ({@link OutputRetry}). */
     private void flush(ServerLevel level, BlockPos pos) {
         ItemStack held = this.items.get(OUTPUT);
-        if (held.isEmpty() || !this.outputRetry.due(level)) {
+        if (held.isEmpty() || this.holdsOutput() || !this.outputRetry.due(level)) {
             return;
         }
         boolean moved = false;
-        var handler = level.getCapability(Capabilities.Item.BLOCK, pos.below(), Direction.UP);
+        var handler = MachineIO.itemsAt(level, pos.below(), Direction.UP);
         if (handler != null) {
             ItemStack rest = ItemUtil.insertItemReturnRemaining(handler, held.copy(), false, null);
             if (rest.getCount() != held.getCount()) { // a full chest below: nothing moved, nothing to tell anyone

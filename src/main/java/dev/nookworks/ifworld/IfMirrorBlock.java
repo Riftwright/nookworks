@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.decor.ChevalMirrorBlock;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.travel.DaemonDestinations;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -122,7 +123,7 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
             } else {
                 int face = 1 + server.getRandom().nextInt(6);
                 world.addThrow(face);
-                server.playSound(null, lower.above(), SoundEvents.BONE_BLOCK_HIT, SoundSource.BLOCKS, 0.8F, 1.6F);
+                server.playSound(null, lower.above(), ModSounds.DICE_CLACK.get(), SoundSource.BLOCKS, 0.8F, 1.6F);
                 if (server.getBlockEntity(lower) instanceof IfMirrorBlockEntity mirror) {
                     mirror.thrown(server.getGameTime());
                 }

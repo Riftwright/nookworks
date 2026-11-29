@@ -420,6 +420,7 @@ public final class Rootbound {
         for (BlockPos pos : plan.at()) {
             level.setBlockAndUpdate(pos, plan.planted());
         }
+        ModAdvancements.quest(player, "replanted"); // the pack's quest: a tree felled and set again
         SoundType sound = plan.planted().getSoundType(level, plan.at().getFirst(), player);
         BlockPos first = plan.at().getFirst();
         level.playSound(null, first, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);

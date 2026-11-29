@@ -105,6 +105,11 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
      * taken out) loses its progress, and starts over if it comes back.
      */
     private final Map<ResourceLocation, Integer> progress = new LinkedHashMap<>();
+    /**
+     * Whether the liquid in it came from a Kitchen Tap (KitchenTapBlockEntity): a dish cooked of it on an Electric Stove
+     * is the pack's quest "a kitchen with running water" for those there. Forgotten as the pot runs dry.
+     */
+    private boolean fromTap;
 
     /** A dish done and waiting behind the one in front, with what it is ladled out into (null: by hand). */
     public record Waiting(ItemStack dish, @Nullable Item container) {
@@ -144,6 +149,23 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
     /** How much water or oil it holds, in mB. */
     public int capacity() {
         return this.pan() ? BOTTLE : CAPACITY;
+    }
+
+    /**
+     * A comparator's reading of it (r23 self-review: read as a hopper sees it, a dish done with no bowls in read 0 - the
+     * moment the soup was ready - and eight things of one kind read 1): 15 while a dish waits, which takes nothing
+     * more in, as a full chest; else its ingredients against the room for them, at most 14, so that done reads apart from
+     * full; 1 with only what the cooking freed.
+     */
+    public int comparatorReading() {
+        if (!this.dish.isEmpty() || !this.later.isEmpty()) {
+            return 15;
+        }
+        int count = this.count();
+        if (count > 0) {
+            return Math.min(14, net.minecraft.util.Mth.lerpDiscrete((float) count / this.limit(), 0, 15));
+        }
+        return this.freed.stream().anyMatch(stack -> !stack.isEmpty()) ? 1 : 0;
     }
 
     /** How many ingredients it holds. */
@@ -374,6 +396,42 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
     /** How much water or oil is in. */
     public int amount() {
         return this.liquid.getAmountAsInt(0);
+    }
+
+    /** Liquid poured in from a Kitchen Tap: see {@link #fromTap}. */
+    public void pouredFromTap() {
+        if (!this.fromTap) {
+            this.fromTap = true;
+            this.setChanged();
+        }
+    }
+
+    /** Whether the liquid in it came from a Kitchen Tap. */
+    public boolean fromTap() {
+        return this.fromTap;
+    }
+
+    /** How many different dishes are done in it, waiting to be taken out: the one in front and those behind it. */
+    public int dishKinds() {
+        List<ItemStack> kinds = new ArrayList<>();
+        java.util.stream.Stream.concat(java.util.stream.Stream.of(this.dish), this.later.stream().map(Waiting::dish))
+                .filter(stack -> !stack.isEmpty())
+                .forEach(stack -> {
+                    if (kinds.stream().noneMatch(kind -> ItemStack.isSameItemSameComponents(kind, stack))) {
+                        kinds.add(stack);
+                    }
+                });
+        return kinds.size();
+    }
+
+    /** The Electric Stove heating it (under it, or under the hopper it stands on), or null for any other heat. */
+    public static @Nullable ElectricStoveBlockEntity stoveUnder(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof IronPotBlock && state.getValue(IronPotBlock.ON_GRILL)) {
+            return null;
+        }
+        BlockPos below = level.getBlockState(pos.below()).is(IronPotBlock.CONDUCTS_HEAT) ? pos.below(2) : pos.below();
+        return level.getBlockEntity(below) instanceof ElectricStoveBlockEntity stove ? stove : null;
     }
 
     /** Which it is, or null when the pot is dry. */
@@ -618,11 +676,13 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
         if (batches <= 0) {
             return;
         }
+        List<ItemStack> used = new ArrayList<>();
         for (PotRecipe.Part part : recipe.ingredients()) {
             int left = part.count() * batches;
             for (ItemStack held : this.contents) {
                 if (left > 0 && part.ingredient().test(held)) {
                     int take = Math.min(left, held.getCount());
+                    used.add(held.copyWithCount(take));
                     ItemStack remainder = held.getCraftingRemainingItem();
                     if (!remainder.isEmpty()) {
                         this.free(remainder, take); // the bowl the rice came in
@@ -652,10 +712,31 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
             }
         }
         this.liquid.set(0, FluidResource.of(recipe.liquid().fluid()), this.amount() - recipe.amount() * batches);
+        this.credit(level, pos, turn.recipe().id(), used, made);
+        if (this.amount() <= 0) {
+            this.fromTap = false; // dry: what is poured next is another liquid's
+        }
         this.changed();
         // its own cue, a little higher from the pan (it was vanilla's bubble column from inside: a stereo file, which
         // the game neither places nor fades with distance - every dish done was heard alike by all within 16 blocks)
         level.playSound(null, pos, ModSounds.IRON_POT_DONE.get(), SoundSource.BLOCKS, 0.6F, this.pan() ? 1.15F : 1.0F);
+    }
+
+    /**
+     * A dish done: a job of the pot's for its owner (MachineJobs: dishes cooked, what they were, the pack's quests). On an
+     * Electric Stove, a powered job of the stove's for the stove's owner as well (its block and the recipe, nothing made:
+     * the dish is the pot's) - and of liquid from a Kitchen Tap, "a kitchen with running water" for those within ten
+     * blocks.
+     */
+    private void credit(ServerLevel level, BlockPos pos, ResourceLocation recipe, List<ItemStack> used, ItemStack made) {
+        dev.nookworks.machine.MachineJobs.done(level, pos, this.getBlockState(), this.owner, recipe, used, List.of(made), false);
+        ElectricStoveBlockEntity stove = stoveUnder(level, pos);
+        if (stove != null) {
+            dev.nookworks.machine.MachineJobs.done(level, stove.getBlockPos(), stove.getBlockState(), stove.owner(), recipe, used, List.of(), true);
+            if (this.fromTap) {
+                dev.nookworks.feature.ModAdvancements.questNear(level, pos, 10, "tap_kitchen");
+            }
+        }
     }
 
     private void free(ItemStack one, int count) {
@@ -990,6 +1071,9 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
         if (!this.progress.isEmpty()) {
             output.store("cooking_progress", PROGRESS_CODEC, this.progress);
         }
+        if (this.fromTap) {
+            output.putBoolean("from_tap", true);
+        }
     }
 
     /** Each dish cooking's progress by its recipe (it was one recipe's, "Cooking" and "Progress", before 1.7). */
@@ -1033,6 +1117,7 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
                 // saved before 1.7, one recipe at a time
                 () -> input.read("Cooking", ResourceLocation.CODEC).ifPresent(id -> this.progress.put(id, input.getIntOr("Progress", 0))));
         input.child("Liquid").or(() -> input.child("Water")).ifPresent(this.liquid::deserialize);
+        this.fromTap = input.getBooleanOr("from_tap", false);
     }
 
     @Override

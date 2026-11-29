@@ -62,11 +62,12 @@ public final class NookworksGameTests {
 
     /** The tests that set experience orbs loose, which run in a batch of their own (see tests). */
     private static final Set<String> ORB_TESTS = Set.of("absorption_pad_collects_orbs", "absorption_pad_takes_every_merged_orb",
-            "absorption_pad_takes_an_orb_lying_on_it");
+            "absorption_pad_takes_an_orb_lying_on_it", QuestSupportTests.ABSORBED);
 
     static {
         switchable();
         DataTests.register();
+        BlockAudit.register();
         CookingTests.register();
         KitchenTests.register();
         WorkshopTests.register();
@@ -78,10 +79,12 @@ public final class NookworksGameTests {
         R18FixTests.register();
         R19FixTests.register();
         R21FixTests.register();
+        R25FixTests.register();
         WandTests.register();
         BotPathTests.register();
         BotRulesTests.register();
         BotDigTests.register();
+        BotHallTests.register();
         LineTests.register();
         FeatureTests.register();
         PlayTests.register();
@@ -150,6 +153,10 @@ public final class NookworksGameTests {
         HandOutTests.register();
         SortDirectionTests.register();
         SorterAllowTests.register();
+        SorterCrafterTests.register();
+        VanillaBlockTests.register();
+        RedstoneHoldTests.register();
+        R23FixTests.register();
         GaugePouringTests.register();
         MethanolTests.register();
         WoodVinegarTests.register();
@@ -204,6 +211,9 @@ public final class NookworksGameTests {
         if (dev.nookworks.compat.farmersdelight.FarmersDelight.LOADED) {
             FarmersDelightTests.register(); // only with its jar in run-gametest/mods
         }
+        AdvancementTests.register();
+        QuestSupportTests.register();
+        SettingsScreenTests.register();
     }
 
     public static void register(IEventBus modEventBus) {
@@ -273,13 +283,24 @@ public final class NookworksGameTests {
         needs(() -> Features.enabled("kitchen"), "bread_dough_rises_on_a_wooden_tray", "bread_is_made_of_flour",
                 "corn_is_planted_from_its_kernels", "rice_bale_lies_on_its_side", "cream_stew_gives_the_milk_bucket_back",
                 "an_iron_pot_cooks_between_two_hoppers", "iron_pot_fries_in_oil", "iron_pot_boils_rice_over_a_campfire",
-                "pot_counts_its_bowls", "flour_coats_what_is_fried", "jei_sifting_page_shows_what_the_sifter_gives",
-                "advancements_are_earned_as_a_player_would");
+                "pot_counts_its_bowls", "flour_coats_what_is_fried", "jei_sifting_page_shows_what_the_sifter_gives");
         needs(() -> Features.enabled("storage"), "storage_upgrades_turn_a_barrel_up_a_tier_where_it_stands",
                 "velarium_barrel_holds_a_warehouse_of_warehouses");
         needs(() -> Features.enabled("sorting"), "sorter_gears_fit_and_old_sorters_keep_their_speed");
         needs(() -> Features.enabled("sorting"), SorterRedstoneTests.NEED_SORTERS);
         needs(() -> Features.enabled("mob_bottle"), "advancements_are_earned_as_a_player_would");
+        needs(() -> Features.available("nookworks:velarium_boots"), "advancements_are_earned_as_a_player_would");
+        // the advancements' deeds (AdvancementTests): each with what it is done with, as its advancement's conditions ask
+        needs(() -> Features.available("nookworks:poster"), AdvancementTests.POSTER);
+        needs(NookworksConfig.RAW_FOOD_SICKNESS, AdvancementTests.FOOD_POISONING);
+        needs(NookworksConfig.HAMMER_ENABLED, AdvancementTests.HAMMER);
+        needs(() -> Features.available("nookworks:iron_hammer"), AdvancementTests.HAMMER);
+        needs(() -> Features.available("nookworks:lode_pearl"), AdvancementTests.LODE_PEARL);
+        needs(() -> Features.available("nookworks:motor") && Features.available("nookworks:oil_press"), AdvancementTests.MOTOR);
+        needs(() -> Features.available("nookworks:crusher")
+                && (Features.available("nookworks:generator") || Features.available("nookworks:diesel_generator")), AdvancementTests.GENERATOR);
+        needs(() -> Features.enabled("kitchen"), AdvancementTests.MEAL);
+        needs(() -> Features.available("nookworks:velarium_helmet"), AdvancementTests.VELARIUM_GEAR);
         needs(() -> Features.enabled("liquid_experience"), "experience_bottles_fill_and_enchant",
                 "retort_leaves_hoppered_bottles_in_the_hopper", "machine_screen_keeps_outputs_output_only");
         needs(() -> Features.enabled("liquid_experience"), R9PipeTests.NEED_LIQUID_EXPERIENCE);
@@ -398,7 +419,7 @@ public final class NookworksGameTests {
             boolean own = name.startsWith("daemon_door_") || name.startsWith("if_") || name.startsWith("recipe_choice_")
                     || name.startsWith("xmod_loop_"); // (a ring of two mods' cables measures the tick time)
             String batch = own ? Nookworks.id(name).toString()
-                    : name.startsWith("spawner_") ? spawners
+                    : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners
                     : name.startsWith("dark_matter_") ? dark
                     : ORB_TESTS.contains(name) ? orbs : defaults;
             out.add(function(batch, name, TIMEOUTS.getOrDefault(name, 100), body));

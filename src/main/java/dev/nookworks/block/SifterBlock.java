@@ -80,7 +80,12 @@ public class SifterBlock extends BaseEntityBlock implements RemovalHooks {
         }
         ItemStack one = stack.copyWithCount(1);
         // By hand the mesh is not used: what it costs is time, and sifting by hand takes none to pay with.
-        for (ItemStack result : SifterBlockEntity.sift(serverLevel, pos, one)) {
+        java.util.List<ItemStack> found = SifterBlockEntity.sift(serverLevel, pos, one);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sifter) {
+            // the player's own job, as the machine's is its owner's (the pack's quests: what was sifted out, how often)
+            dev.nookworks.machine.MachineJobs.doneBy(sifter, pos, state, null, java.util.List.of(one), found, false);
+        }
+        for (ItemStack result : found) {
             // out on top as a block's drop comes out, but not a drop: with the block_drops rule off, a block's drops are
             // not made, and the dirt put in would be gone for nothing
             ItemEntity item = new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, result);
@@ -101,6 +106,28 @@ public class SifterBlock extends BaseEntityBlock implements RemovalHooks {
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         stack.consume(1, player);
         return ItemInteractionResult.SUCCESS;
+    }
+
+    /**
+     * Broken, it tells a comparator reading it through a block, as a chest does: one there kept its last reading, the
+     * block gone (r23 self-review: a removal tells comparators only when what takes its place gives a reading).
+     */
+    @Override
+    public void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
+        dev.nookworks.port.core.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+
+    /** A comparator reads how full its slots are, as a machine's (the 2026-11-24 audit: it gave none). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return net.minecraft.world.inventory.AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

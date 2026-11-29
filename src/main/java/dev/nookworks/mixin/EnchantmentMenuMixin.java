@@ -65,6 +65,7 @@ abstract class EnchantmentMenuMixin {
                 this.enchantSlots.setItem(1, ItemStack.EMPTY);
             }
             this.enchantSlots.setChanged();
+            dev.nookworks.feature.ModAdvancements.quest(player, "bottled_enchanting"); // the pack's quest: a bottle of one's own
             level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
         });
         cir.setReturnValue(true);

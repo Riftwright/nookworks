@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -16,6 +15,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.mercury.MercuryRecipes;
@@ -70,9 +70,9 @@ public final class LootSummaries {
      */
     public static String chanceText(double chance) {
         if (chance >= 0.001 || chance <= 0) {
-            return String.format(Locale.ROOT, "%.1f%%", chance * 100);
+            return Decimals.fixed(chance * 100, 1).getString() + "%";
         }
-        return String.format(Locale.ROOT, "1/%,d", Math.round(1 / chance));
+        return "1/" + Decimals.grouped(Math.round(1 / chance)).getString();
     }
 
     /** The Sifter's table for {@code item}, ordinary or through the Brass Mesh. */
