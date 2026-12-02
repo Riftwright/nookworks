@@ -51,7 +51,8 @@
     "client.ClientLevelMirrorMixin",
     "client.GameRendererMirrorLightMixin",
     "client.BlockElementAngleMixin",
-    "client.TerrainParticleTintMixin"
+    "client.TerrainParticleTintMixin",
+    "client.MultiPartBakeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

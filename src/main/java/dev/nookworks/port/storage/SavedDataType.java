@@ -76,12 +76,27 @@ public record SavedDataType<T extends SavedData>(ResourceLocation id, Supplier<T
         return this.id.getNamespace() + "/" + this.id.getPath();
     }
 
+    /**
+     * The namespaces whose folder each level's storage has seen made. {@link #computeIfAbsent} is asked often - an
+     * add-on's brine on every neighbour update - and each ask made the folder again, two or three file system calls,
+     * which on a busy disk became most of a test server's work (found in the 1.20.1 port, 2026-11-30). Kept by the
+     * storage itself, which a level loaded again makes anew: a world deleted and made again under its old name gets its
+     * folders again.
+     */
+    private static final java.util.Map<DimensionDataStorage, java.util.Set<String>> FOLDERS_MADE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     /** The namespace's folder must be there before 1.21.1 writes a file into it (it makes no folders). */
     private void folder(ServerLevel level) {
+        java.util.Set<String> made = FOLDERS_MADE.computeIfAbsent(level.getDataStorage(), s -> java.util.concurrent.ConcurrentHashMap.newKeySet());
+        if (made.contains(this.id.getNamespace())) {
+            return;
+        }
         Path root = level.getServer().getWorldPath(LevelResource.ROOT);
         Path folder = DimensionType.getStorageFolder(level.dimension(), root).resolve("data").resolve(this.id.getNamespace());
         try {
             Files.createDirectories(folder);
+            made.add(this.id.getNamespace());
         } catch (IOException e) {
             LogUtils.getLogger().error("Could not make the folder for {}", this.id, e);
         }

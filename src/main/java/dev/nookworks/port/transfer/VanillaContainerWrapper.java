@@ -127,6 +127,17 @@ public class VanillaContainerWrapper implements ResourceHandler<ItemResource> {
         return null;
     }
 
+    /**
+     * Whether the container is a block entity gone from its level (broken, or carried off). Another mod may keep the
+     * handler it was given and go on using it: Create 6's funnels, arms and chutes keep it until a block beside them
+     * changes, and a handler of ours handed out at one block for a block entity at another - a brick of a brick furnace,
+     * a Ropeway Pier for its station - outlives that block entity when it is broken out of sight. What went into it then
+     * was gone for good; now nothing goes in or comes out, and the other mod keeps its items.
+     */
+    private boolean gone() {
+        return this.container instanceof net.minecraft.world.level.block.entity.BlockEntity be && be.isRemoved();
+    }
+
     /** One slot of the container. */
     private final class Slot extends StackSlot {
         private final int index;
@@ -172,6 +183,9 @@ public class VanillaContainerWrapper implements ResourceHandler<ItemResource> {
 
         @Override
         public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            if (gone()) {
+                return 0;
+            }
             boolean hopperWasEmpty = VanillaContainerWrapper.this.container instanceof HopperBlockEntity hopper && hopper.isEmpty();
             int moved = super.insert(index, resource, amount, transaction);
             if (moved > 0) {
@@ -182,6 +196,9 @@ public class VanillaContainerWrapper implements ResourceHandler<ItemResource> {
 
         @Override
         public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            if (gone()) {
+                return 0;
+            }
             int moved = super.extract(index, resource, amount, transaction);
             if (moved > 0) {
                 VanillaContainerWrapper.this.committed.touch(transaction, false);

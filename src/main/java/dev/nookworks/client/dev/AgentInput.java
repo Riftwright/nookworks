@@ -406,6 +406,7 @@ public final class AgentInput {
             case "clientcheck" -> {
                 java.util.List<String> problems = switch (a[1]) {
                     case "tooltips" -> dev.nookworks.gametest.DataTests.tooltipProblems();
+                    case "multipart" -> ModelChecks.multipartShared();
                     default -> throw new IllegalArgumentException("no client check " + a[1]);
                 };
                 Nookworks.LOGGER.info("[agent-input] client check {}: {}", a[1], problems.isEmpty() ? "ok" : problems);

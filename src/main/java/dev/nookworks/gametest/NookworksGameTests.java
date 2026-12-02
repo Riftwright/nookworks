@@ -68,6 +68,8 @@ public final class NookworksGameTests {
         switchable();
         DataTests.register();
         BlockAudit.register();
+        FunnelAuditTests.register();
+        StateCacheTests.register();
         CookingTests.register();
         KitchenTests.register();
         WorkshopTests.register();
@@ -225,6 +227,7 @@ public final class NookworksGameTests {
         ForeignBlockTests.listen(modEventBus); // stand-ins for another mod's blocks, in GameTest runs only
         OtherModCableTests.listen(modEventBus); // stand-ins for another mod's cables, stores and tanks
         CarryTests.listen(modEventBus); // a stand-in block entity that wants a word in being carried
+        FunnelAuditTests.listen(modEventBus); // which blocks of ours have an item handler, for the funnel audit
         modEventBus.addListener(NookworksGameTests::onRegisterTests);
         NeoForge.EVENT_BUS.addListener(NookworksGameTests::watchdog);
         NeoForge.EVENT_BUS.addListener(NookworksGameTests::rulesAs26);

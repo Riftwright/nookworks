@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0.1 for Minecraft 1.21.1 (2026-12-02)
+- Fixed: a game kept far more memory than it needed once loaded. Minecraft 1.21.1 makes a block's model again for every state of the block when the block is drawn from parts (pipes, cables, supports...), and keeps each copy; Nookworks alone kept about 1.1 GB that way, with Nook Technology 3.7 GB, and a game given 2 GB could not load both. Each such block now has one model for all its states, as the game itself does from 1.21.4 on (vanilla's blocks too): about 0.5 GB alone, 0.8 GB with Nook Technology.
+- Fixed: a container of ours that another mod had been handed (Create's funnel on Nook Technology's furnace bricks or ropeway piers) took items into nothing once its block was broken out of that mod's sight. It takes nothing now, and the items stay where they were.
+- Changed: a world's data folders are made once, not at every save.
+- 1.10.0 and 1.10.0.1 join each other's servers; worlds carry over as they are.
+
 ## 1.10.0 for Minecraft 1.21.1 (2026-11-30)
 - 1.10.0, as the 26.3 line's 1.8.0, 1.9.0 and 1.10.0 (below): a settings screen of its own, a new advancement tab of moments, machines stopped by redstone keeping what they made, machines filling carts and boats, Item Sorters of five stacks, the Sealed Retort's three alike input slots, chimneys taking smoke at a mouth, a Motor that turns to what it drives, new icons and fourteen posters, and Nookworks' things beside their vanilla twins - and, for 1.21.1, what follows.
 - Changed (before you update): a 1.7 client cannot join a 1.10 server (it is told so at login). Update both.
