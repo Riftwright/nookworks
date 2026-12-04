@@ -60,6 +60,7 @@ public final class ModItems {
             p -> new ThinRopeItem(ModBlocks.THIN_ROPE.get(), p), p -> p.useBlockDescriptionPrefix());
 
     public static final DeferredItem<BlockItem> OIL_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.OIL_LAMP);
+    public static final DeferredItem<BlockItem> GAS_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.GAS_LAMP);
     public static final DeferredItem<BlockItem> BOOKEND = ITEMS.registerSimpleBlockItem(ModBlocks.BOOKEND);
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> STANDING_MIRROR = ITEMS.registerItem("standing_mirror",
             p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.STANDING_MIRROR.get(), p), p -> p.useBlockDescriptionPrefix());
@@ -190,9 +191,21 @@ public final class ModItems {
             NookDowsingRodItem::new, p -> p.durability(64).repairable(Items.COPPER_INGOT).useCooldown(3.0F));
     /** Takes photos to print as posters: see {@link CameraItem}. */
     public static final DeferredItem<CameraItem> CAMERA = ITEMS.registerItem("camera", CameraItem::new, p -> p.stacksTo(1));
-    /** Shears a sheep and leaves its lead alone, now and then a wool more; cuts a vine so it stops spreading: see {@link WoolShearsItem}. */
+    /**
+     * Vanilla's shears made better: all they do but cut a lead, longer lasting; a sheep on a lead shorn, now and then a
+     * wool more; a vine cut so it stops spreading: see {@link WoolShearsItem}. Mines as vanilla's shears (their tool).
+     */
     public static final DeferredItem<WoolShearsItem> WOOL_SHEARS = ITEMS.registerItem("wool_shears", WoolShearsItem::new,
-            p -> p.durability(320).repairable(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/brass"))).enchantable(10));
+            p -> p.durability(320).repairable(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/brass"))).enchantable(10)
+                    .component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties()));
+    /**
+     * A flower cut from a planted one with the Fine Shears, to stand in a vase (dev.nookworks.decor.CutFlowers): which
+     * flower it is, how far its stem is cut back and how fresh it is ride on it. It is planted nowhere.
+     */
+    public static final DeferredItem<dev.nookworks.decor.CutFlowerItem> CUT_FLOWER = ITEMS.registerItem("cut_flower",
+            dev.nookworks.decor.CutFlowerItem::new);
+    /** What a cut flower comes to, wilted in a vase with no water, or at once in anything but water. */
+    public static final DeferredItem<Item> DEAD_TWIG = ITEMS.registerSimpleItem("dead_twig");
     /** An ender pearl bound to a lodestone: thrown, it takes you there. Cools down as an ender pearl does. */
     public static final DeferredItem<LodePearlItem> LODE_PEARL = ITEMS.registerItem("lode_pearl",
             LodePearlItem::new, p -> p.stacksTo(16).useCooldown(1.0F));

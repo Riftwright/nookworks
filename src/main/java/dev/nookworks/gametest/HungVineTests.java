@@ -106,7 +106,8 @@ final class HungVineTests {
         }
         check(helper, crossed, "one of the vines should cross a section's edge");
         // what was set up over the arena goes: its posts, and so the lines and the vines
-        level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(placed.get(0)).inflate(12),
+        // (only round the posts it set: a box 12 blocks out reached over the next tests' arenas)
+        level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(placed.getFirst()).minmax(new AABB(placed.getLast())).inflate(2),
                 e -> e instanceof HungItemEntity || e instanceof dev.nookworks.rope.RopeKnotEntity).forEach(e -> e.discard());
         placed.forEach(pos -> level.removeBlock(pos, false));
         level.getServer().getPlayerList().remove(player);
@@ -305,11 +306,11 @@ final class HungVineTests {
         loaded.interact(player, InteractionHand.MAIN_HAND, at(loaded, 1));
         check(helper, !loaded.vineBerries(1) && (!level.getBlockState(lit).is(ModRope.HUNG_LIGHT.get()) || lit.equals(loaded.litAt())),
                 "loaded, it took its pieces' light up again as its own: picked, the light goes");
-        level.getEntitiesOfClass(ItemEntity.class, new AABB(span[0]).minmax(new AABB(span[1])).inflate(8)).forEach(ItemEntity::discard);
+        level.getEntitiesOfClass(ItemEntity.class, RopeTests.near(helper)).forEach(ItemEntity::discard);
         player.attack(RopeKnotEntity.at(level, span[0]));
         level.getServer().getPlayerList().remove(player);
         helper.runAfterDelay(25, () -> {
-            int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(span[0]).minmax(new AABB(span[1])).inflate(8),
+            int dropped = level.getEntitiesOfClass(ItemEntity.class, RopeTests.near(helper),
                     e -> e.getItem().is(Items.GLOW_BERRIES)).stream().mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, loaded.isRemoved() && dropped == 2, "its rope cut, it drops the berries hung and the piece still bearing: " + dropped);
             check(helper, !level.getBlockState(loaded.vineLightAt(2)).is(ModRope.HUNG_LIGHT.get()), "and its light goes with it");

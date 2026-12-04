@@ -47,6 +47,30 @@ public final class BottleTint {
             });
         }
         event.register(places, ModBlocks.PLACED_BOTTLES.get());
+        // water poured into a wine glass or a mug is the water round it, as a cauldron's is; the bits a broken one throws
+        // are glass and china, untinted (vanilla's water source gave them the water's blue, empty or not: r26)
+        BlockTintSource water = net.minecraft.client.color.block.BlockTintSources.water();
+        event.register(List.of(new BlockTintSource() {
+            @Override
+            public int color(BlockState state) {
+                return water.color(state);
+            }
+
+            @Override
+            public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                return water.colorInWorld(state, level, pos);
+            }
+
+            @Override
+            public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                return -1;
+            }
+
+            @Override
+            public java.util.Set<net.minecraft.world.level.block.state.properties.Property<?>> relevantProperties() {
+                return water.relevantProperties();
+            }
+        }), ModBlocks.WINE_GLASS.get(), ModBlocks.MUG.get());
     }
 
     private BottleTint() {}

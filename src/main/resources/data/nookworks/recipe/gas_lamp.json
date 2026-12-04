@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:gas_lamp"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "C": "#minecraft:coals",
+    "B": "#c:ingots/brass"
+  },
+  "pattern": [
+    "G",
+    "C",
+    "B"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nookworks:gas_lamp"
+  }
+}

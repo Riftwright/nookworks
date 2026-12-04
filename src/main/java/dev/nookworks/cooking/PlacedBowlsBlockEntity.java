@@ -59,11 +59,19 @@ public class PlacedBowlsBlockEntity extends BlockEntity implements Readout {
 
     /** The last one set down, taken up; empty when there is none. */
     public ItemStack take() {
+        return this.take(this.count() - 1);
+    }
+
+    /** The one in place {@code index} taken up, the one after it moving into its place; empty when there is none. */
+    public ItemStack take(int index) {
         int n = this.count();
-        if (n == 0) {
+        if (index < 0 || index >= n) {
             return ItemStack.EMPTY;
         }
-        ItemStack taken = this.bowls.get(n - 1);
+        ItemStack taken = this.bowls.get(index);
+        for (int i = index; i < n - 1; i++) {
+            this.bowls.set(i, this.bowls.get(i + 1));
+        }
         this.bowls.set(n - 1, ItemStack.EMPTY);
         this.updated();
         return taken;

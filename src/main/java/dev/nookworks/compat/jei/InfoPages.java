@@ -196,6 +196,7 @@ public final class InfoPages {
         info(page, ModItems.VALVE.get(), "valve");
         info(page, ModItems.COPPER_TANK.get(), "copper_tank");
         info(page, ModItems.OIL_LAMP.get(), "oil_lamp");
+        info(page, ModItems.GAS_LAMP.get(), "gas_lamp");
         info(page, ModItems.BOOKEND.get(), "bookend");
         info(page, ModItems.STANDING_MIRROR.get(), "standing_mirror");
         // books are laid down sneaking, which nothing in the game says (the bottles have their page): the r18 review
@@ -208,6 +209,27 @@ public final class InfoPages {
         ModItems.UNLIT_COPPER_LANTERNS.values().forEach(lantern -> info(page, lantern.get(), "unlit_lantern"));
         info(page, Items.GLASS_BOTTLE, "placed_bottle");
         info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        // a planted flower gives cut flowers to the Fine Shears (2026-12-01), which a flower's own page says: each in
+        // the tag, another mod's too; vanilla's by name if the tags are not there yet
+        var tagged = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.tags.BlockItemTags.FLOWERS.item());
+        // leaves stay leaves and grow back; a bed of petals loses a cluster a cut (decor/CutFlowers): each its own page (r27)
+        java.util.function.Consumer<Item> vase = flower -> info(page, flower,
+                flower == Items.CHERRY_LEAVES || flower == Items.FLOWERING_AZALEA_LEAVES ? "vase_flower.leaves"
+                        : flower == Items.PINK_PETALS || flower == Items.WILDFLOWERS ? "vase_flower.bed" : "vase_flower");
+        if (tagged.isPresent() && tagged.get().size() > 0) {
+            tagged.get().forEach(flower -> vase.accept(flower.value()));
+        } else {
+            for (String flower : List.of("dandelion", "golden_dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip",
+                    "orange_tulip", "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "wither_rose",
+                    "torchflower", "open_eyeblossom", "closed_eyeblossom", "sunflower", "lilac", "peony", "rose_bush", "pitcher_plant",
+                    "flowering_azalea", "flowering_azalea_leaves", "cherry_leaves", "pink_petals", "wildflowers", "chorus_flower",
+                    "spore_blossom", "cactus_flower", "mangrove_propagule")) {
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.withDefaultNamespace(flower))
+                        .ifPresent(vase);
+            }
+        }
+        info(page, ModItems.CUT_FLOWER.get(), "cut_flower");
+        info(page, ModItems.DEAD_TWIG.get(), "dead_twig");
         info(page, ModCooking.FLOUR.get(), "flour");
         info(page, ModCooking.BREADCRUMBS.get(), "breadcrumbs");
         info(page, ModCooking.BREADED_PORK.get(), "breaded_pork");

@@ -11,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.UseRemainder;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -56,6 +57,14 @@ public record Plating(Holder<Item> plated) {
     /** Whether {@code stack} is a dish in its own bowl. */
     public static boolean inBowl(ItemStack stack) {
         return stack.is(BOWL_DISHES);
+    }
+
+    /**
+     * Whether {@code stack} is set straight down on the table as a bowl ({@link PlacedBowlsBlock}): a dish in its own
+     * bowl, or an empty Bowl (the user, 2026-11-30: ボウルに入ったシチューは置けるのに、空のボウルは置けないのは、おかしい).
+     */
+    public static boolean setsDownAsBowl(ItemStack stack) {
+        return inBowl(stack) || stack.is(Items.BOWL);
     }
 
     /** Whether {@code stack} is a dish on its own plate. */

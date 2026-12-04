@@ -21,13 +21,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Asked before a change of parts is saved that takes more with it than the parts switched off (the user, 2026-11-01:
  * 「「これをオフにしたら、これとコレが作れなくなるよ」って警告を出したうえで、オフにすること自体はできる」): every item nothing reaches
  * any more, each with its picture and name, under a line saying so - and, with Nook of the Dead installed and the If's
  * mirror among them, what that costs - and other mods' recipes it stops, counted by mod ({@link AddonImpact}: with the
- * Motor off most of nookTechnology goes; the user, 2026-11-03). Switch off anyway, or go back to the list.
+ * Motor off most of nookTechnology goes; the user, 2026-11-03). Switch off anyway, or go back to the list. Asked too as a
+ * part's start-up switch is turned off on the settings screen (2026-12-04), which may be on the title screen: there items
+ * cannot be made yet (26.3 binds their components with a world's registries), so each is named without its picture.
  */
 public final class PartsLossScreen extends Screen {
     private static final int WIDTH = 310;
@@ -35,7 +38,7 @@ public final class PartsLossScreen extends Screen {
     private static final int SCROLL_MIN_HEIGHT = 80;
 
     private final Screen parent;
-    private final List<ItemStack> lost;
+    private final List<Thing> lost;
     private final boolean notd;
     private final Map<String, Integer> addons;
     private final Runnable confirmed;
@@ -50,10 +53,13 @@ public final class PartsLossScreen extends Screen {
     public PartsLossScreen(Screen parent, List<String> lost, Map<String, Integer> addons, Runnable confirmed) {
         super(Component.translatable("nookworks.world_features.loss.title"));
         this.parent = parent;
+        boolean ready = Items.BARRIER.builtInRegistryHolder().areComponentsBound();
         this.lost = lost.stream()
-                .map(id -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))))
-                .filter(stack -> !stack.isEmpty())
-                .sorted(Comparator.comparing(stack -> stack.getHoverName().getString()))
+                .map(id -> BuiltInRegistries.ITEM.getValue(Identifier.parse(id)))
+                .filter(item -> item != Items.AIR)
+                .map(item -> ready ? new Thing(new ItemStack(item), new ItemStack(item).getHoverName())
+                        : new Thing(ItemStack.EMPTY, Component.translatable(item.getDescriptionId())))
+                .sorted(Comparator.comparing(thing -> thing.name().getString()))
                 .toList();
         this.notd = NookOfTheDeadWarning.present() && lost.contains(NookOfTheDeadWarning.MIRROR);
         this.addons = addons;
@@ -81,8 +87,8 @@ public final class PartsLossScreen extends Screen {
                     this.font).setMaxWidth(WIDTH));
         }
         LinearLayout rows = LinearLayout.vertical();
-        for (ItemStack stack : this.lost) {
-            rows.addChild(new Row(stack));
+        for (Thing thing : this.lost) {
+            rows.addChild(new Row(thing));
         }
         rows.arrangeElements();
         this.scroll = new ScrollableLayout(this.minecraft, rows, SCROLL_MIN_HEIGHT);
@@ -117,20 +123,25 @@ public final class PartsLossScreen extends Screen {
         this.minecraft.gui.setScreen(this.parent);
     }
 
+    /** An item that would be lost: its picture (empty where items cannot be made yet) and its name. */
+    private record Thing(ItemStack stack, Component name) {}
+
     /** One item that would be lost: its picture and its name. */
     private final class Row extends AbstractWidget {
         private final ItemStack stack;
 
-        Row(ItemStack stack) {
-            super(0, 0, WIDTH - 12, ROW_HEIGHT, stack.getHoverName());
-            this.stack = stack;
+        Row(Thing thing) {
+            super(0, 0, WIDTH - 12, ROW_HEIGHT, thing.name());
+            this.stack = thing.stack();
             this.active = false;
         }
 
         @Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-            g.fakeItem(this.stack, this.getX(), this.getY() + 1);
-            g.text(PartsLossScreen.this.font, this.getMessage(), this.getX() + 20, this.getY() + 5, 0xFFFFFFFF, false);
+            if (!this.stack.isEmpty()) {
+                g.fakeItem(this.stack, this.getX(), this.getY() + 1);
+            }
+            g.text(PartsLossScreen.this.font, this.getMessage(), this.getX() + (this.stack.isEmpty() ? 4 : 20), this.getY() + 5, 0xFFFFFFFF, false);
         }
 
         @Override

@@ -60,7 +60,7 @@ public class IronPotRenderer implements BlockEntityRenderer<IronPotBlockEntity, 
     private static final int WATER = 0xFF3F76E4;
     private static final int MILK = 0xFFF1EFE6;
     /** The most pieces drawn: one in the middle and a ring of six. */
-    private static final int MOST = 7;
+    private static final int MOST = dev.nookworks.cooking.PotPieces.MOST;
 
     private static StandaloneModelKey<BlockStateModelPart> key(String name) {
         return new StandaloneModelKey<>(() -> Nookworks.MODID + ":" + name);
@@ -165,7 +165,9 @@ public class IronPotRenderer implements BlockEntityRenderer<IronPotBlockEntity, 
                     }
                 }
             } else {
-                for (int i = 0; i < Math.min(dish.getCount(), MOST - 2); i++) {
+                // two places kept for the dishes done behind it, or for what still cooks (seven Boiled Eggs hid the carrot: r26)
+                boolean beside = !pot.later().isEmpty() || pot.contents().stream().anyMatch(stack -> !stack.isEmpty());
+                for (int i = 0; i < dev.nookworks.cooking.PotPieces.dishShown(dish.getCount(), beside); i++) {
                     this.add(state, model, dish, level, seed + i);
                 }
             }
@@ -205,21 +207,31 @@ public class IronPotRenderer implements BlockEntityRenderer<IronPotBlockEntity, 
         }
     }
 
-    /** The things in the vessel as pieces, up to three of a kind and {@link #MOST} in all; whether milk is among them. */
+    /**
+     * The things in the vessel as pieces, a piece of each kind in turn up to {@link #MOST} in all, so each of a few is
+     * drawn ({@link dev.nookworks.cooking.PotPieces}); whether milk is among them.
+     */
     private boolean addContents(State state, List<ItemStack> contents, DishModels.Place place, @Nullable Level level, int seed) {
         boolean milk = false;
+        int[] counts = new int[contents.size()];
+        List<StandaloneModelKey<BlockStateModelPart>> models = new java.util.ArrayList<>();
         for (int slot = 0; slot < contents.size(); slot++) {
             ItemStack stack = contents.get(slot);
+            var model = stack.isEmpty() ? null : DishModels.of(stack, place);
+            models.add(model);
             if (stack.isEmpty()) {
                 continue;
             }
             milk |= stack.is(Items.MILK_BUCKET);
-            var model = DishModels.of(stack, place);
             if (model == null && stack.is(DISSOLVES)) {
                 continue;
             }
-            for (int i = 0; i < Math.min(stack.getCount(), 3) && state.pieces.size() < MOST; i++) {
-                this.add(state, model, stack, level, seed + slot * 8 + i);
+            counts[slot] = stack.getCount();
+        }
+        int[] shown = dev.nookworks.cooking.PotPieces.shown(counts, MOST - state.pieces.size());
+        for (int slot = 0; slot < contents.size(); slot++) {
+            for (int i = 0; i < shown[slot]; i++) {
+                this.add(state, models.get(slot), contents.get(slot), level, seed + slot * 8 + i);
             }
         }
         return milk;

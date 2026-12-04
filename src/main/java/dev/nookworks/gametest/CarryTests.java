@@ -131,6 +131,7 @@ final class CarryTests {
         test("carry_every_block_entity_block_of_ours_is_decided", CarryTests::everyBlockDecided);
         test("tied_load_ties_and_unties_by_hand_and_shears", CarryTests::tieByHand);
         test("tied_load_is_untied_by_a_dispenser_with_shears", 100, CarryTests::dispenser);
+        test("tied_load_is_untied_by_a_dispenser_with_fine_shears", 100, CarryTests::dispenserFineShears);
         test("tied_load_is_hoisted_by_the_ropes_clicks", 200, CarryTests::hoist);
         test("tied_load_ties_and_hoists_a_double_slab", 100, CarryTests::doubleSlab);
         test("tied_load_pull_stops_at_a_block_over_its_other_half", CarryTests::pullBlocked);
@@ -638,8 +639,10 @@ final class CarryTests {
     private static final Set<String> LEFT_OUT = Set.of(
             // lines and their fittings: pipes run on through the next block, a pad lies on the floor
             "copper_pipe", "experience_pipe", "valve", "sight_glass", "absorption_pad", "kitchen_tap",
-            // small things set on or against blocks: books, bottles, bowls, a plate, a tray, dice, a grill under a pot
+            // small things set on or against blocks: books, bottles, bowls, a plate, a tray, dice, a grill under a pot, the
+            // wine glasses and mugs (a block entity for the flowers in them since 2026-12-01)
             "book_row", "bookend", "placed_books", "placed_bottles", "placed_bowls", "plate", "wooden_tray", "dice", "grill",
+            "wine_glass", "mug",
             // signs and a shelf, as vanilla's; a redstone timer; a mirror; a counter a villager is bound to
             "dawnwood_sign", "dawnwood_wall_sign", "dawnwood_hanging_sign", "dawnwood_wall_hanging_sign", "dawnwood_shelf",
             "nested_timer", "standing_mirror", "trading_counter",
@@ -703,6 +706,19 @@ final class CarryTests {
         again.interact(player, InteractionHand.MAIN_HAND, again.position());
         check(helper, again.isRemoved() && helper.getBlockState(rel).is(Blocks.CHEST), "shears untie it");
         check(helper, dropped(helper) == drops + 1 && player.getMainHandItem().getDamageValue() == 1, "the rope dropped, the shears worn");
+        // the Fine Shears do all vanilla's shears do but cut a lead (the user, 2026-11-30): they untie it as well
+        player.setItemInHand(InteractionHand.MAIN_HAND, rope);
+        player.setShiftKeyDown(true);
+        use(helper, player, rel, Direction.NORTH);
+        TiedLoadEntity third = loadAt(helper, rel);
+        check(helper, third != null, "tied a third time");
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, fine);
+        player.setShiftKeyDown(false);
+        drops = dropped(helper);
+        third.interact(player, InteractionHand.MAIN_HAND, third.position());
+        check(helper, third.isRemoved() && helper.getBlockState(rel).is(Blocks.CHEST), "the Fine Shears untie it too");
+        check(helper, dropped(helper) == drops + 1 && fine.getDamageValue() == 1, "the rope dropped, the Fine Shears worn");
         // the underside of a block a rope can hang from: the rope is hung, as it always was
         BlockPos ceiling = new BlockPos(5, 4, 5);
         helper.setBlock(ceiling, Blocks.STONE);
@@ -721,13 +737,22 @@ final class CarryTests {
     }
 
     private static void dispenser(GameTestHelper helper) {
+        dispenser(helper, new ItemStack(Items.SHEARS));
+    }
+
+    /** The Fine Shears in a dispenser do what vanilla's do there (the user, 2026-11-30): untie a load. */
+    private static void dispenserFineShears(GameTestHelper helper) {
+        dispenser(helper, new ItemStack(ModItems.WOOL_SHEARS.get()));
+    }
+
+    private static void dispenser(GameTestHelper helper, ItemStack shears) {
         BlockPos rel = new BlockPos(3, 1, 3);
         chestWith(helper, rel, Blocks.CHEST.defaultBlockState(), 2);
         TiedLoadEntity load = TiedLoads.tie(helper.getLevel(), helper.absolutePos(rel), null);
         check(helper, load != null, "tied");
         BlockPos dispenser = rel.west();
         helper.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
-        helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(Items.SHEARS));
+        helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, shears);
         helper.setBlock(dispenser.north(), Blocks.REDSTONE_BLOCK);
         helper.succeedWhen(() -> {
             check(helper, load.isRemoved() && helper.getBlockState(rel).is(Blocks.CHEST), "untied by the dispenser");

@@ -13,6 +13,7 @@ import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModKitchen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 
@@ -300,16 +302,46 @@ public class TrayBlockEntity extends BlockEntity implements Readout {
     public ItemStack take() {
         for (int slot = SLOTS - 1; slot >= 0; slot--) {
             if (!this.items.get(slot).isEmpty()) {
-                ItemStack out = this.items.get(slot).split(1);
-                if (this.items.get(slot).isEmpty()) {
-                    this.items.set(slot, ItemStack.EMPTY);
-                    this.risesAt[slot] = 0;
-                }
-                this.updated();
-                return out;
+                return this.takeFrom(slot);
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    /**
+     * Takes one off the lot lying nearest where {@code hit} touched the tray, as the lots are laid
+     * ({@link Serving#trayPlaces}): the one clicked (r27: it was the last lot put on, whichever was clicked).
+     */
+    public ItemStack takeAt(Vec3 hit) {
+        float[][] places = Serving.trayPlaces(this.items);
+        Direction facing = this.getBlockState().hasProperty(TrayBlock.FACING) ? this.getBlockState().getValue(TrayBlock.FACING) : Direction.SOUTH;
+        Direction across = facing.getCounterClockWise(); // a south-facing tray's x, turned as the tray is
+        double dx = hit.x - (this.worldPosition.getX() + 0.5);
+        double dz = hit.z - (this.worldPosition.getZ() + 0.5);
+        double x = (dx * across.getStepX() + dz * across.getStepZ() + 0.5) * 16;
+        double z = (dx * facing.getStepX() + dz * facing.getStepZ() + 0.5) * 16;
+        int nearest = -1;
+        double best = Double.MAX_VALUE;
+        for (int slot = 0; places != null && slot < SLOTS; slot++) {
+            if (places[slot] != null && !this.items.get(slot).isEmpty()) {
+                double d = Math.pow(places[slot][0] - x, 2) + Math.pow(places[slot][1] - z, 2);
+                if (d < best) {
+                    best = d;
+                    nearest = slot;
+                }
+            }
+        }
+        return nearest < 0 ? this.take() : this.takeFrom(nearest);
+    }
+
+    private ItemStack takeFrom(int slot) {
+        ItemStack out = this.items.get(slot).split(1);
+        if (this.items.get(slot).isEmpty()) {
+            this.items.set(slot, ItemStack.EMPTY);
+            this.risesAt[slot] = 0;
+        }
+        this.updated();
+        return out;
     }
 
     /**
@@ -368,8 +400,15 @@ public class TrayBlockEntity extends BlockEntity implements Readout {
         }
     }
 
+    /**
+     * Taken away, what is on it drops. Not when a placing is refused after the fact (a claim mod cancelling the
+     * place event): the tray is taken back up and the item handed back laden, so its food is still in that item (r27).
+     */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level != null && this.level.restoringBlockSnapshots) {
+            return;
+        }
         super.preRemoveSideEffects(pos, state);
         if (this.level != null && !this.level.isClientSide()) {
             for (ItemStack stack : this.items) {

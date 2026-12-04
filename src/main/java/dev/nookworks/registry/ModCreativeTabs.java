@@ -58,6 +58,7 @@ public final class ModCreativeTabs {
                         });
                         output.accept(ModItems.SCONCE.get());
                         output.accept(ModItems.OIL_LAMP.get());
+                        output.accept(ModItems.GAS_LAMP.get());
                         output.accept(ModItems.BOOKEND.get());
                         output.accept(ModItems.STANDING_MIRROR.get());
                         output.accept(ModItems.UNLIT_LANTERN.get());
@@ -115,6 +116,11 @@ public final class ModCreativeTabs {
                         output.accept(ModCooking.KITCHEN_TAP_ITEM.get());
                         output.accept(ModItems.WINE_GLASS.get());
                         output.accept(ModItems.MUG.get());
+                        // a cut flower of each flower, to stand in the glasses, mugs and bottles beside them
+                        parameters.holders().lookupOrThrow(net.minecraft.core.registries.Registries.ITEM)
+                                .get(net.minecraft.tags.BlockItemTags.FLOWERS.item())
+                                .ifPresent(flowers -> flowers.forEach(flower -> output.accept(dev.nookworks.decor.CutFlowers.of(flower.value()))));
+                        output.accept(ModItems.DEAD_TWIG.get());
                         output.accept(ModVentilation.RANGE_HOOD_ITEM.get());
                         output.accept(ModVentilation.VENT_FAN_ITEM.get());
                         output.accept(ModVentilation.DUCT_ITEM.get());

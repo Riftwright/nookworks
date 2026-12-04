@@ -510,13 +510,19 @@ public class HungItemEntity extends Entity {
         return this.entityData.get(DATA_OFF);
     }
 
-    /** The light it gives where it hangs: a bulb's, glow berries', a lantern's as its block gives it (none put out), or none. */
+    /**
+     * The light it gives where it hangs: a bulb's, glow berries', a lantern's as its block gives it (none put out), a
+     * bottle's that glows (experience: {@link dev.nookworks.decor.BottleLook#glows}), or none.
+     */
     public int glow() {
         if (this.isBulb()) {
             return this.switchedOff() ? 0 : BULB_LIGHT;
         }
         if (this.item().is(Items.GLOW_BERRIES)) {
             return this.vineBerries(0) ? GLOW_BERRY_LIGHT : 0; // a vine's top piece, lit while it bears, as vanilla's
+        }
+        if (dev.nookworks.decor.BottleLook.glows(this.item())) {
+            return dev.nookworks.decor.BottleLook.LIGHT;
         }
         BlockState lantern = lanternState(this.item());
         return lantern == null ? 0 : lantern.getLightEmission();

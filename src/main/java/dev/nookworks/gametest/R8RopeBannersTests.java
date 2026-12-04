@@ -165,7 +165,7 @@ final class R8RopeBannersTests {
         Vec3 target = RopeSpans.at(level, low[0], low[1], 0.5);
         player.snapTo(target.x, target.y - 1.62, target.z - 2.0, 0.0F, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, patterned(helper));
-        check(helper, RopeHanging.onSpan(level, player, player.getMainHandItem()) == InteractionResult.FAIL
+        check(helper, RopeHanging.onSpan(level, player, player.getMainHandItem()) == Clicks.REFUSED
                 && player.getMainHandItem().getCount() == 1, "over a low rope a banner is refused, and stays in hand");
         check(helper, HungItemEntity.onSpan(level, low[0], low[1], 0.5, patterned(helper)).misfit(level) != null,
                 "no room under it there");

@@ -184,8 +184,15 @@ public class PlateBlockEntity extends BlockEntity implements Readout {
         }
     }
 
+    /**
+     * Taken away, what is on it drops. Not when a placing is refused after the fact (a claim mod cancelling the
+     * place event): the plate is taken back up and the item handed back laden, so its food is still in that item (r27).
+     */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level != null && this.level.restoringBlockSnapshots) {
+            return;
+        }
         super.preRemoveSideEffects(pos, state);
         if (this.level != null && !this.level.isClientSide()) {
             this.platedDropped = Plating.plated(this.food());

@@ -31,8 +31,23 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.cow.MushroomCow;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
+import net.neoforged.neoforge.common.Tags;
 
-/** The Mob Bottle and the Spawn Egg Brewer; the Wool Shears. */
+/** The Mob Bottle and the Spawn Egg Brewer; the Fine Shears (id wool_shears). */
 final class MobTests {
     static void register() {
         test("mob_bottle_captures_weak_mob", MobTests::bottleCapturesWeakMob);
@@ -48,6 +63,10 @@ final class MobTests {
         test("wool_shears_give_a_wool_more_now_and_then", MobTests::woolShearsBonus);
         test("wool_shears_work_in_a_dispenser", 40, MobTests::woolShearsDispensed);
         test("wool_shears_take_fortune", MobTests::woolShearsEnchantments);
+        test("fine_shears_mine_carve_and_harvest_as_vanilla_shears", MobTests::fineShearsOnBlocks);
+        test("fine_shears_shear_mobs_and_leave_every_lead", MobTests::fineShearsOnMobs);
+        test("fine_shears_in_the_other_hand_or_on_a_mob_someone_else_holds", MobTests::fineShearsOtherHand);
+        test("fine_shears_in_a_dispenser_harvest_and_leave_leads", 40, MobTests::fineShearsDispensedLikeVanilla);
     }
 
     // ---- Wool Shears ----
@@ -78,8 +97,11 @@ final class MobTests {
         int wool = woolLying(helper);
         check(helper, wool >= 1 && wool <= 4, "its wool lies there: " + wool);
         check(helper, helper.getEntities(EntityTypes.ITEM).stream().noneMatch(item -> item.getItem().is(Items.LEAD)), "no lead dropped");
-        check(helper, !player.interactOn(sheep, InteractionHand.MAIN_HAND, sheep.position()).consumesAction() || !sheep.isLeashed() || sheep.isSheared(),
-                "a shorn sheep is not shorn again");
+        rightClick(player, sheep);
+        check(helper, shears.getDamageValue() == 1, "a shorn sheep is not shorn again");
+        // an empty-handed click lets go a mob you lead, and vanilla's let any other item do it too: these never do
+        // (the user, 2026-11-30: everything vanilla's shears do but take a lead off)
+        check(helper, sheep.isLeashed() && sheep.getLeashHolder() == player, "a second click on the shorn sheep leaves its lead on");
         // vanilla's, for the record: the lead goes, the wool stays
         Sheep other = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(1, 1, 1));
         other.setLeashedTo(player, true);
@@ -135,9 +157,174 @@ final class MobTests {
         check(helper, shears.isPrimaryItemFor(enchantments.getOrThrow(Enchantments.FORTUNE)), "Fortune at the enchanting table");
         check(helper, shears.supportsEnchantment(enchantments.getOrThrow(Enchantments.UNBREAKING)), "Unbreaking");
         check(helper, shears.supportsEnchantment(enchantments.getOrThrow(Enchantments.MENDING)), "Mending");
+        check(helper, shears.supportsEnchantment(enchantments.getOrThrow(Enchantments.EFFICIENCY)), "Efficiency, as vanilla's shears");
         check(helper, !shears.supportsEnchantment(enchantments.getOrThrow(Enchantments.SILK_TOUCH)), "not Silk Touch");
         check(helper, !new ItemStack(Items.SHEARS).supportsEnchantment(enchantments.getOrThrow(Enchantments.FORTUNE)), "vanilla's shears take no Fortune");
         helper.succeed();
+    }
+
+    // ---- Fine Shears: all vanilla's shears do but take a lead off (the user, 2026-11-30) ----
+
+    private static InteractionResult useOn(ServerPlayer player, BlockPos at) {
+        return player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false));
+    }
+
+    /**
+     * A right click on {@code entity} as the client makes it (Minecraft.startUseItem): the main hand, and unless that was
+     * a success, the off hand too - an empty off hand on a mob you lead lets it go, which a main-hand-only test missed
+     * (the agent client, 2026-11-30).
+     */
+    private static void rightClick(ServerPlayer player, net.minecraft.world.entity.Entity entity) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (player.interactOn(entity, hand, entity.position()) instanceof InteractionResult.Success) {
+                return;
+            }
+        }
+    }
+
+    private static int lying(GameTestHelper helper, net.minecraft.world.item.Item item) {
+        return helper.getEntities(EntityTypes.ITEM).stream().filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    /**
+     * Every action of vanilla's shears is theirs; other mods count them as shears (#c:tools/shear); leaves, cobwebs, wool
+     * and vines are mined as fast and drop themselves to them; a pumpkin is carved and a full beehive harvested by a
+     * click, each a use.
+     */
+    static void fineShearsOnBlocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+        ItemStack plain = new ItemStack(Items.SHEARS);
+        for (ItemAbility ability : ItemAbilities.DEFAULT_SHEARS_ACTIONS) {
+            check(helper, fine.canPerformAction(ability), "they can " + ability.name());
+        }
+        check(helper, fine.is(Tags.Items.TOOLS_SHEAR), "counted as shears (#c:tools/shear)");
+        for (Block block : List.of(Blocks.OAK_LEAVES, Blocks.COBWEB, Blocks.WOOL.white(), Blocks.VINE)) {
+            BlockState state = block.defaultBlockState();
+            check(helper, fine.getDestroySpeed(state) == plain.getDestroySpeed(state) && plain.getDestroySpeed(state) > 1.0F,
+                    block + " mined as fast as with vanilla's shears: " + fine.getDestroySpeed(state));
+        }
+        BlockPos somewhere = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (Block block : List.of(Blocks.OAK_LEAVES, Blocks.COBWEB, Blocks.SHORT_GRASS, Blocks.VINE)) {
+            List<ItemStack> drops = Block.getDrops(block.defaultBlockState(), level, somewhere, null, null, fine);
+            check(helper, drops.stream().anyMatch(stack -> stack.is(block.asItem())), block + " drops itself to them: " + drops);
+        }
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, fine);
+        BlockPos pumpkin = new BlockPos(2, 1, 3);
+        helper.setBlock(pumpkin, Blocks.PUMPKIN);
+        check(helper, useOn(player, helper.absolutePos(pumpkin)).consumesAction()
+                && helper.getBlockState(pumpkin).is(Blocks.CARVED_PUMPKIN), "a pumpkin carved");
+        check(helper, lying(helper, Items.PUMPKIN_SEEDS) > 0, "its seeds dropped");
+        BlockPos hive = new BlockPos(4, 1, 3);
+        helper.setBlock(hive, Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL, BeehiveBlock.MAX_HONEY_LEVELS));
+        useOn(player, helper.absolutePos(hive));
+        check(helper, helper.getBlockState(hive).getValue(BeehiveBlock.HONEY_LEVEL) == 0, "a full beehive harvested");
+        check(helper, lying(helper, Items.HONEYCOMB) > 0, "its honeycomb dropped");
+        check(helper, fine.getDamageValue() == 2, "a use each: " + fine.getDamageValue());
+        helper.succeed();
+    }
+
+    /**
+     * A mooshroom and a snow golem shorn as vanilla's shears shear them; a saddled pig on a lead has its saddle taken off
+     * and keeps the lead; a cow on a lead, or tied to a post, keeps it - where vanilla's shears cut it.
+     */
+    static void fineShearsOnMobs(GameTestHelper helper) {
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, fine);
+        MushroomCow mooshroom = helper.spawnWithNoFreeWill(EntityTypes.MOOSHROOM, new BlockPos(1, 1, 1));
+        check(helper, player.interactOn(mooshroom, InteractionHand.MAIN_HAND, mooshroom.position()).consumesAction()
+                && mooshroom.isRemoved(), "a mooshroom shorn: it turns into a cow");
+        check(helper, lying(helper, Items.RED_MUSHROOM) + lying(helper, Items.BROWN_MUSHROOM) > 0, "its mushrooms dropped");
+        SnowGolem golem = helper.spawnWithNoFreeWill(EntityTypes.SNOW_GOLEM, new BlockPos(5, 1, 1));
+        golem.setPumpkin(true);
+        rightClick(player, golem);
+        check(helper, !golem.hasPumpkin(), "a snow golem's pumpkin cut off");
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 5));
+        pig.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+        pig.setLeashedTo(player, true);
+        rightClick(player, pig);
+        check(helper, pig.getItemBySlot(EquipmentSlot.SADDLE).isEmpty(), "a pig's saddle taken off");
+        check(helper, pig.isLeashed() && pig.getLeashHolder() == player, "and its lead left on");
+        Cow led = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 1, 5));
+        led.setLeashedTo(player, true);
+        rightClick(player, led);
+        check(helper, led.isLeashed() && led.getLeashHolder() == player, "a cow on a lead, nothing to shear: the lead stays on");
+        helper.setBlock(new BlockPos(5, 1, 5), Blocks.OAK_FENCE);
+        LeashFenceKnotEntity post = LeashFenceKnotEntity.getOrCreateKnot(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)));
+        Cow tied = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 4));
+        tied.setLeashedTo(post, true);
+        rightClick(player, post);
+        check(helper, tied.isLeashed() && tied.getLeashHolder() == post, "the post's knot clicked: the cow stays tied");
+        check(helper, lying(helper, Items.LEAD) == 0, "no lead dropped");
+        check(helper, fine.getDamageValue() == 3, "a use for each shearing, none for the leads: " + fine.getDamageValue());
+        // vanilla's, for the record: the same click on the cow cuts its lead
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        rightClick(player, led);
+        check(helper, !led.isLeashed(), "vanilla's shears cut the lead");
+        helper.succeed();
+    }
+
+    /**
+     * The r26 review: the Fine Shears in the off hand shear a sheep you lead, the empty main hand not letting it go first;
+     * on a wandering trader with his llama on a lead the click passes to the other hand, which trades, and the llama
+     * stays on its lead.
+     */
+    static void fineShearsOtherHand(GameTestHelper helper) {
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.WOOL_SHEARS.get()));
+        Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new BlockPos(1, 1, 1));
+        sheep.setLeashedTo(player, true);
+        rightClick(player, sheep);
+        check(helper, sheep.isSheared() && sheep.isLeashed() && sheep.getLeashHolder() == player,
+                "shears in the other hand shear a sheep you lead, and it stays on its lead");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WOOL_SHEARS.get()));
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        var trader = helper.spawnWithNoFreeWill(EntityTypes.WANDERING_TRADER, new BlockPos(4, 1, 1));
+        var llama = helper.spawnWithNoFreeWill(EntityTypes.TRADER_LLAMA, new BlockPos(4, 1, 4));
+        llama.setLeashedTo(trader, true);
+        check(helper, !(player.interactOn(trader, InteractionHand.MAIN_HAND, trader.position()) instanceof InteractionResult.Success)
+                && llama.isLeashed() && llama.getLeashHolder() == trader,
+                "on a trader with his llama the shears pass the click on, the llama still on its lead");
+        rightClick(player, trader);
+        check(helper, trader.getTradingPlayer() == player && llama.getLeashHolder() == trader, "and the other hand trades");
+        trader.setTradingPlayer(null);
+        helper.succeed();
+    }
+
+    /**
+     * Two dispensers holding them, powered: one harvests the full beehive in front of it, as vanilla's shears do there;
+     * the other, with a cow tied to a post in front, leaves the lead on and the shears unworn.
+     */
+    static void fineShearsDispensedLikeVanilla(GameTestHelper helper) {
+        BlockPos hiveDispenser = new BlockPos(1, 1, 1);
+        BlockPos hive = hiveDispenser.east();
+        helper.setBlock(hive, Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL, BeehiveBlock.MAX_HONEY_LEVELS));
+        helper.setBlock(hiveDispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        helper.getBlockEntity(hiveDispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(ModItems.WOOL_SHEARS.get()));
+        BlockPos cowDispenser = new BlockPos(1, 1, 4);
+        helper.setBlock(cowDispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        helper.getBlockEntity(cowDispenser, DispenserBlockEntity.class).setItem(0, new ItemStack(ModItems.WOOL_SHEARS.get()));
+        helper.setBlock(new BlockPos(2, 1, 6), Blocks.OAK_FENCE);
+        LeashFenceKnotEntity post = LeashFenceKnotEntity.getOrCreateKnot(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 6)));
+        Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, cowDispenser.east());
+        cow.setLeashedTo(post, true);
+        helper.setBlock(hiveDispenser.west(), Blocks.REDSTONE_BLOCK);
+        helper.setBlock(cowDispenser.west(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(10, () -> {
+            check(helper, helper.getBlockState(hive).getValue(BeehiveBlock.HONEY_LEVEL) == 0, "the beehive harvested");
+            check(helper, lying(helper, Items.HONEYCOMB) > 0, "its honeycomb dropped");
+            check(helper, helper.getBlockEntity(hiveDispenser, DispenserBlockEntity.class).getItem(0).getDamageValue() == 1, "those shears worn one");
+            check(helper, cow.isLeashed() && cow.getLeashHolder() == post, "the cow in front still tied");
+            check(helper, helper.getBlockEntity(cowDispenser, DispenserBlockEntity.class).getItem(0).getDamageValue() == 0, "those shears unworn");
+            helper.succeed();
+        });
     }
 
     // ---- Mob Bottle and Spawn Egg Brewer ----

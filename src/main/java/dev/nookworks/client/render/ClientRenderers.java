@@ -64,6 +64,8 @@ public final class ClientRenderers {
         event.registerBlockEntityRenderer(ModBlockEntities.WARP_ANCHOR.get(), WarpAnchorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PLATE.get(), PlateRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PLACED_BOWLS.get(), PlacedBowlsRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.PLACED_BOTTLES.get(), PlacedBottlesRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TABLEWARE.get(), TablewareRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PLACED_BOOKS.get(), PlacedBooksRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOOKEND.get(), BookendRenderer::new);
         event.registerEntityRenderer(ModRope.ROPE_KNOT.get(), RopeKnotRenderer::new);

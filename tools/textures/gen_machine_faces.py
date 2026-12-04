@@ -896,6 +896,28 @@ def copper_tank_top():
     return img
 
 
+def copper_tank_joint():
+    """
+    The collar where two Copper Tanks of a column meet (gen_machine_models.copper_tank_join), in the tank's copper: its
+    rows 0-2 the upper tank's flange - its lit top edge, a row of rivets, its shaded foot - row 3 the lower tank's lip
+    under the seam, darker; the rest plain copper, for the rings of its top and bottom faces. Drawn first for
+    nookTechnology (its gen_tec.copper_tank_joint, 2026-10-31), moved here with the joined tanks (2026-12-01).
+    """
+    img = blank()
+    rect(img, 0, 0, 15, 15, COPPER)
+    hline(img, 0, 15, 0, COPPER_HI)
+    for x in range(16):
+        put(img, x, 1, STUD if x % 4 == 1 else COPPER)
+        put(img, x, 2, COPPER_LO)
+        put(img, x, 3, COPPER_DK)
+    return img
+
+
+# the collar finished in soft patches with no single-pixel grain, as nookTechnology finished it: specks on a band four
+# pixels deep read as dirt
+JOINT_SOFT = {"clusters": 0.45, "grain": 0.0, "size": 5, "reach": 1}
+
+
 def line_gauge(surface, body, glass, rows=12):
     """A gauge {@code rows} tall: columns 0-3 the liquid (row 0 its surface), 4-7 the empty glass above it."""
     img = blank()
@@ -1485,6 +1507,7 @@ def main():
     save(brewer_top(), "spawn_egg_brewer_top", 202)
     save(copper_tank_side(), "copper_tank_side", 211, keep=(GLASS_DK,))
     save(copper_tank_top(), "copper_tank_top", 212)
+    texkit.shade(copper_tank_joint(), 911, keep=FRAME_KEEP, material={None: "metal"}, **JOINT_SOFT).save(BLOCK / "copper_tank_joint.png")
     for name, (surface, body) in LINE_GAUGES.items():
         line_gauge(surface, body, EMPTY_GLASS).save(BLOCK / f"copper_tank_gauge_{name}.png")
     sight_glass_glass().save(BLOCK / "sight_glass_glass.png")

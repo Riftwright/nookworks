@@ -129,8 +129,12 @@ final class DataTests {
             }
         });
         Features.NEEDS.forEach((what, needs) -> {
-            if (!Features.PARTS.containsKey(what) && !partOf.containsKey(Identifier.tryParse(what))) {
-                problems.add("_needs names neither a part nor an item of one: " + what);
+            // a part, or an item of ours: one of a part, or one in none that goes with a part (r27: the Camera, whose
+            // photos are seen only printed)
+            Identifier item = Identifier.tryParse(what);
+            if (!Features.PARTS.containsKey(what) && (item == null || !item.getNamespace().equals(Nookworks.MODID)
+                    || BuiltInRegistries.ITEM.getOptional(item).isEmpty())) {
+                problems.add("_needs names neither a part nor an item of ours: " + what);
             }
             needs.stream().filter(need -> !Features.PARTS.containsKey(need)).forEach(need -> problems.add(what + " needs no part: " + need));
         });

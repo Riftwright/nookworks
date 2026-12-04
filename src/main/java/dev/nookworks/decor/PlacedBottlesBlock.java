@@ -10,6 +10,7 @@ import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -47,15 +48,32 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * {@link BottleLook}'s data map - and it stands there; up to four to a block, each where the last left room. An empty
  * hand takes the last one back up (into the inventory, as a tray's food). What is in each shows in its colour
  * (models: block/placed_bottle_*, tint i for place i). Broken, the bottles drop.
+ * <p>
+ * A cut flower used on a bottle stands in it as a bud vase (the user, 2026-11-30: 一輪挿し; {@link Vases}), and that
+ * bottle loses its cork ({@link #FLOWER}); the flowers are drawn by client/render/PlacedBottlesRenderer. The Fine Shears
+ * cut a flower's stem back; an empty hand on a bottle with a flower takes the flower out.
+ * <p>
+ * Bottles of experience give light, as a torch does (the user, 2026-12-01: 「経験値入りの瓶やエンチャント瓶を置いたときに、
+ * めちゃくちゃ光るように…松明と同じくらい」): {@link #LIT} while any bottle there glows ({@link BottleLook#glows}).
  */
 public class PlacedBottlesBlock extends BaseEntityBlock {
     public static final int MAX = 4;
     public static final IntegerProperty BOTTLES = IntegerProperty.create("bottles", 1, MAX);
     public static final List<BooleanProperty> FILLED = List.of(BooleanProperty.create("filled_0"), BooleanProperty.create("filled_1"),
             BooleanProperty.create("filled_2"), BooleanProperty.create("filled_3"));
+    /** A flower stands in the bottle: it has no cork (models: block/placed_bottle_cork_i, shown only without). */
+    public static final List<BooleanProperty> FLOWER = List.of(BooleanProperty.create("flower_0"), BooleanProperty.create("flower_1"),
+            BooleanProperty.create("flower_2"), BooleanProperty.create("flower_3"));
+    /** One of the bottles glows ({@link BottleLook#glows}): the block gives {@link BottleLook#LIGHT}. */
+    public static final BooleanProperty LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+    /** What may stand in a bottle as a bud vase: a Cut Flower or a Dead Twig ({@link Vases#STANDS}). */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> VASE_FLOWERS = Vases.STANDS;
     /** Where each stands, its centre in pixels: two to the back, two to the front, a little out of line. */
     public static final double[][] AT = {{5.0, 5.0}, {11.0, 4.5}, {4.5, 11.0}, {11.0, 11.5}};
+    /** The bottles alone, by how many stand: what is walked against. */
     private static final VoxelShape[] SHAPES = new VoxelShape[MAX];
+    /** The bottles' mouth, where a flower's stem leaves it, in pixels up. */
+    public static final double MOUTH = 4.5;
 
     static {
         VoxelShape shape = Shapes.empty();
@@ -67,21 +85,88 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
 
     public PlacedBottlesBlock(Properties properties) {
         super(properties);
-        BlockState state = this.stateDefinition.any().setValue(BOTTLES, 1);
+        BlockState state = this.stateDefinition.any().setValue(BOTTLES, 1).setValue(LIT, false);
         for (BooleanProperty filled : FILLED) {
             state = state.setValue(filled, false);
+        }
+        for (BooleanProperty flower : FLOWER) {
+            state = state.setValue(flower, false);
         }
         this.registerDefaultState(state);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BOTTLES);
+        builder.add(BOTTLES, LIT);
         FILLED.forEach(builder::add);
+        FLOWER.forEach(builder::add);
+    }
+
+    /**
+     * Ticks now and then while a flower stands in a bottle, for experience's wonder: what stands in a bottle of
+     * experience may change, while nobody sees it ({@link Vases.Water#WONDER}). Any bottle with a flower, filled or not:
+     * a pack's may say "wonder" with no colour (r26).
+     */
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        for (int i = 0; i < MAX; i++) {
+            if (state.getValue(FLOWER.get(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles) {
+            bottles.wonder(random, Vases.WONDER_ODDS, () -> !Vases.seen(level, pos));
+        }
+    }
+
+    /** Which bottle a click at {@code hit} on the block at {@code pos} is on, by {@code player} ({@link VaseHolder#pick}). */
+    static int placeAt(BlockHitResult hit, BlockPos pos, int count, @Nullable Player player, PlacedBottlesBlockEntity bottles) {
+        return VaseHolder.pick(hit, pos, java.util.Arrays.copyOf(AT, count), MOUTH, bottles);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = tend(level, pos, player, hand, stack, hit);
+        return result == null ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
+    }
+
+    /**
+     * A cut flower or a twig used on a bottle stands in it, the Fine Shears cut its stem, a planted flower's item is
+     * told to be cut first ({@link VaseHolder#tend}): whatever the bottle holds - water keeps a flower, an empty bottle
+     * lets it wilt in a day, anything else at once ({@link Vases}). Null when {@code held} has nothing to do with it.
+     */
+    static @Nullable InteractionResult tend(Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            ItemStack held, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles) || bottles.count() == 0) {
+            return null;
+        }
+        InteractionResult result = VaseHolder.tend(level, pos, player, hand, held, placeAt(hit, pos, bottles.count(), player, bottles), bottles);
+        if (result == InteractionResult.SUCCESS && !level.isClientSide()) {
+            refresh(level, pos, bottles);
+        }
+        return result;
+    }
+
+    /**
+     * Aimed at: the bottles, and each flower standing in one, its stem and bloom as they are drawn
+     * ({@link VaseHolder#flowerShape}), so a click on the flower is a click on its bottle.
+     */
+    @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        VoxelShape bottles = SHAPES[state.getValue(BOTTLES) - 1];
+        return level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity vases
+                ? Shapes.or(bottles, VaseHolder.flowerShape(java.util.Arrays.copyOf(AT, vases.count()), MOUTH, vases)) : bottles;
+    }
+
+    /** Walked against: the bottles, not the flowers in them. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES[state.getValue(BOTTLES) - 1];
     }
 
@@ -98,18 +183,27 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
     }
 
     /**
-     * An empty hand takes the last bottle back up, into the inventory; with none left the block goes. Not in adventure
-     * mode, where bottles set out are decoration, as books are (r21: they could be taken where books could not).
+     * An empty hand on a bottle with a flower in it takes the flower out; on a bare one, it takes that bottle back up,
+     * into the inventory - the last one set down taking its place, its flower with it, so no vase in the set comes apart
+     * (it took the last one, flower and all, whichever was clicked: the second review, 2026-12-01). With none left the
+     * block goes. Not in adventure mode, where bottles set out are decoration, as books are (r21: they could be taken
+     * where books could not).
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || !player.mayBuild()
-                || !(level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles)) {
+                || !(level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles) || bottles.count() == 0) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            ItemStack taken = bottles.take();
-            if (!player.getInventory().add(taken)) {
+            int place = placeAt(hit, pos, bottles.count(), player, bottles);
+            if (VaseHolder.takeOut(level, pos, player, place, bottles)) {
+                TrayBlock.keepHandEmpty(player.getInventory());
+                refresh(level, pos, bottles);
+                return InteractionResult.SUCCESS;
+            }
+            ItemStack taken = bottles.take(place);
+            if (!taken.isEmpty() && !player.getInventory().add(taken)) {
                 player.drop(taken, false, Prediction.PREDICTED);
             }
             TrayBlock.keepHandEmpty(player.getInventory());
@@ -121,18 +215,32 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /** The block's state to match its bottles: how many, and which have something in them; none, and it goes. */
+    /**
+     * The block's state to match its bottles: how many, which have something in them or a flower, whether any glows;
+     * none, and it goes.
+     */
     static void refresh(Level level, BlockPos pos, PlacedBottlesBlockEntity bottles) {
         int count = bottles.count();
         if (count == 0) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             return;
         }
-        BlockState state = level.getBlockState(pos).setValue(BOTTLES, count);
+        BlockState state = level.getBlockState(pos).setValue(BOTTLES, count).setValue(LIT, lit(bottles));
         for (int i = 0; i < MAX; i++) {
-            state = state.setValue(FILLED.get(i), i < count && BottleLook.liquid(bottles.bottle(i)) != -1);
+            state = state.setValue(FILLED.get(i), i < count && BottleLook.liquid(bottles.bottle(i)) != -1)
+                    .setValue(FLOWER.get(i), i < count && !bottles.flower(i).isEmpty());
         }
         level.setBlock(pos, state, Block.UPDATE_ALL);
+    }
+
+    /** Whether any of {@code bottles} glows. */
+    static boolean lit(PlacedBottlesBlockEntity bottles) {
+        for (int i = 0; i < bottles.count(); i++) {
+            if (BottleLook.glows(bottles.bottle(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -192,6 +300,17 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
                 ? bottles.bottle(bottles.count() - 1).copy() : ItemStack.EMPTY;
     }
 
+    /** With a player aiming at it, the pick-block key gives what they aim at: the flower in a bottle, or the bottle. */
+    @Override
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
+        if (level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles && bottles.count() > 0
+                && player.pick(player.blockInteractionRange(), 1.0F, false) instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)) {
+            int place = placeAt(hit, pos, bottles.count(), player, bottles);
+            return (bottles.flower(place).isEmpty() ? bottles.bottle(place) : bottles.flower(place)).copy();
+        }
+        return super.getCloneItemStack(level, pos, state, includeData, player);
+    }
+
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PlacedBottlesBlockEntity(pos, state);
@@ -208,6 +327,18 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
         @SubscribeEvent(priority = EventPriority.LOW)
         static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
             Player player = event.getEntity();
+            // sneaking, the game does not ask the block about a held item: a flower or the Fine Shears used on the
+            // bottles are seen to here, as they are by the block without sneaking
+            if (player.isSecondaryUseActive() && !player.isSpectator() && event.getUseItem() != TriState.FALSE
+                    && event.getLevel().getBlockState(event.getPos()).is(ModBlocks.PLACED_BOTTLES.get())) {
+                InteractionResult tended = tend(event.getLevel(), event.getPos(), player, event.getHand(), event.getItemStack(),
+                        event.getHitVec());
+                if (tended != null) {
+                    event.setCanceled(true);
+                    event.setCancellationResult(tended);
+                    return;
+                }
+            }
             if (!player.isSecondaryUseActive() || event.getFace() == null || player.isSpectator() || event.getUseItem() == TriState.FALSE
                     || !player.mayUseItemAt(event.getPos().relative(event.getFace()), event.getFace(), event.getItemStack())) {
                 return;

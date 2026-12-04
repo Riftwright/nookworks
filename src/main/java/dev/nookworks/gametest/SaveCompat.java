@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -519,6 +519,38 @@ final class SaveCompat {
             // after 1.9 (r25): a Support can be set in water (wood/SupportBlock, waterlogged); one from before was dry,
             // and loads so
             now.addProperty("state", support.substring(0, support.length() - 1) + ",waterlogged=false]");
+        }
+        String planter = now.get("state").getAsString();
+        if (planter.matches(Nookworks.MODID + ":hanging_planter_(green|pink)")) {
+            // after 1.10 (the user, 2026-11-29): shears trim a Hanging Planter (furniture/HangingPlanterBlock, trimmed); one
+            // from before was never cut, and loads so
+            now.addProperty("state", planter + "[trimmed=false]");
+        }
+        String bottles = now.get("state").getAsString();
+        if (bottles.startsWith(Nookworks.MODID + ":placed_bottles[") && !bottles.contains("flower_0")) {
+            // after 1.10 (the user, 2026-11-30: 一輪挿し): a flower can stand in a set-down bottle, which then has no cork
+            // (decor/PlacedBottlesBlock, flower_0..3); bottles set down before held none, and load so
+            now.addProperty("state", bottles.substring(0, bottles.length() - 1)
+                    + ",flower_0=false,flower_1=false,flower_2=false,flower_3=false]");
+        }
+        String glowing = now.get("state").getAsString();
+        if (glowing.startsWith(Nookworks.MODID + ":placed_bottles[") && !glowing.contains("lit=")) {
+            // after 1.10 (the user, 2026-12-01): bottles of experience give light (decor/PlacedBottlesBlock, lit); the
+            // fixtures' bottles hold nothing that glows, and load unlit (one that glows is lit as its chunk loads)
+            now.addProperty("state", glowing.substring(0, glowing.length() - 1) + ",lit=false]");
+        }
+        String tableware = now.get("state").getAsString();
+        if (tableware.matches(Nookworks.MODID + ":(mug|wine_glass)\\[.*") && !tableware.contains("drink_0")) {
+            // after 1.10 (the user, 2026-12-01): water can be poured into a wine glass or a mug (decor/TablewareBlock,
+            // drink_0..3); one set down before held nothing, and loads so
+            int count = tableware.indexOf("count=");
+            now.addProperty("state", tableware.substring(0, count + 7)
+                    + ",drink_0=empty,drink_1=empty,drink_2=empty,drink_3=empty" + tableware.substring(count + 7));
+        }
+        if (tableware.matches(Nookworks.MODID + ":(mug|wine_glass)\\[.*") && !now.has("entity")) {
+            // after 1.10 (the user, 2026-12-01): a cut flower can stand in a wine glass or a mug (decor/TablewareBlockEntity);
+            // one set down before has the block entity, with nothing in it
+            now.addProperty("entity", Nookworks.MODID + ":tableware");
         }
         return now;
     }

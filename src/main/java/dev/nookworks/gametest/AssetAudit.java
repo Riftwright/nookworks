@@ -79,10 +79,14 @@ public final class AssetAudit {
      * The models no blockstate or item definition names: each dish as it lies on a Plate, a Wooden Tray or the Grill,
      * in an Iron Pot and in a Frying Pan (client/render/DishModels finds them by file, {@code models/dish/<namespace>/
      * <item>}), every one for an item that exists; and the pot's liquids (IronPotRenderer). The cooking review,
-     * 2026-11-14: a hundred models only a client reads.
+     * 2026-11-14: a hundred models only a client reads. The flowers in bud vases are found the same way (2026-11-30),
+     * each cut back two steps, and the eyeblossom's glow. And the Copper Tank's bodies joined to the tanks over and under
+     * it (2026-12-01).
      */
     private void dishModels() {
-        for (String dir : List.of("dish", "dish_in_pot", "dish_in_pan")) {
+        List<String> dirs = new ArrayList<>(List.of("dish", "dish_in_pot", "dish_in_pan"));
+        dirs.addAll(dev.nookworks.decor.VaseFlowers.folders());
+        for (String dir : dirs) {
             List<String> found = new ArrayList<>();
             String prefix = "assets/" + Nookworks.MODID + "/models/" + dir + "/";
             try {
@@ -109,6 +113,9 @@ public final class AssetAudit {
         }
         for (String liquid : List.of("pot_water", "pot_oil", "pot_broth", "pan_oil")) {
             model(Nookworks.MODID + ":block/" + liquid, "the liquid in a pot or pan");
+        }
+        for (String join : List.of("bottom", "middle", "top")) { // client/render/CopperTankJoinModel's, of stacked tanks
+            model(Nookworks.MODID + ":block/copper_tank_join/" + join, "a Copper Tank joined to the one over or under it");
         }
     }
 
@@ -483,13 +490,19 @@ public final class AssetAudit {
                 String ref = face.get("texture").getAsString();
                 String texture = ref.startsWith("#") ? resolve(ref.substring(1), textures, new HashSet<>()) : ref;
                 Identifier id = texture == null ? null : Identifier.tryParse(texture);
-                int size = id == null ? 16 : pngWidth("assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png");
-                float scale = size / 16F;
+                String png = id == null ? null : "assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png";
+                float scale = (png == null ? 16 : pngWidth(png)) / 16F;
+                float scaleDown = (png == null ? 16 : pngFrameHeight(png)) / 16F;
                 float across = uw * scale / w;
-                float down = vh * scale / h;
+                float down = vh * scaleDown / h;
+                if (modelId.contains(":vase_flower") && Math.abs(across - 2) < 0.01F && Math.abs(down - 2) < 0.01F) {
+                    // a cut flower in a bud vase is drawn at two texels to a pixel, evenly both ways: in proportion to a
+                    // bottle three pixels across, at the block's own grain a bloom would be a few texels (2026-11-30)
+                    continue;
+                }
                 if (Math.abs(across - 1) > 0.34F || Math.abs(down - 1) > 0.34F) {
                     problems.add(String.format(Locale.ROOT, "%s -> %s: a %s face %.1fx%.1f px shows %.1fx%.1f texels of %s",
-                            usedBy, modelId, entry.getKey(), w, h, uw * scale, vh * scale, texture));
+                            usedBy, modelId, entry.getKey(), w, h, uw * scale, vh * scaleDown, texture));
                 }
             }
         }
@@ -559,13 +572,34 @@ public final class AssetAudit {
 
     /** A PNG's width, from its header; 16 when it cannot be read (a missing one is reported on its own). */
     private static int pngWidth(String path) {
+        return pngSide(path, 16);
+    }
+
+    /**
+     * The height a uv's v runs over: a PNG's own height, as a picture taller than wide is (a vase flower, 16 x 32) - but
+     * an animated one is a strip of square frames, and its v runs over one frame, as wide as it is.
+     */
+    private static int pngFrameHeight(String path) {
+        try (InputStream meta = open(path + ".mcmeta")) {
+            if (meta != null && com.google.gson.JsonParser.parseString(new String(meta.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject().has("animation")) {
+                return pngWidth(path); // a .mcmeta only for its mipmapping (a flower's) leaves the picture whole
+            }
+        } catch (IOException | RuntimeException e) {
+            return pngWidth(path);
+        }
+        return pngSide(path, 20);
+    }
+
+    /** The width (header byte 16) or height (20) of a PNG; 16 when it cannot be read. */
+    private static int pngSide(String path, int at) {
         try (InputStream in = open(path)) {
             if (in == null) {
                 return 16;
             }
             byte[] head = in.readNBytes(24);
             return head.length < 24 ? 16
-                    : (head[16] & 0xFF) << 24 | (head[17] & 0xFF) << 16 | (head[18] & 0xFF) << 8 | head[19] & 0xFF;
+                    : (head[at] & 0xFF) << 24 | (head[at + 1] & 0xFF) << 16 | (head[at + 2] & 0xFF) << 8 | head[at + 3] & 0xFF;
         } catch (IOException e) {
             return 16;
         }

@@ -13,6 +13,8 @@ import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.cooking.NukadokoBlockEntity;
 import dev.nookworks.cooking.PicklingRecipe;
 import dev.nookworks.cooking.PotRecipe;
+import dev.nookworks.cooking.Serving;
+import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.cooking.TrayBlockEntity;
 import dev.nookworks.crop.CornBlock;
 import dev.nookworks.oil.PressingRecipe;
@@ -152,11 +154,11 @@ final class KitchenTests {
         check(helper, katsu.getCount() == 1 && tray.isFull(), "a full tray takes no cutlet");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        helper.getBlockState(pos).useWithoutItem(level, player, hit(helper, pos));
+        helper.getBlockState(pos).useWithoutItem(level, player, onLot(helper, pos, tray, slotOf(tray, ModCooking.COOKED_RICE.get())));
         check(helper, player.getInventory().countItem(ModCooking.COOKED_RICE.get()) == 1 && player.getMainHandItem().isEmpty(),
-                "an empty hand takes the last thing off, into the inventory: the hand stays empty");
+                "an empty hand takes the rice clicked off, into the inventory: the hand stays empty");
         // so the next click takes the next one, where with the dough in hand it put it back (the user, 2026-10-12)
-        helper.getBlockState(pos).useWithoutItem(level, player, hit(helper, pos));
+        helper.getBlockState(pos).useWithoutItem(level, player, onLot(helper, pos, tray, slotOf(tray, ModKitchen.RISEN_DOUGH.get())));
         check(helper, player.getInventory().countItem(ModKitchen.RISEN_DOUGH.get()) == 1 && player.getMainHandItem().isEmpty()
                 && tray.items().stream().filter(s -> s.is(ModKitchen.RISEN_DOUGH.get())).count() == 2, "and the next click the next one");
         helper.getBlockState(pos).useWithoutItem(level, player, hit(helper, pos));
@@ -531,4 +533,27 @@ final class KitchenTests {
     }
 
     private KitchenTests() {}
+
+    /** A click on {@code tray} at {@code slot}'s lot, where it lies as drawn (r27: an empty hand takes the lot clicked). */
+    static BlockHitResult onLot(GameTestHelper helper, BlockPos pos, TrayBlockEntity tray, int slot) {
+        float[] place = Serving.trayPlaces(tray.items())[slot];
+        Direction facing = tray.getBlockState().getValue(TrayBlock.FACING);
+        Direction across = facing.getCounterClockWise();
+        BlockPos abs = helper.absolutePos(pos);
+        double x = place[0] / 16 - 0.5;
+        double z = place[1] / 16 - 0.5;
+        Vec3 at = new Vec3(abs.getX() + 0.5 + x * across.getStepX() + z * facing.getStepX(), abs.getY() + 0.1,
+                abs.getZ() + 0.5 + x * across.getStepZ() + z * facing.getStepZ());
+        return new BlockHitResult(at, Direction.UP, abs, false);
+    }
+
+    /** The first slot of {@code tray} holding {@code item}. */
+    static int slotOf(TrayBlockEntity tray, net.minecraft.world.item.Item item) {
+        for (int slot = 0; slot < tray.items().size(); slot++) {
+            if (tray.items().get(slot).is(item)) {
+                return slot;
+            }
+        }
+        throw new IllegalStateException("nothing of " + item + " on the tray: " + tray.items());
+    }
 }

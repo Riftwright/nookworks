@@ -110,6 +110,12 @@ public final class ModBlocks {
             OilLampBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.3F).noOcclusion()
                     .sound(SoundType.DECORATED_POT).pushReaction(PushReaction.POPPED)
                     .lightLevel(state -> state.getValue(OilLampBlock.LIT) ? OilLampBlock.LIGHT_LEVEL : 0));
+
+    /** Gas Lamp: glass in a black iron frame on a brass burner, a lantern's light; never goes out of itself. */
+    public static final DeferredBlock<dev.nookworks.block.GasLampBlock> GAS_LAMP = BLOCKS.registerBlock("gas_lamp",
+            dev.nookworks.block.GasLampBlock::new, p -> p.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.5F)
+                    .noOcclusion().sound(SoundType.LANTERN).pushReaction(PushReaction.POPPED)
+                    .lightLevel(dev.nookworks.block.GasLampBlock::light));
     public static final DeferredBlock<WorkbenchBlock> IRON_WORKBENCH = BLOCKS.registerBlock("iron_workbench",
             WorkbenchBlock::new, p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops().noOcclusion());
@@ -252,7 +258,8 @@ public final class ModBlocks {
     /** Bottles set down on a block, up to four (dev.nookworks.decor.PlacedBottlesBlock); no item of its own. */
     public static final DeferredBlock<PlacedBottlesBlock> PLACED_BOTTLES = BLOCKS.registerBlock("placed_bottles",
             PlacedBottlesBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.GLASS)
-                    .noOcclusion().pushReaction(PushReaction.POPPED));
+                    .noOcclusion().pushReaction(PushReaction.POPPED)
+                    .lightLevel(state -> state.getValue(PlacedBottlesBlock.LIT) ? dev.nookworks.decor.BottleLook.LIGHT : 0));
     /** A cauldron of vegetable oil, filled by bucket or pipe: Velarium is quenched in it (dev.nookworks.quench). */
     public static final DeferredBlock<dev.nookworks.quench.OilCauldronBlock> VEGETABLE_OIL_CAULDRON = BLOCKS.registerBlock(
             "vegetable_oil_cauldron", dev.nookworks.quench.OilCauldronBlock::new,

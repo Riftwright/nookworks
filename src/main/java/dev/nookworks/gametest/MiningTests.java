@@ -201,7 +201,7 @@ final class MiningTests {
             check(helper, helper.getBlockState(new BlockPos(1, 5, 1)).isAir() && helper.getBlockState(new BlockPos(5, 6, 5)).isAir(),
                     "the leaves have gone");
             var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(9));
+                    RopeTests.near(helper));
             int leafItems = drops.stream().filter(e -> e.getItem().is(Items.OAK_LEAVES)).mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, player.getMainHandItem() == axe && axe.getMaxDamage() - axe.getDamageValue() == 1,
                     "the axe kept, on its last point: " + (axe.getMaxDamage() - axe.getDamageValue()));
@@ -264,7 +264,7 @@ final class MiningTests {
             check(helper, helper.getBlockState(new BlockPos(1, 5, 1)).isAir() && helper.getBlockState(new BlockPos(5, 6, 5)).isAir(),
                     "the leaves have gone");
             var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(9));
+                    RopeTests.near(helper));
             check(helper, drops.stream().noneMatch(e -> e.getItem().is(Items.OAK_LEAVES)), "no leaves dropped as leaves");
             check(helper, axe.getDamageValue() == 4, "the axe worn for the four logs only: " + axe.getDamageValue());
         });

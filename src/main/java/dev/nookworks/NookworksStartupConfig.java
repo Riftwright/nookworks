@@ -40,20 +40,20 @@ public final class NookworksStartupConfig {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         FLOUR_BAKERY = builder.comment("Cookies, cake and pumpkin pie are made of flour, as they are, and bread from dough that is left",
                 "to rise and then baked. Off, the vanilla recipes from wheat come back (bread dough stays, as another way).")
-                .translation("nookworks.configuration.flourBakery").define("flourBakery", true);
+                .translation("nookworks.configuration.flourBakery").gameRestart().define("flourBakery", true);
         WHEAT_BREAD = builder.comment("Bread can also be made the vanilla way, from three wheat, beside the bakery's dough. Off, with the",
                 "flour bakery on, bread comes from dough only.")
-                .translation("nookworks.configuration.wheatBread").define("wheatBread", true);
+                .translation("nookworks.configuration.wheatBread").gameRestart().define("wheatBread", true);
         EDIBLE_RAW_FOODS = builder.comment("Things that can be eaten raw can be: kelp, sugar cane, sugar, salt, short grass, mushrooms",
                 "and fungi (the red ones are poisonous), honeycomb, cocoa beans.")
-                .translation("nookworks.configuration.edibleRawFoods").define("edibleRawFoods", true);
+                .translation("nookworks.configuration.edibleRawFoods").gameRestart().define("edibleRawFoods", true);
         WORLD_MENU = builder.comment("Each new world chooses which parts below it has: a Nookworks button on the Create World screen",
                 "(its More tab), its choice kept in the world's folder (serverconfig/nookworks-features.json). In a world, its",
                 "owner or an operator can change it from the mod's settings (This World's Parts), for the next time it opens;",
                 "or edit the file with the world closed. A part switched off below is off in every world, and not offered.",
                 "Off, there is no button on the Create World screen and every world has the parts below alone, its own choice",
                 "ignored.")
-                .translation("nookworks.configuration.worldMenu").define("worldMenu", true);
+                .translation("nookworks.configuration.worldMenu").gameRestart().define("worldMenu", true);
         builder.comment("Parts of the mod a modpack can switch off, in every world (a world can leave out more when it is made:",
                 "worldMenu above). Off, a part's items are made by no recipe, sit in no creative tab, are hidden in JEI and come",
                 "out of no sifting or trade, and its advancements are gone; what a world already holds stays and works. The",
@@ -65,16 +65,38 @@ public final class NookworksStartupConfig {
             if (tooltip != null) { // a pack's author reads the file: printing = true says nothing of the posters it takes
                 builder.comment(tooltip);
             }
-            FEATURES.put(part, builder.translation("nookworks.configuration.features." + part).define(part, true));
+            FEATURES.put(part, builder.translation("nookworks.configuration.features." + part).gameRestart().define(part, true));
         }
         KEEP_ITEMS = builder.comment("Items of Nookworks kept whatever the parts switched off take with them: for a pack whose other mods or",
                         "data packs make them another way (brass from another mod's machine, with the Sealed Retort off). By id, as",
                         "\"nookworks:brass_ingot\"; what is made from them comes back too.")
-                .translation("nookworks.configuration.features.keepItems")
+                .translation("nookworks.configuration.features.keepItems").gameRestart()
                 .defineListAllowEmpty("keepItems", List.of(), () -> "nookworks:",
                         o -> o instanceof String s && s.startsWith("nookworks:") && s.length() <= 128);
         builder.pop();
         SPEC = builder.build();
+    }
+
+    /**
+     * Reads every value once, as the game starts: each keeps what the file said then until the next start, a change on
+     * the settings screen saved for it but not taken up (they are built with {@code gameRestart()}). r27: they were taken
+     * up at once in a world already open - the kitchen switched off there, the Sifter stopped giving rice while the
+     * kitchen's recipes were still loaded. A value never read before a change would take it up: so all are read here.
+     */
+    public static void pin() {
+        all().forEach(ModConfigSpec.ConfigValue::get);
+    }
+
+    /** Whether a value set since the game started differs from the one it started with: a restart takes it up. */
+    public static boolean restartNeeded() {
+        return SPEC.isLoaded() && all().anyMatch(value -> !java.util.Objects.equals(value.getRaw(), value.get()));
+    }
+
+    private static java.util.stream.Stream<ModConfigSpec.ConfigValue<?>> all() {
+        java.util.stream.Stream.Builder<ModConfigSpec.ConfigValue<?>> all = java.util.stream.Stream.builder();
+        all.add(FLOUR_BAKERY).add(WHEAT_BREAD).add(EDIBLE_RAW_FOODS).add(WORLD_MENU).add(KEEP_ITEMS);
+        FEATURES.values().forEach(all::add);
+        return all.build();
     }
 
     /**

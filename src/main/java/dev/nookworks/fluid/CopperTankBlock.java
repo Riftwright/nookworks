@@ -37,6 +37,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
@@ -49,7 +50,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 
 /**
  * Copper Tank (see {@link CopperTankBlockEntity}): a banded copper vessel on a frame plinth, its sight glasses
- * showing what is in it. A bucket or a bottle of water, oil, biodiesel, methanol or wood vinegar pours in; an empty one draws out.
+ * showing what is in it. A bucket or a bottle of water, oil, biodiesel, methanol or wood vinegar pours in; an empty one
+ * draws out - at a tank of a column ({@link CopperTankColumn}), into and out of the column, as a pipe there does.
  */
 public class CopperTankBlock extends BaseEntityBlock {
     /** The plinth, and the vessel on it (tools/gen_machine_models.py). */
@@ -121,6 +123,7 @@ public class CopperTankBlock extends BaseEntityBlock {
             return Clicks.REFUSED;
         }
         Fluid poured = bottleOf(stack);
+        ResourceHandler<FluidResource> whole = tank.whole(); // the column it stands in, or itself
         if (level.isClientSide() && (poured != null || stack.is(Items.GLASS_BOTTLE)
                 || ItemAccess.forPlayerInteraction(player, hand).getCapability(Capabilities.Fluid.ITEM) != null)) {
             // The client does not know what the tank holds: the click ends here and the server decides. Had it gone
@@ -130,7 +133,7 @@ public class CopperTankBlock extends BaseEntityBlock {
         // a bottle: a quarter of a bucket in or out
         if (poured != null) {
             if (!level.isClientSide()) {
-                if (Move.insertExactly(tank.fluidHandler(), FluidResource.of(poured), OilFluids.BOTTLE)) {
+                if (Move.insertExactly(whole, FluidResource.of(poured), OilFluids.BOTTLE)) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                     level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.0F);
                 } else {
@@ -141,19 +144,19 @@ public class CopperTankBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (stack.is(Items.GLASS_BOTTLE)) {
-            ItemStack filled = filledBottle(tank.resource().getFluid());
-            if (tank.amount() < OilFluids.BOTTLE || filled.isEmpty()) {
+            ItemStack filled = filledBottle(whole.getResource(0).getFluid());
+            if (whole.getAmountAsLong(0) < OilFluids.BOTTLE || filled.isEmpty()) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.copper_tank.too_little"));
                 return Clicks.REFUSED;
             }
-            if (!level.isClientSide() && Move.extractExactly(tank.fluidHandler(), tank.resource(), OilFluids.BOTTLE)) {
+            if (!level.isClientSide() && Move.extractExactly(whole, whole.getResource(0), OilFluids.BOTTLE)) {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
                 level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return InteractionResult.SUCCESS;
         }
         // a bucket, or anything else that holds fluid: the fluid item capability, as any tank takes it
-        if (FluidUtil.interactWithFluidHandler(player, hand, pos, tank.fluidHandler(), null)) {
+        if (FluidUtil.interactWithFluidHandler(player, hand, pos, whole, null)) {
             return InteractionResult.SUCCESS;
         }
         var held = ItemAccess.forPlayerInteraction(player, hand).getCapability(Capabilities.Fluid.ITEM);
@@ -202,11 +205,26 @@ public class CopperTankBlock extends BaseEntityBlock {
         return Bottles.filled(fluid);
     }
 
-    /** Comparators reading it through a block hear that it is gone, as with vanilla's containers. */
+    /**
+     * Comparators reading it through a block hear that it is gone, as with vanilla's containers; and the pipes at the
+     * tanks over and under it ask again, as when one is set down ({@link CopperTankBlockEntity#onLoad}): one left alone
+     * is handed its own tank once more.
+     */
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         Containers.updateNeighboursAfterDestroy(state, level, pos);
+        CopperTankColumn.neighboursAskAgain(level, pos);
+        CopperTankColumn.comparatorsAlong(level, pos);
+    }
+
+    /** Set down on or under other tanks: the comparators at the column it joins read again ({@link CopperTankColumn#comparatorsAlong}). */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide() && !oldState.is(this)) {
+            CopperTankColumn.comparatorsAlong(level, pos);
+        }
     }
 
     @Override

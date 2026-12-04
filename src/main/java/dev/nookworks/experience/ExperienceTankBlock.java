@@ -181,8 +181,15 @@ public class ExperienceTankBlock extends BaseEntityBlock {
         if (!onTap(state, pos, hit.getLocation())) {
             // The tap is turned by a click on the tap itself, with anything in hand, as a lever is (the user, 2026-11-05):
             // a click anywhere else on the tank leaves it as it is, rather than letting the tank run out by surprise,
-            // and sets a pipe in hand down against it.
-            return InteractionResult.PASS;
+            // and sets a pipe in hand down against it. An empty hand there reads it, as a Copper Tank and an Absorption
+            // Pad are read (r27: only turning the tap told how much it held, and that set it pouring).
+            if (!player.getMainHandItem().isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity tank) {
+                player.sendOverlayMessage(Component.translatable("nookworks.experience.amount", tank.amount(), ExperienceTankBlockEntity.CAPACITY));
+            }
+            return InteractionResult.SUCCESS;
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity tank) {
             boolean open = !state.getValue(OPEN);

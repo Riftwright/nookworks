@@ -72,7 +72,9 @@ public final class RopeHanging {
             if (!level.isClientSide()) { // said why (round two of r21); the same words for a chain
                 player.sendOverlayMessage(Component.translatable("message.nookworks.rope.too_near").withStyle(ChatFormatting.RED));
             }
-            return InteractionResult.FAIL; // too near the post or the next thing: the click is spent, not eaten or thrown
+            // too near the post or the next thing: the click is spent, not eaten or thrown. Not FAIL: a click in the air
+            // refused with FAIL goes on to the other hand, which hung a bottle there after "too near" (r27)
+            return Clicks.REFUSED;
         }
         // where it would hang, as it would hang there: what is in the way is looked for in its own shape
         HungItemEntity hung = HungItemEntity.onSpan(level, from, pick.to(), pick.t(), stack, player.position());
@@ -81,12 +83,12 @@ public final class RopeHanging {
             if (!level.isClientSide()) { // a rope low over the ground or a table: it would sink into it (said of a chain as one)
                 player.sendOverlayMessage(Component.translatable(pick.knot().material(pick.to()).message(misfit)).withStyle(ChatFormatting.RED));
             }
-            return InteractionResult.FAIL;
+            return Clicks.REFUSED;
         }
         if (level instanceof ServerLevel server) {
             // a click in the air skips vanilla's own check of the land, which only looks at a block clicked
             if (!Permission.mayPlace(server, BlockPos.containing(pick.point()), Direction.UP, player)) {
-                return InteractionResult.FAIL;
+                return Clicks.REFUSED;
             }
             server.addFreshEntity(hung);
             stack.consume(1, player);

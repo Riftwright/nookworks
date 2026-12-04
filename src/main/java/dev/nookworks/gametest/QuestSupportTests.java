@@ -149,6 +149,7 @@ final class QuestSupportTests {
         NookworksGameTests.test("qs_tap_kitchen_for_tap_water_on_a_stove_not_a_hands", 1000, QuestSupportTests::tapKitchen);
         NookworksGameTests.test("qs_tank_filled_through_a_pipe_not_by_hand", 200, QuestSupportTests::tankFilled);
         NookworksGameTests.test("qs_tank_filled_by_an_add_ons_pipe_handler", QuestSupportTests::tankFilledByAnAddOn);
+        NookworksGameTests.test("qs_tank_filled_in_a_column_through_a_pipe", 200, QuestSupportTests::tankFilledInAColumn);
         NookworksGameTests.test("qs_replanted_by_rootbound_not_without_saplings", 60, QuestSupportTests::replanted);
         NookworksGameTests.test("qs_moved_machine_with_its_contents_not_an_empty_one", QuestSupportTests::movedMachine);
         NookworksGameTests.test("qs_printed_photo_for_who_pressed_print_not_a_poster", 120, QuestSupportTests::printedPhoto);
@@ -933,7 +934,36 @@ final class QuestSupportTests {
         });
     }
 
-    /** An add-on's own handler (nookTechnology's stacked tanks) fills a tank to the brim: earned once it says pipedIn. */
+    /**
+     * Two tanks stacked, seen by a Copper Pipe as one column (CopperTankColumn): a tank above the pipe pours into it, the
+     * pipe gives into the column's lower tank from its side, a bucket short of full - filled to the brim through the
+     * pipe, it is the quest, as one tank alone is (the column tells each of its tanks the liquid came by pipe).
+     */
+    private static void tankFilledInAColumn(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        BlockPos source = new BlockPos(2, 2, 2);
+        BlockPos pipe = source.below();
+        helper.setBlock(new BlockPos(3, 1, 2), ModBlocks.COPPER_TANK.get());
+        helper.setBlock(new BlockPos(3, 2, 2), ModBlocks.COPPER_TANK.get());
+        var lower = helper.getBlockEntity(new BlockPos(3, 1, 2), CopperTankBlockEntity.class);
+        try (var transaction = Transaction.openRoot()) {
+            lower.fluidHandler().insert(FluidResource.of(Fluids.WATER), CopperTankBlockEntity.CAPACITY - 1_000, transaction);
+            transaction.commit();
+        }
+        helper.setBlock(pipe, ModBlocks.COPPER_PIPE.get());
+        helper.setBlock(source, ModBlocks.COPPER_TANK.get());
+        try (var transaction = Transaction.openRoot()) {
+            helper.getBlockEntity(source, CopperTankBlockEntity.class).fluidHandler().insert(FluidResource.of(Fluids.WATER), 2_000, transaction);
+            transaction.commit();
+        }
+        check(helper, !quest(helper, player, "tank_filled"), "not yet full: nothing");
+        helper.succeedWhen(() -> {
+            check(helper, lower.amount() == CopperTankBlockEntity.CAPACITY, "the lower tank filled through the pipe: " + lower.amount());
+            check(helper, quest(helper, player, "tank_filled"), "to the brim through a pipe, in a column: earned");
+        });
+    }
+
+    /** An add-on's own handler fills a tank to the brim: earned once it says pipedIn. */
     private static void tankFilledByAnAddOn(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         BlockPos at = new BlockPos(2, 1, 2);

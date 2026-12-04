@@ -1,0 +1,59 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "front": "nookworks:block/vase/open_eyeblossom_cut1",
+    "back": "nookworks:block/vase/open_eyeblossom_back_cut1",
+    "particle": "nookworks:block/vase/open_eyeblossom_cut1"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0.5,
+        8.0
+      ],
+      "to": [
+        12,
+        16.5,
+        8.0
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#front"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        0.5,
+        8.0
+      ],
+      "to": [
+        12,
+        16.5,
+        8.0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#back"
+        }
+      }
+    }
+  ]
+}

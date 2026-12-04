@@ -54,7 +54,7 @@ final class TableSettingTests {
             "a_plate_holds_as_many_as_its_food_allows", "a_tray_gives_each_food_its_room", "a_hopper_lays_cookies_together_on_a_tray",
             "a_tray_is_lifted_with_its_food_and_set_down_again", "an_electric_stove_heats_a_pot_while_it_has_power",
             "a_plate_goes_on_a_tray_with_its_food", "a_doughnut_tower_is_as_tall_as_it_stands",
-            "a_pot_off_the_heat_waits_where_it_was"};
+            "a_pot_off_the_heat_waits_where_it_was", "an_empty_bowl_is_set_down_as_a_bowl_of_soup_is"};
 
     static void register() {
         NookworksGameTests.test(NEED_KITCHEN[0], TableSettingTests::bowls);
@@ -69,6 +69,7 @@ final class TableSettingTests {
         NookworksGameTests.test(NEED_KITCHEN[9], TableSettingTests::platesOnTrays);
         NookworksGameTests.test(NEED_KITCHEN[10], TableSettingTests::towerShape);
         NookworksGameTests.test(NEED_KITCHEN[11], 600, TableSettingTests::waitsOffTheHeat);
+        NookworksGameTests.test(NEED_KITCHEN[12], TableSettingTests::emptyBowl);
     }
 
     /**
@@ -210,6 +211,43 @@ final class TableSettingTests {
                 && player.getMainHandItem().isEmpty(), "an empty hand takes the last one, into the inventory");
         use(helper, player, at, Direction.NORTH, ItemStack.EMPTY);
         check(helper, has(player, ModCooking.VEGETABLE_SOUP.get()) == 1 && helper.getBlockState(at).isAir(), "and the first, and the block is gone");
+        check(helper, dropped(helper, at).isEmpty(), "nothing was dropped on the way");
+        helper.succeed();
+    }
+
+    /**
+     * An empty Bowl is set down as a bowl of soup is (the user, 2026-11-30: ボウルに入ったシチューは置けるのに、空のボウルは
+     * 置けないのは、おかしい): sneaking, on top of the block, one a click, beside a stew; not without sneaking, nor on a
+     * block's side. An empty hand takes it back up as the Bowl it was: none made, none lost.
+     */
+    private static void emptyBowl(GameTestHelper helper) {
+        BlockPos table = new BlockPos(1, 1, 1);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.OAK_PLANKS);
+        ServerPlayer player = player(helper, new ArrayList<>());
+        ItemStack bowls = new ItemStack(Items.BOWL, 2);
+        use(helper, player, table, Direction.UP, bowls);
+        check(helper, helper.getBlockState(at).isAir() && bowls.getCount() == 2, "not without sneaking");
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.NORTH, bowls);
+        check(helper, helper.getBlockState(at).isAir() && bowls.getCount() == 2, "not on a block's side");
+        use(helper, player, table, Direction.UP, bowls);
+        check(helper, helper.getBlockState(at).is(ModKitchen.PLACED_BOWLS.get()) && bowls.getCount() == 1,
+                "an empty bowl set down on top: " + helper.getBlockState(at));
+        ItemStack stew = new ItemStack(Items.MUSHROOM_STEW);
+        use(helper, player, table, Direction.UP, stew);
+        check(helper, stew.isEmpty() && helper.getBlockState(at).getValue(PlacedBowlsBlock.BOWLS) == 2, "a stew beside it");
+        use(helper, player, table, Direction.UP, bowls);
+        check(helper, bowls.getCount() == 1, "no third");
+        var placed = helper.getBlockEntity(at, PlacedBowlsBlockEntity.class);
+        check(helper, placed.bowl(0).is(Items.BOWL) && placed.bowl(1).is(Items.MUSHROOM_STEW), "the bowl and the stew, as set down");
+
+        player.setShiftKeyDown(false);
+        player.getInventory().clearContent();
+        use(helper, player, at, Direction.NORTH, ItemStack.EMPTY);
+        use(helper, player, at, Direction.NORTH, ItemStack.EMPTY);
+        check(helper, has(player, Items.MUSHROOM_STEW) == 1 && has(player, Items.BOWL) == 1 && helper.getBlockState(at).isAir(),
+                "an empty hand takes both back, the bowl as a Bowl");
         check(helper, dropped(helper, at).isEmpty(), "nothing was dropped on the way");
         helper.succeed();
     }

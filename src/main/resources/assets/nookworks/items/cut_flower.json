@@ -1,0 +1,226 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "nookworks:flower",
+    "cases": [
+      {
+        "when": "minecraft:dandelion",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/dandelion"
+        }
+      },
+      {
+        "when": "minecraft:golden_dandelion",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/golden_dandelion"
+        }
+      },
+      {
+        "when": "minecraft:poppy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/poppy"
+        }
+      },
+      {
+        "when": "minecraft:blue_orchid",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/blue_orchid"
+        }
+      },
+      {
+        "when": "minecraft:allium",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/allium"
+        }
+      },
+      {
+        "when": "minecraft:azure_bluet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/azure_bluet"
+        }
+      },
+      {
+        "when": "minecraft:oxeye_daisy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/oxeye_daisy"
+        }
+      },
+      {
+        "when": "minecraft:cornflower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/cornflower"
+        }
+      },
+      {
+        "when": "minecraft:lily_of_the_valley",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/lily_of_the_valley"
+        }
+      },
+      {
+        "when": "minecraft:wither_rose",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/wither_rose"
+        }
+      },
+      {
+        "when": "minecraft:torchflower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/torchflower"
+        }
+      },
+      {
+        "when": "minecraft:open_eyeblossom",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/open_eyeblossom"
+        }
+      },
+      {
+        "when": "minecraft:closed_eyeblossom",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/closed_eyeblossom"
+        }
+      },
+      {
+        "when": "minecraft:sunflower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/sunflower"
+        }
+      },
+      {
+        "when": "minecraft:lilac",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/lilac"
+        }
+      },
+      {
+        "when": "minecraft:peony",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/peony"
+        }
+      },
+      {
+        "when": "minecraft:rose_bush",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/rose_bush"
+        }
+      },
+      {
+        "when": "minecraft:pitcher_plant",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/pitcher_plant"
+        }
+      },
+      {
+        "when": [
+          "minecraft:flowering_azalea",
+          "minecraft:flowering_azalea_leaves"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/flowering_azalea"
+        }
+      },
+      {
+        "when": "minecraft:cherry_leaves",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/cherry_leaves"
+        }
+      },
+      {
+        "when": "minecraft:pink_petals",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/pink_petals"
+        }
+      },
+      {
+        "when": "minecraft:wildflowers",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/wildflowers"
+        }
+      },
+      {
+        "when": "minecraft:chorus_flower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/chorus_flower"
+        }
+      },
+      {
+        "when": "minecraft:spore_blossom",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/spore_blossom"
+        }
+      },
+      {
+        "when": "minecraft:cactus_flower",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/cactus_flower"
+        }
+      },
+      {
+        "when": "minecraft:mangrove_propagule",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/mangrove_propagule"
+        }
+      },
+      {
+        "when": "minecraft:red_tulip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/red_tulip"
+        }
+      },
+      {
+        "when": "minecraft:orange_tulip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/orange_tulip"
+        }
+      },
+      {
+        "when": "minecraft:white_tulip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/white_tulip"
+        }
+      },
+      {
+        "when": "minecraft:pink_tulip",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/cut_flower/pink_tulip"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "nookworks:item/cut_flower/generic"
+    }
+  }
+}

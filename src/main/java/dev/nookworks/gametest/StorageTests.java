@@ -854,6 +854,12 @@ final class StorageTests {
         ItemStack recovered = new ItemStack(ModItems.CRUSHER.get()); // taken up whole by the Wrench's Recover mode
         recovered.set(ModDataComponents.RECOVERED.get(), net.minecraft.util.Unit.INSTANCE);
         sample.accept(ModDataComponents.RECOVERED.get(), recovered);
+        ItemStack cut = dev.nookworks.decor.CutFlowers.of(Items.POPPY);
+        cut.set(ModDataComponents.STEM_CUT.get(), 2);
+        cut.set(ModDataComponents.FRESHNESS.get(), 1200);
+        sample.accept(ModDataComponents.FLOWER.get(), cut);
+        sample.accept(ModDataComponents.STEM_CUT.get(), cut);
+        sample.accept(ModDataComponents.FRESHNESS.get(), cut);
         ItemStack receiver = new ItemStack(ModItems.SPAWNER_LINK_RECEIVER.get());
         receiver.set(ModDataComponents.SPAWNER_LINK.get(),
                 GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 2, 3))));

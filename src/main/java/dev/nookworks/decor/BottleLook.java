@@ -23,9 +23,16 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
  * Which bottles can be set down (sneak and right-click the top of a block) and the colour of what is in them: data map
  * {@code nookworks:placed_bottle} on items, so a datapack can add another mod's. {@code color} ("#rrggbb") is the
  * liquid's; with none the bottle stands empty. A potion's own colour wins over it (water, every potion and its splash
- * and lingering kinds).
+ * and lingering kinds). {@code vase} ("water", "dry", "spoils" or "wonder", since 1.11.0) says what a cut flower standing
+ * in it does ({@link Vases.Water}); with none, a potion goes by what is in it, a bottle with no colour is empty, and any
+ * other spoils it. {@code glows} (true or false, since 1.11.0) says it gives light, set down or hung on a rope, as a
+ * torch does ({@link #LIGHT}): experience in a bottle does (the user, 2026-12-01: 「経験値入りの瓶やエンチャント瓶を置いた
+ * ときに、めちゃくちゃ光るように」).
  */
-public record BottleLook(Optional<Integer> color) {
+public record BottleLook(Optional<Integer> color, Optional<Vases.Water> vase, boolean glows) {
+    /** The light of a bottle that glows, set down or hung: a torch's. */
+    public static final int LIGHT = 14;
+
     private static final Codec<Integer> HEX = Codec.STRING.comapFlatMap(s -> {
         try {
             return DataResult.success(Integer.parseInt(s.startsWith("#") ? s.substring(1) : s, 16));
@@ -34,7 +41,9 @@ public record BottleLook(Optional<Integer> color) {
         }
     }, c -> String.format("#%06x", c & 0xFFFFFF));
     public static final Codec<BottleLook> CODEC = RecordCodecBuilder.create(i -> i.group(
-            HEX.optionalFieldOf("color").forGetter(BottleLook::color)
+            HEX.optionalFieldOf("color").forGetter(BottleLook::color),
+            Vases.Water.CODEC.optionalFieldOf("vase").forGetter(BottleLook::vase),
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("glows", false).forGetter(BottleLook::glows)
     ).apply(i, BottleLook::new));
 
     public static final DataMapType<Item, BottleLook> DATA_MAP =
@@ -43,6 +52,12 @@ public record BottleLook(Optional<Integer> color) {
     /** The look of {@code stack}, or null when it is not a bottle that can be set down. */
     public static @Nullable BottleLook of(ItemStack stack) {
         return stack.isEmpty() ? null : stack.typeHolder().getData(DATA_MAP);
+    }
+
+    /** Whether {@code stack} is a bottle that gives light ({@code glows}). */
+    public static boolean glows(ItemStack stack) {
+        BottleLook look = of(stack);
+        return look != null && look.glows();
     }
 
     /** The liquid's colour, opaque RGB; -1 for an empty bottle. */

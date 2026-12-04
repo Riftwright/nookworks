@@ -49,6 +49,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 
 @Mod(Nookworks.MODID)
 public class Nookworks {
@@ -60,6 +61,15 @@ public class Nookworks {
         // its syncedconfig/ folder): the file keeps its name, so settings already made carry over
         modContainer.registerConfig(ModConfig.Type.SYNCED, NookworksConfig.SPEC, "nookworks-server.toml");
         modContainer.registerConfig(ModConfig.Type.STARTUP, NookworksStartupConfig.SPEC);
+        // the start-up values keep what they started with until the next start (NookworksStartupConfig.pin)
+        modEventBus.addListener(ModConfigEvent.Loading.class, event -> {
+            if (event.getConfig().getSpec() == NookworksStartupConfig.SPEC) {
+                NookworksStartupConfig.pin();
+            }
+        });
+        if (NookworksStartupConfig.SPEC.isLoaded()) {
+            NookworksStartupConfig.pin();
+        }
         ModWoods.init();
         TurnedPlanks.init();
         GlazedPots.init();
@@ -85,6 +95,7 @@ public class Nookworks {
         PlacedLogs.ATTACHMENT_TYPES.register(modEventBus);
         WoodVinegar.ATTACHMENT_TYPES.register(modEventBus);
         TrimmedVines.ATTACHMENT_TYPES.register(modEventBus);
+        dev.nookworks.decor.CutFlowers.ATTACHMENT_TYPES.register(modEventBus);
         TravelLog.ATTACHMENT_TYPES.register(modEventBus);
         Squinting.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.feature.JoinOverrides.ATTACHMENT_TYPES.register(modEventBus);

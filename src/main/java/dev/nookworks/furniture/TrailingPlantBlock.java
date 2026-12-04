@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -17,13 +20,14 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The strands a Hanging Planter grows down below itself, one block at a time. It hangs from its planter (or the
  * strands above), is walked through like vines, drops nothing, and goes when what holds it goes. Bone meal on it is
- * bone meal on its planter.
+ * bone meal on its planter, and the Fine Shears on it trim its planter.
  */
 public class TrailingPlantBlock extends Block implements BonemealableBlock {
     /** The lowest block of the strands, where they end. */
@@ -73,6 +77,14 @@ public class TrailingPlantBlock extends Block implements BonemealableBlock {
             cursor = cursor.above();
         }
         return level.getBlockState(cursor).getBlock() instanceof HangingPlanterBlock ? cursor : null;
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        BlockPos planter = this.planter(level, pos);
+        return planter == null ? InteractionResult.TRY_WITH_EMPTY_HAND
+                : HangingPlanterBlock.trim(stack, level, planter, pos, player, hand, hit.getDirection());
     }
 
     @Override

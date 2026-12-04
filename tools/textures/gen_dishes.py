@@ -36,6 +36,14 @@ def bowl(top, mound=0, side=WOOD_SIDE, rim=WOOD_RIM):
     return {"top": top, "side": side, "rim": rim}, e
 
 
+def empty_bowl():
+    """An empty Bowl set straight down (the user, 2026-11-30: ボウルに入ったシチューは置けるのに、空のボウルは置けないのは、
+    おかしい): the same bowl and foot, hollow - its wooden inside two pixels under the rim."""
+    inside = mat("bowl_wood_inside", [WOOD[1], WOOD[2]], 905, weights=[45])
+    e = blob(disc(8, 8, 2.5), 0, 1, "side", step=1) + blob(disc(8, 8, 4), 1, 2, "side", top="inside", step=1)         + blob(disc(8, 8, 4, 3), 2, 4, "side", step=1) + blob(disc(8, 8, 4, 3), 4, 4.5, "rim", step=1)
+    return {"inside": inside, "side": WOOD_SIDE, "rim": WOOD_RIM}, e
+
+
 def soup(name, broth, bits, seed):
     """A bowl's filling from above: the broth in its three shades, and what floats in it - bits is {colour: [(x, y)...]}."""
     at = {p: c for c, places in bits.items() for p in places}
@@ -106,7 +114,8 @@ def bowls():
     put("dish/nookworks/vegetable_soup", *bowl(veg_soup_top()))
     put("dish/nookworks/cream_stew", *bowl(cream_stew_top()))
     put("dish/nookworks/corn_potage", *bowl(potage_top(), side=WHITE_SIDE, rim=WHITE_RIM))
-    # vanilla's stews: the same bowl
+    # vanilla's empty Bowl and its stews: the same bowl
+    put("dish/minecraft/bowl", *empty_bowl())
     put("dish/minecraft/mushroom_stew", *bowl(soup("fill_mushroom_stew", [(166, 124, 92), (188, 146, 110), (206, 166, 130)],
                                                     {(116, 80, 60): [(6, 6), (9, 7), (7, 9)], (234, 224, 202): [(8, 6), (6, 8), (9, 9)],
                                                      (196, 66, 54): [(8, 8), (10, 7)]}, 917)))

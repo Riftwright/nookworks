@@ -499,9 +499,9 @@ final class PlayTests {
         }
         check(helper, bound == 1, "one stack of Lode Pearls, found " + bound);
         check(helper, helper.getLevel().getEntitiesOfClass(ThrownLodePearl.class,
-                new AABB(helper.absolutePos(lodestone)).inflate(8)).isEmpty()
+                RopeTests.near(helper)).isEmpty()
                 && helper.getLevel().getEntitiesOfClass(ThrownEnderpearl.class,
-                new AABB(helper.absolutePos(lodestone)).inflate(8)).isEmpty(), "nothing was thrown");
+                RopeTests.near(helper)).isEmpty(), "nothing was thrown");
         ItemStack elsewhere = LodePearlItem.bound(global(helper, new BlockPos(5, 1, 5)));
         check(helper, !ItemStack.isSameItemSameComponents(elsewhere, LodePearlItem.bound(global(helper, lodestone))),
                 "a pearl bound to another lodestone does not stack with them");

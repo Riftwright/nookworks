@@ -196,6 +196,24 @@ public final class Features {
         return (part == null || enabled(part, switchedOn)) && (needs == null || needs.stream().allMatch(need -> enabled(need, switchedOn)));
     }
 
+    /**
+     * The items a change of parts takes through what they need alone ({@code _needs}), each still on by its own switch:
+     * the Velarium Hammer with Velarium off, the Barter Terminal with Mob Bottles off - not the switched-off parts' own
+     * items. Sorted.
+     */
+    public static Set<String> takenByNeeds(Predicate<String> before, Predicate<String> after) {
+        Set<String> ids = new java.util.TreeSet<>(PART_OF.keySet());
+        NEEDS.keySet().stream().filter(id -> id.contains(":")).forEach(ids::add);
+        Set<String> taken = new java.util.TreeSet<>();
+        for (String id : ids) {
+            String part = PART_OF.get(id);
+            if ((part == null || after.test(part)) && enabledByPart(id, before) && !enabledByPart(id, after)) {
+                taken.add(id);
+            }
+        }
+        return taken;
+    }
+
     /** Whether the item {@code id} can be had now, as {@link #enabled(Item)} asks it by the item; an id of no item of ours can. */
     public static boolean available(String id) {
         return enabledByPart(id, Features::switchedOn) && !lost().contains(id);

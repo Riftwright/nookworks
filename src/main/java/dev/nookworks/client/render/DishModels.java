@@ -1,6 +1,5 @@
 package dev.nookworks.client.render;
 
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,13 +32,17 @@ import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
  * <li>{@code models/dish/namespace/path.json} - set out on a Plate or a Wooden Tray;</li>
  * <li>{@code models/dish_in_pot/namespace/path.json} - lying in an Iron Pot, as an ingredient or as the dish waiting;</li>
  * <li>{@code models/dish_in_pan/namespace/path.json} - the same in a Frying Pan.</li>
+ * <li>{@code models/vase_flower/namespace/path.json} - a flower standing in a set-down bottle as a bud vase (the
+ * user, 2026-11-30: 一輪挿し; drawn by tools/textures/gen_vase_flowers.py); and the folders of
+ * {@link dev.nookworks.decor.VaseFlowers#folders()} beside it: the flower raised and cut back, and ours split into the
+ * planes the renderer leaves out when they are seen edge-on.</li>
  * </ul>
  * in any namespace's assets (ours are all in {@code assets/nookworks}, vanilla's food included; drawn by
  * tools/textures/gen_dishes.py). Each stands in a block's space, centred, its foot at the bottom. An item with no model
  * is drawn as its item, as before.
  */
 public final class DishModels {
-    /** Where the food is. */
+    /** Where the food - or the flower - is. */
     public enum Place {
         TABLE("dish"),
         POT("dish_in_pot"),
@@ -55,17 +58,23 @@ public final class DishModels {
     private static final int[] NO_TINTS = new int[0];
     /** A key to a model file, kept from one reload to the next. */
     private static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> KEYS = new ConcurrentHashMap<>();
-    private static volatile Map<Place, Map<Item, StandaloneModelKey<BlockStateModelPart>>> found = Map.of();
+    /** By folder: each place's, and each of a vase flower's. */
+    private static volatile Map<String, Map<Item, StandaloneModelKey<BlockStateModelPart>>> found = Map.of();
 
     private DishModels() {}
 
     /** Every dish model the resources have now, looked up afresh at each reload. */
     public static void registerModels(ModelEvent.RegisterStandalone event) {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
-        Map<Place, Map<Item, StandaloneModelKey<BlockStateModelPart>>> all = new EnumMap<>(Place.class);
+        Map<String, Map<Item, StandaloneModelKey<BlockStateModelPart>>> all = new HashMap<>();
+        List<String> folders = new java.util.ArrayList<>();
         for (Place place : Place.values()) {
+            folders.add(place.folder);
+        }
+        folders.addAll(dev.nookworks.decor.VaseFlowers.folders());
+        for (String name : folders) {
             Map<Item, StandaloneModelKey<BlockStateModelPart>> models = new HashMap<>();
-            String folder = "models/" + place.folder;
+            String folder = "models/" + name;
             for (Identifier file : resources.listResources(folder, id -> id.getPath().endsWith(".json")).keySet()) {
                 String rest = file.getPath().substring(folder.length() + 1, file.getPath().length() - ".json".length());
                 int slash = rest.indexOf('/');
@@ -74,14 +83,14 @@ public final class DishModels {
                 if (item == null) {
                     continue; // a model for another mod's food, and that mod is not here
                 }
-                Identifier model = Identifier.fromNamespaceAndPath(file.getNamespace(), place.folder + "/" + rest);
+                Identifier model = Identifier.fromNamespaceAndPath(file.getNamespace(), name + "/" + rest);
                 StandaloneModelKey<BlockStateModelPart> key = KEYS.computeIfAbsent(model, m -> new StandaloneModelKey<>(m::toString));
                 event.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(model));
                 models.put(item, key);
             }
-            all.put(place, Map.copyOf(models));
+            all.put(name, Map.copyOf(models));
         }
-        found = all;
+        found = Map.copyOf(all);
     }
 
     /** The model of {@code stack} set out on a plate or tray, or null for food drawn as an item. */
@@ -91,7 +100,17 @@ public final class DishModels {
 
     /** The model of {@code stack} at {@code place}, or null. */
     public static @Nullable StandaloneModelKey<BlockStateModelPart> of(ItemStack stack, Place place) {
-        return stack.isEmpty() ? null : found.getOrDefault(place, Map.of()).get(stack.getItem());
+        return of(stack, place.folder);
+    }
+
+    /** The model of {@code stack} in models folder {@code folder} (a vase flower's: VaseFlowers.folders()), or null. */
+    public static @Nullable StandaloneModelKey<BlockStateModelPart> of(ItemStack stack, String folder) {
+        return stack.isEmpty() ? null : of(stack.getItem(), folder);
+    }
+
+    /** The model of {@code item} in models folder {@code folder}, or null. */
+    public static @Nullable StandaloneModelKey<BlockStateModelPart> of(Item item, String folder) {
+        return found.getOrDefault(folder, Map.of()).get(item);
     }
 
     /** A model's size, worked out once from its faces (a reload makes new models, and they are measured anew). */

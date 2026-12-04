@@ -120,6 +120,8 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> MAGNET_SWITCH = event("item.magnet.switch");
     /** A Kitchen Tap's lever turned, on or off (a little higher on). */
     public static final Supplier<SoundEvent> KITCHEN_TAP_TURN = event("block.kitchen_tap.turn");
+    /** A Gas Lamp's gas turned off or on: the Kitchen Tap's turn under a subtitle of its own (r27: it said "Kitchen Tap squeaks"). */
+    public static final Supplier<SoundEvent> GAS_LAMP_TURN = event("block.gas_lamp.turn");
     /** A Kitchen Tap's stream while it pours: one file made to loop, held on by client/TapStream. */
     public static final Supplier<SoundEvent> KITCHEN_TAP_POUR = event("block.kitchen_tap.pour");
 

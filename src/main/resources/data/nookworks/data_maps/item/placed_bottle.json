@@ -8,7 +8,9 @@
       "color": "#f0a42c"
     },
     "minecraft:experience_bottle": {
-      "color": "#78e0a0"
+      "color": "#78e0a0",
+      "vase": "wonder",
+      "glows": true
     },
     "minecraft:dragon_breath": {
       "color": "#e086d8"
@@ -29,7 +31,9 @@
       "color": "#7c3e18"
     },
     "nookworks:liquid_experience_bottle": {
-      "color": "#a4f05c"
+      "color": "#a4f05c",
+      "vase": "wonder",
+      "glows": true
     }
   }
 }

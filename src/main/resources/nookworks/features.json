@@ -9,9 +9,10 @@
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
   },
   "_needs": {
-    "_comment": "A part, or a single item, that needs another part on as well: with that part off it goes too. The Barter Terminal's piglin goes in by a Mob Bottle; the Absorption Pad is made with a Magnet; the Reinforced Building Wand, Velarium Hammer, Sorter Gear, Storage Barrel and Upgrade are made of velarium.",
+    "_comment": "A part, or a single item, that needs another part on as well: with that part off it goes too. The Barter Terminal's piglin goes in by a Mob Bottle; the Absorption Pad is made with a Magnet; the Reinforced Building Wand, Velarium Hammer, Sorter Gear, Storage Barrel and Upgrade are made of velarium; the Camera's photos are seen only printed (it is in no part of its own).",
     "barter_terminal": ["mob_bottle"],
     "nookworks:absorption_pad": ["magnets"],
+    "nookworks:camera": ["printing"],
     "nookworks:reinforced_building_wand": ["velarium"],
     "nookworks:velarium_hammer": ["velarium"],
     "nookworks:velarium_sorter_gear": ["velarium"],

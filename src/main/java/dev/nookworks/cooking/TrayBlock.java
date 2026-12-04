@@ -151,7 +151,7 @@ public class TrayBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (!level.isClientSide()) {
-            ItemStack off = tray.take();
+            ItemStack off = tray.takeAt(hit.getLocation()); // the lot clicked
             if (!player.getInventory().add(off)) {
                 player.drop(off, false, Prediction.PREDICTED);
             }

@@ -188,6 +188,8 @@ public final class NookworksGameTests {
         TagPickerTests.register();
         AdvancementTests.register();
         QuestSupportTests.register();
+        CopperTankColumnTests.register();
+        R27FixTests.register();
         SettingsScreenTests.register();
     }
 
@@ -270,6 +272,8 @@ public final class NookworksGameTests {
         needs(() -> Features.enabled("kitchen"), CookingTurnsTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), TableSettingTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), KitchenTapTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("kitchen"), R27FixTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("liquid_experience"), R27FixTests.NEED_LIQUID_EXPERIENCE);
         needs(() -> Features.enabled("kitchen"), "an_egg_fries_in_a_furnace_smoker_or_the_frying_pan",
                 "the_iron_pot_boils_eggs_and_the_pan_rolls_tamagoyaki", "egg_dishes_fill_as_the_table_says");
         needs(() -> Features.enabled("dark_matter"), "cooked_food_chars_into_dark_matter");

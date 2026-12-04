@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
@@ -46,8 +47,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * 置ける方が自然 - a bowl on a plate was a dish on a dish). Sneak and right-click the top of a block with a dish in a bowl
  * ({@link Plating#BOWL_DISHES}: rice, a soup, udon, vanilla's stews) and it stands there, as a bottle does
  * ({@code PlacedBottlesBlock}); a second beside it - the rice and the soup - and no more: four bowls to a block would be
- * dolls' bowls. An empty hand takes the last one back up, into the inventory. Without sneaking the dish is eaten, as
- * ever. What stays off the bare table is food with no dish of its own: that is for a Plate or a Wooden Tray, as before
+ * dolls' bowls. An empty Bowl is set down the same way (the user, 2026-11-30). An empty hand takes the last one back up,
+ * into the inventory. Without sneaking the dish is eaten, as ever. What stays off the bare table is food with no dish of its own: that is for a Plate or a Wooden Tray, as before
  * (the user, 2026-10-31: 直接置くのは、なんか汚い).
  */
 public class PlacedBowlsBlock extends BaseEntityBlock {
@@ -104,7 +105,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
-        if (!Plating.inBowl(stack) || state.getValue(BOWLS) >= MAX || !player.mayBuild()) {
+        if (!Plating.setsDownAsBowl(stack) || state.getValue(BOWLS) >= MAX || !player.mayBuild()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (!level.isClientSide()) {
@@ -113,7 +114,10 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    /** An empty hand takes the last one back up, into the inventory; with none left the block goes. Not in adventure mode. */
+    /**
+     * An empty hand takes the one clicked back up, into the inventory (r27: it took the last one set down, so an empty
+     * Bowl set beside a stew came up when the stew was clicked); with none left the block goes. Not in adventure mode.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || !player.mayBuild()
@@ -121,7 +125,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            ItemStack taken = bowls.take();
+            ItemStack taken = bowls.take(clicked(state, pos, hit.getLocation(), bowls.count()));
             if (!player.getInventory().add(taken)) {
                 player.drop(taken, false, Prediction.PREDICTED);
             }
@@ -131,6 +135,19 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
             refresh(level, pos, bowls);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Which of {@code count} bowls {@code hit} touched: two stand {@link #APART} either side of the middle, across the
+     * way the block faces, the first to the left as it is drawn; one stands in the middle.
+     */
+    static int clicked(BlockState state, BlockPos pos, Vec3 hit, int count) {
+        if (count < 2) {
+            return 0;
+        }
+        Direction across = state.getValue(FACING).getCounterClockWise();
+        double along = (hit.x - (pos.getX() + 0.5)) * across.getStepX() + (hit.z - (pos.getZ() + 0.5)) * across.getStepZ();
+        return along < 0 ? 0 : 1;
     }
 
     /** The block's state to match its bowls: how many; none, and it goes. */
@@ -148,7 +165,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
      * {@code clicked}; null when it cannot be set down (not a dish in a bowl, no room, water there, nothing to stand on).
      */
     public static @Nullable BlockPos placeFor(Level level, BlockPos clicked, Direction face, ItemStack held) {
-        if (!Plating.inBowl(held)) {
+        if (!Plating.setsDownAsBowl(held)) {
             return null;
         }
         Block block = ModKitchen.PLACED_BOWLS.get();
@@ -216,7 +233,7 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
         static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
             Player player = event.getEntity();
             ItemStack held = event.getItemStack();
-            boolean bowl = Plating.inBowl(held);
+            boolean bowl = Plating.setsDownAsBowl(held);
             if (!bowl && !Plating.plated(held) || !player.isSecondaryUseActive() || event.getFace() == null || player.isSpectator()
                     || event.getUseItem() == TriState.FALSE
                     || !player.mayUseItemAt(event.getPos().relative(event.getFace()), event.getFace(), held)) {

@@ -269,7 +269,7 @@ final class RecyclingTests {
         check(helper, helper.getBlockState(b.above()).isAir(), "breaking the body should take the intake with it");
         helper.succeedWhen(() -> {
             int dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8),
+                    RopeTests.near(helper),
                     e -> e.getItem().is(ModRecycling.RECYCLER_ITEM.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, dropped == 2, "each Recycler should drop itself once, dropped " + dropped);
         });
@@ -277,7 +277,7 @@ final class RecyclingTests {
 
     private static int droppedRecyclers(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8),
+                RopeTests.near(helper),
                 e -> e.getItem().is(ModRecycling.RECYCLER_ITEM.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
     }
 

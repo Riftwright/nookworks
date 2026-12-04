@@ -189,9 +189,10 @@ public final class Tanks {
 
     /**
      * Where a machine that sends its fluid out of its top puts it: the handler above {@code pos} - and a Copper Tank
-     * stood on the machine is filled whole. A tank's bottom takes nothing in from below, so that a pipe under it does
-     * not hand straight back what the tank pours down; but a machine sending its output up is no pipe, and a tank on
-     * top of it is the plainest way to catch what it makes. (The tank stood there and stayed empty.)
+     * stood on the machine is filled whole, a column of them from the bottom up. A tank's bottom takes nothing in from
+     * below, so that a pipe under it does not hand straight back what the tank pours down; but a machine sending its
+     * output up is no pipe, and a tank on top of it is the plainest way to catch what it makes. (The tank stood there
+     * and stayed empty.)
      */
     public static @Nullable ResourceHandler<FluidResource> above(
             ServerLevel level, BlockPos pos) {
@@ -200,7 +201,7 @@ public final class Tanks {
             return null;
         }
         if (level.getBlockEntity(up) instanceof CopperTankBlockEntity tank) {
-            return tank.fluidHandler();
+            return tank.whole();
         }
         return level.getCapability(Capabilities.Fluid.BLOCK, up, Direction.DOWN);
     }

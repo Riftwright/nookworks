@@ -30,6 +30,7 @@ less even. The judges are no truth either (judge.py's control says how far each 
 """
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +47,43 @@ from sfx import (SR, n_of, white, colored, lp, hp, bp, reson, reson_bank, svf, e
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/nookworks"
 MODID = "nookworks"
+
+
+def slow_curve(n, rng, rate, lo=0.0, hi=1.0):
+    """A smooth chance curve between lo and hi for rates under 10 Hz, where wobble() cannot go (its low-pass is held
+    at 10 Hz): a few slow sines of chance phase about the rate."""
+    n = int(n)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for mult, w in ((0.55, 1.0), (0.85, 0.75), (1.18, 0.55), (1.55, 0.35)):
+        x += w * np.sin(2.0 * np.pi * rate * mult * t + rng.uniform(0.0, 2.0 * np.pi))
+    x = (x - np.min(x)) / (np.max(x) - np.min(x) + 1e-12)
+    return lo + (hi - lo) * x
+
+
+def iron_modes(rng, lo, hi, count=100, t60_lo=0.22, t60_hi=0.10, tilt=-1.2):
+    """Many close iron modes, each living as long as its pitch says and no longer (t60_lo at the bottom to t60_hi at
+    the top): left to chance a few outlast the rest, and what is left ringing is a note."""
+    raw = dense_modes(rng, lo, hi, count, t60_lo, t60_hi, tilt=tilt)
+    log_span = np.log(hi / lo)
+    out = []
+    for f, _, a in raw:
+        u = np.log(f / lo) / log_span
+        t60 = t60_lo * (t60_hi / t60_lo) ** u * rng.uniform(0.92, 1.08)
+        out.append((f, t60, a))
+    return out
+
+
+def part_modes(name, lo, hi, count, t60_lo, t60_hi, tilt, damp=1.0):
+    """A thing's own modes, by its name: the same at every blow and in every sound of it (drawn anew at each blow,
+    three taps on one anvil are three anvils). damp shortens them - a hand or a workpiece on it."""
+    modes = iron_modes(np.random.default_rng(zlib.crc32(name.encode())), lo, hi, count, t60_lo, t60_hi, tilt)
+    return [(f, t60 * damp, a) for f, t60, a in modes]
+
+
+def blow_of(rng, dur, bands, attack, tilt=-2.0):
+    """The blow itself: a burst of noise in bands, brought to full scale."""
+    return norm(burst(dur, rng, bands, tilt=tilt, attack=attack))
 
 
 # ------------------------------------------------------------------ the machines' work sounds
@@ -86,59 +124,89 @@ def diesel_generator_run(rng, v):
 
 
 def crusher_run(rng, v):
-    """Jaws on rock: two or three bites of stone cracking and crumbling, a big piece giving way, a grumble under it."""
-    dur = 1.35
+    """Jaws on rock: two or three bites of stone cracking and crumbling, low and heavy - a bite is the crumble
+    itself surging, with a small rounded give under it. Dry and high (1.3 to 5 kHz) it was gravel rubbed, stiff
+    paper crushed (the review of 2026-12-02); with a hard blow at each bite it is a pistol shot."""
+    dur = 1.38
     n = n_of(dur)
+    x = np.zeros(n)
+    bites = [0.06 + float(rng.uniform(0.0, 0.04))]
+    while bites[-1] + 0.42 < dur - 0.16:
+        bites.append(bites[-1] + float(rng.uniform(0.39, 0.46)))
+    bite_env = np.full(n, 0.1)
     t = np.arange(n) / SR
-    pace, phase = 2.3 + 0.2 * rng.uniform(-1, 1), rng.uniform(0, np.pi)
-    bite = np.sin(np.pi * pace * t + phase) ** 2
-    density = 0.1 + 0.9 * bite
-    rock = cracks(dur, rng, 85, 500, 4500, sigma=0.95, density=density, ms=(3, 28))[:n]
-    x = norm(rock)
-    for k in range(3):  # where a bite closes, a bigger piece breaks
-        at = ((k + 0.5) * np.pi - phase) / (np.pi * pace)
-        if 0.03 < at < dur - 0.15:
-            place(x, norm(burst(0.12, rng, STONE, tilt=-3.0)), at + rng.uniform(-0.03, 0.03), rng.uniform(0.5, 0.8))
-    grit = bp(white(n, rng), 1300, 5000) * density ** 2 * wobble(n, rng, 18.0, 0.3, 1.0)
-    grumble = bp(colored(n, rng, -6), 70, 210) * (0.55 + 0.45 * bite)
-    x = mix(x, bed(grit, -27), bed(grumble, -31))
-    x = fade(boxed(x, rng, 220, 800, 4, amount=0.25, cut=6500), 0.05, 0.25)
-    return room(drive(x * 1.4, 1.4), rng, 0.2, 0.09)
+    for at in bites:
+        bite_env = np.maximum(bite_env, np.exp(-((t - (at + 0.09)) / 0.13) ** 2))
+    crunch = crunches(dur, rng, 95.0, f_lo=320.0, f_hi=1900.0, sigma=0.75, density=np.clip(bite_env, 0.0, 1.0), ms=(6.0, 22.0), q=(1.2, 2.8))[:n]
+    chips = cracks(dur, rng, 60.0, lo=600.0, hi=3000.0, sigma=0.8, density=np.clip(bite_env, 0.0, 1.0), ms=(2.0, 10.0), ring=0.0)[:n]
+    x += 0.9 * norm(crunch) + 0.4 * norm(chips)
+    for k, at in enumerate(bites):
+        gain = (1.0, 0.85, 0.92)[k % 3] * float(rng.uniform(0.9, 1.05))
+        give = blow_of(rng, 0.16, ((180.0, 520.0, 0.08, 1.0), (520.0, 1500.0, 0.045, 0.7)), 0.02, tilt=-2.6)   # the big piece giving way
+        place(x, give, at + 0.03, 0.22 * gain)
+        place(x, norm(thud(0.18, rng, f=85.0, t60=0.07, tone=0.0, top=900.0)), at + 0.03, 0.14 * gain)
+    rub = bp(colored(n, rng, -3.5), 300.0, 1400.0) * bite_env * wobble(n, rng, 24.0, 0.4, 1.0)
+    x = mix(x, bed(rub, -30.0))
+    x = fade(lp(hp(x, 110.0), 3600.0, 3), 0.03, 0.22)
+    return room(x, rng, 0.2, 0.08, tone=2800.0)
+
+
+RAM = dict(lo=200.0, hi=3600.0, count=100, t60_lo=0.3, t60_hi=0.09, tilt=-1.3)
 
 
 def compressor_run(rng, v):
-    """A press: air drawn, the ram coming down on its load, the air let go."""
-    x = np.zeros(n_of(1.15))
-    n = n_of(0.3)
-    draw = bp(white(n, rng), 1800, 5200) * env_points(n, [(0, 0), (0.24, 1.0), (0.29, 0.2)]) ** 2
-    place(x, norm(draw), 0.0, 0.2)
-    ram = thump(0.4, 118, 56, 0.17, rng, noise=0.35, noise_cut=600)
-    frame = strike(0.5, modes(196 * (1 + rng.uniform(-0.03, 0.03)), 0.42, PLATE, 8, rng, bright=0.76), rng, 0.35, 3.0, 3500)
-    squeeze = crunches(0.14, rng, 90, 300, 1800, sigma=0.7, ms=(4, 16))
-    place(x, norm(ram), 0.29, 0.9)
-    place(x, norm(frame), 0.292, 0.5)
-    place(x, norm(squeeze), 0.3, 0.3)
-    place(x, norm(hiss(0.6, rng, 7500, 3000, 0.012, 0.42)), 0.5 + rng.uniform(-0.03, 0.03), 0.3)
-    x = boxed(x, rng, 220, 700, 3, amount=0.25, cut=6500)
-    return room(x, rng, 0.22, 0.1)
+    """A press: air drawn, the heavy ram landing on its load, the air let go. The ram is iron with weight under
+    it - dull noise, no falling tone in it: a thump sweeping down under a hiss was a cannon, a kick drum, a
+    muffled explosion (the review of 2026-12-02: seven tenths of it was low), and the blow left bare, with
+    nothing under 150 Hz, a pistol shot."""
+    x = np.zeros(n_of(1.25))
+    n_draw = n_of(0.25)
+    draw = bp(colored(n_draw, rng, -2.0), 800.0, 2800.0) * (env_points(n_draw, [(0.0, 0.0), (0.19, 1.0), (0.25, 0.0)]) ** 1.5)
+    place(x, norm(draw), 0.0, 0.32)
+    place(x, blow_of(rng, 0.025, ((800.0, 3000.0, 0.007, 1.0),), 0.0006), 0.245, 0.2)
+    blow = blow_of(rng, 0.2, ((95.0, 300.0, 0.11, 1.0), (300.0, 1300.0, 0.045, 0.5)), 0.012, tilt=-2.8)
+    iron = ring_of(0.6, part_modes("compressor.ram", **RAM), rng)
+    squeeze = cracks(0.14, rng, 70.0, lo=350.0, hi=1800.0, sigma=0.65, ms=(4.0, 15.0), ring=0.0)[:n_of(0.14)]
+    place(x, blow, 0.26, 0.8)
+    place(x, norm(iron), 0.266, 0.5)
+    place(x, norm(thud(0.3, rng, f=80.0, t60=0.14, tone=0.0, top=1000.0)), 0.26, 0.9)
+    place(x, norm(squeeze), 0.28, 0.12)
+    exhaust = hiss(0.55, rng, f_from=3600.0, f_to=1500.0, attack=0.012, t60=0.34, q=0.9)
+    place(x, norm(exhaust), 0.46 + float(rng.uniform(-0.025, 0.025)), 0.42)
+    x = boxed(x, rng, 240.0, 750.0, count=3, q=(2.0, 4.0), amount=0.18, cut=4600.0)
+    x = lp(hp(x, 70.0), 4600.0, 3)
+    return room(x, rng, 0.22, 0.1, tone=3300.0)
+
+
+RECYCLER_ROLL = part_modes("recycler.rollers", 320.0, 3400.0, 30, 1.0, 1.0, -1.1)
+RECYCLER_SCRAP = dict(lo=340.0, hi=3800.0, count=92, t60_lo=0.30, t60_hi=0.085, tilt=-1.15)
 
 
 def recycler_run(rng, v):
-    """Toothed rollers tearing things up: metal ripped and crumpled, a piece clattering through now and then."""
-    dur = 1.45
+    """Toothed rollers chewing scrap: the rollers' grind ringing in their own steel (one set of modes and one
+    turning rate in every variant), the bites, and one damped piece going through. High cracks and a white rub
+    were sandpaper and gravel (the review of 2026-12-02); pieces left ringing after the bites are coins dropped."""
+    dur = 1.48
     n = n_of(dur)
     t = np.arange(n) / SR
-    turn = 0.5 + 0.5 * np.sin(2 * np.pi * 4.3 * t + rng.uniform(0, 6.28))  # the rollers' teeth coming round
-    tear = cracks(dur, rng, 70, 900, 6500, sigma=0.9, density=0.25 + 0.75 * turn, ms=(2, 16), ring=0.3)[:n]
-    x = norm(tear)
-    for _ in range(2 + (v % 2)):
-        piece = clang(0.3, rng, float(rng.uniform(600, 1000)), 7500.0, 0.16, count=30, hard=0.7)
-        place(x, norm(piece), rng.uniform(0.1, dur - 0.4), rng.uniform(0.35, 0.55))
-    grind = bp(colored(n, rng, -5), 90, 400) * (0.6 + 0.4 * turn)
-    scrape = bp(white(n, rng), 1500, 5500) * turn * wobble(n, rng, 25.0, 0.3, 1.0)
-    x = mix(x, bed(grind, -29), bed(scrape, -27))
-    x = fade(boxed(x, rng, 220, 900, 4, amount=0.25, cut=7000), 0.06, 0.28)
-    return room(drive(x * 1.3, 1.3), rng, 0.2, 0.09)
+    rate = 3.8
+    phase = float(rng.uniform(0.0, 2.0 * np.pi))
+    tooth = 0.35 + 0.65 * (0.5 + 0.5 * np.sin(2.0 * np.pi * rate * t + phase)) ** 1.5
+    chatter = 0.5 + 0.5 * np.abs(np.sin(np.pi * 29.0 * t + float(rng.uniform(0.0, np.pi)))) ** 2
+    drive_env = tooth * chatter * slow_curve(n, rng, 3.0, 0.6, 1.0)
+    raw = bp(colored(n, rng, -2.2), 280.0, 3400.0) * drive_env
+    rollers = reson_bank(raw, [(f, 18.0, a) for f, _, a in RECYCLER_ROLL]) + 0.14 * raw
+    chew = crunches(dur, rng, 70.0, f_lo=300.0, f_hi=1850.0, sigma=0.75, density=np.clip(tooth, 0.0, 1.0), ms=(5.0, 20.0), q=(1.3, 3.0))[:n]
+    rip = cracks(dur, rng, 30.0, lo=650.0, hi=2800.0, sigma=0.8, density=np.clip(tooth, 0.0, 1.0), ms=(3.0, 12.0), ring=0.0)[:n]
+    x = mix(0.8 * norm(chew), 0.22 * norm(rip), bed(rollers, -16.0))
+    at = float(rng.uniform(0.3, 0.7))
+    piece = ring_of(0.2, part_modes("recycler.scrap", **RECYCLER_SCRAP, damp=0.4), rng)
+    hit = blow_of(rng, 0.09, ((180.0, 620.0, 0.04, 1.0), (620.0, 2000.0, 0.02, 0.6)), 0.006, tilt=-2.4)
+    place(x, hit, at, 0.3)
+    place(x, norm(piece), at + 0.001, 0.2)
+    x = boxed(x, rng, 210.0, 760.0, count=3, q=(2.0, 3.8), amount=0.22, cut=4200.0)
+    x = fade(lp(hp(x, 100.0), 4000.0, 3), 0.06, 0.26)
+    return room(x, rng, 0.2, 0.08, tone=3200.0)
 
 
 def stone_maker_run(rng, v):
@@ -259,18 +327,33 @@ def ventilation_fan_run(rng, v):
     return fade(lp(hp(x, 250), 4500, 4), 0.25, 0.5)
 
 
+PRESS_LEVER = dict(lo=500.0, hi=4400.0, count=72, t60_lo=0.14, t60_hi=0.045, tilt=-1.05)
+PRESS_BED = dict(lo=210.0, hi=3800.0, count=100, t60_lo=0.34, t60_hi=0.10, tilt=-1.15)
+
+
 def printing_press_run(rng, v):
-    """A platen press: the lever thrown, the platen's thump on the bed, the sheet drawn off, the lever home."""
-    x = np.zeros(n_of(0.95))
-    place(x, norm(clang(0.08, rng, float(rng.uniform(900, 1200)), 6000.0, 0.035, count=16, hard=0.7)), 0.0, 0.3)
-    place(x, norm(thud(0.3, rng, 85.0, 0.1, tone=0.3)), 0.1, 0.8)
-    place(x, norm(burst(0.2, rng, WOOD)), 0.1, 0.5)
-    place(x, norm(clang(0.3, rng, 230.0, 3000.0, 0.2, count=30, hard=0.3)), 0.102, 0.25)
-    n = n_of(0.3)
-    sheet = bp(white(n, rng), 2400, 7000) * env_points(n, [(0, 0), (0.07, 1), (0.2, 0.5), (0.3, 0)]) * wobble(n, rng, 40.0, 0.4, 1.0)
-    place(x, norm(sheet), 0.34 + rng.uniform(-0.02, 0.02), 0.12)
-    place(x, norm(clang(0.07, rng, float(rng.uniform(800, 1000)), 5000.0, 0.03, count=14, hard=0.6)), 0.66 + rng.uniform(-0.02, 0.02), 0.25)
-    return room(lp(x, 7500), rng, 0.22, 0.1)
+    """A platen press: the lever thrown, the cast-iron platen landing on the bed, the sheet drawn off, the lever
+    home. The bed is dense iron with dull weight under it, and the lever's own ring is kept small: on a drum's
+    thud and a wood knock it was a box being knocked (the review of 2026-12-02), and a thin bright lever is a tin
+    can."""
+    x = np.zeros(n_of(0.92))
+    place(x, blow_of(rng, 0.055, ((320.0, 1400.0, 0.02, 1.0), (1400.0, 3600.0, 0.009, 0.4)), 0.002, tilt=-2.0), 0.0, 0.3)
+    place(x, norm(ring_of(0.16, part_modes("printing_press.lever", **PRESS_LEVER, damp=0.7), rng)), 0.001, 0.15)
+    hit_at = 0.105 + float(rng.uniform(-0.008, 0.008))
+    bed_ring = ring_of(0.6, part_modes("printing_press.bed", **PRESS_BED), rng)
+    bed_blow = blow_of(rng, 0.16, ((100.0, 320.0, 0.085, 1.0), (320.0, 1400.0, 0.04, 0.85), (1400.0, 3600.0, 0.015, 0.3)), 0.005, tilt=-2.4)
+    bed_weight = thud(0.24, rng, f=80.0, t60=0.11, tone=0.0, top=1200.0)
+    place(x, bed_blow, hit_at, 0.66)
+    place(x, norm(bed_ring), hit_at + 0.002, 1.0)
+    place(x, norm(bed_weight), hit_at, 0.6)
+    n_sh = n_of(0.26)
+    sheet = bp(colored(n_sh + 64, rng, -1.8)[64:], 1300.0, 4000.0) * env_points(n_sh, [(0.0, 0.0), (0.06, 1.0), (0.17, 0.55), (0.26, 0.0)]) * wobble(n_sh, rng, 34.0, 0.45, 1.0)
+    place(x, norm(sheet), 0.34 + float(rng.uniform(-0.02, 0.02)), 0.15)
+    home_at = 0.62 + float(rng.uniform(-0.02, 0.02))
+    place(x, blow_of(rng, 0.055, ((280.0, 1200.0, 0.02, 1.0), (1200.0, 3200.0, 0.008, 0.35)), 0.002, tilt=-2.2), home_at, 0.26)
+    place(x, norm(ring_of(0.3, part_modes("printing_press.bed", **PRESS_BED, damp=0.55), rng)), home_at + 0.002, 0.3)
+    x = lp(hp(x, 65.0), 4400.0, 3)
+    return room(x, rng, 0.22, 0.1, tone=3400.0)
 
 
 # ------------------------------------------------------------------ hand work, the kitchen and small things
@@ -286,26 +369,32 @@ def rice_polisher_turn(rng, v):
 
 
 def hand_quern_turn(rng, v):
-    """A millstone taken round on its bed: stone dragging on stone, rough and dry, the grain cracking between them."""
-    dur = 0.5
+    """A millstone taken round on its bed: grains of grit that knock, between 300 Hz and 1.7 kHz, on at once and
+    off at once, the rub under them only faint. All above 1 kHz it was sandpaper, a stiff brush (the review of
+    2026-12-02); as a band of low noise that swells and dies it was an explosion to the judges, in every variant."""
+    dur = 0.62
     n = n_of(dur)
-    shape = env_points(n, [(0, 0), (0.14, 1.0), (0.32, 0.85), (0.5, 0.0)])
-    grit = cracks(dur, rng, 260, 700, 5000, sigma=0.6, density=shape * wobble(n, rng, 30.0, 0.35, 1.0), ms=(0.6, 3.5), ring=0.0)[:n]
-    drag = bp(colored(n, rng, -2), 500, 4500) * shape * wobble(n, rng, 30.0, 0.3, 1.0)
-    stone = reson_bank(grit + 0.3 * drag, [(float(rng.uniform(480, 560)), 2.0, 1.0), (float(rng.uniform(950, 1150)), 2.0, 0.8)])
-    x = mix(norm(grit), bed(drag, -24), 0.35 * norm(stone))
-    return room(lp(hp(x, 300), 6500), rng, 0.16, 0.07)
+    shape = env_points(n, [(0.0, 0.0), (0.03, 1.0), (0.45, 0.9), (0.56, 0.5), (0.62, 0.0)])
+    rub = bp(colored(n, rng, -3.5), 300.0, 1500.0) * shape * wobble(n, rng, 22.0, 0.3, 1.0)
+    grind = crunches(dur, rng, 55.0, f_lo=300.0, f_hi=1700.0, sigma=0.7, density=np.clip(shape, 0.0, 1.0), ms=(6.0, 25.0), q=(1.2, 3.0))[:n]
+    x = mix(bed(rub, -31.0), norm(grind))
+    x = fade(lp(hp(x, 200.0), 3000.0, 3), 0.008, 0.06)
+    return room(x, rng, 0.14, 0.06, tone=2600.0)
 
 
 def oil_press_turn(rng, v):
-    """The press screwed down a turn: seeds giving under it, hull by hull, with a dry crunch."""
+    """The press screwed down a turn: seeds giving under it, hull by hull - the hulls' dry cracks in front, and
+    under them grains of a lower crunch, on at once and off at once. The cracks alone were crisps, twigs (the
+    review of 2026-12-02); a low dense cake swelling in under them is an explosion to the judges. No creak."""
     dur = 0.5
     n = n_of(dur)
-    shape = env_points(n, [(0, 0), (0.06, 1.0), (0.28, 0.7), (0.5, 0.0)])
-    hulls = cracks(dur, rng, 28, 1000, 6000, sigma=0.9, density=shape, ms=(4, 20), ring=0.0)[:n]
-    husks = cracks(dur, rng, 120, 1500, 7000, sigma=0.6, density=shape, ms=(0.6, 3), ring=0.0)[:n]
-    x = mix(norm(hulls), 0.35 * norm(husks))
-    return room(lp(hp(x, 300), 7500), rng, 0.16, 0.07)
+    shape = env_points(n, [(0.0, 0.0), (0.02, 1.0), (0.3, 0.9), (0.42, 0.5), (0.5, 0.0)])
+    hulls = cracks(dur, rng, 28.0, lo=800.0, hi=4500.0, sigma=0.9, density=np.clip(shape, 0.0, 1.0), ms=(4.0, 20.0), ring=0.0)[:n]
+    husks = cracks(dur, rng, 100.0, lo=1300.0, hi=5000.0, sigma=0.6, density=np.clip(shape, 0.0, 1.0), ms=(0.6, 3.0), ring=0.0)[:n]
+    cake = crunches(dur, rng, 45.0, f_lo=420.0, f_hi=1700.0, sigma=0.7, density=np.clip(shape, 0.0, 1.0), ms=(6.0, 18.0), q=(1.2, 2.6))[:n]
+    x = mix(norm(hulls), 0.28 * norm(husks), 0.45 * norm(cake))
+    x = fade(lp(hp(x, 250.0), 5500.0, 3), 0.006, 0.06)
+    return room(x, rng, 0.14, 0.06, tone=3400.0)
 
 
 def iron_pot_fry(rng, v):
@@ -495,27 +584,38 @@ def spawner_controller_run(rng, v):
 
 # ------------------------------------------------------------------ a machine stopping, its bell, and small things about the house
 
+MACHINE_CONTACTOR = dict(lo=550.0, hi=4200.0, count=64, t60_lo=0.08, t60_hi=0.03, tilt=-1.1)
+MACHINE_CASE = dict(lo=210.0, hi=3200.0, count=96, t60_lo=0.32, t60_hi=0.10, tilt=-1.25)
+MACHINE_DRIVE = dict(lo=300.0, hi=2800.0, count=80, t60_lo=0.20, t60_hi=0.065, tilt=-1.3)
+
+
 def machine_stop(rng, v):
-    """A machine come to a stop: its contactor dropping out, then the drive running down in two clunks inside its
-    steel case, the second lower, softer and late. Nothing rings and nothing beeps: it is the machine that is heard,
-    not an alarm. (A breath of air let go under it, as first made, was all our judges heard - a hiss, a slap - so
-    only a trace is left; and three bare knocks were a knock at a door, so there are two, with the case in them.)"""
-    x = np.zeros(n_of(0.6))
-    clack = burst(0.05, rng, ((600.0, 2400.0, 0.016, 1.0), (2400.0, 6000.0, 0.006, 0.3), (250.0, 600.0, 0.024, 0.6)))
-    place(x, norm(clack), 0.0, 0.55)
-    at, gap, low, gain = 0.09 + rng.uniform(-0.008, 0.008), 0.16, 1.0, 1.0
-    for _ in range(2):
-        knock = burst(0.22, rng, ((150.0 * low, 560.0 * low, 0.08, 1.0), (560.0 * low, 1900.0 * low, 0.035, 0.6),
-                                  (1900.0 * low, 4500.0, 0.01, 0.15)), attack=0.001)
-        case = ring_of(0.2, dense_modes(rng, 320.0 * low, 1700.0 * low, 12, 0.11, 0.04), rng)
-        place(x, norm(knock), at, gain)
-        place(x, norm(case), at, 0.3 * gain)
-        at += gap * (1 + rng.uniform(-0.06, 0.06))
-        gap, low, gain = gap * 1.3, low * 0.76, gain * 0.6
-    n = n_of(0.12)
-    air = bp(colored(n + 64, rng, -4)[64:], 700, 2600) * env_points(n, [(0, 0), (0.015, 1.0), (0.12, 0.0)]) ** 2
-    place(x, bed(air, -30), 0.02)
-    return room(x, rng, 0.18, 0.07)
+    """A machine come to a stop: its contactor dropping out, then two dull clunks inside its steel case, the
+    second lower, softer and late. One case and one drive, the same modes at both clunks and in every variant:
+    drawn anew each time, a dozen modes dying in a tenth of a second, it was a knock on a wooden box (the review
+    of 2026-12-02). Nothing rings and nothing beeps."""
+    x = np.zeros(n_of(0.55))
+    ct_blow = blow_of(rng, 0.045, ((240.0, 720.0, 0.022, 0.75), (720.0, 2400.0, 0.014, 1.0), (2400.0, 4600.0, 0.006, 0.35)), 0.0008, tilt=-1.9)
+    ct_ring = ring_of(0.11, part_modes("machine.contactor", **MACHINE_CONTACTOR), rng)
+    place(x, ct_blow, 0.0, 0.48)
+    place(x, norm(ct_ring), 0.001, 0.32)
+    at = 0.09 + float(rng.uniform(-0.008, 0.008))
+    for gap_f, damp, gain, cut, f_thud in ((0.15, 0.92, 1.0, 3800.0, 92.0), (0.0, 0.78, 0.58, 2400.0, 76.0)):
+        knock = blow_of(rng, 0.18, ((130.0, 480.0, 0.075, 1.0), (480.0, 1650.0, 0.032, 0.75), (1650.0, 3600.0, 0.012, 0.25)), 0.0025, tilt=-2.4)
+        case = ring_of(0.34, part_modes("machine.case", **MACHINE_CASE, damp=damp), rng)
+        drive = ring_of(0.24, part_modes("machine.drive", **MACHINE_DRIVE, damp=damp), rng)
+        clunk = np.zeros(n_of(0.36))
+        place(clunk, knock, 0.0, 0.72)
+        place(clunk, norm(case), 0.0, 0.78)
+        place(clunk, norm(drive), 0.0, 0.42)
+        place(x, norm(lp(clunk, cut, 2)), at, gain)
+        place(x, norm(thud(0.18, rng, f=f_thud, t60=0.09, tone=0.0, top=1000.0)), at, 0.34 * gain)
+        at += gap_f * (1.0 + float(rng.uniform(-0.06, 0.06)))
+    n_air = n_of(0.12)
+    air = bp(colored(n_air + 64, rng, -4.0)[64:], 600.0, 2200.0) * env_points(n_air, [(0.0, 0.0), (0.015, 1.0), (0.12, 0.0)]) ** 2
+    place(x, bed(air, -33.0), 0.02)
+    x = lp(hp(x, 70.0), 4200.0, 3)
+    return room(x, rng, 0.18, 0.07, tone=3000.0)
 
 
 def machine_bell_ring(rng, v):

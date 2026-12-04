@@ -192,12 +192,15 @@ final class AdvancementTests {
 
     /**
      * A hammer through a lone block, nothing beside it in the face it is struck (MiningTests' wall, the block in the
-     * middle alone), breaks that one and earns nothing; through the wall's middle, the 3x3 at one swing earns it.
+     * middle alone), breaks that one and earns nothing; through the wall's middle, the 3x3 at one swing earns it. Hidden
+     * in the tab until had: with the 3x3 off, or stood down for another hammer mod, nothing could earn it (r27).
      */
     private static void hammer(GameTestHelper helper) {
         ServerPlayer player = player(helper, false);
         var earned = had(helper, player);
         loaded(helper, "hammer");
+        var swing = helper.getLevel().getServer().getAdvancements().get(Nookworks.id("hammer")).value().display();
+        check(helper, swing.isPresent() && swing.get().hidden(), "In One Swing is hidden until had");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.IRON_HAMMER.get()));
         // standing west of the wall, looking straight at its middle (as MiningTests.playerFacingWall)
         Vec3 feet = helper.absoluteVec(new Vec3(1.5, MiningTests.WALL_CENTRE.getY() + 0.5 - player.getEyeHeight(), 3.5));

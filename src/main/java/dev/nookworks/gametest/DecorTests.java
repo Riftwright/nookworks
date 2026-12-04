@@ -9,6 +9,7 @@ import dev.nookworks.decor.BookendBlock;
 import dev.nookworks.decor.BookendBlockEntity;
 import dev.nookworks.decor.BottleLook;
 import dev.nookworks.decor.ChevalMirrorBlock;
+import dev.nookworks.decor.CutFlowers;
 import dev.nookworks.decor.StandingMirrorBlockEntity;
 import dev.nookworks.decor.Lanterns;
 import dev.nookworks.decor.MirrorSight;
@@ -16,7 +17,9 @@ import dev.nookworks.decor.PlacedBooksBlock;
 import dev.nookworks.decor.PlacedBooksBlockEntity;
 import dev.nookworks.decor.PlacedBottlesBlock;
 import dev.nookworks.decor.PlacedBottlesBlockEntity;
+import dev.nookworks.decor.VaseFlowers;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.registry.ModTravel;
@@ -59,6 +62,18 @@ final class DecorTests {
         test("lantern_goes_out_and_lights_again", DecorTests::lanternOutAndLit);
         test("copper_lantern_out_keeps_its_copper", DecorTests::copperLanternOut);
         test("bottles_set_down_and_taken_back", DecorTests::bottlesSetDown);
+        test("a_flower_stands_in_a_set_down_bottle", DecorTests::budVase);
+        test("every_flower_has_a_cut_flower_of_its_own", DecorTests::budVaseModels);
+        test("flowers_in_a_set_stand_as_an_arrangement", DecorTests::budVaseArrangement);
+        test("fine_shears_cut_flowers_from_planted_ones", DecorTests::cutFromPlanted);
+        test("a_cut_flower_wilts_out_of_water", DecorTests::cutFlowerWilts);
+        test("a_cut_flower_stands_in_a_glass_or_mug", DecorTests::cutFlowerInTableware);
+        test("water_poured_into_glasses_and_mugs", DecorTests::waterInTableware);
+        test("experience_works_wonders_on_what_stands_in_it", DecorTests::experienceVase);
+        test("bottles_of_experience_give_light", 100, DecorTests::experienceLight);
+        test("gas_lamp_stands_and_never_goes_out", 100, DecorTests::gasLamp);
+        test("a_flower_cut_from_drops_nothing_however_it_breaks", DecorTests::cutFlowerBreaks);
+        test("a_vase_is_seen_only_from_in_front_with_nothing_between", DecorTests::vaseSeen);
         test("books_laid_down_and_taken_back", DecorTests::booksLaidDown);
         test("books_leant_against_a_wall", DecorTests::booksLeantAgainstAWall);
         test("bookend_holds_books", DecorTests::bookendHoldsBooks);
@@ -72,6 +87,760 @@ final class DecorTests {
         BlockPos at = helper.absolutePos(pos);
         Vec3 hit = Vec3.atCenterOf(at).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
         player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, at, false));
+    }
+
+    /** A click with {@code held} on the bottle at {@code place} of the set-down bottles at {@code pos}. */
+    private static net.minecraft.world.InteractionResult useOnBottle(GameTestHelper helper, ServerPlayer player, BlockPos pos, int place, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        BlockPos at = helper.absolutePos(pos);
+        double[] xz = PlacedBottlesBlock.AT[place];
+        Vec3 hit = new Vec3(at.getX() + xz[0] / 16, at.getY() + 2.0 / 16, at.getZ() + xz[1] / 16);
+        return player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.NORTH, at, false));
+    }
+
+    /** Whether {@code stack} is a Cut Flower of {@code flower}. */
+    private static boolean cutOf(ItemStack stack, net.minecraft.world.item.Item flower) {
+        return stack.is(ModItems.CUT_FLOWER.get()) && CutFlowers.flowerOf(stack) == flower;
+    }
+
+    /** How many Cut Flowers of {@code flower} lie about {@code pos}. */
+    private static int cutsDropped(GameTestHelper helper, BlockPos pos, net.minecraft.world.item.Item flower) {
+        return helper.getEntities(EntityTypes.ITEM, pos, 2).stream().filter(e -> cutOf(e.getItem(), flower))
+                .mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    /**
+     * A bud vase (the user, 2026-11-30: 一輪挿し; 2026-12-01: 切り花): a Cut Flower used on a set-down bottle stands in the
+     * one clicked, turned to face whoever put it in, and the bottle loses its cork; another in its place hands the first
+     * back. A planted flower's item is not one. The Fine Shears cut its stem back a step at a time, twice, a use each -
+     * vanilla's shears do not - and the cut goes with it, taken out and put back. An empty hand takes the flower out of
+     * the bottle clicked; on a bottle with none it takes up that bottle, the last one set down taking its place, flower
+     * and all. In honey a cut flower is a twig at once. Saved and loaded with what it was; broken, the flowers drop with
+     * the bottles. Not in adventure mode.
+     */
+    private static void budVase(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        player.setYRot(180.0F); // looking north, at the bottles
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.UP, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        use(helper, player, table, Direction.UP, new ItemStack(Items.GLASS_BOTTLE));
+        player.setShiftKeyDown(false);
+        var bottles = (PlacedBottlesBlockEntity) level.getBlockEntity(helper.absolutePos(at));
+        check(helper, bottles != null && bottles.count() == 2, "two bottles set down");
+
+        ItemStack planted = new ItemStack(Items.POPPY, 2);
+        check(helper, useOnBottle(helper, player, at, 1, planted).consumesAction() && bottles.flower(1).isEmpty() && planted.getCount() == 2,
+                "a poppy as picked is a plant, not a cut flower - and the click ends there, not planting it beside (r26)");
+        ItemStack poppies = CutFlowers.of(Items.POPPY).copyWithCount(2);
+        useOnBottle(helper, player, at, 1, poppies);
+        check(helper, cutOf(bottles.flower(1), Items.POPPY) && bottles.flower(0).isEmpty() && poppies.getCount() == 1,
+                "the cut poppy stands in the bottle clicked, one used: " + bottles.flower(0) + " / " + bottles.flower(1));
+        BlockState state = helper.getBlockState(at);
+        check(helper, state.getValue(PlacedBottlesBlock.FLOWER.get(1)) && !state.getValue(PlacedBottlesBlock.FLOWER.get(0)),
+                "that bottle has no cork, the other still has: " + state);
+        float facing = net.minecraft.util.Mth.wrapDegrees(bottles.turn(1) - 0.0F);
+        check(helper, Math.abs(facing) <= 8.5F, "it faces whoever put it in (south), give or take a little: " + facing);
+        check(helper, state.getShape(level, helper.absolutePos(at)).toAabbs().stream().anyMatch(box -> box.maxY >= 13.0 / 16)
+                && state.getCollisionShape(level, helper.absolutePos(at)).toAabbs().stream().allMatch(box -> box.maxY <= 0.375),
+                "a bottle with a flower is aimed at up its bloom, but walked against as a bottle");
+
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 1, CutFlowers.of(Items.CORNFLOWER));
+        check(helper, cutOf(bottles.flower(1), Items.CORNFLOWER) && player.getInventory().getNonEquipmentItems().stream().anyMatch(i -> cutOf(i, Items.POPPY)),
+                "another flower takes its place, the first handed back");
+        useOnBottle(helper, player, at, 0, CutFlowers.of(Items.SUNFLOWER));
+        check(helper, cutOf(bottles.flower(0), Items.SUNFLOWER), "a tall flower too");
+        useOnBottle(helper, player, at, 0, new ItemStack(Items.STICK));
+        check(helper, cutOf(bottles.flower(0), Items.SUNFLOWER), "not a stick");
+
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+        useOnBottle(helper, player, at, 1, fine);
+        useOnBottle(helper, player, at, 1, fine);
+        check(helper, bottles.cut(1) == 2 && fine.getDamageValue() == 2, "the Fine Shears cut the stem back a step a time: "
+                + bottles.cut(1) + ", worn " + fine.getDamageValue());
+        useOnBottle(helper, player, at, 1, fine);
+        check(helper, bottles.cut(1) == PlacedBottlesBlockEntity.CUTS && fine.getDamageValue() == 2, "no further than two, and not worn for it");
+        ItemStack plain = new ItemStack(Items.SHEARS);
+        useOnBottle(helper, player, at, 0, plain);
+        check(helper, bottles.cut(0) == 0 && plain.getDamageValue() == 0, "vanilla's shears cut no stem");
+        ItemStack again = CutFlowers.of(Items.CORNFLOWER).copyWithCount(3);
+        again.set(ModDataComponents.STEM_CUT.get(), 2);
+        player.setYRot(90.0F); // now from the west
+        useOnBottle(helper, player, at, 1, again);
+        float turned = net.minecraft.util.Mth.wrapDegrees(bottles.turn(1) - 270.0F);
+        check(helper, again.getCount() == 3 && bottles.cut(1) == 2 && Math.abs(turned) <= 8.5F,
+                "the same flower, as short, only turns it to face them, nothing used: " + again.getCount() + ", turned " + turned);
+        player.setYRot(180.0F);
+        player.setShiftKeyDown(true);
+        useOnBottle(helper, player, at, 0, CutFlowers.of(Items.POPPY));
+        check(helper, cutOf(bottles.flower(0), Items.POPPY), "sneaking too, as a player setting bottles down is");
+        useOnBottle(helper, player, at, 0, CutFlowers.of(Items.SUNFLOWER));
+        player.setShiftKeyDown(false);
+
+        var saved = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,
+                level.registryAccess());
+        bottles.saveCustomOnly(saved);
+        var reloaded = new PlacedBottlesBlockEntity(helper.absolutePos(at), helper.getBlockState(at));
+        reloaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
+                level.registryAccess(), saved.buildResult()));
+        check(helper, cutOf(reloaded.vases().flower(0), Items.SUNFLOWER) && cutOf(reloaded.vases().flower(1), Items.CORNFLOWER)
+                && reloaded.cut(1) == 2 && reloaded.turn(1) == bottles.turn(1) && reloaded.bottle(0).is(Items.POTION),
+                "saved and loaded as it was");
+
+        player.setGameMode(GameType.ADVENTURE);
+        useOnBottle(helper, player, at, 0, CutFlowers.of(Items.DANDELION));
+        check(helper, cutOf(bottles.flower(0), Items.SUNFLOWER), "not in adventure mode");
+        player.setGameMode(GameType.SURVIVAL);
+
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 0, ItemStack.EMPTY);
+        check(helper, bottles.flower(0).isEmpty() && bottles.count() == 2
+                && player.getInventory().getNonEquipmentItems().stream().anyMatch(i -> cutOf(i, Items.SUNFLOWER)),
+                "an empty hand takes the flower out of the bottle clicked, the bottle left");
+        check(helper, !helper.getBlockState(at).getValue(PlacedBottlesBlock.FLOWER.get(0)), "and its cork is back");
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 0, ItemStack.EMPTY);
+        check(helper, bottles.count() == 1 && player.getInventory().countItem(Items.POTION) == 1
+                && bottles.bottle(0).is(Items.GLASS_BOTTLE) && cutOf(bottles.flower(0), Items.CORNFLOWER) && bottles.cut(0) == 2,
+                "on a bottle with none, that bottle comes up; the last one set down takes its place, its flower as it was");
+
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 0, ItemStack.EMPTY);
+        ItemStack shortened = player.getInventory().getNonEquipmentItems().stream().filter(i -> cutOf(i, Items.CORNFLOWER)).findFirst().orElse(ItemStack.EMPTY);
+        check(helper, CutFlowers.stemCut(shortened) == 2, "taken out, its stem is as short as it was cut: " + shortened);
+        useOnBottle(helper, player, at, 0, shortened);
+        check(helper, bottles.cut(0) == 2, "and put back it stands so, not grown again");
+
+        // honey is no water for a flower: a twig at once
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.UP, new ItemStack(Items.HONEY_BOTTLE));
+        player.setShiftKeyDown(false);
+        ItemStack daisy = CutFlowers.of(Items.OXEYE_DAISY);
+        useOnBottle(helper, player, at, 1, daisy);
+        check(helper, bottles.count() == 2 && bottles.flower(1).is(ModItems.DEAD_TWIG.get()) && daisy.isEmpty(),
+                "in a honey bottle a cut flower is a dead twig at once: " + bottles.flower(1));
+        level.destroyBlock(helper.absolutePos(at), true);
+        List<ItemEntity> dropped = helper.getEntities(EntityTypes.ITEM, at, 2);
+        check(helper, dropped.stream().anyMatch(e -> cutOf(e.getItem(), Items.CORNFLOWER))
+                && dropped.stream().anyMatch(e -> e.getItem().is(ModItems.DEAD_TWIG.get()))
+                && dropped.stream().anyMatch(e -> e.getItem().is(Items.GLASS_BOTTLE))
+                && dropped.stream().anyMatch(e -> e.getItem().is(Items.HONEY_BOTTLE)) && dropped.size() == 4,
+                "broken, the bottles and what stood in them drop: " + dropped.stream().map(ItemEntity::getItem).toList());
+        dropped.forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    /**
+     * The Fine Shears on a planted flower cut a Cut Flower from it (the user, 2026-12-01): a poppy gives one and is gone,
+     * nothing of it left; a rose bush gives four, standing till the last. One cut from gives nothing broken, however; it
+     * grows back what was cut in time, and bone meal brings one back at once - whole again, bone meal is vanilla's (a
+     * rose bush gives one more). Leaves give a sprig or two and stay; a bed of pink petals is a cluster smaller a cut.
+     * Vanilla's shears do none of it.
+     */
+    private static void cutFromPlanted(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(3.5, 2, 5.5));
+        player.snapTo(near.x, near.y, near.z);
+        for (int x = 0; x < 7; x++) {
+            helper.setBlock(new BlockPos(x, 1, 2), Blocks.GRASS_BLOCK);
+        }
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+
+        BlockPos poppy = new BlockPos(0, 2, 2);
+        helper.setBlock(poppy, Blocks.POPPY);
+        use(helper, player, poppy, Direction.UP, new ItemStack(Items.SHEARS));
+        check(helper, helper.getBlockState(poppy).is(Blocks.POPPY) && cutsDropped(helper, poppy, Items.POPPY) == 0, "vanilla's shears cut none");
+        use(helper, player, poppy, Direction.UP, fine);
+        check(helper, helper.getBlockState(poppy).isAir() && cutsDropped(helper, poppy, Items.POPPY) == 1
+                && helper.getEntities(EntityTypes.ITEM, poppy, 2).stream().noneMatch(e -> e.getItem().is(Items.POPPY))
+                && fine.getDamageValue() == 1, "a poppy gives one cut flower and is gone, nothing of it left");
+        helper.getEntities(EntityTypes.ITEM, poppy, 3).forEach(ItemEntity::discard);
+
+        BlockPos rose = new BlockPos(2, 2, 2);
+        helper.setBlock(rose, Blocks.ROSE_BUSH.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        helper.setBlock(rose.above(), Blocks.ROSE_BUSH.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        BlockPos root = helper.absolutePos(rose);
+        for (int i = 0; i < 3; i++) {
+            use(helper, player, rose.above(), Direction.SOUTH, fine);
+        }
+        check(helper, helper.getBlockState(rose).is(Blocks.ROSE_BUSH) && CutFlowers.left(level, root) == 1
+                && cutsDropped(helper, rose, Items.ROSE_BUSH) == 3, "a rose bush gives three of four and stands: " + CutFlowers.left(level, root));
+        ItemStack meal = new ItemStack(Items.BONE_MEAL, 2);
+        net.minecraft.world.item.BoneMealItem.applyBonemeal(meal, level, root, player);
+        check(helper, CutFlowers.left(level, root) == 2 && meal.getCount() == 1, "bone meal brings one back: " + CutFlowers.left(level, root));
+        Identifier bush = BuiltInRegistries.BLOCK.getKey(Blocks.ROSE_BUSH);
+        CutFlowers.keep(level, root, new CutFlowers.Cut(bush, 1, level.getGameTime() - 2L * CutFlowers.REGROW));
+        check(helper, CutFlowers.left(level, root) == 3, "and time grows them back, one by one: " + CutFlowers.left(level, root));
+        CutFlowers.keep(level, root, new CutFlowers.Cut(bush, 0, level.getGameTime() - 9L * CutFlowers.REGROW));
+        check(helper, CutFlowers.left(level, root) == 4, "up to what it had whole");
+        helper.getEntities(EntityTypes.ITEM, rose, 3).forEach(ItemEntity::discard);
+        net.minecraft.world.item.BoneMealItem.applyBonemeal(meal, level, root, player);
+        check(helper, helper.getEntities(EntityTypes.ITEM, rose, 3).stream().anyMatch(e -> e.getItem().is(Items.ROSE_BUSH)),
+                "whole again, bone meal is vanilla's: a rose bush gives one more");
+        helper.getEntities(EntityTypes.ITEM, rose, 3).forEach(ItemEntity::discard);
+        level.destroyBlock(root, true);
+        check(helper, helper.getBlockState(rose).isAir() && helper.getEntities(EntityTypes.ITEM, rose, 3).isEmpty(),
+                "one cut from gives nothing when broken");
+
+        BlockPos leaves = new BlockPos(4, 2, 2);
+        helper.setBlock(leaves, Blocks.CHERRY_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+        for (int i = 0; i < 3; i++) {
+            use(helper, player, leaves, Direction.SOUTH, fine);
+        }
+        check(helper, helper.getBlockState(leaves).is(Blocks.CHERRY_LEAVES) && cutsDropped(helper, leaves, Items.CHERRY_LEAVES) == 2,
+                "cherry leaves give two sprigs and stay leaves: " + cutsDropped(helper, leaves, Items.CHERRY_LEAVES));
+        helper.getEntities(EntityTypes.ITEM, leaves, 2).forEach(ItemEntity::discard);
+
+        BlockPos petals = new BlockPos(6, 2, 2);
+        helper.setBlock(petals, Blocks.PINK_PETALS.defaultBlockState().setValue(net.minecraft.world.level.block.FlowerBedBlock.AMOUNT, 3));
+        use(helper, player, petals, Direction.UP, fine);
+        check(helper, helper.getBlockState(petals).getValue(net.minecraft.world.level.block.FlowerBedBlock.AMOUNT) == 2
+                && cutsDropped(helper, petals, Items.PINK_PETALS) == 1, "a bed of pink petals is a cluster smaller a cut");
+        helper.getEntities(EntityTypes.ITEM, petals, 2).forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    /**
+     * A cut flower in water keeps; in an empty vessel it lasts a day and wilts to a twig, the time it spent there used up
+     * when it is taken out; in anything else it is a twig at once; a twig stays one (the user, 2026-12-01).
+     */
+    private static void cutFlowerWilts(GameTestHelper helper) {
+        var slots = new dev.nookworks.decor.VaseSlots(2);
+        int life = dev.nookworks.decor.Vases.LIFE;
+        slots.put(0, CutFlowers.of(Items.POPPY), 0, 1000, dev.nookworks.decor.Vases.Water.DRY);
+        check(helper, !slots.withered(0, 1000 + life - 1, dev.nookworks.decor.Vases.Water.DRY)
+                && slots.withered(0, 1000 + life, dev.nookworks.decor.Vases.Water.DRY)
+                && slots.shown(0, 1000 + life, dev.nookworks.decor.Vases.Water.DRY).is(ModItems.DEAD_TWIG.get()),
+                "in an empty vessel it lasts a day, then wilts to a twig");
+        ItemStack half = slots.take(0, 1000 + life / 2, dev.nookworks.decor.Vases.Water.DRY);
+        check(helper, cutOf(half, Items.POPPY) && dev.nookworks.decor.Vases.freshness(half) == life / 2,
+                "taken out halfway, it has half a day left: " + dev.nookworks.decor.Vases.freshness(half));
+        slots.put(0, half, 0, 5000, dev.nookworks.decor.Vases.Water.DRY);
+        check(helper, slots.withered(0, 5000 + life / 2, dev.nookworks.decor.Vases.Water.DRY), "and put back, the rest of it");
+        slots.take(0, 0, dev.nookworks.decor.Vases.Water.DRY);
+        slots.put(1, half, 0, 0, dev.nookworks.decor.Vases.Water.WATER);
+        ItemStack watered = slots.take(1, 10L * life, dev.nookworks.decor.Vases.Water.WATER);
+        check(helper, cutOf(watered, Items.POPPY) && dev.nookworks.decor.Vases.freshness(watered) == life
+                && !watered.has(ModDataComponents.FRESHNESS.get()), "in water it keeps, and comes out fresh");
+        slots.put(1, half, 0, 0, dev.nookworks.decor.Vases.Water.WONDER);
+        check(helper, !slots.withered(1, 10L * life, dev.nookworks.decor.Vases.Water.WONDER)
+                && dev.nookworks.decor.Vases.freshness(slots.take(1, 10L * life, dev.nookworks.decor.Vases.Water.WONDER)) == life,
+                "in experience it keeps as in water, and comes out fresh");
+        slots.put(0, CutFlowers.of(Items.POPPY), 0, 0, dev.nookworks.decor.Vases.Water.DRY);
+        ItemStack moment = slots.take(0, 20, dev.nookworks.decor.Vases.Water.DRY);
+        check(helper, ItemStack.isSameItemSameComponents(moment, CutFlowers.of(Items.POPPY)),
+                "taken straight back out it is fresh still, and stacks with its kind (r26: kept to the tick, it never did)");
+        slots.put(0, CutFlowers.of(Items.POPPY), 0, 0, dev.nookworks.decor.Vases.Water.DRY);
+        check(helper, dev.nookworks.decor.Vases.freshness(slots.take(0, 13000, dev.nookworks.decor.Vases.Water.DRY)) == 10800,
+                "freshness is kept to the nearest minute");
+        slots.put(1, CutFlowers.of(Items.POPPY), 0, 0, dev.nookworks.decor.Vases.Water.SPOILS);
+        check(helper, slots.flower(1).is(ModItems.DEAD_TWIG.get()), "in anything else, a twig at once");
+        slots.put(0, new ItemStack(ModItems.DEAD_TWIG.get()), 0, 0, dev.nookworks.decor.Vases.Water.WATER);
+        check(helper, slots.shown(0, 10L * life, dev.nookworks.decor.Vases.Water.WATER).is(ModItems.DEAD_TWIG.get()), "a twig stays a twig");
+        helper.succeed();
+    }
+
+    /**
+     * A cut flower stands in a wine glass or a mug as in a bottle (the user, 2026-12-01: コップやワイングラス、瓶には植え
+     * られる): it goes in the vessel clicked, stays with that vessel when another is set beside it, and drops with them.
+     */
+    private static void cutFlowerInTableware(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        player.setYRot(180.0F);
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        helper.setBlock(at, ModBlocks.MUG.get().defaultBlockState().setValue(dev.nookworks.decor.TablewareBlock.COUNT, 2));
+        var mugs = (dev.nookworks.decor.TablewareBlockEntity) level.getBlockEntity(helper.absolutePos(at));
+        double[] second = dev.nookworks.decor.TablewareBlock.spots(helper.getBlockState(at))[1];
+        BlockPos abs = helper.absolutePos(at);
+        player.setItemInHand(InteractionHand.MAIN_HAND, CutFlowers.of(Items.ALLIUM));
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(new Vec3(abs.getX() + second[0] / 16, abs.getY() + 0.25, abs.getZ() + second[1] / 16), Direction.NORTH, abs, false));
+        check(helper, mugs != null && cutOf(mugs.flower(1), Items.ALLIUM) && mugs.flower(0).isEmpty(), "the allium stands in the mug clicked");
+        check(helper, helper.getBlockState(at).getShape(level, abs).toAabbs().stream().anyMatch(box -> box.maxY >= 13.0 / 16),
+                "aimed at up its bloom");
+        helper.setBlock(at, helper.getBlockState(at).setValue(dev.nookworks.decor.TablewareBlock.COUNT, 3));
+        check(helper, cutOf(mugs.flower(1), Items.ALLIUM), "a third mug beside them, it stays in its own");
+        level.destroyBlock(abs, true);
+        List<ItemEntity> dropped = helper.getEntities(EntityTypes.ITEM, at, 2);
+        check(helper, dropped.stream().anyMatch(e -> cutOf(e.getItem(), Items.ALLIUM))
+                && dropped.stream().filter(e -> e.getItem().is(ModItems.MUG.get())).mapToInt(e -> e.getItem().getCount()).sum() == 3,
+                "broken, the mugs and the flower drop: " + dropped.stream().map(ItemEntity::getItem).toList());
+        dropped.forEach(ItemEntity::discard);
+        helper.succeed();
+    }
+
+    /**
+     * Every flower vanilla has (#minecraft:flowers, 31 in 26.3) can stand in a bottle, and is drawn as a cut flower of
+     * our own at every height - raised twice, whole, cut back twice - none of them as its item: its planes (front and
+     * side) or its boxes (the chorus sprig), models/vase_flower*&#47;minecraft/, whose pictures AssetAudit follows.
+     */
+    private static void budVaseModels(GameTestHelper helper) {
+        var flowers = BuiltInRegistries.ITEM.get(net.minecraft.tags.BlockItemTags.FLOWERS.item()).orElseThrow();
+        check(helper, flowers.size() >= 31, "vanilla's flowers: " + flowers.size());
+        for (var flower : flowers) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(flower.value());
+            check(helper, CutFlowers.of(flower.value()).is(PlacedBottlesBlock.VASE_FLOWERS), id + " cut stands in a bottle");
+            if (!id.getNamespace().equals("minecraft")) {
+                continue; // another mod's, drawn as its item until it has one
+            }
+            for (String height : VaseFlowers.HEIGHTS) {
+                String planes = "/assets/nookworks/models/vase_flower_front" + height + "/minecraft/" + id.getPath() + ".json";
+                String side = "/assets/nookworks/models/vase_flower_side" + height + "/minecraft/" + id.getPath() + ".json";
+                String whole = "/assets/nookworks/models/vase_flower" + height + "/minecraft/" + id.getPath() + ".json";
+                check(helper, DecorTests.class.getResource(planes) != null && DecorTests.class.getResource(side) != null
+                        || DecorTests.class.getResource(whole) != null, id + " is drawn at height '" + height + "'");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** A click with {@code held} on vessel {@code place} of the tableware at {@code at}. */
+    private static net.minecraft.world.InteractionResult useOnVessel(GameTestHelper helper, ServerPlayer player, BlockPos at, int place, ItemStack held) {
+        BlockPos abs = helper.absolutePos(at);
+        double[] spot = dev.nookworks.decor.TablewareBlock.spots(helper.getBlockState(at))[place];
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        return player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND,
+                new BlockHitResult(new Vec3(abs.getX() + spot[0] / 16, abs.getY() + 0.15, abs.getZ() + spot[1] / 16), Direction.NORTH, abs, false));
+    }
+
+    /**
+     * Water poured into wine glasses and mugs (the user, 2026-12-01: ワイングラスやマグに水を入れられるようにする): a
+     * bottle of water fills the one clicked and is left empty, a glass bottle takes it back up, a bucket fills every one
+     * still empty. A cut flower standing in water keeps; the time it spent there does not count against it when the water
+     * is taken away. Not in adventure mode.
+     */
+    private static void waterInTableware(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        helper.setBlock(at, ModBlocks.WINE_GLASS.get().defaultBlockState().setValue(dev.nookworks.decor.TablewareBlock.COUNT, 3));
+        var drink = dev.nookworks.decor.TablewareBlock.DRINK;
+        var glasses = (dev.nookworks.decor.TablewareBlockEntity) level.getBlockEntity(helper.absolutePos(at));
+
+        ItemStack water = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+        useOnVessel(helper, player, at, 1, water);
+        check(helper, helper.getBlockState(at).getValue(drink.get(1)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
+                && helper.getBlockState(at).getValue(drink.get(0)) == dev.nookworks.decor.TablewareBlock.Drink.EMPTY
+                && player.getMainHandItem().is(Items.GLASS_BOTTLE), "a bottle of water fills the glass clicked, left empty");
+        useOnVessel(helper, player, at, 1, CutFlowers.of(Items.ALLIUM));
+        check(helper, glasses.water(1) == dev.nookworks.decor.Vases.Water.WATER
+                && !glasses.vases().withered(1, level.getGameTime() + 10L * dev.nookworks.decor.Vases.LIFE, glasses.water(1)),
+                "a cut flower in it keeps");
+        useOnVessel(helper, player, at, 1, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, helper.getBlockState(at).getValue(drink.get(1)) == dev.nookworks.decor.TablewareBlock.Drink.EMPTY
+                && player.getMainHandItem().is(Items.POTION), "a glass bottle takes it back up");
+        check(helper, !glasses.vases().withered(1, level.getGameTime() + dev.nookworks.decor.Vases.LIFE - 1, glasses.water(1))
+                && glasses.vases().withered(1, level.getGameTime() + dev.nookworks.decor.Vases.LIFE, glasses.water(1)),
+                "out of water it has its day from now, as fresh as water left it");
+        useOnVessel(helper, player, at, 0, new ItemStack(Items.WATER_BUCKET));
+        BlockState full = helper.getBlockState(at);
+        check(helper, full.getValue(drink.get(0)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
+                && full.getValue(drink.get(1)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
+                && full.getValue(drink.get(2)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
+                && player.getMainHandItem().is(Items.BUCKET), "a bucket fills every glass still empty, and is left empty");
+        ItemStack again = PotionContents.createItemStack(Items.POTION, Potions.WATER);
+        check(helper, useOnVessel(helper, player, at, 0, again).consumesAction() && player.getMainHandItem().is(Items.POTION),
+                "a full glass takes no more, and the click ends there: no drink begun (r26: a FAIL went on to drink it)");
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        check(helper, useOnVessel(helper, player, at, 1, bucket).consumesAction() && player.getMainHandItem().is(Items.WATER_BUCKET),
+                "a bucket on a full set pours nothing, and the click ends there: no water on the floor (r26)");
+        player.setGameMode(GameType.ADVENTURE);
+        useOnVessel(helper, player, at, 2, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, helper.getBlockState(at).getValue(drink.get(2)) == dev.nookworks.decor.TablewareBlock.Drink.WATER,
+                "not in adventure mode");
+        helper.succeed();
+    }
+
+    /**
+     * Experience works wonders on what stands in it (the user, 2026-12-01: 経験値入りの瓶に花を挿した時には特殊な効果を):
+     * in a bottle of liquid experience or a Bottle o' Enchanting a cut flower keeps as in water; now and then, while
+     * nobody looks, it is another flower, its stem as long, and a twig comes back as a cut flower. Water, honey and the
+     * rest are as they were. Each bottle's kind is its data map entry's "vase", or goes by what is in it.
+     */
+    private static void experienceVase(GameTestHelper helper) {
+        check(helper, dev.nookworks.decor.Vases.of(new ItemStack(ModItems.LIQUID_EXPERIENCE_BOTTLE.get())) == dev.nookworks.decor.Vases.Water.WONDER
+                && dev.nookworks.decor.Vases.of(new ItemStack(Items.EXPERIENCE_BOTTLE)) == dev.nookworks.decor.Vases.Water.WONDER
+                && dev.nookworks.decor.Vases.of(PotionContents.createItemStack(Items.POTION, Potions.WATER)) == dev.nookworks.decor.Vases.Water.WATER
+                && dev.nookworks.decor.Vases.of(PotionContents.createItemStack(Items.POTION, Potions.HEALING)) == dev.nookworks.decor.Vases.Water.SPOILS
+                && dev.nookworks.decor.Vases.of(new ItemStack(Items.GLASS_BOTTLE)) == dev.nookworks.decor.Vases.Water.DRY
+                && dev.nookworks.decor.Vases.of(new ItemStack(Items.HONEY_BOTTLE)) == dev.nookworks.decor.Vases.Water.SPOILS
+                && dev.nookworks.decor.Vases.of(new ItemStack(dev.nookworks.registry.ModOil.WOOD_VINEGAR.get())) == dev.nookworks.decor.Vases.Water.SPOILS,
+                "experience works wonders, water keeps, an empty bottle is dry, the rest spoil");
+
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        player.setYRot(180.0F);
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.UP, new ItemStack(ModItems.LIQUID_EXPERIENCE_BOTTLE.get()));
+        use(helper, player, table, Direction.UP, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        use(helper, player, table, Direction.UP, new ItemStack(Items.EXPERIENCE_BOTTLE));
+        use(helper, player, table, Direction.UP, new ItemStack(Items.HONEY_BOTTLE));
+        player.setShiftKeyDown(false);
+        var bottles = (PlacedBottlesBlockEntity) level.getBlockEntity(helper.absolutePos(at));
+        check(helper, bottles != null && bottles.count() == 4, "four bottles set down");
+
+        ItemStack poppy = CutFlowers.of(Items.POPPY);
+        poppy.set(ModDataComponents.STEM_CUT.get(), 1);
+        useOnBottle(helper, player, at, 0, poppy);
+        useOnBottle(helper, player, at, 1, CutFlowers.of(Items.ALLIUM));
+        ItemStack twig = new ItemStack(ModItems.DEAD_TWIG.get());
+        twig.set(ModDataComponents.STEM_CUT.get(), 2);
+        useOnBottle(helper, player, at, 2, twig);
+        useOnBottle(helper, player, at, 3, CutFlowers.of(Items.CORNFLOWER));
+        check(helper, cutOf(bottles.flower(0), Items.POPPY) && bottles.flower(2).is(ModItems.DEAD_TWIG.get())
+                && bottles.flower(3).is(ModItems.DEAD_TWIG.get()),
+                "in experience a cut flower stands as it is, in honey it is a twig at once: " + bottles.flower(0) + " / " + bottles.flower(3));
+        float turned = bottles.turn(0);
+        BlockState state = helper.getBlockState(at);
+        check(helper, state.isRandomlyTicking() && !ModBlocks.PLACED_BOTTLES.get().defaultBlockState().isRandomlyTicking(),
+                "bottles with a flower in something tick now and then; bottles alone do not");
+
+        var random = net.minecraft.util.RandomSource.create(7);
+        check(helper, !bottles.wonder(random, 1, () -> false) && cutOf(bottles.flower(0), Items.POPPY)
+                && bottles.flower(2).is(ModItems.DEAD_TWIG.get()), "while someone looks, nothing changes");
+        check(helper, bottles.wonder(random, 1, () -> true), "unseen, it does");
+        ItemStack changed = bottles.flower(0);
+        check(helper, changed.is(ModItems.CUT_FLOWER.get()) && CutFlowers.flowerOf(changed) != null
+                && CutFlowers.flowerOf(changed) != Items.POPPY && CutFlowers.stemCut(changed) == 1 && bottles.turn(0) == turned,
+                "the poppy is another flower, its stem as short, turned as it was: " + changed);
+        ItemStack revived = bottles.flower(2);
+        check(helper, revived.is(ModItems.CUT_FLOWER.get()) && CutFlowers.flowerOf(revived) != null && CutFlowers.stemCut(revived) == 2,
+                "the twig is a cut flower again, as short: " + revived);
+        check(helper, cutOf(bottles.flower(1), Items.ALLIUM) && bottles.flower(3).is(ModItems.DEAD_TWIG.get()),
+                "in water and honey nothing changes");
+        java.util.Set<net.minecraft.world.item.Item> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            bottles.wonder(random, 1, () -> true);
+            seen.add(CutFlowers.flowerOf(bottles.flower(0)));
+            check(helper, bottles.flower(0).is(ModItems.CUT_FLOWER.get()) && CutFlowers.stemCut(bottles.flower(0)) == 1,
+                    "it stays a cut flower, as short");
+        }
+        check(helper, seen.size() >= 10, "and it is any of the flowers there are: " + seen.size());
+        check(helper, !bottles.vases().withered(0, level.getGameTime() + 10L * dev.nookworks.decor.Vases.LIFE, bottles.water(0)),
+                "in experience it keeps");
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 0, ItemStack.EMPTY);
+        ItemStack out = ItemStack.EMPTY;
+        for (int slot = 0; slot < player.getInventory().getContainerSize() && out.isEmpty(); slot++) {
+            if (player.getInventory().getItem(slot).is(ModItems.CUT_FLOWER.get())) {
+                out = player.getInventory().getItem(slot);
+            }
+        }
+        check(helper, out.is(ModItems.CUT_FLOWER.get()) && !out.has(ModDataComponents.FRESHNESS.get()), "taken out, it is fresh: " + out);
+        helper.succeed();
+    }
+
+    /**
+     * Bottles of experience give light as a torch does (the user, 2026-12-01: 「経験値入りの瓶やエンチャント瓶を置いたときに、
+     * めちゃくちゃ光るように…松明と同じくらい」): set down, a Bottle o' Enchanting or a bottle of Liquid Experience lights the
+     * block at 14 while it stands there, a bottle of water not at all, and taken up its light goes; one set down before
+     * bottles gave light is lit once loaded; hung on a rope, one lights the air it hangs in.
+     */
+    private static void experienceLight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        player.setYRot(180.0F);
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.UP, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        check(helper, helper.getBlockState(at).is(ModBlocks.PLACED_BOTTLES.get()) && helper.getBlockState(at).getLightEmission() == 0,
+                "a bottle of water set down gives no light");
+        use(helper, player, table, Direction.UP, new ItemStack(Items.EXPERIENCE_BOTTLE));
+        check(helper, BottleLook.LIGHT == 14 && helper.getBlockState(at).getLightEmission() == BottleLook.LIGHT,
+                "a Bottle o' Enchanting set down beside it lights the block as a torch: " + helper.getBlockState(at).getLightEmission());
+        player.setShiftKeyDown(false);
+        player.getInventory().clearContent();
+        useOnBottle(helper, player, at, 1, ItemStack.EMPTY);
+        check(helper, helper.getBlockState(at).getValue(PlacedBottlesBlock.BOTTLES) == 1 && helper.getBlockState(at).getLightEmission() == 0,
+                "taken up, its light goes with it");
+        player.setShiftKeyDown(true);
+        use(helper, player, table, Direction.UP, new ItemStack(ModItems.LIQUID_EXPERIENCE_BOTTLE.get()));
+        player.setShiftKeyDown(false);
+        check(helper, helper.getBlockState(at).getLightEmission() == BottleLook.LIGHT, "a bottle of Liquid Experience lights it too");
+
+        // set down before bottles gave light: unlit in its save, lit once loaded
+        BlockPos old = new BlockPos(5, 2, 2);
+        helper.setBlock(old.below(), Blocks.STONE);
+        helper.setBlock(old, ModBlocks.PLACED_BOTTLES.get());
+        var oldBottles = (PlacedBottlesBlockEntity) level.getBlockEntity(helper.absolutePos(old));
+        check(helper, oldBottles != null && oldBottles.add(new ItemStack(Items.EXPERIENCE_BOTTLE)), "an old stand of one bottle");
+        check(helper, helper.getBlockState(old).getLightEmission() == 0, "its state as saved, unlit");
+        oldBottles.onLoad();
+
+        // hung on a rope let down from a ceiling
+        ServerPlayer roper = RopeTests.player(helper, 16);
+        BlockPos end = new BlockPos(8, 4, 5);
+        helper.setBlock(end.above(), Blocks.STONE);
+        helper.setBlock(end, ModBlocks.THIN_ROPE.get());
+        check(helper, dev.nookworks.rope.RopeHanging.underRope(level, roper, helper.absolutePos(end), new ItemStack(Items.EXPERIENCE_BOTTLE))
+                == net.minecraft.world.InteractionResult.SUCCESS, "a Bottle o' Enchanting hangs on the rope's end");
+        var hung = level.getEntitiesOfClass(dev.nookworks.rope.HungItemEntity.class,
+                new net.minecraft.world.phys.AABB(helper.absolutePos(end)).inflate(1.5), e -> e.item().is(Items.EXPERIENCE_BOTTLE));
+        check(helper, hung.size() == 1 && hung.get(0).glow() == BottleLook.LIGHT, "hung, it glows as set down: " + hung);
+        helper.runAfterDelay(25, () -> {
+            check(helper, helper.getBlockState(old).getLightEmission() == BottleLook.LIGHT, "the old stand lit once loaded");
+            BlockPos lit = hung.get(0).litAt();
+            check(helper, lit != null && level.getBlockState(lit).is(dev.nookworks.registry.ModRope.HUNG_LIGHT.get())
+                    && level.getBlockState(lit).getValue(net.minecraft.world.level.block.LightBlock.LEVEL) == BottleLook.LIGHT,
+                    "and lights the air it hangs in: " + lit);
+            check(helper, level.getBrightness(LightLayer.BLOCK, helper.absolutePos(at)) >= BottleLook.LIGHT - 1,
+                    "the world is lit round the set-down bottle: " + level.getBrightness(LightLayer.BLOCK, helper.absolutePos(at)));
+            level.getServer().getPlayerList().remove(roper);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The Gas Lamp (the user, 2026-12-01: 「ガスランプもいいよね。でも消えちゃうのは使いにくいな」 - 「試作作ってみて」 - an
+     * antique table lamp, 「なんかこういう感じのアンティークな奴を想像してた」): used on a block's top it stands there, lit, at a
+     * lantern's 15, its knob toward whoever set it; used on a side with nothing under it, it is not set. A click with
+     * anything in hand turns it off and on; a redstone signal coming lights it, going puts it out. Nothing puts it out by
+     * itself - it takes no random ticks and is still lit later. What it stands on taken away, it drops.
+     */
+    private static void gasLamp(GameTestHelper helper) {
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(5.5, 2, 6.5));
+        player.snapTo(near.x, near.y, near.z);
+        player.setYRot(180.0F);
+        net.minecraft.world.level.block.Block lamp = ModBlocks.GAS_LAMP.get();
+        var LIT = dev.nookworks.block.GasLampBlock.LIT;
+
+        BlockPos floor = new BlockPos(2, 1, 2);
+        helper.setBlock(floor, Blocks.STONE);
+        use(helper, player, floor, Direction.UP, new ItemStack(ModItems.GAS_LAMP.get()));
+        BlockPos standing = floor.above();
+        BlockState stood = helper.getBlockState(standing);
+        check(helper, stood.is(lamp) && stood.getLightEmission() == 15
+                && stood.getValue(dev.nookworks.block.GasLampBlock.FACING) == player.getDirection().getOpposite(),
+                "used on a top, it stands there lit, at a lantern's light, its knob toward the player: " + stood);
+
+        BlockPos wall = new BlockPos(5, 3, 2);
+        helper.setBlock(wall, Blocks.STONE);
+        use(helper, player, wall, Direction.SOUTH, new ItemStack(ModItems.GAS_LAMP.get()));
+        check(helper, !helper.getBlockState(wall.south()).is(lamp), "on a side with nothing under it, it is not set");
+
+        use(helper, player, standing, Direction.UP, ItemStack.EMPTY);
+        check(helper, !helper.getBlockState(standing).getValue(LIT) && helper.getBlockState(standing).getLightEmission() == 0,
+                "a click turns its gas off: no light");
+        use(helper, player, standing, Direction.UP, new ItemStack(Items.STICK));
+        check(helper, helper.getBlockState(standing).getLightEmission() == 15, "a click with anything in hand turns it on again");
+        use(helper, player, standing, Direction.UP, ItemStack.EMPTY);
+        helper.setBlock(standing.east(), Blocks.REDSTONE_BLOCK);
+        check(helper, helper.getBlockState(standing).getValue(LIT), "a signal coming lights it");
+        helper.setBlock(standing.east(), Blocks.AIR);
+        check(helper, !helper.getBlockState(standing).getValue(LIT), "the signal gone puts it out");
+        use(helper, player, standing, Direction.UP, ItemStack.EMPTY);
+        check(helper, !stood.isRandomlyTicking(), "nothing runs down in it");
+
+        BlockPos other = new BlockPos(8, 1, 2);
+        helper.setBlock(other, Blocks.STONE);
+        use(helper, player, other, Direction.UP, new ItemStack(ModItems.GAS_LAMP.get()));
+        check(helper, helper.getBlockState(other.above()).is(lamp), "a second lamp set down");
+        helper.setBlock(other, Blocks.AIR);
+        check(helper, !helper.getBlockState(other.above()).is(lamp), "what it stands on taken away, it comes off");
+        helper.runAfterDelay(60, () -> {
+            check(helper, helper.getBlockState(standing).getLightEmission() == 15, "and later, still lit");
+            helper.succeed();
+        });
+    }
+
+    /** Whether a cut is kept for the flower at {@code pos} (absolute). */
+    private static boolean kept(ServerLevel level, BlockPos pos) {
+        var chunk = level.getChunkAt(pos);
+        return chunk.hasData(CutFlowers.CUT) && chunk.getData(CutFlowers.CUT).containsKey(pos.asLong());
+    }
+
+    /**
+     * The r26 review's faults with cut flowers: a tall flower cut from drops nothing broken by its top half first (by a
+     * player at eye level), nor in an explosion; one broken in creative, and leaves broken, are forgotten; a sprig cut
+     * from leaves comes out of the face cut at; a top half alone is cut by itself, not the block under it; a cut keeps
+     * what had grown toward the next one.
+     */
+    private static void cutFlowerBreaks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(3.5, 2, 5.5));
+        player.snapTo(near.x, near.y, near.z);
+        for (int x = 0; x < 7; x++) {
+            helper.setBlock(new BlockPos(x, 1, 2), Blocks.GRASS_BLOCK);
+        }
+        ItemStack fine = new ItemStack(ModItems.WOOL_SHEARS.get());
+        BlockState lower = Blocks.ROSE_BUSH.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.LOWER);
+        BlockState upper = lower.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.UPPER);
+
+        BlockPos rose = new BlockPos(0, 2, 2);
+        helper.setBlock(rose, lower);
+        helper.setBlock(rose.above(), upper);
+        use(helper, player, rose.above(), Direction.SOUTH, fine);
+        helper.getEntities(EntityTypes.ITEM, rose, 3).forEach(ItemEntity::discard);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.gameMode.destroyBlock(helper.absolutePos(rose.above()));
+        check(helper, helper.getBlockState(rose).isAir()
+                && helper.getEntities(EntityTypes.ITEM, rose, 3).stream().noneMatch(e -> e.getItem().is(Items.ROSE_BUSH))
+                && !kept(level, helper.absolutePos(rose)), "a cut rose bush broken by its top half drops nothing, and is forgotten");
+
+        BlockPos lone = new BlockPos(2, 2, 2);
+        helper.setBlock(lone, upper);
+        use(helper, player, lone, Direction.SOUTH, fine);
+        check(helper, cutsDropped(helper, lone, Items.ROSE_BUSH) == 1 && helper.getBlockState(lone.below()).is(Blocks.GRASS_BLOCK)
+                && helper.getEntities(EntityTypes.ITEM, lone, 3).stream().noneMatch(e -> cutOf(e.getItem(), Items.GRASS_BLOCK)),
+                "a top half alone is cut by itself; the grass under it stays");
+        helper.getEntities(EntityTypes.ITEM, lone, 3).forEach(ItemEntity::discard);
+
+        BlockPos leaf = new BlockPos(1, 2, 0);
+        helper.setBlock(leaf, Blocks.CHERRY_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+        use(helper, player, leaf, Direction.SOUTH, fine);
+        BlockPos leafAt = helper.absolutePos(leaf);
+        check(helper, kept(level, leafAt) && helper.getEntities(EntityTypes.ITEM, leaf, 3).stream()
+                        .anyMatch(e -> cutOf(e.getItem(), Items.CHERRY_LEAVES) && e.getZ() > leafAt.getZ() + 1.0),
+                "a sprig cut from the leaves' south face comes out of it, not inside them");
+        helper.getEntities(EntityTypes.ITEM, leaf, 3).forEach(ItemEntity::discard);
+        player.gameMode.destroyBlock(leafAt);
+        check(helper, !kept(level, leafAt), "leaves broken, what was cut of them goes too");
+
+        BlockPos orchid = new BlockPos(3, 2, 2);
+        helper.setBlock(orchid, Blocks.BLUE_ORCHID);
+        use(helper, player, orchid, Direction.UP, fine);
+        helper.getEntities(EntityTypes.ITEM, orchid, 2).forEach(ItemEntity::discard);
+        player.setGameMode(GameType.CREATIVE);
+        player.gameMode.destroyBlock(helper.absolutePos(orchid));
+        player.setGameMode(GameType.SURVIVAL);
+        check(helper, helper.getBlockState(orchid).isAir() && !kept(level, helper.absolutePos(orchid)), "broken in creative, it is forgotten");
+
+        BlockPos lilac = new BlockPos(4, 2, 2);
+        BlockState lilacLower = Blocks.LILAC.defaultBlockState().setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.LOWER);
+        helper.setBlock(lilac, lilacLower);
+        helper.setBlock(lilac.above(), lilacLower.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        BlockPos lilacAt = helper.absolutePos(lilac);
+        long now = level.getGameTime();
+        CutFlowers.keep(level, lilacAt, new CutFlowers.Cut(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(Blocks.LILAC), 2, now - 11000));
+        use(helper, player, lilac, Direction.SOUTH, fine);
+        CutFlowers.Cut after = level.getChunkAt(lilacAt).getData(CutFlowers.CUT).get(lilacAt.asLong());
+        check(helper, after != null && after.left() == 1 && after.at() == now - 11000,
+                "a cut keeps what had grown toward the next: " + after);
+        helper.getEntities(EntityTypes.ITEM, lilac, 3).forEach(ItemEntity::discard);
+
+        BlockPos blast = new BlockPos(6, 2, 2);
+        helper.setBlock(blast, Blocks.BLUE_ORCHID);
+        use(helper, player, blast, Direction.UP, fine);
+        helper.getEntities(EntityTypes.ITEM, blast, 2).forEach(ItemEntity::discard);
+        BlockPos blastAt = helper.absolutePos(blast);
+        level.explode(null, blastAt.getX() + 0.5, blastAt.getY() + 0.5, blastAt.getZ() + 0.5, 1.0F, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+        check(helper, helper.getBlockState(blast).isAir()
+                && helper.getEntities(EntityTypes.ITEM, blast, 3).stream().noneMatch(e -> e.getItem().is(Items.BLUE_ORCHID))
+                && !kept(level, blastAt), "in an explosion a cut orchid drops nothing, and is forgotten");
+        helper.succeed();
+    }
+
+    /**
+     * What stands in experience changes only while nobody could be looking at it: a player near it, facing it, with
+     * nothing solid between, sees it; one with their back to it, or behind a wall, or far off, does not.
+     */
+    private static void vaseSeen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        helper.setBlock(at, ModBlocks.PLACED_BOTTLES.get());
+        BlockPos vase = helper.absolutePos(at);
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 6.5));
+        player.snapTo(near.x, near.y, near.z, 180.0F, 10.0F); // south of it, looking north at it
+        check(helper, dev.nookworks.decor.Vases.seenBy(player, level, vase), "facing it, a player sees it");
+        player.snapTo(near.x, near.y, near.z, 0.0F, 10.0F);
+        check(helper, !dev.nookworks.decor.Vases.seenBy(player, level, vase), "with their back to it, not");
+        player.snapTo(near.x, near.y, near.z, 90.0F, 0.0F);
+        check(helper, dev.nookworks.decor.Vases.seenBy(player, level, vase), "looking to the side it is in sight still (a camera behind them would see it)");
+        player.snapTo(near.x, near.y, near.z, 180.0F, 10.0F);
+        for (int x = 0; x <= 4; x++) {
+            for (int y = 1; y <= 4; y++) {
+                helper.setBlock(new BlockPos(x, y, 4), Blocks.STONE);
+            }
+        }
+        check(helper, !dev.nookworks.decor.Vases.seenBy(player, level, vase), "behind a wall, not");
+        for (int x = 0; x <= 4; x++) {
+            for (int y = 1; y <= 4; y++) {
+                helper.setBlock(new BlockPos(x, y, 4), Blocks.GLASS);
+            }
+        }
+        check(helper, dev.nookworks.decor.Vases.seenBy(player, level, vase), "through glass, it is seen");
+        Vec3 far = Vec3.atCenterOf(vase).add(0, 0.5, dev.nookworks.decor.Vases.SIGHT + 10);
+        player.snapTo(far.x, far.y, far.z, 180.0F, 0.0F);
+        check(helper, !dev.nookworks.decor.Vases.seenBy(player, level, vase), "too far off, not");
+        helper.succeed();
+    }
+
+    /**
+     * The flowers in a set of bottles stand as an arrangement (the second review, 2026-12-01: the back two hid behind the
+     * front two): seen from the side they were put in from, the ones behind stand taller, and lean in between the ones in
+     * front and away; the ones in front lean out. From a corner the far one stands tallest, the two beside it a step
+     * lower. A flower alone, or beside the others, stands as it is, its lean its own.
+     */
+    private static void budVaseArrangement(GameTestHelper helper) {
+        boolean[] four = {true, true, true, true};
+        float[] south = {0, 0, 0, 0}; // each turned to face a player to the south
+        int[] rises = new int[4];
+        for (int place = 0; place < 4; place++) {
+            rises[place] = VaseFlowers.rise(place, four, south);
+        }
+        check(helper, rises[0] == 2 && rises[1] == 2 && rises[2] == 0 && rises[3] == 0,
+                "from the south, the two at the back stand two steps taller: " + java.util.Arrays.toString(rises));
+        float[] backLeft = VaseFlowers.lean(0, four, south);
+        float[] frontLeft = VaseFlowers.lean(2, four, south);
+        check(helper, backLeft != null && backLeft[1] == VaseFlowers.BACK_LEAN && Math.sin(Math.toRadians(backLeft[0])) > 0.5
+                        && Math.cos(Math.toRadians(backLeft[0])) < 0,
+                "the back left one leans in (east) and away (north): " + java.util.Arrays.toString(backLeft));
+        check(helper, frontLeft != null && frontLeft[1] == VaseFlowers.FRONT_LEAN && Math.sin(Math.toRadians(frontLeft[0])) < -0.5
+                        && Math.cos(Math.toRadians(frontLeft[0])) > 0,
+                "the front left one leans out (west) and toward (south): " + java.util.Arrays.toString(frontLeft));
+        float[] corner = {315, 315, 315, 315}; // put in from the south-east
+        int far = VaseFlowers.rise(0, four, corner);
+        int beside = VaseFlowers.rise(1, four, corner);
+        int near = VaseFlowers.rise(3, four, corner);
+        check(helper, far == 2 && beside == 1 && near == 0, "from a corner: " + far + ", " + beside + ", " + near);
+        boolean[] alone = {true, false, false, false};
+        boolean[] pair = {true, true, false, false};
+        check(helper, VaseFlowers.rise(0, alone, south) == 0 && VaseFlowers.lean(0, alone, south) == null,
+                "a flower alone stands as it is");
+        check(helper, VaseFlowers.rise(0, pair, south) == 0 && VaseFlowers.rise(1, pair, south) == 0
+                && VaseFlowers.lean(1, pair, south) == null, "two side by side stand as they are");
+        check(helper, VaseFlowers.height(2, 2) == VaseFlowers.WHOLE && VaseFlowers.height(0, 2) == 0
+                && VaseFlowers.height(2, 0) == VaseFlowers.HEIGHTS.size() - 1, "a cut and a rise make up the height");
+        helper.succeed();
     }
 
     /**
@@ -424,8 +1193,8 @@ final class DecorTests {
     /**
      * Sneaking, a bottle goes down on top of a block, and more beside it up to four, each as it was (a potion keeps its
      * potion) and coloured by what is in it; not without sneaking, nor on a block's side, nor into water (so a glass
-     * bottle aimed at a river bed still fills). An empty hand takes back the last one set down, the pick key gives it,
-     * and broken - its support gone, or washed off by water - they all drop.
+     * bottle aimed at a river bed still fills). An empty hand takes back the one clicked, the pick key gives the last
+     * one set down, and broken - its support gone, or washed off by water - they all drop.
      */
     private static void bottlesSetDown(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -470,9 +1239,9 @@ final class DecorTests {
 
         player.setShiftKeyDown(false);
         player.getInventory().clearContent();
-        use(helper, player, at, Direction.NORTH, ItemStack.EMPTY);
+        useOnBottle(helper, player, at, 3, ItemStack.EMPTY);
         check(helper, player.getInventory().countItem(ModOil.VEGETABLE_OIL_BOTTLE.get()) == 1
-                && helper.getBlockState(at).getValue(PlacedBottlesBlock.BOTTLES) == 3, "an empty hand takes the last one back");
+                && helper.getBlockState(at).getValue(PlacedBottlesBlock.BOTTLES) == 3, "an empty hand takes the one clicked back");
         check(helper, player.getMainHandItem().isEmpty(), "into the inventory, the hand left empty");
 
         // water: a glass bottle aimed at the bed under it is left to fill

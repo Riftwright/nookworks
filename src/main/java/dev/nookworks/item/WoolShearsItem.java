@@ -6,8 +6,8 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.mixin.MobAccessor;
 import dev.nookworks.registry.ModItems;
-import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -15,42 +15,51 @@ import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.IShearable;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * Fine Shears (上質なはさみ; the id stays wool_shears): spring shears with brass handles, made for wool. Vanilla's shears cut a sheep's lead before its wool
- * (since 1.21.6), so a sheep kept on a lead had to be let loose to be shorn; these shear it and leave the lead as it is,
- * held by a player or tied to a post. They give a little more, too: each shearing rolls once for a wool more, at one in
- * {@link #BONUS_ODDS}, and Fortune rolls again for each level. A dispenser holding them shears a sheep in front of it,
- * leads left alone. Used by hand on a vine they cut it, and it stops spreading ({@link dev.nookworks.feature.TrimmedVines};
- * theirs alone since 2026-10-06, the dispenser leaving vines be). By hand they trim the tip of a cave vine, a weeping or
- * twisting vine or kelp, as vanilla's shears do, and it grows no further (the user, 2026-10-06). They cut nothing else:
- * no leads, no leaves, no other mob.
+ * Fine Shears (上質なハサミ; the id stays wool_shears): spring shears with brass handles, vanilla's shears made better
+ * (the user, 2026-11-30: 「上質ハサミはバニラのハサミの上位互換として機能するように設計したい。バニラのハサミでできることは全部
+ * できる（リード外す以外）」). Everything vanilla's shears do, they do - leaves, cobwebs, wool and vines mined and dropped,
+ * pumpkins carved, beehives harvested, tripwire disarmed, mooshrooms, snow golems, bogged and the rest shorn, saddles and
+ * armor taken off, tied loads untied, a growing plant's tip trimmed, the same in a dispenser - but never cut or let go a
+ * lead. On top: more uses (320 to vanilla's 238); a sheep on a lead shorn with the lead left on, and now and then a wool
+ * more ({@link #BONUS_ODDS}, Fortune rolling again a level); a vine cut so it stops spreading
+ * ({@link dev.nookworks.feature.TrimmedVines}, theirs alone); a Hanging Planter or hung glow berries stopped, as any
+ * shears do.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
-public class WoolShearsItem extends Item {
+public class WoolShearsItem extends ShearsItem {
     /** Each roll for a wool more comes up one time in this many. */
     public static final int BONUS_ODDS = 3;
 
@@ -58,34 +67,7 @@ public class WoolShearsItem extends Item {
         super(properties);
     }
 
-    /** Trimming a growing plant's tip, as vanilla's shears do - and nothing else of theirs (no leaves, no cobwebs). */
-    @Override
-    public boolean canPerformAction(ItemInstance stack, ItemAbility ability) {
-        return ability == ItemAbilities.SHEARS_TRIM;
-    }
-
-    /** A cave vine's, a weeping or twisting vine's or kelp's tip clicked: trimmed, so it grows no further, as vanilla's shears do. */
-    @Override
-    public InteractionResult useOn(UseOnContext context) {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        BlockState trimmed = level.getBlockState(pos).getToolModifiedState(context, ItemAbilities.SHEARS_TRIM, false);
-        if (trimmed == null) {
-            return super.useOn(context);
-        }
-        Player player = context.getPlayer();
-        if (player instanceof ServerPlayer server) {
-            CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(server, pos, context.getItemInHand());
-        }
-        level.setBlockAndUpdate(pos, trimmed);
-        level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, trimmed));
-        if (player != null) {
-            context.getItemInHand().hurtAndBreak(1, player, context.getHand().asEquipmentSlot());
-        }
-        return InteractionResult.SUCCESS;
-    }
-
-    /** Fortune goes on them, by anvil and at the enchanting table, besides what any tool with durability takes. */
+    /** Fortune goes on them, by anvil and at the enchanting table, besides what vanilla's shears take. */
     @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         return enchantment.is(Enchantments.FORTUNE) || super.supportsEnchantment(stack, enchantment);
@@ -132,30 +114,82 @@ public class WoolShearsItem extends Item {
         return true;
     }
 
+    /** A lead is on {@code entity}, or tied to it (a mob it leads, a fence knot's mobs). */
+    static boolean leashed(Entity entity) {
+        return entity instanceof Leashable leashable && leashable.isLeashed() || !Leashable.leashableLeashedTo(entity).isEmpty();
+    }
+
     /**
-     * A click on a sheep with them, before the game's own handling of the click: that would cut a lead the sheep is tied
-     * by, or untie it from the player leading it, before its wool was looked at. A sheep with no wool is left to the game.
+     * A click with them on a mob or other entity, before the game's own handling of it. A sheep with wool is shorn here,
+     * whatever leads it. Anything else with a lead on it or tied to it is done here too, as vanilla's click would do it
+     * but for its first step, which cuts the lead (and an empty-handed one, which lets a mob you lead go): its saddle,
+     * harness, carpet or armor taken off, else it shorn, else nothing - the lead stays, and the click ends there (the
+     * other hand not tried). With no lead about, the game's own handling is vanilla's shears', which these are.
      */
     // low, as the Mob Bottle's capture is: the shearing is done in here, so a claim mod listening at the usual priority
     // is heard first
-    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOW)
+    @SubscribeEvent(priority = EventPriority.LOW)
     static void onInteract(PlayerInteractEvent.EntityInteract event) {
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof WoolShearsItem) || !(event.getTarget() instanceof Sheep sheep)) {
+        Entity target = event.getTarget();
+        Player player = event.getEntity();
+        Level level = event.getLevel();
+        InteractionHand hand = event.getHand();
+        if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && player.getOffhandItem().getItem() instanceof WoolShearsItem
+                && leashed(target) && hasWork(target, player, player.getOffhandItem(), level)) {
+            // the Fine Shears in the other hand get their turn: the empty hand's click would let a mob you lead go first
+            // (r26: a led sheep walked off, its wool on), as the tied loads' shears do
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.PASS);
             return;
         }
-        Player player = event.getEntity();
-        if (!sheep.isShearable(player, stack, event.getLevel(), sheep.blockPosition())) {
+        if (!(stack.getItem() instanceof WoolShearsItem)) {
+            return;
+        }
+        if (target instanceof Sheep sheep && sheep.isShearable(player, stack, level, sheep.blockPosition())) {
+            event.setCanceled(true);
+            if (level instanceof ServerLevel server) {
+                shear(server, sheep, player, stack);
+                stack.hurtAndBreak(1, player, hand);
+                event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
+            } else {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+            }
+            return;
+        }
+        if (!leashed(target)) {
             return;
         }
         event.setCanceled(true);
-        if (event.getLevel() instanceof ServerLevel level) {
-            shear(level, sheep, player, stack);
-            stack.hurtAndBreak(1, player, event.getHand());
-            event.setCancellationResult(InteractionResult.SUCCESS_SERVER);
-        } else {
-            event.setCancellationResult(InteractionResult.SUCCESS);
+        // nothing to do on a mob you lead, or on a fence's knot, is still the end of the click: a pass would have the
+        // client try the other hand, and an empty one lets go a mob you lead (seen in the agent client, 2026-11-30) or
+        // takes the knot's mobs. On anything else - a wandering trader with his llamas, a boat tied up, a horse on a post
+        // - the other hand gets its turn, to trade, board or ride, as with any other item; no lead is cut (r26: the
+        // trader could not be traded with, shears in hand)
+        boolean held = target instanceof net.minecraft.world.entity.decoration.LeashFenceKnotEntity
+                || target instanceof Leashable leashable && leashable.getLeashHolder() == player;
+        InteractionResult result = held ? InteractionResult.CONSUME : InteractionResult.PASS;
+        if (target instanceof Mob mob && !player.isSecondaryUseActive() && ((MobAccessor) mob).nookworks$canShearEquipment(player)
+                && ((MobAccessor) mob).nookworks$attemptToShearEquipment(player, hand, stack)) {
+            result = InteractionResult.SUCCESS;
+        } else if (target instanceof IShearable shearable && shearable.isShearable(player, stack, level, target.blockPosition())) {
+            BlockPos pos = target.blockPosition();
+            List<ItemStack> drops = shearable.onSheared(player, stack, level, pos);
+            if (level instanceof ServerLevel server) {
+                drops.forEach(drop -> shearable.spawnShearedDrop(server, pos, drop));
+                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+            }
+            target.gameEvent(GameEvent.SHEAR, player);
+            result = InteractionResult.SUCCESS;
         }
+        event.setCancellationResult(result);
+    }
+
+    /** Whether the Fine Shears {@code shears} have something to do to {@code target}: wool, equipment, or a shearing. */
+    static boolean hasWork(Entity target, Player player, ItemStack shears, Level level) {
+        return target instanceof Sheep sheep && sheep.isShearable(player, shears, level, sheep.blockPosition())
+                || target instanceof Mob mob && ((MobAccessor) mob).nookworks$canShearEquipment(player)
+                || target instanceof IShearable shearable && shearable.isShearable(player, shears, level, target.blockPosition());
     }
 
     @SubscribeEvent
@@ -163,21 +197,53 @@ public class WoolShearsItem extends Item {
         event.enqueueWork(() -> DispenserBlock.registerBehavior(ModItems.WOOL_SHEARS.get(), new Dispense()));
     }
 
-    /** From a dispenser: the first sheep with wool in the block in front of it, shorn, its lead left on. */
+    /**
+     * From a dispenser, what vanilla's shears do from one, leads left on: a block's harvest by shears (another mod's,
+     * through NeoForge), a full beehive's honeycomb, a cut flower from a planted one (dev.nookworks.decor.CutFlowers),
+     * then the first entity in front that can be shorn - a sheep with the wool more, a mooshroom, a tied load - where
+     * vanilla's cut the first lead they find instead.
+     */
     static final class Dispense extends OptionalDispenseItemBehavior {
         @Override
         protected ItemStack execute(BlockSource source, ItemStack stack) {
             ServerLevel level = source.level();
             Direction facing = source.state().getValue(DispenserBlock.FACING);
-            this.setSuccess(false);
-            for (Sheep sheep : level.getEntitiesOfClass(Sheep.class, new AABB(source.pos().relative(facing)))) {
-                if (shear(level, sheep, null, stack)) {
-                    stack.hurtAndBreak(1, level, null, item -> {});
-                    this.setSuccess(true);
-                    break;
-                }
+            BlockPos pos = source.pos().relative(facing);
+            boolean done = CommonHooks.tryDispenseShearsHarvestBlock(source, stack, level, pos) || shearBeehive(level, stack, pos)
+                    || dev.nookworks.decor.CutFlowers.cut(level, pos, null, facing.getOpposite()) || shearEntity(level, pos, stack);
+            this.setSuccess(done);
+            if (done) {
+                stack.hurtAndBreak(1, level, null, item -> {});
             }
             return stack;
+        }
+
+        private static boolean shearBeehive(ServerLevel level, ItemStack stack, BlockPos pos) {
+            BlockState state = level.getBlockState(pos);
+            if (!state.is(BlockTags.BEEHIVES) || !(state.getBlock() instanceof BeehiveBlock hive)
+                    || !state.hasProperty(BeehiveBlock.HONEY_LEVEL) || state.getValue(BeehiveBlock.HONEY_LEVEL) < BeehiveBlock.MAX_HONEY_LEVELS) {
+                return false;
+            }
+            level.playSound(null, pos, SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
+            BeehiveBlock.dropHoneycomb(level, stack, state, level.getBlockEntity(pos), null, pos);
+            hive.releaseBeesAndResetHoneyLevel(level, state, pos, null, BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
+            level.gameEvent(null, GameEvent.SHEAR, pos);
+            return true;
+        }
+
+        private static boolean shearEntity(ServerLevel level, BlockPos pos, ItemStack stack) {
+            for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+                if (entity instanceof Sheep sheep) {
+                    if (shear(level, sheep, null, stack)) {
+                        return true;
+                    }
+                } else if (entity instanceof IShearable shearable && shearable.isShearable(null, stack, level, pos)) {
+                    shearable.onSheared(null, stack, level, pos).forEach(drop -> shearable.spawnShearedDrop(level, pos, drop));
+                    level.gameEvent(null, GameEvent.SHEAR, pos);
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

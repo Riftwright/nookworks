@@ -134,12 +134,13 @@ public final class Permission {
         if (!level.mayInteract(actor, pos)) {
             return false;
         }
+        boolean outer = asking; // put back as found: asked inside another question, that one is still asking (r27)
         asking = true;
         if (!level.isLoaded(pos)) {
             try { // asked as it stands, not changed for the asking (the snapshot reads the block, which loads the chunk: callers load it first)
                 return !EventHooks.onBlockPlace(actor, BlockSnapshot.create(level.dimension(), level, pos), against);
             } finally {
-                asking = false;
+                asking = outer;
             }
         }
         BlockPos cell = pos.immutable();
@@ -160,7 +161,7 @@ public final class Permission {
                     level.sendBlockUpdated(cell, before, before, QUIET); // as a snapshot's restore tells clients
                 }
             }
-            asking = false;
+            asking = outer;
         }
     }
 

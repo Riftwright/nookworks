@@ -50,9 +50,11 @@ public final class FuelAndCompost {
         burns(event, ContextIntProviders.COOKING_TIME_WOOD_SLABS, "wooden_tray");
         burns(event, ContextIntProviders.COOKING_TIME_BAMBOO, "wood_chips");
         burns(event, ContextIntProviders.COOKING_TIME_COAL_BLOCK, "vegetable_oil_bucket", "biodiesel_bucket");
+        burns(event, ContextIntProviders.COOKING_TIME_WOOD_ITEMS_SMALL, "dead_twig"); // a stick's
 
         compost(event, ContextIntProviders.COMPOSTABLE_LOW, "dawnwood_leaves", "rare_seed", "brown_rice", "white_rice",
-                "corn_kernels", "sunflower_seeds", "end_seed");
+                "corn_kernels", "sunflower_seeds", "end_seed", "dead_twig");
+        compost(event, ContextIntProviders.COMPOSTABLE_MEDIUM, "cut_flower"); // a flower's
         compost(event, ContextIntProviders.COMPOSTABLE_LOW_MEDIUM, "oil_cake", "rice_bran", "bread_dough", "risen_dough",
                 "udon_dough", "raw_udon", "pancake_batter", "donut_dough");
         // the vegetables pickled and the wheat ground as the vegetables and wheat; what is baked or cooked of them as

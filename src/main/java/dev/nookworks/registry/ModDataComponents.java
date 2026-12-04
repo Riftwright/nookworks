@@ -187,6 +187,24 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Unit>> RECOVERED = COMPONENTS.registerComponentType("recovered",
             b -> b.persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC));
 
+    /**
+     * The flower a Cut Flower was cut from, by its item's id (dev.nookworks.decor.CutFlowers): its name, its look in the
+     * hand and in a vase.
+     */
+    public static final Supplier<DataComponentType<Identifier>> FLOWER = COMPONENTS.registerComponentType("flower",
+            b -> b.persistent(Identifier.CODEC).networkSynchronized(Identifier.STREAM_CODEC));
+
+    /** How far a Cut Flower's or a Dead Twig's stem has been cut back by the Fine Shears in a vase: one step or two. */
+    public static final Supplier<DataComponentType<Integer>> STEM_CUT = COMPONENTS.registerComponentType("stem_cut",
+            b -> b.persistent(Codec.intRange(1, 2)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /**
+     * How long a Cut Flower has left out of water, in ticks, when it has stood a while in an empty vessel; a fresh one
+     * has none (dev.nookworks.decor.Vases#LIFE).
+     */
+    public static final Supplier<DataComponentType<Integer>> FRESHNESS = COMPONENTS.registerComponentType("freshness",
+            b -> b.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     /** An id's namespace as the game allows one (lower case, digits, {@code _ . -}), or an error. */
     private static DataResult<String> namespace(String namespace) {
         return !namespace.isEmpty() && Identifier.isValidNamespace(namespace) ? DataResult.success(namespace)

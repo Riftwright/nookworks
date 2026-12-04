@@ -166,6 +166,10 @@ public final class ModBlockEntities {
             "standing_mirror", () -> new BlockEntityType<>(dev.nookworks.decor.StandingMirrorBlockEntity::new, ModBlocks.STANDING_MIRROR.get()));
     public static final Supplier<BlockEntityType<PlacedBottlesBlockEntity>> PLACED_BOTTLES = BLOCK_ENTITY_TYPES.register(
             "placed_bottles", () -> new BlockEntityType<>(PlacedBottlesBlockEntity::new, ModBlocks.PLACED_BOTTLES.get()));
+    /** The flowers standing in wine glasses and mugs (dev.nookworks.decor.TablewareBlockEntity). */
+    public static final Supplier<BlockEntityType<dev.nookworks.decor.TablewareBlockEntity>> TABLEWARE = BLOCK_ENTITY_TYPES.register(
+            "tableware", () -> new BlockEntityType<>(dev.nookworks.decor.TablewareBlockEntity::new, ModBlocks.WINE_GLASS.get(),
+                    ModBlocks.MUG.get()));
     public static final Supplier<BlockEntityType<TrayBlockEntity>> TRAY = BLOCK_ENTITY_TYPES.register(
             "wooden_tray", () -> new BlockEntityType<>(TrayBlockEntity::new, ModKitchen.WOODEN_TRAY.get()));
     public static final Supplier<BlockEntityType<PlateBlockEntity>> PLATE = BLOCK_ENTITY_TYPES.register(

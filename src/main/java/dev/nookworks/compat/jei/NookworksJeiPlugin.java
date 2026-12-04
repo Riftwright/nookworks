@@ -83,6 +83,8 @@ public class NookworksJeiPlugin implements IModPlugin {
         // the list, with its own page; r21)
         registration.registerFromDataComponentTypes(ModItems.MOB_BOTTLE.get(), ModDataComponents.CAPTURED_ENTITY.get(),
                 DataComponents.ITEM_MODEL);
+        // a cut flower by the flower it was cut from (not by its stem's cut, nor how fresh it is)
+        registration.registerFromDataComponentTypes(ModItems.CUT_FLOWER.get(), ModDataComponents.FLOWER.get());
     }
 
     /** Every item found by its English name too, while the game is in another language (EnglishSearch). */
@@ -122,6 +124,9 @@ public class NookworksJeiPlugin implements IModPlugin {
                 // a label is listed by what it shows (the subtypes above): the page goes on the one listed, the
                 // creative tab's, since on a blank label - listed nowhere - nobody found it
                 registration.addItemStackInfo(LabelItem.sample(), text);
+            } else if (item == ModItems.CUT_FLOWER.get()) {
+                // listed by the flower it was cut from: the page on each of them
+                dev.nookworks.decor.CutFlowers.all().forEach(flower -> registration.addItemStackInfo(flower, text));
             } else {
                 registration.addIngredientInfo(item, text);
             }

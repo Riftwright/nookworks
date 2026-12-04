@@ -1,64 +1,590 @@
 {
-  "variants": {
-    "facing=north,count=1": {
-      "model": "nookworks:block/mug_1"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "count": "1"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_1"
+      }
     },
-    "facing=east,count=1": {
-      "model": "nookworks:block/mug_1",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "count": "1",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_1_0"
+      }
     },
-    "facing=south,count=1": {
-      "model": "nookworks:block/mug_1",
-      "y": 180
+    {
+      "when": {
+        "facing": "east",
+        "count": "1"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_1",
+        "y": 90
+      }
     },
-    "facing=west,count=1": {
-      "model": "nookworks:block/mug_1",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "count": "1",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_1_0",
+        "y": 90
+      }
     },
-    "facing=north,count=2": {
-      "model": "nookworks:block/mug_2"
+    {
+      "when": {
+        "facing": "south",
+        "count": "1"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_1",
+        "y": 180
+      }
     },
-    "facing=east,count=2": {
-      "model": "nookworks:block/mug_2",
-      "y": 90
+    {
+      "when": {
+        "facing": "south",
+        "count": "1",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_1_0",
+        "y": 180
+      }
     },
-    "facing=south,count=2": {
-      "model": "nookworks:block/mug_2",
-      "y": 180
+    {
+      "when": {
+        "facing": "west",
+        "count": "1"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_1",
+        "y": 270
+      }
     },
-    "facing=west,count=2": {
-      "model": "nookworks:block/mug_2",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "count": "1",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_1_0",
+        "y": 270
+      }
     },
-    "facing=north,count=3": {
-      "model": "nookworks:block/mug_3"
+    {
+      "when": {
+        "facing": "north",
+        "count": "2"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_2"
+      }
     },
-    "facing=east,count=3": {
-      "model": "nookworks:block/mug_3",
-      "y": 90
+    {
+      "when": {
+        "facing": "north",
+        "count": "2",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_0"
+      }
     },
-    "facing=south,count=3": {
-      "model": "nookworks:block/mug_3",
-      "y": 180
+    {
+      "when": {
+        "facing": "north",
+        "count": "2",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_1"
+      }
     },
-    "facing=west,count=3": {
-      "model": "nookworks:block/mug_3",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "count": "2"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_2",
+        "y": 90
+      }
     },
-    "facing=north,count=4": {
-      "model": "nookworks:block/mug_4"
+    {
+      "when": {
+        "facing": "east",
+        "count": "2",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_0",
+        "y": 90
+      }
     },
-    "facing=east,count=4": {
-      "model": "nookworks:block/mug_4",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "count": "2",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_1",
+        "y": 90
+      }
     },
-    "facing=south,count=4": {
-      "model": "nookworks:block/mug_4",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "count": "2"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_2",
+        "y": 180
+      }
     },
-    "facing=west,count=4": {
-      "model": "nookworks:block/mug_4",
-      "y": 270
+    {
+      "when": {
+        "facing": "south",
+        "count": "2",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "2",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "2"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "2",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "2",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_2_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_3_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_3": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_3": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_3": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_0": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_1": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_2": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_3": "water"
+      },
+      "apply": {
+        "model": "nookworks:block/mug_water_4_3",
+        "y": 270
+      }
     }
-  }
+  ]
 }

@@ -1,0 +1,58 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "side": "nookworks:block/vase/azure_bluet_up2",
+    "particle": "nookworks:block/vase/azure_bluet_up2"
+  },
+  "elements": [
+    {
+      "from": [
+        8.0,
+        0.5,
+        4
+      ],
+      "to": [
+        8.0,
+        16.5,
+        12
+      ],
+      "shade": false,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        8.0,
+        0.5,
+        4
+      ],
+      "to": [
+        8.0,
+        16.5,
+        12
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

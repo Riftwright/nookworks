@@ -44,7 +44,8 @@ import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
  * with a sight glass down each side showing which and how much. Pipes, pumps and machines fill it through the ordinary
  * fluid capability, from any side but the bottom, and it pours out of its bottom into whatever is under it that takes
  * it - a pipe, a machine, another tank - a pipe's worth a tick; buckets and bottles by hand. It keeps what it holds
- * when broken.
+ * when broken. Tanks set one on another are one tank, up to sixteen ({@link CopperTankColumn}): what a neighbour is
+ * handed, a bucket's and a bottle's, a comparator's and the readout are the column's.
  */
 public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawRights.Owned, WindowFluid {
     public static final int CAPACITY = 16_000;
@@ -66,6 +67,11 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
     private final ResourceHandler<FluidResource> bottom = Tanks.drainOnly(this.fluid);
     private @Nullable BlockCapabilityCache<
             ResourceHandler<FluidResource>, @Nullable Direction> below;
+    /** The column through this tank, and the same seen from below (giving out only): made the first time it is asked for. */
+    private @Nullable CopperTankColumn column;
+    private @Nullable ResourceHandler<FluidResource> columnBottom;
+    /** The column as each side but the bottom sees it, a pipe's putting in told to its tanks ({@link CopperTankColumn#fromSide}). */
+    private CopperTankColumn @Nullable [] columnSides;
 
     public CopperTankBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.COPPER_TANK.get(), pos, state);
@@ -81,9 +87,35 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
         return this.fluid;
     }
 
-    /** What a neighbour on {@code side} sees: the tank, but from below one that only lets fluid out. */
+    /**
+     * What a neighbour on {@code side} sees: the tank, but from below one that only lets fluid out - and, with a tank
+     * over or under it, the column it stands in ({@link CopperTankColumn}): the same live column for as long as it stands,
+     * following the stack as it grows and shrinks, so a pipe keeps what it was handed. A tank set down or broken tells
+     * the pipes at the tanks over and under it to ask again, for those turn between their own tank and their column.
+     */
     public ResourceHandler<FluidResource> handlerFor(@Nullable Direction side) {
-        return side == Direction.DOWN ? this.bottom : side == null ? this.fluid : this.piped(side);
+        if (!CopperTankColumn.stacked(this)) {
+            return side == Direction.DOWN ? this.bottom : side == null ? this.fluid : this.piped(side);
+        }
+        if (this.column == null || this.columnBottom == null || this.columnSides == null) {
+            this.column = CopperTankColumn.following(this);
+            this.columnBottom = Tanks.drainOnly(this.column);
+            CopperTankColumn[] sides = new CopperTankColumn[Direction.values().length];
+            for (Direction each : Direction.values()) {
+                sides[each.ordinal()] = this.column.fromSide(each);
+            }
+            this.columnSides = sides;
+        }
+        return side == Direction.DOWN ? this.columnBottom : side == null ? this.column : this.columnSides[side.ordinal()];
+    }
+
+    /**
+     * The tank as one to fill and draw by hand, or from a machine under it: the column it stands in, else itself (what
+     * a bucket, a bottle and {@link Tanks#above} use).
+     */
+    public ResourceHandler<FluidResource> whole() {
+        CopperTankColumn column = CopperTankColumn.of(this);
+        return column != null ? column : this.fluid;
     }
 
     /**
@@ -95,9 +127,9 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
     private boolean wasFull;
 
     /**
-     * Marks liquid as coming in from a pipe now (API): for an add-on that fills this tank through a handler of its own -
-     * nookTechnology's column of stacked tanks, seen by pipes as one - and so passes by the side handler that marks it.
-     * Call it as the liquid goes in; a fill to the brim in this tick is then the pack's quest "fill a tank".
+     * Marks liquid as coming in from a pipe now (API): for whatever fills this tank through a handler other than its
+     * side's, which marks it - the column of stacked tanks ({@link CopperTankColumn}), an add-on's own. Call it as the
+     * liquid goes in; a fill to the brim in this tick is then the pack's quest "fill a tank".
      */
     public void pipedIn() {
         if (this.level != null) {
@@ -153,7 +185,8 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
     /**
      * Pours down into whatever is under it that takes what it holds - asked as a pipe's giving is, across a claim's floor
      * as across its edge: a claimed tank on a claim's bottom layer poured into a stranger's tank set under it (r15 fix
-     * check 8).
+     * check 8). Into a tank under it, that tank itself, not the column the two stand in: one set full on empty ones
+     * settles into them, rather than being handed back up the column it is part of.
      */
     public static void serverTick(Level level, BlockPos pos, BlockState state, CopperTankBlockEntity tank) {
         if (tank.amount() <= 0 || !(level instanceof ServerLevel server) || !server.isLoaded(pos.below())) {
@@ -163,7 +196,8 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
             tank.below = BlockCapabilityCache.create(
                     Capabilities.Fluid.BLOCK, server, pos.below(), Direction.UP);
         }
-        var target = tank.below.getCapability();
+        ResourceHandler<FluidResource> target = server.getBlockEntity(pos.below()) instanceof CopperTankBlockEntity under
+                ? under.fluidHandler() : tank.below.getCapability();
         if (target != null && DrawRights.mayMove(server, pos, tank, pos.below(), server.getBlockEntity(pos.below()))) {
             Move.transfer(tank.fluid, target, tank.resource(), Math.min(POUR, tank.amount()));
         }
@@ -187,6 +221,15 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
         this.wasFull = full;
         if (this.level != null && !this.level.isClientSide()) {
             this.level.updateNeighbourForOutputSignal(this.worldPosition, this.getBlockState().getBlock());
+            // a comparator at any tank of a column reads the whole: each hears of a change in one
+            CopperTankColumn column = this.isRemoved() ? null : CopperTankColumn.of(this);
+            if (column != null) {
+                for (CopperTankBlockEntity tank : column.tanks()) {
+                    if (tank != this) {
+                        this.level.updateNeighbourForOutputSignal(tank.getBlockPos(), tank.getBlockState().getBlock());
+                    }
+                }
+            }
         }
         this.show();
     }
@@ -208,17 +251,24 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
         }
     }
 
+    /** Set down (or loaded): the pipes at the tanks over and under it ask again, and are handed the column it now makes. */
     @Override
     public void onLoad() {
         super.onLoad();
         PipePorts.showOnLoad(this);
         if (this.level instanceof ServerLevel server) {
             server.getServer().execute(this::show);
+            BlockPos pos = this.worldPosition;
+            server.getServer().execute(() -> CopperTankColumn.neighboursAskAgain(server, pos));
         }
     }
 
+    /** How full it is, from 1 (a drop) to 15 (full); 0 empty. A tank of a column reads the column's whole. */
     public int comparatorSignal() {
-        return this.amount() <= 0 ? 0 : 1 + this.amount() * 14 / CAPACITY;
+        CopperTankColumn column = CopperTankColumn.of(this);
+        int amount = column != null ? column.amount() : this.amount();
+        int capacity = column != null ? column.capacity() : CAPACITY;
+        return amount <= 0 ? 0 : 1 + (int) ((long) amount * 14 / capacity);
     }
 
     @Override
@@ -228,6 +278,14 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
 
     @Override
     public void readout(Consumer<Component> lines) {
+        CopperTankColumn column = CopperTankColumn.of(this);
+        if (column != null) { // a tank of a column: the column's whole, and how many tanks it is
+            int amount = column.amount();
+            lines.accept(amount <= 0 ? Component.translatable("nookworks.copper_tank.column.empty", column.tanks().size(), column.capacity())
+                    : Component.translatable("nookworks.copper_tank.column", column.tanks().size(), column.getResource(0).toStack(1).getHoverName(),
+                            amount, column.capacity()));
+            return;
+        }
         if (this.amount() <= 0) {
             lines.accept(Component.translatable("nookworks.copper_tank.empty", CAPACITY));
         } else {

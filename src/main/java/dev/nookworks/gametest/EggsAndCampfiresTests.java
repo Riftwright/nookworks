@@ -7,6 +7,7 @@ import java.util.List;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.feature.UnlitCampfires;
+import dev.nookworks.cooking.PotPieces;
 import dev.nookworks.cooking.PotRecipe;
 import dev.nookworks.registry.ModCooking;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,26 @@ import net.minecraft.world.phys.Vec3;
  * unlit and lit with flint and steel (the user, the same day).
  */
 final class EggsAndCampfiresTests {
+    /**
+     * The pot draws as many eggs as it boils, and as many Boiled Eggs when they are done (the user, 2026-11-30: four eggs in
+     * showed three, then four): one kind alone shows every one up to the seven a pot has room for, before and after alike;
+     * several kinds each get a piece in turn, so none is left out; room already taken is left alone.
+     */
+    static void potDrawsEveryEgg(net.minecraft.gametest.framework.GameTestHelper helper) {
+        for (int n = 1; n <= 8; n++) {
+            int raw = PotPieces.shown(new int[] {n}, PotPieces.MOST)[0];
+            check(helper, raw == Math.min(n, PotPieces.MOST), n + " eggs in: " + raw + " drawn");
+            check(helper, raw == PotPieces.dishShown(n, false), n + " eggs drawn as " + raw + " but boiled as " + PotPieces.dishShown(n, false));
+        }
+        check(helper, java.util.Arrays.equals(PotPieces.shown(new int[] {3, 3, 3, 3, 3}, PotPieces.MOST), new int[] {2, 2, 1, 1, 1}),
+                "five kinds of three: each drawn, seven in all: " + java.util.Arrays.toString(PotPieces.shown(new int[] {3, 3, 3, 3, 3}, PotPieces.MOST)));
+        check(helper, java.util.Arrays.equals(PotPieces.shown(new int[] {4, 0, 1}, PotPieces.MOST), new int[] {4, 0, 1}),
+                "a kind not drawn (0) stays at none, the rest all shown");
+        check(helper, java.util.Arrays.equals(PotPieces.shown(new int[] {4, 4}, 3), new int[] {2, 1}), "only the room left is used");
+        check(helper, PotPieces.dishShown(8, true) == PotPieces.MOST - 2, "dishes waiting beside it take two places");
+        helper.succeed();
+    }
+
     static void register() {
         NookworksGameTests.test("a_placed_campfire_is_unlit_until_lit", EggsAndCampfiresTests::placedCampfireIsUnlit);
         NookworksGameTests.test("a_campfire_item_is_unlit_while_campfires_are_set_down_unlit", EggsAndCampfiresTests::campfireItemUnlit);
@@ -44,6 +65,7 @@ final class EggsAndCampfiresTests {
         NookworksGameTests.test("the_iron_pot_boils_eggs_and_the_pan_rolls_tamagoyaki", 900, EggsAndCampfiresTests::potEggs);
         NookworksGameTests.test("egg_dishes_fill_as_the_table_says", EggsAndCampfiresTests::eggDishValues);
         NookworksGameTests.test("the_iron_pot_takes_no_other_bucket", EggsAndCampfiresTests::potRefusesOtherBuckets);
+        NookworksGameTests.test("the_iron_pot_draws_as_many_eggs_as_it_boils", EggsAndCampfiresTests::potDrawsEveryEgg);
     }
 
     /**

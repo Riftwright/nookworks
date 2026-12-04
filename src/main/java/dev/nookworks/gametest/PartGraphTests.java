@@ -16,6 +16,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.feature.AddonImpact;
 import dev.nookworks.feature.Features;
 import dev.nookworks.feature.PartGraph;
@@ -47,6 +48,7 @@ final class PartGraphTests {
         test("a_part_switched_off_takes_what_nothing_else_reaches", PartGraphTests::takesWhatNothingElseReaches);
         test("every_part_stands_in_one_group_of_the_list", PartGraphTests::everyPartInOneGroup);
         test("another_mods_recipes_held_up_by_our_parts_are_counted", PartGraphTests::addonRecipesCounted);
+        test("a_start_up_switch_turned_off_is_told_what_it_takes", PartGraphTests::startupSwitchOffTold);
     }
 
     /**
@@ -135,6 +137,44 @@ final class PartGraphTests {
                 "an unrelated part stops nothing");
         check(helper, AddonImpact.newlyStopped(gates, part -> !part.equals("motor"), part -> !part.equals("motor"), List.of()).isEmpty(),
                 "what was stopped already is not counted again");
+        helper.succeed();
+    }
+
+    /**
+     * A part's start-up switch turned off on the settings screen is asked as the world's parts list asks (the user,
+     * 2026-12-04, through the add-on's session: Velarium off with nookTechnology in says its machines go): with
+     * nookTechnology's Heavy Hammer and Weighted Core as its files have them (its own conditions beside ours), Velarium
+     * off stops both; a part they do not name stops neither, and Velarium already off nothing more. Every part has the
+     * start-up switch the screen looks it up by.
+     */
+    private static void startupSwitchOffTold(GameTestHelper helper) {
+        AddonImpact.Gate hammer = AddonImpact.gate("nooktech", JsonParser.parseString("{\"neoforge:conditions\":["
+                + "{\"type\":\"nooktech:part\",\"part\":\"heavy_hammer\"},{\"type\":\"nookworks:feature\",\"feature\":\"velarium\"},"
+                + "{\"type\":\"nookworks:available\",\"items\":[\"nookworks:reinforced_rod\",\"nookworks:machine_chassis\","
+                + "\"nookworks:salt\",\"nookworks:tempered_velarium_ingot\"]}],\"type\":\"minecraft:crafting_shaped\"}"));
+        AddonImpact.Gate core = AddonImpact.gate("nooktech", JsonParser.parseString("{\"neoforge:conditions\":["
+                + "{\"type\":\"nookworks:feature\",\"feature\":\"velarium\"}],\"type\":\"minecraft:crafting_shaped\"}"));
+        check(helper, hammer != null && core != null, "the add-on's recipes are read, its own conditions passed over");
+        List<AddonImpact.Gate> gates = List.of(hammer, core);
+        PartsChange.Loss velarium = PartsChange.switchingOff("velarium", part -> true, List.of(), gates);
+        check(helper, velarium.addons().equals(Map.of("nooktech", 2)) && !velarium.none(),
+                "Velarium off stops the add-on's two machines: " + velarium.addons());
+        // r27: what needs Velarium besides its own items (_needs) went unnamed, and with no add-on no screen came at all
+        List<String> named = PartsChange.switchingOff("velarium", part -> true, List.of(), List.of()).items();
+        check(helper, named.contains("nookworks:velarium_hammer") && named.contains("nookworks:velarium_storage_barrel"),
+                "Velarium off names the Velarium Hammer and Storage Barrel that need it: " + named);
+        check(helper, PartsChange.switchingOff("mob_bottle", part -> true, List.of(), List.of()).items().stream()
+                .anyMatch(id -> Features.PARTS.get("barter_terminal").stream().anyMatch(item -> item.toString().equals(id))),
+                "Mob Bottles off names the Barter Terminal, whose part needs them");
+        check(helper, PartsChange.switchingOff("kitchen", part -> true, List.of(), gates).addons().isEmpty(),
+                "a part the add-on does not name stops none of them");
+        check(helper, PartsChange.switchingOff("velarium", part -> !part.equals("velarium"), List.of(), gates).none(),
+                "with Velarium off already, nothing more");
+        check(helper, PartsChange.switchingOff(CELL, part -> true, List.of(), List.of()).items()
+                        .equals(PartsChange.newlyLost(part -> true, part -> !part.equals(CELL), List.of())),
+                "the items it takes are the parts list's");
+        List<String> unswitched = Features.PARTS.keySet().stream().filter(part -> NookworksStartupConfig.feature(part) == null).toList();
+        check(helper, unswitched.isEmpty(), "every part has a start-up switch: " + unswitched);
         helper.succeed();
     }
 

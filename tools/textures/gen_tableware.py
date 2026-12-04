@@ -3,12 +3,14 @@ with texkit.shade (all plain: glaze and food); models, blockstates, item definit
 
 Dishes, set out on a Wooden Tray or a Plate (drawn by DishModels; never straight on the table):
 - dish_udon      udon in a round navy glazed bowl (the item's bowl) under a white rim, fishcake, chopsticks across
-- dish_tonkatsu  a cutlet sliced in five, the cut faces pale, with a heap of shredded cabbage behind and mustard
+- dish_tonkatsu  a cutlet sliced in five, the cut faces pale, with a heap of shredded cabbage behind it (to the
+                 north, the back as the diner sees it) and mustard by the cabbage
 - dish_karaage   five pieces of karaage piled on a lettuce leaf, with a wedge of lemon
 - dish_donut     a round ring of dough with a sugar glaze on top
 Tableware:
 - plate          a round white glazed plate, its rim raised (one dish on it)
-- wine_glass     a clear glass on a stem, one to four to a block
+- wine_glass     a clear glass on a stem, one to four to a block; water poured in each (drink_<i>=water) a model of its
+                 own over it, wine_glass_water_<count>_<i>, and the same for the mug (dev.nookworks.decor.TablewareBlock)
 - mug            a white glazed mug with a blue band, a lip and a handle, one to four to a block
 Redrawn 2026-11-05: round where they were square, in whole pixels as vanilla's round things are (the user found a
 half-pixel version too much: "マイクラらしさを残して").
@@ -244,6 +246,14 @@ def dish(textures, elements, translucent=False):
     return m
 
 
+def water(elements):
+    """A model of water in a vessel: vanilla's water, see-through and tinted (tint 0, the water's colour where it is)."""
+    for element in elements:
+        for face in element["faces"].values():
+            face["tintindex"] = 0
+    return dish({"water": "minecraft:block/water_still"}, elements, translucent=True)
+
+
 def t(name):
     return "nookworks:block/" + name
 
@@ -298,10 +308,13 @@ def models():
              box([4, 4.5, 9], [12, 5, 9.5], "stick"), box([4, 4.5, 10], [12, 5, 10.5], "stick")]
     out["block/dish_udon"] = dish({"side": t("dish_bowl_side"), "top": t("dish_udon_top"), "rim": t("plate_side"),
                                    "naruto": t("dish_naruto"), "stick": "minecraft:block/stripped_bamboo_block"}, udon)
-    # five slices side by side, a pixel's gap between them for the pale cut faces, a heap of shredded cabbage behind
-    slices = [box([3.5 + i * 1.9, 0, 4.5 + (i % 2) * 0.5], [5 + i * 1.9, 1.5, 9.5 + (i % 2) * 0.5], "crumb", cut="cut") for i in range(5)]
-    cabbage = blob(disc(8, 11.5, 2, sx=2), 0, 1, "cabbage", step=1, area=(3, 13, 9, 14)) \
-        + blob(disc(8, 11.5, 1, sx=2.5), 1, 2, "cabbage", step=1, area=(3, 13, 9, 14))
+    # five slices side by side, a pixel's gap between them for the pale cut faces, a heap of shredded cabbage behind -
+    # behind as the diner sees it: a dish's front is its south, toward whoever set it down (PlateRenderer), so the
+    # cabbage is to the north and the cutlet before it (the user, 2026-12-02: キャベツが奥にある方が自然; it was the
+    # other way round), the mustard by the cabbage at the back
+    slices = [box([3.5 + i * 1.9, 0, 6.5 - (i % 2) * 0.5], [5 + i * 1.9, 1.5, 11.5 - (i % 2) * 0.5], "crumb", cut="cut") for i in range(5)]
+    cabbage = blob(disc(8, 4.5, 2, sx=2), 0, 1, "cabbage", step=1, area=(3, 13, 2, 7)) \
+        + blob(disc(8, 4.5, 1, sx=2.5), 1, 2, "cabbage", step=1, area=(3, 13, 2, 7))
     out["block/dish_tonkatsu"] = dish({"crumb": t("dish_katsu_crumb"), "cut": t("dish_katsu_cut"), "cabbage": t("dish_cabbage"),
                                        "mustard": t("dish_lemon")},
                                       slices + cabbage + [box([12.8, 0, 5], [13.8, 0.5, 6], "mustard")])
@@ -342,6 +355,14 @@ def models():
                    box([x + 3, 1, z - 0.5], [x + 4, 4.5, z + 0.5], "side")]
         out[f"block/wine_glass_{n}"] = dish({"g": t("wine_glass")}, glass_el, translucent=True)
         out[f"block/mug_{n}"] = dish({"side": t("mug_side"), "inside": t("mug_top"), "rim": t("plate_side")}, mug_el)
+        # water poured into each: in a glass, the bowl two thirds full; in a mug, its surface a hair under the lip -
+        # vanilla's water, tinted as the water round it is
+        for k, (x, z) in enumerate(places):
+            near = (x - 3, x + 3, z - 3, z + 3)
+            out[f"block/wine_glass_water_{n}_{k}"] = water(blob(disc(x, z, 1.0), 4, 6.25, "water", step=0.5, area=near))
+            mx, mz = mug_spots[n][k]
+            near = (mx - 3, mx + 3, mz - 3, mz + 3)
+            out[f"block/mug_water_{n}_{k}"] = water(blob(disc(mx, mz, 1.0), 4.5, 4.85, "water", step=1, area=near))
     return out
 
 
@@ -364,11 +385,17 @@ def main():
         write(ASSETS / "models" / f"{path}.json", model)
     # blockstates and items
     write(ASSETS / "blockstates/plate.json", {"variants": facing_variants("nookworks:block/plate")})
+    rot = {"north": 0, "east": 90, "south": 180, "west": 270}
     for block in ("wine_glass", "mug"):
-        variants = {}
+        parts = []
         for n in range(1, 5):
-            variants.update(facing_variants(f"nookworks:block/{block}_{n}", f",count={n}"))
-        write(ASSETS / f"blockstates/{block}.json", {"variants": variants})
+            for f, y in rot.items():
+                turn = {"y": y} if y else {}
+                parts.append({"when": {"facing": f, "count": str(n)}, "apply": {"model": f"nookworks:block/{block}_{n}", **turn}})
+                for k in range(n):
+                    parts.append({"when": {"facing": f, "count": str(n), f"drink_{k}": "water"},
+                                  "apply": {"model": f"nookworks:block/{block}_water_{n}_{k}", **turn}})
+        write(ASSETS / f"blockstates/{block}.json", {"multipart": parts})
     for item, model in (("wine_glass", "block/wine_glass_1"), ("mug", "block/mug_1")):
         write(ASSETS / f"items/{item}.json", {"model": {"type": "minecraft:model", "model": f"nookworks:{model}"}})
     # a Plate lifted with its food (it has a container) shows the food on it (client/render/PlateItemRenderer); the plain

@@ -45,26 +45,32 @@ import net.neoforged.neoforge.common.ItemAbility;
 
 /**
  * Oil Lamp (油火皿): an unglazed clay dish of vegetable oil with a wick of rush pith lying across it, lit at the rim.
- * Pour a bottle of oil in (it holds four), light the wick with flint and steel, a fire charge or a burning arrow, put
- * it out with an empty hand. It burns its oil as it goes - a bottle for about five minutes, the four of a full dish
- * about a day - and goes out when the dish is dry. Its light is a soft one, less than a torch's: a lamp to read by,
- * where the sconce's candle is struck with a flint and the Generator's oil is burnt in a firebox.
+ * Pour a bottle of oil in (it holds two), light the wick with flint and steel, a fire charge or a burning arrow, put
+ * it out with an empty hand. A bottle burns for about ten minutes, a full dish a day, the oil going down the dish as
+ * it burns; another goes in once there is room for a whole one, and the lamp goes out when the dish is dry (the user,
+ * 2026-12-04: 「瓶2本分にしとく？」 so that it can be topped up before it runs dry - none spilt, which would set a fire;
+ * then 「1本で10分とかのほうがいいんでない？」; a dish that small holds no bucket). It held four bottles of five minutes
+ * each before 1.11, burning the same oil as long: a dish from then burns on as it would have. Its light is a soft one,
+ * less than a torch's: a lamp to read by, where the sconce's candle is struck with a flint and the Generator's oil is
+ * burnt in a firebox.
  * <p>
- * A bottle burns down in {@link #STEPS} steps ({@link #BURNT}), so a lamp blown out and lit again goes on from about
- * where it was: a tick already due when it is lit again counts one step, never a whole bottle. Broken or knocked off
- * its stand, the dish keeps what oil is left in it (its loot table copies {@link #OIL}).
+ * Each half bottle burns down in {@link #STEPS} steps ({@link #BURNT}), so a lamp blown out and lit again goes on from
+ * about where it was: a tick already due when it is lit again counts one step, never a whole half. Broken
+ * or knocked off its stand, the dish keeps what oil is left in it (its loot table copies {@link #OIL}).
  */
 public class OilLampBlock extends Block {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    /** Bottles of oil in the dish. */
+    /** Oil left in the dish, as deep as it stands, in half bottles: two bottles fill it. (Bottles, before 1.11.) */
     public static final int FULL = 4;
+    /** How much deeper a bottle poured in leaves the oil. */
+    public static final int BOTTLE = 2;
     public static final IntegerProperty OIL = IntegerProperty.create("oil", 0, FULL);
-    /** Steps a bottle burns down in, and how many of the bottle now burning are gone. */
+    /** Steps half a bottle burns down in, and how many of the half now burning are gone. */
     public static final int STEPS = 10;
     public static final IntegerProperty BURNT = IntegerProperty.create("burnt", 0, STEPS - 1);
     public static final int LIGHT_LEVEL = 11;
-    /** Ticks a bottle of oil burns for. */
+    /** Ticks half a bottle burns for: a bottle, ten minutes; a full dish, a day. */
     public static final int BURN = 6_000;
     private static final int STEP = BURN / STEPS;
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 3, 12);
@@ -107,14 +113,14 @@ public class OilLampBlock extends Block {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (stack.is(ModOil.VEGETABLE_OIL_BOTTLE.get())) {
-            if (state.getValue(OIL) >= FULL) {
+            if (state.getValue(OIL) > FULL - BOTTLE) { // no room for a whole bottle: the rest would run over the lip
                 if (!level.isClientSide()) {
                     player.sendOverlayMessage(Component.translatable("message.nookworks.oil_lamp.full"));
                 }
                 return Clicks.REFUSED;
             }
             if (!level.isClientSide()) {
-                level.setBlock(pos, state.setValue(OIL, state.getValue(OIL) + 1), Block.UPDATE_ALL);
+                level.setBlock(pos, state.setValue(OIL, state.getValue(OIL) + BOTTLE), Block.UPDATE_ALL);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                 level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.6F, 0.8F);
                 level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
@@ -159,7 +165,7 @@ public class OilLampBlock extends Block {
         }
     }
 
-    /** A step of a bottle has burnt; after the last, the dish is a bottle lower, or dry and out. */
+    /** A step of a half has burnt; after the last, the oil stands a step lower, or the dish is dry and out. */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(LIT)) {

@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
+import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.SettingsGroups.Entry;
 import dev.nookworks.client.SettingsGroups.Group;
@@ -18,6 +19,10 @@ import dev.nookworks.client.SettingsGroups.Header;
 import dev.nookworks.client.SettingsGroups.Opt;
 import dev.nookworks.client.SettingsGroups.Scope;
 import dev.nookworks.client.SettingsGroups.Unit;
+import dev.nookworks.feature.AddonImpact;
+import dev.nookworks.feature.Features;
+import dev.nookworks.feature.PartsChange;
+import dev.nookworks.ifworld.NookOfTheDeadWarning;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -29,6 +34,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.AlertScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -78,7 +84,6 @@ public final class NookworksConfigScreen extends Screen {
     private int scroll;
     private @Nullable Opt shown;
     private final Set<ModConfigSpec> changed = new HashSet<>();
-    private boolean startupChanged;
     /** The rows of the group on show: a heading (no widget) or a setting and the widget that changes it. */
     private final List<Line> lines = new ArrayList<>();
 
@@ -86,6 +91,16 @@ public final class NookworksConfigScreen extends Screen {
         super(Component.translatable("nookworks.configuration.title"));
         this.mod = mod;
         this.parent = parent;
+    }
+
+    /** This screen opened on the group {@code id}, where there is one (the agent client's {@code settings} command). */
+    public NookworksConfigScreen showing(String id) {
+        for (int i = 0; i < this.groups.size(); i++) {
+            if (this.groups.get(i).id().equals(id)) {
+                this.group = i;
+            }
+        }
+        return this;
     }
 
     /** A row: where it starts in the list (before scrolling), how tall it is, what it shows and changes. */
@@ -212,9 +227,15 @@ public final class NookworksConfigScreen extends Screen {
         return opt.spec().isLoaded() && (opt.scope() != Scope.WORLD || this.lockedWhy() == null);
     }
 
-    /** What a setting is now: its default while its config is not loaded (the world's, out of a world). */
+    /**
+     * What a setting is now: its default while its config is not loaded (the world's, out of a world); a start-up one as
+     * it is set, which the game takes up at its next start ({@link NookworksStartupConfig#pin}).
+     */
     private static Object now(Opt opt) {
-        return opt.spec().isLoaded() ? opt.value().get() : opt.value().getDefault();
+        if (!opt.spec().isLoaded()) {
+            return opt.value().getDefault();
+        }
+        return opt.scope() == Scope.STARTUP ? opt.value().getRaw() : opt.value().get();
     }
 
     private @Nullable Component lockedWhy() {
@@ -232,9 +253,62 @@ public final class NookworksConfigScreen extends Screen {
     private <T> void set(Opt opt, T value) {
         ((ModConfigSpec.ConfigValue) opt.value()).set(value);
         this.changed.add(opt.spec());
-        if (opt.scope() == Scope.STARTUP) {
-            this.startupChanged = true;
+    }
+
+    /**
+     * An on/off setting changed. A part's start-up switch turned off is asked first, as the world's parts list asks
+     * (the user, 2026-12-04, through the add-on's session: 「tecが入っている環境で、ヴェラリウムを無効にすると
+     * 『NookTechnologyの一部の機械が作成できなくなります』といったアラートが出るようにしてほしい」 - this screen set it with no word):
+     * with Nook of the Dead installed, the If; then what it takes besides its own items - other parts' items nothing
+     * reaches any more, other mods' recipes it stops (nookTechnology's Heavy Hammer and Weighted Core with Velarium off)
+     * - on {@link PartsLossScreen}. Switched off from there, or left on: coming back builds the rows again from the
+     * settings as they are.
+     */
+    private void switchTo(Opt opt, boolean on) {
+        String part = on ? null : partOf(opt);
+        if (part == null) {
+            this.set(opt, on);
+            return;
         }
+        PartsChange.Loss loss = PartsChange.switchingOff(part, NookworksConfigScreen::startupOn, NookworksStartupConfig.keptItems(),
+                AddonImpact.gates());
+        Runnable off = () -> {
+            this.set(opt, false);
+            this.minecraft.gui.setScreen(this);
+        };
+        Runnable shown = loss.none() ? off : () -> this.minecraft.gui.setScreen(new PartsLossScreen(this, loss.items(), loss.addons(), off));
+        if (part.equals(NookOfTheDeadWarning.PART) && NookOfTheDeadWarning.present()) {
+            this.minecraft.gui.setScreen(new ConfirmScreen(yes -> {
+                if (yes) {
+                    shown.run();
+                } else {
+                    this.minecraft.gui.setScreen(this);
+                }
+            }, Component.translatable("nookworks.world_features.notd.title"), Component.translatable("nookworks.world_features.notd.message")));
+        } else if (loss.none()) {
+            this.set(opt, false);
+        } else {
+            shown.run();
+        }
+    }
+
+    /** The part {@code opt} is the start-up switch of, or null. */
+    private static @Nullable String partOf(Opt opt) {
+        if (opt.scope() != Scope.STARTUP) {
+            return null;
+        }
+        for (String part : Features.PARTS.keySet()) {
+            if (NookworksStartupConfig.feature(part) == opt.value()) {
+                return part;
+            }
+        }
+        return null;
+    }
+
+    /** A part's start-up switch as this screen has it (changed here and not yet written, too). */
+    private static boolean startupOn(String part) {
+        ModConfigSpec.BooleanValue value = NookworksStartupConfig.feature(part);
+        return value == null || (NookworksStartupConfig.SPEC.isLoaded() ? value.getRaw() : value.getDefault());
     }
 
     // ---- the controls
@@ -245,7 +319,7 @@ public final class NookworksConfigScreen extends Screen {
         Component name = Component.translatable(opt.key());
         if (value instanceof ModConfigSpec.BooleanValue bool) {
             return CycleButton.onOffBuilder((Boolean) now(opt)).displayOnlyValue()
-                    .create(x, y, w, h, name, (b, v) -> this.set(opt, v));
+                    .create(x, y, w, h, name, (b, v) -> this.switchTo(opt, v));
         }
         if (value instanceof ModConfigSpec.EnumValue<?>) {
             Enum<?> now = (Enum<?>) now(opt);
@@ -616,8 +690,8 @@ public final class NookworksConfigScreen extends Screen {
             }
         }
         this.changed.clear();
-        if (this.startupChanged) {
-            this.startupChanged = false;
+        // only when a start-up setting differs from what the game started with: switched and back, nothing to restart for
+        if (NookworksStartupConfig.restartNeeded()) {
             this.minecraft.gui.setScreen(new AlertScreen(() -> this.minecraft.gui.setScreen(this.parent),
                     Component.translatable("nookworks.settings.restart.title"), Component.translatable("nookworks.settings.restart.message")));
             return;

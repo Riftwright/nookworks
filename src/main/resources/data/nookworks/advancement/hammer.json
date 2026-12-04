@@ -28,7 +28,8 @@
     },
     "description": {
       "translate": "advancements.nookworks.hammer.description"
-    }
+    },
+    "hidden": true
   },
   "requirements": [
     [

@@ -312,6 +312,18 @@ final class SoundFeatureTests {
         fitted = MachineBellBlock.fitted(ceiling, level, helper.absolutePos(generator.below()));
         check(helper, fitted.getValue(MachineBellBlock.INSET) == 1 && fitted.getValue(MachineBellBlock.SHIFT) == level3,
                 "under a Generator: a pixel up into its underside: " + fitted);
+        // a Motor stood on end: its sides are set back two pixels round its shaft whichever way it faces (the survey tips a
+        // multipart model by its x since the Motor's cable sockets; it had read one facing up as one facing north)
+        BlockPos motor = new BlockPos(7, 2, 4);
+        helper.setBlock(motor, dev.nookworks.registry.ModOil.MOTOR.get().defaultBlockState()
+                .setValue(dev.nookworks.block.MotorBlock.FACING, Direction.UP));
+        fitted = MachineBellBlock.fitted(wall, level, helper.absolutePos(motor.east()));
+        check(helper, fitted.getValue(MachineBellBlock.INSET) == 2 && fitted.getValue(MachineBellBlock.SHIFT) == level3,
+                "on the side of a Motor facing up: in to its casing: " + fitted);
+        helper.setBlock(motor, dev.nookworks.registry.ModOil.MOTOR.get().defaultBlockState()
+                .setValue(dev.nookworks.block.MotorBlock.FACING, Direction.DOWN));
+        fitted = MachineBellBlock.fitted(ceiling, level, helper.absolutePos(motor.below()));
+        check(helper, fitted.getValue(MachineBellBlock.INSET) > 0, "under a Motor facing down: in to its flange: " + fitted);
         // set on the Crusher, then the Crusher taken and stone put there: flat
         helper.setBlock(onCrusher, fitted = MachineBellBlock.fitted(wall, level, helper.absolutePos(onCrusher)));
         helper.setBlock(crusher, Blocks.STONE);

@@ -370,6 +370,10 @@ public final class AgentInput {
             case "reload" -> mc.reloadResourcePacks();
             // the world's parts list, as Mods > Nookworks > Config > This World's Parts... opens it
             case "parts" -> net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new dev.nookworks.NookworksNetwork.AskWorldParts());
+            // the mod's settings screen on one of its groups, as Mods > Nookworks > Config > Settings opens it, in a world
+            // or on the title screen: settings [GROUP] (the group's id, "parts" for Modpack Parts)
+            case "settings" -> net.neoforged.fml.ModList.get().getModContainerById(Nookworks.MODID).ifPresent(container -> mc.gui.setScreen(
+                    new dev.nookworks.client.gui.NookworksConfigScreen(container, mc.gui.screen()).showing(a.length > 1 ? a[1] : "")));
             // every item of the creative tab on a flat colour, for the guide site's icons (IconSheetScreen)
             // iconsheet [list] <page> [green]
             case "iconsheet" -> {

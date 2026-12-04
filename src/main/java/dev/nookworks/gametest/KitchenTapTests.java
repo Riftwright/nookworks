@@ -3,19 +3,23 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.cooking.KitchenTapBlock;
+import dev.nookworks.cooking.KitchenTapBlockEntity;
 import dev.nookworks.experience.Move;
 import dev.nookworks.fluid.CopperPipeBlockEntity;
 import dev.nookworks.fluid.CopperTankBlockEntity;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModCooking;
+import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -25,10 +29,14 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /**
  * The Kitchen Tap, as a tap (the user, 2026-11-15: 「「蛇口」というブロックを追加するのであれば、きちんとした見た目と、蛇口と
@@ -43,7 +51,8 @@ final class KitchenTapTests {
             "a_kitchen_tap_goes_only_on_what_holds_a_liquid", "a_kitchen_tap_pours_a_tank_into_a_pot",
             "a_kitchen_tap_pours_one_cauldron_into_another", "a_kitchen_tap_fills_a_bucket_and_is_turned_by_redstone",
             "a_kitchen_tap_draws_nothing_with_nothing_under_it", "a_kitchen_tap_stands_only_where_liquid_reaches_it",
-            "a_kitchen_tap_leaves_a_bucket_it_cannot_fill"};
+            "a_kitchen_tap_leaves_a_bucket_it_cannot_fill", "a_kitchen_tap_pours_across_a_block_of_air",
+            "a_kitchen_tap_taken_away_keeps_its_cup_in_its_item"};
 
     static void register() {
         NookworksGameTests.test(NEED_KITCHEN[0], 400, KitchenTapTests::pours);
@@ -54,6 +63,51 @@ final class KitchenTapTests {
         NookworksGameTests.test(NEED_KITCHEN[5], 200, KitchenTapTests::drawsForNobody);
         NookworksGameTests.test(NEED_KITCHEN[6], KitchenTapTests::whereItStands);
         NookworksGameTests.test(NEED_KITCHEN[7], KitchenTapTests::emptyBucketRefused);
+        NookworksGameTests.test(NEED_KITCHEN[8], 400, KitchenTapTests::acrossAir);
+        NookworksGameTests.test(NEED_KITCHEN[9], KitchenTapTests::cupKeptInItem);
+    }
+
+    /**
+     * Taken away, its cup goes with it in its item, and is in the cup again where the item is set down (r27): it was
+     * given back to what the tap stood on, and an empty cauldron, which takes only whole buckets, took none of a cup
+     * part poured - lost. Broken by a hand, and popped (its drops worked out before it goes), the cup is in the item
+     * once, and the cauldron is given nothing besides.
+     */
+    private static void cupKeptInItem(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        for (int i = 0; i < 2; i++) {
+            BlockPos cauldron = new BlockPos(2 + i * 3, 2, 4);
+            BlockPos tap = cauldron.north();
+            helper.setBlock(cauldron.below(), Blocks.STONE);
+            helper.setBlock(cauldron, Blocks.CAULDRON);
+            helper.setBlock(tap, tapFacing(Direction.NORTH, false));
+            var cup = helper.getBlockEntity(tap, KitchenTapBlockEntity.class);
+            try (Transaction tx = Transaction.openRoot()) {
+                check(helper, cup.handler().insert(0, FluidResource.of(Fluids.LAVA), 600, tx) == 600, "600 mB of lava waits in its cup");
+                tx.commit();
+            }
+            String how = i == 0 ? "broken by a hand" : "popped";
+            if (i == 0) {
+                player.gameMode.destroyBlock(helper.absolutePos(tap));
+            } else {
+                level.destroyBlock(helper.absolutePos(tap), true); // its drops worked out before it goes, as a piston pops it
+            }
+            check(helper, helper.getBlockState(cauldron).is(Blocks.CAULDRON), how + ": the cauldron is given nothing");
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(tap)).inflate(1.5));
+            check(helper, drops.size() == 1 && drops.get(0).getItem().is(ModCooking.KITCHEN_TAP_ITEM.get()), how + ": one tap dropped, " + drops);
+            ItemStack item = drops.get(0).getItem();
+            FluidStack kept = item.getOrDefault(ModDataComponents.FLUID_CONTENTS.get(), SimpleFluidContent.EMPTY).copy();
+            check(helper, kept.is(Fluids.LAVA) && kept.getAmount() == 600 && item.getMaxStackSize() == 1,
+                    how + ": its item keeps the 600 mB, one to a stack: " + kept.getAmount() + " " + item.getMaxStackSize());
+            drops.forEach(ItemEntity::discard);
+
+            helper.setBlock(tap, tapFacing(Direction.NORTH, false));
+            var again = helper.getBlockEntity(tap, KitchenTapBlockEntity.class);
+            again.applyComponentsFromItemStack(item);
+            check(helper, again.held() == 600, how + ": set down again, the 600 mB is in its cup: " + again.held());
+        }
+        helper.succeed();
     }
 
     /**
@@ -101,6 +155,51 @@ final class KitchenTapTests {
         helper.setBlock(valve, ModBlocks.VALVE.get().defaultBlockState().setValue(dev.nookworks.fluid.CopperFittingBlock.AXIS, Direction.Axis.Z));
         check(helper, tapFacing(Direction.NORTH, false).canSurvive(level, helper.absolutePos(valve.north())), "but on its end");
         helper.succeed();
+    }
+
+    /**
+     * Across a block of open air (the user, 2026-12-01: 「蛇口は1ブロックくらいの空間は許容して入るようにしてほしい」): a tap
+     * on a tank a block up pours into a cauldron on the floor, a block of air between, and its stream is drawn that block
+     * longer; a torch in the gap stops nothing, but a block that would catch the stream - glass - does, and two blocks of
+     * air are too far. A pot set right under it is poured into as ever.
+     */
+    private static void acrossAir(GameTestHelper helper) {
+        // four taps, each on the north side of a tank standing on stone; the cauldrons on stone, two blocks under the taps
+        // (the third three blocks under); a torch under the second tap, glass under the fourth
+        int[] xs = {1, 4, 7, 10};
+        BlockPos[] taps = new BlockPos[4];
+        BlockPos[] cauldrons = new BlockPos[4];
+        for (int i = 0; i < 4; i++) {
+            int tapY = i == 2 ? 5 : 4;
+            BlockPos tank = new BlockPos(xs[i], tapY, 3);
+            helper.setBlock(tank.below(), Blocks.STONE);
+            helper.setBlock(tank, ModBlocks.COPPER_TANK.get());
+            Move.insert(helper.getBlockEntity(tank, CopperTankBlockEntity.class).handlerFor(null), FluidResource.of(Fluids.WATER), 2_000);
+            taps[i] = tank.north();
+            cauldrons[i] = new BlockPos(xs[i], 2, 2);
+            helper.setBlock(cauldrons[i].below(), Blocks.STONE);
+            helper.setBlock(cauldrons[i], Blocks.CAULDRON);
+        }
+        helper.setBlock(taps[1].below(), Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, Direction.NORTH)); // on the stone under the tank
+        helper.setBlock(taps[3].below(), Blocks.GLASS);
+        for (int i = 0; i < 4; i++) {
+            helper.setBlock(taps[i], tapFacing(Direction.NORTH, true));
+        }
+        var first = helper.getBlockEntity(taps[0], dev.nookworks.cooking.KitchenTapBlockEntity.class);
+        helper.runAfterDelay(100, () -> {
+            check(helper, helper.getBlockState(cauldrons[0]).is(Blocks.WATER_CAULDRON), "across a block of air, the cauldron on the floor filled");
+            check(helper, first.fell() == 1, "and the stream drawn a block longer: " + first.fell());
+            check(helper, helper.getBlockState(cauldrons[1]).is(Blocks.WATER_CAULDRON), "a torch in the gap stops nothing");
+            check(helper, helper.getBlockState(cauldrons[2]).is(Blocks.CAULDRON), "two blocks of air are too far");
+            check(helper, helper.getBlockState(cauldrons[3]).is(Blocks.CAULDRON), "glass in the gap catches the stream: nothing poured");
+            // a pot set right under the first: it pours there, as ever
+            helper.setBlock(taps[0].below(), ModCooking.IRON_POT.get());
+            var pot = helper.getBlockEntity(taps[0].below(), IronPotBlockEntity.class);
+            helper.succeedWhen(() -> {
+                check(helper, pot.amount() > 0, "a pot set right under it is poured into: " + pot.amount());
+                check(helper, first.fell() == 0, "the stream as short as ever: " + first.fell());
+            });
+        });
     }
 
     /** An empty bucket held to a tap with less than a bucket behind it fills nothing and leaves the tap as it was. */

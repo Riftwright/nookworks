@@ -111,7 +111,7 @@ TREE = {
     # the workshop
     "oil_press": ("root", "vegetable_oil_bottle", "task", {"oil": has("vegetable_oil_bottle", "vegetable_oil_bucket")}),
     "motor": ("oil_press", "drive_wheel", "task", {"belt": by_the_mod()}),  # a belted hand machine turned, to the Motor's owner
-    "generator": ("root", "generator", "goal", {"job": by_the_mod()}),  # a powered machine's first job done, to its owner
+    "generator": ("root", "machine_chassis", "goal", {"job": by_the_mod()}),  # a powered machine's first job done, to its owner
     "experience": ("generator", "experience_bucket", "task", {"bucket": has("experience_bucket")}),
     # mercury and Velarium, the longest road
     "cinnabar": ("generator", "minecraft:cinnabar", "task", {"cinnabar": has("minecraft:cinnabar")}),
@@ -137,7 +137,10 @@ STANDS_FOR = {
     "hammer": list(HAMMERS),
     "lode_pearl": ["lode_pearl"],
     "motor": ["motor"],  # the Drive Wheel is in no part: the Motor alone says whether a belt can turn anything
-    "generator": ["generator", "diesel_generator"],
+    # a powered machine's first job, on any mod's power: what every powered machine is built on, not our generators
+    # (r27: Generators off, for a pack powered by another mod, took First Spark and the seven under it); shown with a
+    # chassis too, as an icon of a part switched off would be an item gone
+    "generator": ["machine_chassis"],
     "velarium_gear": list(VELARIUM_ARMOR),
     "mob_bottle": ["mob_bottle"],
     "if_world": ["if_mirror"],
@@ -184,7 +187,9 @@ def conditions_of(name, can_go):
 
 
 # Shown in the tab only once had: a joke found by doing it. ("Too Hot to Handle" went to nookTechnology, 2026-11-29.)
-HIDDEN = {"food_poisoning"}
+# And In One Swing: with "3x3 Mining" off, or stood down for another hammer mod, nothing earns it, and neither
+# can be seen when the advancements load (the user, 2026-12-04, r27).
+HIDDEN = {"food_poisoning", "hammer"}
 
 # The pack's quest advancements, nookworks:quest/<name> (DECISIONS, "What the quest book counts"): no display, so
 # nothing in the tab, no toast, no chat line - what the quest book asks that only the mod can tell, awarded by its code

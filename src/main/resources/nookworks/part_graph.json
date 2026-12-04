@@ -79,6 +79,7 @@
   "nookworks:crimson_wall_shelf",
   "nookworks:crude_salt",
   "nookworks:crusher",
+  "nookworks:cut_flower",
   "nookworks:daemon_door",
   "nookworks:dark_matter",
   "nookworks:dark_oak_bench",
@@ -112,6 +113,7 @@
   "nookworks:dawnwood_trapdoor",
   "nookworks:dawnwood_wall_shelf",
   "nookworks:dawnwood_wood",
+  "nookworks:dead_twig",
   "nookworks:deepslate_gravel",
   "nookworks:destination_panel",
   "nookworks:diamond_hammer",
@@ -149,6 +151,7 @@
   "nookworks:fried_fish",
   "nookworks:fried_rice",
   "nookworks:frying_pan",
+  "nookworks:gas_lamp",
   "nookworks:generator",
   "nookworks:glazed_flower_pot",
   "nookworks:gold_amalgam",
@@ -1422,6 +1425,19 @@
    "if": []
   },
   {
+   "how": "java: a cut flower wilts in a vase",
+   "out": [
+    "nookworks:dead_twig"
+   ],
+   "in": [
+    [
+     "nookworks:cut_flower"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "java: a lantern put out by hand",
    "out": [
     "nookworks:unlit_copper_lantern",
@@ -1583,6 +1599,19 @@
     ],
     [
      "nookworks:plate"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "java: the Fine Shears cut one from a planted flower",
+   "out": [
+    "nookworks:cut_flower"
+   ],
+   "in": [
+    [
+     "nookworks:wool_shears"
     ]
    ],
    "at": [],
@@ -3240,6 +3269,19 @@
     "nookworks:frying_pan"
    ],
    "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:gas_lamp",
+   "out": [
+    "nookworks:gas_lamp"
+   ],
+   "in": [
+    [
+     "nookworks:brass_ingot"
+    ]
+   ],
    "at": [],
    "if": []
   },
@@ -8277,6 +8319,8 @@
    "nookworks:corrugated_sheet",
    "nookworks:crude_salt",
    "nookworks:crusher",
+   "nookworks:cut_flower",
+   "nookworks:dead_twig",
    "nookworks:deepslate_gravel",
    "nookworks:diesel_generator",
    "nookworks:distillation_column",
@@ -8290,6 +8334,7 @@
    "nookworks:exposed_scrap_bale",
    "nookworks:fine_paper",
    "nookworks:french_fries",
+   "nookworks:gas_lamp",
    "nookworks:generator",
    "nookworks:gold_amalgam",
    "nookworks:green_corrugated_sheet",
@@ -8389,7 +8434,9 @@
    "nookworks:caustic_soda",
    "nookworks:copper_amalgam",
    "nookworks:copper_tank",
+   "nookworks:cut_flower",
    "nookworks:daemon_door",
+   "nookworks:dead_twig",
    "nookworks:destination_panel",
    "nookworks:diesel_generator",
    "nookworks:distillation_column",
@@ -8399,6 +8446,7 @@
    "nookworks:end_seed",
    "nookworks:fine_paper",
    "nookworks:french_fries",
+   "nookworks:gas_lamp",
    "nookworks:gold_amalgam",
    "nookworks:horizontal_item_warp_receiver",
    "nookworks:horizontal_item_warp_sender",
@@ -8506,12 +8554,15 @@
    "nookworks:copper_amalgam",
    "nookworks:copper_tank",
    "nookworks:crude_salt",
+   "nookworks:cut_flower",
+   "nookworks:dead_twig",
    "nookworks:diesel_generator",
    "nookworks:distillation_column",
    "nookworks:electrolytic_cell",
    "nookworks:elevator",
    "nookworks:fine_paper",
    "nookworks:french_fries",
+   "nookworks:gas_lamp",
    "nookworks:gold_amalgam",
    "nookworks:horizontal_item_warp_receiver",
    "nookworks:horizontal_item_warp_sender",

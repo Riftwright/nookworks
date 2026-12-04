@@ -225,11 +225,11 @@ final class ChainTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.attack(knot);
         check(helper, knot.isRemoved(), "a hit cuts the knot");
-        int chains = dropped(level, a, ModRope.THIN_CHAIN.get());
-        int ropes = dropped(level, a, ModItems.THIN_ROPE.get());
+        int chains = dropped(helper, ModRope.THIN_CHAIN.get());
+        int ropes = dropped(helper, ModItems.THIN_ROPE.get());
         check(helper, chains == RopeSpans.ropesFor(a, b) && ropes == RopeSpans.ropesFor(c, a),
                 "the chain drops as Thin Chain, the rope as Thin Rope: " + chains + " / " + ropes);
-        level.getEntitiesOfClass(ItemEntity.class, new AABB(a).inflate(8)).forEach(ItemEntity::discard);
+        level.getEntitiesOfClass(ItemEntity.class, RopeTests.near(helper)).forEach(ItemEntity::discard);
 
         // strung again, and its far post taken away
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRope.THIN_CHAIN.get(), 20));
@@ -240,16 +240,16 @@ final class ChainTests {
         helper.setBlock(posts[1], Blocks.AIR);
         helper.runAfterDelay(45, () -> {
             check(helper, !again.ties(b), "its far post gone, the span is gone");
-            int fell = dropped(level, a, ModRope.THIN_CHAIN.get());
-            check(helper, fell == RopeSpans.ropesFor(a, b) && dropped(level, a, ModItems.THIN_ROPE.get()) == 0,
+            int fell = dropped(helper, ModRope.THIN_CHAIN.get());
+            check(helper, fell == RopeSpans.ropesFor(a, b) && dropped(helper, ModItems.THIN_ROPE.get()) == 0,
                     "and its chain dropped, as chain: " + fell);
             level.getServer().getPlayerList().remove(player);
             helper.succeed();
         });
     }
 
-    private static int dropped(ServerLevel level, BlockPos near, Item item) {
-        return level.getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(8)).stream()
+    private static int dropped(GameTestHelper helper, Item item) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, RopeTests.near(helper)).stream()
                 .filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
     }
 

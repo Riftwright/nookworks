@@ -85,7 +85,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
@@ -185,6 +187,7 @@ final class EarlyReviewTests {
         test("grill_over_a_dead_fire_stays_cold", 200, EarlyReviewTests::grillOverADeadFireStaysCold);
         test("nested_timer_pours_and_takes_back_water", 120, EarlyReviewTests::redstoneTimerPoursAndTakesBackWater);
         test("hanging_planter_grows_down", EarlyReviewTests::hangingPlanterGrowsDown);
+        test("hanging_planter_trimmed_with_shears", EarlyReviewTests::hangingPlanterTrimmedWithShears);
         test("thin_rope_hangs_with_a_fitting", EarlyReviewTests::thinRopeHangsWithAFitting);
     }
 
@@ -680,6 +683,79 @@ final class EarlyReviewTests {
             check(helper, helper.getBlockState(planter.below(i)).isAir(), "the plant goes with its planter");
         }
         helper.succeed();
+    }
+
+    /**
+     * The Fine Shears on a Hanging Planter, or on its leaves, stop it growing by itself (the user, 2026-11-29; theirs
+     * alone, 2026-12-04): no random ticks, the length it has kept; bone meal still grows it; a use of the shears, once.
+     * Not with vanilla's shears or a stick, not in adventure mode - and a planter left alone grows under the same ticks.
+     */
+    static void hangingPlanterTrimmedWithShears(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 aside = helper.absoluteVec(new Vec3(0.5, 9, 0.5));
+        player.snapTo(aside.x, aside.y, aside.z);
+        BlockPos bare = new BlockPos(1, 6, 1);
+        BlockPos grown = new BlockPos(3, 6, 1);
+        BlockPos left = new BlockPos(5, 6, 1);
+        for (BlockPos at : List.of(bare, grown, left)) {
+            helper.setBlock(at.above(), Blocks.OAK_PLANKS);
+            helper.setBlock(at, GlazedPots.HANGING_GREEN.get());
+        }
+        HangingPlanterBlock.grow(level, helper.absolutePos(grown));
+        helper.assertBlockPresent(GlazedPots.TRAIL_GREEN.get(), grown.below());
+
+        Consumer<BlockPos> stick = at -> click(helper, player, new ItemStack(Items.STICK), at);
+        stick.accept(bare);
+        check(helper, !helper.getBlockState(bare).getValue(HangingPlanterBlock.TRIMMED), "a stick cuts nothing");
+        player.setGameMode(GameType.ADVENTURE);
+        ItemStack shears = new ItemStack(ModItems.WOOL_SHEARS.get());
+        click(helper, player, shears, bare);
+        check(helper, !helper.getBlockState(bare).getValue(HangingPlanterBlock.TRIMMED) && shears.getDamageValue() == 0,
+                "in adventure mode the Fine Shears cut nothing");
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack plain = new ItemStack(Items.SHEARS);
+        click(helper, player, plain, bare);
+        click(helper, player, plain, grown.below());
+        check(helper, !helper.getBlockState(bare).getValue(HangingPlanterBlock.TRIMMED)
+                && !helper.getBlockState(grown).getValue(HangingPlanterBlock.TRIMMED) && plain.getDamageValue() == 0,
+                "vanilla's shears leave it growing, on the planter or its leaves: the Fine Shears' alone, as a vine's cut");
+        click(helper, player, shears, bare);
+        check(helper, helper.getBlockState(bare).getValue(HangingPlanterBlock.TRIMMED), "the Fine Shears on the bare planter trim it");
+        check(helper, shears.getDamageValue() == 1, "the cut wears the shears once, not " + shears.getDamageValue());
+        click(helper, player, shears, bare);
+        check(helper, shears.getDamageValue() == 1, "a trimmed planter is not cut again");
+
+        click(helper, player, new ItemStack(ModItems.WOOL_SHEARS.get()), grown.below());
+        check(helper, helper.getBlockState(grown).getValue(HangingPlanterBlock.TRIMMED), "the Fine Shears on its leaves trim the planter");
+        check(helper, !helper.getBlockState(grown).isRandomlyTicking() && helper.getBlockState(left).isRandomlyTicking(),
+                "a trimmed planter takes no random ticks; one left alone does");
+
+        RandomSource random = RandomSource.create(7);
+        for (int i = 0; i < 200; i++) {
+            for (BlockPos at : List.of(bare, grown, left)) {
+                helper.getBlockState(at).randomTick(level, helper.absolutePos(at), random);
+            }
+        }
+        check(helper, helper.getBlockState(bare.below()).isAir(), "the bare trimmed planter grew nothing");
+        helper.assertBlockPresent(GlazedPots.TRAIL_GREEN.get(), grown.below());
+        check(helper, helper.getBlockState(grown.below(2)).isAir(), "the trimmed one kept its one block of leaves");
+        helper.assertBlockPresent(GlazedPots.TRAIL_GREEN.get(), left.below(3)); // the control: the same ticks grow it
+
+        check(helper, BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), level, helper.absolutePos(bare)),
+                "bone meal still grows a trimmed planter");
+        helper.assertBlockPresent(GlazedPots.TRAIL_GREEN.get(), bare.below());
+        check(helper, helper.getBlockState(bare).getValue(HangingPlanterBlock.TRIMMED), "and it stays trimmed");
+        level.getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    /** Right-clicks the middle of the north face of {@code pos} holding {@code stack}, as the game makes a click. */
+    private static void click(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos pos) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos at = helper.absolutePos(pos);
+        player.gameMode.useItemOn(player, helper.getLevel(), stack, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.NORTH, 0.5), Direction.NORTH, at, false));
     }
 
     /** Thin rope hangs from a block with its fitting on the top length only, holds a planter, and is not a ladder. */

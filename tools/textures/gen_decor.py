@@ -116,9 +116,11 @@ def bottle_elements(place, part):
     cx, cz = [(5.0, 5.0), (11.0, 4.5), (4.5, 11.0), (11.0, 11.5)][place]  # PlacedBottlesBlock.AT
     turn = {"origin": [cx, 0, cz], "axis": "y", "angle": 22.5} if place in (1, 2) else None
 
-    def box(x0, y0, z0, x1, y1, z1, tex, uv, tint=None, top=None):
+    def box(x0, y0, z0, x1, y1, z1, tex, uv, tint=None, top=None, skip=()):
         faces = {}
         for side in ("north", "south", "east", "west", "up", "down"):
+            if side in skip:
+                continue
             f = {"uv": top if side in ("up", "down") and top else uv, "texture": tex}
             if tint is not None:
                 f["tintindex"] = tint
@@ -130,8 +132,11 @@ def bottle_elements(place, part):
 
     if part == "glass":
         return [box(-1.5, 0, -1.5, 1.5, 3, 1.5, "#glass", [0, 0, 3, 3]),
-                box(-0.5, 3, -0.5, 0.5, 4.5, 0.5, "#glass", [0, 0, 1, 1.5], top=[0, 0, 1, 1]),
-                box(-0.6, 4.5, -0.6, 0.6, 5.25, 0.6, "#cork", [0, 0, 1.2, 0.75], top=[0, 1, 1.2, 2.2])]
+                # the neck's mouth is open: the cork stands on it, or a flower's stem goes down it
+                box(-0.5, 3, -0.5, 0.5, 4.5, 0.5, "#glass", [0, 0, 1, 1.5], top=[0, 0, 1, 1], skip=("up",))]
+    if part == "cork":
+        # its own model: a bottle with a flower standing in it has none (blockstate flower_i)
+        return [box(-0.6, 4.5, -0.6, 0.6, 5.25, 0.6, "#cork", [0, 0, 1.2, 0.75], top=[0, 1, 1.2, 2.2])]
     return [box(-1.25, 0.25, -1.25, 1.25, 2.5, 1.25, "#liquid", [0, 0, 2.5, 2.25], tint=place, top=[0, 1, 2.5, 3.5])]
 
 
@@ -170,7 +175,7 @@ def main():
 
     parts = []
     for place in range(4):
-        for part in ("glass", "liquid"):
+        for part in ("glass", "cork", "liquid"):
             write(models / f"block/placed_bottle_{part}_{place}.json", {
                 "render_type": "minecraft:translucent", "ambientocclusion": False,
                 "textures": {"glass": "nookworks:block/bottle_glass", "liquid": "nookworks:block/bottle_liquid",
@@ -178,13 +183,16 @@ def main():
                 "elements": bottle_elements(place, part)})
         standing = "|".join(str(n) for n in range(place + 1, 5))
         glass_model = {"model": f"nookworks:block/placed_bottle_glass_{place}"}
+        cork_model = {"model": f"nookworks:block/placed_bottle_cork_{place}"}
         liquid_model = {"model": f"nookworks:block/placed_bottle_liquid_{place}"}
         if place == 0:
             # the first bottle stands whenever the block does: a condition on it would always hold, which the game logs
             parts.append({"apply": glass_model})
+            parts.append({"when": {f"flower_{place}": "false"}, "apply": cork_model})
             parts.append({"when": {f"filled_{place}": "true"}, "apply": liquid_model})
         else:
             parts.append({"when": {"bottles": standing}, "apply": glass_model})
+            parts.append({"when": {"AND": [{"bottles": standing}, {f"flower_{place}": "false"}]}, "apply": cork_model})
             parts.append({"when": {"AND": [{"bottles": standing}, {f"filled_{place}": "true"}]}, "apply": liquid_model})
     write(ASSETS / "blockstates/placed_bottles.json", {"multipart": parts})
     print("wrote the unlit lanterns and the placed bottles")
