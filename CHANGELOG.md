@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.1 (2026-12-06)
+- 1.11.1: every language's text read through again; felling a big jungle tree at a stroke no longer runs the game's sounds out; the Vacuum Distiller's boil made again; and a block tag that lets add-ons' blocks join a Duct.
+- Changed: the Vacuum Distiller's boil is made again: round, lower bubbles in the flask, each with a speck of spray, and a drop now and then into the receiver, where it popped like a cartoon.
+- Added (for add-ons): the block tag #nookworks:duct_joins - a Duct joins whatever an add-on puts in it, on any face.
+- Changed: the text of every language read through again - JEI pages, tooltips, messages, settings and names: slips of meaning and grammar mended, vanilla's own words used for vanilla's things, and a few names made clearer.
+- Fixed: felling a big jungle tree at a stroke, by axe or by the Laser, no longer runs the game's sounds out ("Maximum sound pool size reached" in the log, other sounds cut for a moment): every log's break and every vine falling off the trunk was sent, a hundred and more at once, to the one felling it and to everyone near. Now the nearest 16 logs crumble and sound, as before for the one felling; the rest, and the vines and cocoa pods that fall with them, go quietly. Vein mining and the hammers likewise for the players near.
+
 ## 1.11.0 (2026-12-04)
 - 1.11.0: Cut Flowers for bud vases, cut with the Fine Shears - now vanilla's shears made better; Copper Tanks set one on another are one tank; the Gas Lamp; an Oil Lamp that holds two bottles; empty bowls set down, water in glasses and mugs; seven machine sounds made again and four gravels drawn again; and what a review of the whole mod found, mended.
 - Changed (before you update): a 1.10.0 client cannot join a newer server (it is told so at login): Hanging Planters, set-down bottles, Wine Glasses and Mugs have new block-state properties. Update both.

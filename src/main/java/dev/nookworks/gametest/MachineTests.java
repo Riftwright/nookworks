@@ -29,6 +29,7 @@ import dev.nookworks.experience.ExperienceTankBlock;
 import dev.nookworks.experience.ExperienceTankBlockEntity;
 import dev.nookworks.experience.RepairBoxBlockEntity;
 import dev.nookworks.experience.RepairBoxMenu;
+import dev.nookworks.feature.ExtraBreaks;
 import dev.nookworks.feature.Fireproofing;
 import dev.nookworks.item.WrenchItem;
 import dev.nookworks.machine.CrusherBlockEntity;
@@ -69,6 +70,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -124,6 +126,7 @@ final class MachineTests {
         test("energy_inserted_into_cable_reaches_machine", MachineTests::cableCapabilityForwards);
         test("one_generator_runs_two_machines", MachineTests::generatorSharesEnergy);
         test("laser_fells_whole_tree", MachineTests::laserFellsTree);
+        test("laser_a_vined_tree_is_heard_as_a_few_breaks", MachineTests::laserVinedTreeHeardAsAFew);
         // about 150 ticks; the time limit well past it, as the felling shares the server with the tests beside it (it
         // once ran out at 280 in a full run on a busy machine)
         test("laser_fells_a_tree_on_a_generators_power", 600, MachineTests::laserFellsOnAGeneratorsPower);
@@ -1067,6 +1070,29 @@ final class MachineTests {
             }
             check(helper, helper.getBlockState(new BlockPos(0, 2, 3)).getValue(LaserBlock.BEAM) == 0,
                     "with the trunk gone there is nothing in the way: it stands by, the beam out");
+        });
+    }
+
+    /**
+     * The Laser fells a tree with a vine on three sides of its trunk, and a player near hears its nearest few logs' breaks,
+     * not every log's and every vine's: 8 logs and 24 vines were 32 breaks in one tick, told to everyone within 64 blocks,
+     * and a jungle giant's ran the client's 247 sounds out (the user's world, 2026-12-05).
+     */
+    static void laserVinedTreeHeardAsAFew(GameTestHelper helper) {
+        placeLaser(helper, new BlockPos(0, 2, 3), Direction.EAST);
+        List<BlockPos> logs = MiningTests.buildVinedTrunk(helper, new BlockPos(3, 1, 3), Direction.WEST); // the beam's side bare
+        ServerPlayer near = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        near.snapTo(helper.absoluteVec(new Vec3(5.5, 1, 5.5)));
+        MiningTests.breaksHeard(helper, near); // what joining sent
+        int[] heard = {-1};
+        helper.succeedWhen(() -> {
+            logs.forEach(p -> helper.assertBlockNotPresent(Blocks.JUNGLE_LOG, p));
+            check(helper, helper.getBlockState(new BlockPos(3, 4, 4)).isAir(), "the vines fall with the trunk");
+            if (heard[0] < 0) {
+                heard[0] = MiningTests.breaksHeard(helper, near); // once: the felling's tick
+            }
+            check(helper, heard[0] > 0 && heard[0] <= ExtraBreaks.SHOWN,
+                    "a player near hears a few breaks, not every log's and vine's: " + heard[0]);
         });
     }
 

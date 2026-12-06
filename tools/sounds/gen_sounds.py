@@ -276,17 +276,32 @@ def stirring_tank_run(rng, v):
     return room(x, rng, 0.2, 0.08)
 
 
+DISTILLER_FLASK = part_modes("distiller.flask", 1300.0, 4600.0, 26, 1.0, 1.0, -1.2)
+DISTILLER_RECV = dict(lo=1900.0, hi=5400.0, count=32, t60_lo=0.065, t60_hi=0.02, tilt=-1.4)
+
+
 def distiller_run(rng, v):
-    """Glassware at work: a quick, light boil in the flask, a drop falling into the receiver."""
-    dur = 1.55
+    """Glassware at work: a round boil in the flask, each bubble with its speck of spray, the flask's glass
+    answering faintly, a drop falling into the receiver. Bare sine bubbles and a sweeping drop were a cartoon's
+    pop (the review of 2026-12-02); the user, hearing the first remake: a boil should bubble lower, and something
+    like sand was mixed in - so 430 Hz to 1.75 kHz, and no wash of noise under it. Lower still, with no spray, it
+    is a stomach rumbling to the judges."""
+    dur = 1.52
     n = n_of(dur)
-    boil = bubbles(dur, rng, 75, 650, 2700, rise=0.12, sigma=0.55, density=wobble(n, rng, 3.0, 0.35, 1.0))[:n]
-    glass = reson_bank(boil, [(2150 * (1 + rng.uniform(-0.05, 0.05)), 14.0, 1.0), (3480, 12.0, 0.5)])
-    x = mix(norm(boil), 0.3 * norm(glass))
+    surge = slow_curve(n, rng, 2.6, 0.45, 1.0)
+    simmer = boil(dur, rng, 60.0, 430.0, 1750.0, sigma=0.55, density=surge, splash=0.18, rise=0.07)[:n]
+    glass = reson_bank(simmer, [(f, 7.5, a) for f, _, a in DISTILLER_FLASK])
+    x = mix(0.9 * norm(simmer), 0.12 * norm(glass))
+    at = float(rng.uniform(0.24, 0.42))
     for _ in range(2 + v % 2):
-        place(x, norm(bubble(rng, float(rng.uniform(1300, 2100)), rise=0.3)), rng.uniform(0.15, dur - 0.3), 0.8)
-    x = fade(x + bed(hp(white(n, rng), 5000), -52), 0.1, 0.38)
-    return room(x, rng, 0.16, 0.07, tone=5000)
+        if at < dur - 0.26:
+            drop = bubble(rng, float(rng.uniform(820.0, 1250.0)), rise=0.1)
+            recv = ring_of(0.08, part_modes("distiller.receiver", **DISTILLER_RECV), rng)
+            place(x, norm(drop), at + 0.003, 0.3)
+            place(x, norm(recv), at + 0.001, 0.06)
+        at += float(rng.uniform(0.36, 0.52))
+    x = fade(lp(hp(x, 180.0), 4600.0, 3), 0.1, 0.35)
+    return room(x, rng, 0.16, 0.06, tone=3800.0)
 
 
 def electrolytic_cell_run(rng, v):

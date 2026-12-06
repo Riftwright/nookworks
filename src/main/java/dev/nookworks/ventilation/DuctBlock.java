@@ -5,10 +5,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.barter.BarterTerminalBlock;
 import dev.nookworks.block.PipeSides;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -40,6 +43,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class DuctBlock extends Block {
     public static final Map<Direction, BooleanProperty> SIDES = PipeBlock.PROPERTY_BY_DIRECTION;
+    /**
+     * Other mods' blocks a duct joins, on any face, as a Barter Terminal (since 1.11.1; empty here). nookTechnology puts
+     * its Lime Kiln and our Stirring Tank in it, to carry the kiln's carbon dioxide along a run of duct (asked
+     * 2026-12-05); what goes along the run is the add-on's own business, found by {@link #connections}.
+     */
+    public static final TagKey<Block> JOINS = TagKey.create(Registries.BLOCK, Nookworks.id("duct_joins"));
     private static final VoxelShape CORE = Block.box(5, 5, 5, 11, 11, 11);
     private static final Map<Direction, VoxelShape> ARMS = Map.of(
             Direction.NORTH, Block.box(5, 5, 0, 11, 11, 5), Direction.SOUTH, Block.box(5, 5, 11, 11, 11, 16),
@@ -101,7 +110,7 @@ public class DuctBlock extends Block {
         if (neighbour.getBlock() instanceof BarterTerminalBlock) {
             return true; // on any face: a Barter Terminal sends the Nether's air along the duct to the fan in its room
         }
-        return false;
+        return neighbour.is(JOINS);
     }
 
     /** Whether the duct in {@code state} joins {@code neighbour} on {@code side}: it would, and neither has parted that side. */

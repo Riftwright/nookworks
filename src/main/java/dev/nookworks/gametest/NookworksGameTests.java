@@ -292,12 +292,15 @@ public final class NookworksGameTests {
         needs(NookworksConfig.TIMBER_ENABLED, "timber_fells_tree", "timber_spares_a_cabin_against_the_tree",
                 "timber_spares_a_village_house", "timber_fells_a_tree_by_the_road", "a_tree_grown_by_bone_meal_fells_from_the_bottom",
                 "an_old_marked_stump_still_fells", "timber_leaves_decay_fast_but_spare_other_trees",
-                "conflicting_mods_stand_our_features_down", "timber_fells_a_huge_fungus", "timber_spares_a_built_stem_wall");
+                "conflicting_mods_stand_our_features_down", "timber_fells_a_huge_fungus", "timber_spares_a_built_stem_wall",
+                "timber_a_vined_tree_is_heard_as_a_few_breaks");
         needs(NookworksConfig.FAST_LEAF_DECAY, "timber_leaves_decay_fast_but_spare_other_trees",
                 "timber_with_silk_touch_drops_the_leaves", "timber_leaves_can_go_at_once");
         needs(NookworksConfig.TIMBER_ENABLED, "timber_with_silk_touch_drops_the_leaves", "timber_leaves_can_go_at_once",
                 "silk_touch_leaves_stop_before_the_axe_breaks");
         needs(NookworksConfig.FAST_LEAF_DECAY, "silk_touch_leaves_stop_before_the_axe_breaks");
+        needs(NookworksConfig.TIMBER_ENABLED, "timber_leaves_at_once_take_their_vines_quietly");
+        needs(NookworksConfig.FAST_LEAF_DECAY, "timber_leaves_at_once_take_their_vines_quietly");
         needs(NookworksConfig.PROTECT_TOOLS, "silk_touch_leaves_stop_before_the_axe_breaks");
         needs(NookworksConfig.TIMBER_ENABLED, "a_silk_touch_axe_switches_its_leaf_gathering", "a_silk_touch_axe_with_leaf_gathering_off_leaves_the_leaves");
         needs(NookworksConfig.FAST_LEAF_DECAY, "a_silk_touch_axe_switches_its_leaf_gathering", "a_silk_touch_axe_with_leaf_gathering_off_leaves_the_leaves");

@@ -11,6 +11,7 @@ import dev.nookworks.NookworksConfig;
 import dev.nookworks.block.LaserBlock;
 import dev.nookworks.feature.ChainBreaking;
 import dev.nookworks.feature.DrawRights;
+import dev.nookworks.feature.ExtraBreaks;
 import dev.nookworks.feature.FastLeafDecay;
 import dev.nookworks.feature.Fireproofing;
 import dev.nookworks.feature.Permission;
@@ -386,9 +387,12 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
         }
         this.energy.set((int) (this.energy.getAmountAsLong() - MachineTuning.energy(FE_PER_FELL)));
         FastLeafDecay.schedule(level, tree, actor, net.minecraft.world.item.ItemStack.EMPTY);
-        for (BlockPos log : tree) {
-            level.destroyBlock(log, true);
-        }
+        // seen and heard where the beam struck, the nearest few: a jungle giant's every log and vine ran the sounds out
+        ExtraBreaks.quietly(ExtraBreaks.nearest(tree, Vec3.atCenterOf(hit)), () -> {
+            for (BlockPos log : tree) {
+                level.destroyBlock(log, true);
+            }
+        });
         level.playSound(null, hit, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.6F);
         MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(), List.of(), true);
         dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.TREES_FELLED_BY_LASER, 1);

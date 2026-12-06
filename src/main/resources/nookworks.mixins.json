@@ -25,6 +25,7 @@
     "MobAccessor",
     "ServerLevelWeatherMixin",
     "ServerLevelSleepMixin",
+    "ServerLevelBreakEffectsMixin",
     "CraftingMenuMixin",
     "ResultSlotMixin",
     "DataFixTypesMixin",

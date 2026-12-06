@@ -12,16 +12,19 @@ import dev.nookworks.block.entity.CrateBlockEntity;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.feature.ChainBreaking;
 import dev.nookworks.feature.Earthmover;
+import dev.nookworks.feature.ExtraBreaks;
 import dev.nookworks.feature.Fireproofing;
 import dev.nookworks.feature.PlacedLogs;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
@@ -38,7 +41,9 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -73,6 +78,8 @@ final class MiningTests {
         test("timber_spares_a_cabin_against_the_tree", MiningTests::timberSparesCabinAgainstTree);
         test("timber_spares_a_village_house", MiningTests::timberSparesVillageHouse);
         test("timber_fells_a_tree_by_the_road", MiningTests::timberFellsATreeByTheRoad);
+        test("timber_a_vined_tree_is_heard_as_a_few_breaks", MiningTests::timberVinedTreeHeardAsAFew);
+        test("timber_leaves_at_once_take_their_vines_quietly", MiningTests::timberLeavesAtOnceTakeTheirVinesQuietly);
         test("placed_logs_are_remembered", MiningTests::placedLogsAreRemembered);
         test("marks_follow_a_piston", MiningTests::marksFollowAPiston);
         test("a_new_block_is_not_coated", MiningTests::newBlockIsNotCoated);
@@ -286,6 +293,115 @@ final class MiningTests {
                 check(helper, helper.getBlockState(p).isAir(), "every leaf gone at once: one left at " + p);
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * An old jungle tree's trunk: eight jungle logs up from {@code foot}, a vine hanging on each side of each but
+     * {@code bare} (none, if null), a leaf on top. Returns the logs, bottom first.
+     */
+    static List<BlockPos> buildVinedTrunk(GameTestHelper helper, BlockPos foot, Direction bare) {
+        List<BlockPos> logs = new ArrayList<>();
+        for (int y = 0; y < 8; y++) {
+            logs.add(foot.above(y));
+            helper.setBlock(foot.above(y), Blocks.JUNGLE_LOG);
+        }
+        helper.setBlock(foot.above(8), Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, false)
+                .setValue(LeavesBlock.DISTANCE, 1));
+        for (BlockPos log : logs) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                if (side != bare) {
+                    helper.setBlock(log.relative(side),
+                            Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side.getOpposite()), true));
+                }
+            }
+        }
+        return logs;
+    }
+
+    /**
+     * How many blocks' breaks (a crumble with its sound) in this test's arena {@code player}'s game has been sent since
+     * last asked: the tests beside it, within 64 blocks, are heard too.
+     */
+    static int breaksHeard(GameTestHelper helper, ServerPlayer player) {
+        EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+        channel.runPendingTasks();
+        channel.flushOutbound();
+        int heard = 0;
+        for (Object sent = channel.readOutbound(); sent != null; sent = channel.readOutbound()) {
+            if (sent instanceof ClientboundLevelEventPacket event && event.getType() == LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK
+                    && helper.getBounds().contains(Vec3.atCenterOf(event.getPos()))) {
+                heard++;
+            }
+        }
+        return heard;
+    }
+
+    /**
+     * A tree with a vine on every side of its trunk, felled at a stroke, is heard as its nearest few logs' breaks - by the
+     * miner and by a player near - and not as every log's and every vine's: a jungle giant's ran the client's 247 sounds
+     * out in the user's world ("Maximum sound pool size 247 reached", 2026-12-04 and -05). Here 32 vines and 8 logs were
+     * 39 and 40 breaks; now the 7 logs swept (fewer than 16), and the clicked log with the four vines on it, which vanilla
+     * breaks after the sweep as ever.
+     */
+    static void timberVinedTreeHeardAsAFew(GameTestHelper helper) {
+        List<BlockPos> logs = buildVinedTrunk(helper, new BlockPos(3, 1, 3), null);
+        ServerPlayer miner = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        miner.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+        miner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+        ServerPlayer near = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        near.snapTo(helper.absoluteVec(new Vec3(5.5, 1, 5.5)));
+        breaksHeard(helper, miner);
+        breaksHeard(helper, near); // what joining sent
+
+        miner.gameMode.destroyBlock(helper.absolutePos(logs.get(0)));
+
+        logs.forEach(p -> helper.assertBlockNotPresent(Blocks.JUNGLE_LOG, p));
+        check(helper, helper.getBlockState(new BlockPos(3, 6, 2)).isAir() && helper.getBlockState(new BlockPos(3, 1, 4)).isAir(),
+                "the vines fall with the trunk");
+        int toMiner = breaksHeard(helper, miner);
+        int toNear = breaksHeard(helper, near);
+        int most = ExtraBreaks.SHOWN + 5; // the nearest swept, and the clicked log with its four vines
+        check(helper, toMiner > 0 && toMiner <= most, "the miner hears a few breaks, not every log's and vine's: " + toMiner);
+        check(helper, toNear > 0 && toNear <= most, "a player near hears a few breaks, not every log's and vine's: " + toNear);
+        helper.succeed();
+    }
+
+    /**
+     * With instantLeafDecay on, the vines hanging from the crown go quietly with it: a jungle giant's crown carries some
+     * hundreds, and they fell in one tick, each heard. Here 24 under 25 leaves were 28 breaks with the logs'; now the 4 logs.
+     */
+    static void timberLeavesAtOnceTakeTheirVinesQuietly(GameTestHelper helper) {
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, false)
+                .setValue(LeavesBlock.DISTANCE, 1);
+        for (int y = 1; y <= 4; y++) {
+            helper.setBlock(new BlockPos(3, y, 3), Blocks.OAK_LOG);
+        }
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(1, 5, 1), new BlockPos(5, 5, 5))) {
+            helper.setBlock(p.immutable(), leaves);
+            if (p.getX() != 3 || p.getZ() != 3) {
+                helper.setBlock(p.below(), Blocks.VINE.defaultBlockState().setValue(VineBlock.UP, true)); // hung from the leaf
+            }
+        }
+        ServerPlayer miner = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        miner.snapTo(helper.absoluteVec(new Vec3(0.5, 1, 0.5)));
+        miner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+        ServerPlayer near = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        near.snapTo(helper.absoluteVec(new Vec3(6.5, 1, 6.5)));
+        breaksHeard(helper, near); // what joining sent
+        boolean was = NookworksConfig.INSTANT_LEAF_DECAY.get();
+        NookworksConfig.INSTANT_LEAF_DECAY.set(true);
+        miner.gameMode.destroyBlock(helper.absolutePos(new BlockPos(3, 1, 3)));
+        NookworksConfig.INSTANT_LEAF_DECAY.set(was);
+        int[] heard = {-1};
+        helper.succeedWhen(() -> {
+            check(helper, helper.getBlockState(new BlockPos(1, 5, 1)).isAir() && helper.getBlockState(new BlockPos(1, 4, 1)).isAir(),
+                    "the crown has gone, and the vines hung from it");
+            if (heard[0] < 0) {
+                heard[0] = breaksHeard(helper, near); // once: the crown's tick
+            }
+            check(helper, heard[0] > 0 && heard[0] <= ExtraBreaks.SHOWN + 5,
+                    "a player near hears the logs' breaks, not every vine's: " + heard[0]);
         });
     }
 
