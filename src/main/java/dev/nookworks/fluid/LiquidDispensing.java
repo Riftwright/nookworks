@@ -133,19 +133,32 @@ public final class LiquidDispensing {
      */
     @SubscribeEvent
     static void components(ModifyDefaultComponentsEvent event) {
-        dispensed(event, Items.WATER_BUCKET, FILLED_BUCKET);
-        dispensed(event, Items.LAVA_BUCKET, FILLED_BUCKET);
-        dispensed(event, Items.BUCKET, EMPTY_BUCKET);
-        dispensed(event, Items.GLASS_BOTTLE, GLASS_BOTTLE);
-        dispensed(event, Items.POTION, POTION);
+        dispensed(event, Items.WATER_BUCKET, DispenseBehaviorIds.FILLED_BUCKET, FILLED_BUCKET);
+        dispensed(event, Items.LAVA_BUCKET, DispenseBehaviorIds.FILLED_BUCKET, FILLED_BUCKET);
+        dispensed(event, Items.BUCKET, DispenseBehaviorIds.EMPTY_BUCKET, EMPTY_BUCKET);
+        dispensed(event, Items.GLASS_BOTTLE, DispenseBehaviorIds.GLASS_BOTTLE, GLASS_BOTTLE);
+        dispensed(event, Items.POTION, DispenseBehaviorIds.POTION, POTION);
         event.modifyMatching((item, components) -> BUCKETS.contains(item) && noneOfItsOwn(components, true),
                 (components, context, item) -> components.set(DataComponents.DISPENSE_BEHAVIOR, context.getOrThrow(LIQUID_BUCKET)));
         event.modifyMatching((item, components) -> BOTTLES.contains(item) && noneOfItsOwn(components, false),
                 (components, context, item) -> components.set(DataComponents.DISPENSE_BEHAVIOR, context.getOrThrow(LIQUID_BOTTLE)));
     }
 
-    private static void dispensed(ModifyDefaultComponentsEvent event, Item item, ResourceKey<List<DispenseBehavior>> list) {
-        event.modify(item, (components, context, it) -> components.set(DataComponents.DISPENSE_BEHAVIOR, context.getOrThrow(list)));
+    /**
+     * {@code item} pointed at our {@code list}, which goes on to vanilla's {@code vanilla} - only while the item still has
+     * vanilla's own list: another mod that gave it a behaviour of its own before us keeps it (26.3 wrapped whatever the
+     * item had; a mod setting it after us wins, as one registering after us did in 26.3).
+     */
+    private static void dispensed(ModifyDefaultComponentsEvent event, Item item, ResourceKey<List<DispenseBehavior>> vanilla,
+            ResourceKey<List<DispenseBehavior>> list) {
+        event.modifyMatching((it, components) -> it == item && vanillas(components, vanilla),
+                (components, context, it) -> components.set(DataComponents.DISPENSE_BEHAVIOR, context.getOrThrow(list)));
+    }
+
+    /** Whether an item's dispenser behaviour is still vanilla's {@code vanilla} list (or none at all). */
+    public static boolean vanillas(DataComponentGetter components, ResourceKey<List<DispenseBehavior>> vanilla) {
+        Holder<List<DispenseBehavior>> behaviour = components.get(DataComponents.DISPENSE_BEHAVIOR);
+        return behaviour == null || behaviour.is(vanilla);
     }
 
     /**

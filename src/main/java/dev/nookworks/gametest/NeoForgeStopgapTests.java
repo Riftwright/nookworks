@@ -1,5 +1,15 @@
 package dev.nookworks.gametest;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
 import java.util.List;
@@ -29,6 +39,38 @@ final class NeoForgeStopgapTests {
         NookworksGameTests.test("stopgap_a_liquid_set_down_flows", NeoForgeStopgapTests::liquidFlows);
         NookworksGameTests.test("stopgap_our_commands_are_26_4s", NeoForgeStopgapTests::commandTree);
         NookworksGameTests.test("stopgap_our_commands_are_on_the_server", NeoForgeStopgapTests::commandsRegistered);
+        NookworksGameTests.test("stopgap_a_shield_blocks_only_from_the_front", NeoForgeStopgapTests::shieldFacing);
+    }
+
+    /**
+     * A player with a shield up blocks a zombie's blow from the front, and not one from behind (ShieldBlockStopgap):
+     * NeoForge's 26.4.0.0-beta counted the blow from behind as blocked, of nothing. The shield is the game's, but up at
+     * once (it is raised a quarter of a second before it blocks).
+     */
+    private static void shieldFacing(GameTestHelper helper) {
+        ServerPlayer holder = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 at = helper.absoluteVec(new Vec3(2.5, 2, 2.5));
+        holder.snapTo(at.x, at.y, at.z, 0.0F, 0.0F); // facing south (+z)
+        holder.setYHeadRot(0.0F);
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        BlocksAttacks blocks = shield.get(DataComponents.BLOCKS_ATTACKS);
+        check(helper, blocks != null, "a shield blocks attacks");
+        shield.set(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(0.0F, blocks.disableCooldownScale(), blocks.damageReductions(),
+                blocks.itemDamage(), blocks.bypassedBy(), blocks.blockSound(), blocks.disableSound()));
+        holder.setItemInHand(InteractionHand.OFF_HAND, shield);
+        holder.startUsingItem(InteractionHand.OFF_HAND);
+        check(helper, holder.isBlocking(), "the shield is up");
+        Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 2, 5));
+        zombie.setNoAi(true);
+        var blow = helper.getLevel().damageSources().mobAttack(zombie);
+        var front = holder.applyItemBlocking(helper.getLevel(), blow, 4.0F);
+        check(helper, front.isPresent() && front.get() >= 4.0F, "a blow from the front is blocked: " + front);
+        zombie.teleportTo(at.x, at.y, at.z - 3.0); // behind (north)
+        var behind = holder.applyItemBlocking(helper.getLevel(), helper.getLevel().damageSources().mobAttack(zombie), 4.0F);
+        check(helper, behind.isEmpty(), "a blow from behind is not blocked: " + behind);
+        holder.discard();
+        zombie.discard();
+        helper.succeed();
     }
 
     /**

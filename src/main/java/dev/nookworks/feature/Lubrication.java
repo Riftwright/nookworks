@@ -81,6 +81,11 @@ public final class Lubrication {
     private static final java.util.regex.Pattern HINGE =
             java.util.regex.Pattern.compile("block[.][a-z0-9_.]*(door|trapdoor|fence_gate)[.](open|close)");
 
+    /** Whether oil stops {@code sound}: a hinge's or a piston's. */
+    public static boolean stops(SoundEvent sound) {
+        return hinges().contains(sound);
+    }
+
     private static Set<SoundEvent> hinges() {
         if (hinges == null) {
             Set<SoundEvent> sounds = new HashSet<>();
@@ -91,6 +96,19 @@ public final class Lubrication {
                 String path = entry.getKey().identifier().getPath();
                 if (HINGE.matcher(path).matches()) {
                     sounds.add(entry.getValue());
+                }
+            }
+            // and every door's and fence gate's own, whatever its sounds are called (a door's set also carries the
+            // trapdoors' sounds of that material; 26.3 took both from BlockSetType's and WoodType's lists)
+            for (Block block : BuiltInRegistries.BLOCK) {
+                if (block instanceof net.minecraft.world.level.block.DoorBlock door) {
+                    sounds.add(door.type().doorOpen());
+                    sounds.add(door.type().doorClose());
+                    sounds.add(door.type().trapdoorOpen());
+                    sounds.add(door.type().trapdoorClose());
+                } else if (block instanceof net.minecraft.world.level.block.FenceGateBlock gate) {
+                    sounds.add(gate.openSound);
+                    sounds.add(gate.closeSound);
                 }
             }
             sounds.add(SoundEvents.PISTON_EXTEND);

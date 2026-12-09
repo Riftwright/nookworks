@@ -61,11 +61,55 @@ public final class TooltipRoom {
                 || !(minecraft.gui.screen() instanceof AbstractContainerScreen<?>)) {
             return;
         }
-        List<Component> broken = breakForVanilla(event.getToolTip(), minecraft.font.getSplitter());
+        // over the panel, the room right of the pointer: 26.4 draws a slot's tooltip from lines already broken, and
+        // asks no GatherComponents of them (onGather below), so they are broken to that room here, before the game
+        // breaks them at its 170 px - or the tooltip flips left of the pointer again where the room is less
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.gui.screen();
+        double mouseX = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
+        int room = mouseX >= screen.getLeftPos() && mouseX < screen.getLeftPos() + screen.getImageWidth()
+                ? minecraft.getWindow().getGuiScaledWidth() - Mth.floor(mouseX) - MARGIN : VANILLA_WIDTH;
+        List<Component> broken = forRoom(event.getToolTip(), room, minecraft.font.getSplitter());
         if (broken != null) {
             event.getToolTip().clear();
             event.getToolTip().addAll(broken);
         }
+    }
+
+    /**
+     * {@code lines} as they go to the game with {@code room} right of the pointer: each line wider than the room broken
+     * to it ({@link #fit}), while the room is less than the game's own {@link #VANILLA_WIDTH} and not under
+     * {@link #LEAST}; else only {@link #breakForVanilla}'s. Null when nothing changes.
+     */
+    public static @org.jspecify.annotations.Nullable List<Component> forRoom(List<Component> lines, int room, StringSplitter splitter) {
+        if (room < LEAST || room >= VANILLA_WIDTH) {
+            return breakForVanilla(lines, splitter);
+        }
+        List<Either<FormattedText, TooltipComponent>> elements = new ArrayList<>();
+        for (Component line : lines) {
+            elements.add(Either.left(line));
+        }
+        List<Either<FormattedText, TooltipComponent>> fitted = fit(elements, room, splitter);
+        if (fitted == null) {
+            return null;
+        }
+        List<Component> out = new ArrayList<>();
+        for (Either<FormattedText, TooltipComponent> element : fitted) {
+            element.ifLeft(text -> out.add(component(text)));
+        }
+        return out;
+    }
+
+    /** A piece of a broken line as a component, each part in its own style. */
+    private static Component component(FormattedText text) {
+        if (text instanceof Component component) {
+            return component;
+        }
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        text.visitUnbounded((style, part) -> {
+            out.append(Component.literal(part).withStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return out;
     }
 
     /**

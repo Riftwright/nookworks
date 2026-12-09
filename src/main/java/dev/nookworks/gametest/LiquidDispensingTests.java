@@ -42,6 +42,8 @@ final class LiquidDispensingTests {
     private LiquidDispensingTests() {}
 
     static void register() {
+        test("vanilla_buckets_keep_another_mods_dispenser_behaviour", LiquidDispensingTests::anotherModsBehaviourKept);
+        test("oil_quiets_every_door_and_gate_whatever_its_sounds_are_called", LiquidDispensingTests::oilQuietsEveryHinge);
         test("a_dispenser_pours_each_bucket_of_ours_and_an_empty_one_takes_it_back", LiquidDispensingTests::pools);
         test("a_dispenser_still_pours_and_takes_back_water_in_the_open", LiquidDispensingTests::vanillaWater);
         test("a_redstone_pulse_pours_liquid_experience_and_the_next_takes_it_back", 100, LiquidDispensingTests::pulse);
@@ -303,6 +305,55 @@ final class LiquidDispensingTests {
         check(helper, mercury.mercury() == 1_000 && count(pourer, Items.BUCKET) == 1, "into the Mercury Tank: " + mercury.mercury());
         fire(helper, second);
         check(helper, mercury.mercury() == 0 && count(pourer, ModItems.MERCURY_BUCKET.get()) == 1, "and drawn back out: " + mercury.mercury());
+        helper.succeed();
+    }
+
+    /**
+     * Vanilla's water bucket, lava bucket, bucket, glass bottle and potion carry our dispenser lists (which go on to
+     * vanilla's), but only while they still have vanilla's own: one another mod gave them first is left alone.
+     */
+    private static void anotherModsBehaviourKept(GameTestHelper helper) {
+        var lists = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DISPENSE_BEHAVIOR);
+        var water = Items.WATER_BUCKET.components().get(DataComponents.DISPENSE_BEHAVIOR);
+        check(helper, water != null && water.is(dev.nookworks.Nookworks.id("liquid_filled_bucket")), "a water bucket has ours: " + water);
+        var vanillaFilled = net.minecraft.core.component.DataComponentMap.builder()
+                .set(DataComponents.DISPENSE_BEHAVIOR, lists.getOrThrow(net.minecraft.core.dispenser.DispenseBehaviorIds.FILLED_BUCKET)).build();
+        var anotherMods = net.minecraft.core.component.DataComponentMap.builder()
+                .set(DataComponents.DISPENSE_BEHAVIOR, lists.getOrThrow(net.minecraft.core.dispenser.DispenseBehaviorIds.BOAT)).build();
+        check(helper, dev.nookworks.fluid.LiquidDispensing.vanillas(vanillaFilled, net.minecraft.core.dispenser.DispenseBehaviorIds.FILLED_BUCKET)
+                && dev.nookworks.fluid.LiquidDispensing.vanillas(net.minecraft.core.component.DataComponentMap.EMPTY,
+                        net.minecraft.core.dispenser.DispenseBehaviorIds.FILLED_BUCKET),
+                "vanilla's own list, or none, is wrapped");
+        check(helper, !dev.nookworks.fluid.LiquidDispensing.vanillas(anotherMods, net.minecraft.core.dispenser.DispenseBehaviorIds.FILLED_BUCKET),
+                "a list of another's is left alone");
+        helper.succeed();
+    }
+
+    /**
+     * Oil quiets every door, trapdoor and fence gate there is, another mod's too however it names its sounds - each
+     * block's own sounds, not only names in vanilla's pattern - and not a sound of anything else.
+     */
+    private static void oilQuietsEveryHinge(GameTestHelper helper) {
+        int doors = 0;
+        int gates = 0;
+        for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (block instanceof net.minecraft.world.level.block.DoorBlock door) {
+                doors++;
+                check(helper, dev.nookworks.feature.Lubrication.stops(door.type().doorOpen())
+                        && dev.nookworks.feature.Lubrication.stops(door.type().doorClose())
+                        && dev.nookworks.feature.Lubrication.stops(door.type().trapdoorOpen()), "oil quiets " + block);
+            } else if (block instanceof net.minecraft.world.level.block.FenceGateBlock gate) {
+                gates++;
+                check(helper, dev.nookworks.feature.Lubrication.stops(gate.openSound)
+                        && dev.nookworks.feature.Lubrication.stops(gate.closeSound), "oil quiets " + block);
+            }
+        }
+        check(helper, doors > 10 && gates > 10, "doors and gates were found: " + doors + ", " + gates);
+        // the Daemon Door opens with a barrel's sound, so that is quieted at an oiled Daemon Door (a barrel takes no oil)
+        check(helper, dev.nookworks.feature.Lubrication.stops(dev.nookworks.travel.DaemonDoorBlock.TYPE.doorOpen()),
+                "an oiled Daemon Door is quiet too, whose sound is not named a door's");
+        check(helper, !dev.nookworks.feature.Lubrication.stops(net.minecraft.sounds.SoundEvents.CHEST_OPEN)
+                && !dev.nookworks.feature.Lubrication.stops(net.minecraft.sounds.SoundEvents.ANVIL_USE), "nor a chest's or an anvil's");
         helper.succeed();
     }
 }

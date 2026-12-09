@@ -45,7 +45,7 @@ public class PosterItem extends Item {
             return InteractionResult.FAIL;
         }
         PosterEntity poster = new PosterEntity(level, pos, face, variant);
-        if (!poster.survives()) {
+        if (!poster.canBePlaced()) { // 26.4: survives() and inside the world border, as vanilla's hanging items
             return InteractionResult.FAIL;
         }
         if (level instanceof ServerLevel server) {

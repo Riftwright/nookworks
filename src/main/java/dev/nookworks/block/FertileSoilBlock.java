@@ -139,8 +139,9 @@ public class FertileSoilBlock extends Block {
             return TriState.DEFAULT;
         }
         // Untilled it is dirt (it is in #minecraft:dirt) and grows what dirt grows, by the plant's own rule; tilled it
-        // is also a seed bed for crops. CropBlock also asks with the soil itself as the "plant" when it works out how
-        // fast to grow, which is why this block counts too. Anything else - nether wart, say - is left to its own rule.
+        // is also a seed bed for crops. 26.4's CropBlock asks with the crop when it works out how fast to
+        // grow (26.3 asked with the soil itself, so untilled soil round a crop counted there; here, as dirt, it does not:
+        // only a tilled bed counts, as farmland). Anything else - nether wart, say - is left to its own rule.
         boolean crop = plant.getBlock() instanceof CropBlock
                 || plant.getBlock() instanceof StemBlock
                 || plant.getBlock() instanceof PitcherCropBlock

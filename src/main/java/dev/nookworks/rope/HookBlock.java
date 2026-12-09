@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -224,6 +226,12 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
                 entity.hurtServer(server, level.damageSources().sweetBerryBush(), 1.0F);
             }
         }
+    }
+
+    /** Mobs keep out of a sweet berry sprig as they keep out of the bush (vanilla's {@code pathfinding/damaging}). */
+    @Override
+    public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+        return state.getValue(SPRIG) == Sprig.SWEET_BERRIES ? PathType.DAMAGING : super.getBlockPathType(state, level, pos, mob);
     }
 
     /** Berries hang on an empty hook; Thin Rope is tied by the rope itself (ThinRopeItem). */

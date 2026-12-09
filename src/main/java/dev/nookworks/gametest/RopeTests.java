@@ -322,6 +322,9 @@ final class RopeTests {
         check(helper, level.getBlockState(b).useItemOn(berries, level, player, InteractionHand.MAIN_HAND, atHook).consumesAction()
                 && level.getBlockState(b).getValue(HookBlock.SPRIG) == HookBlock.Sprig.SWEET_BERRIES && berries.getCount() == 1
                 && level.getBlockState(b).getLightEmission() == 0, "sweet berries hang on it");
+        check(helper, level.getBlockState(b).getBlockPathType(level, b, null) == net.minecraft.world.level.pathfinder.PathType.DAMAGING
+                && ceilingHook.getBlockPathType(level, b, null) != net.minecraft.world.level.pathfinder.PathType.DAMAGING,
+                "mobs keep out of the sprig as out of the bush, not out of a bare hook");
         var spider = helper.spawn(EntityTypes.SPIDER, underCeiling);
         spider.setNoAi(true);
         float health = spider.getHealth();

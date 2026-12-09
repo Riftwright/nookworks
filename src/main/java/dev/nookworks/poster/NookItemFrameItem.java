@@ -40,7 +40,7 @@ public class NookItemFrameItem extends Item {
         Level level = context.getLevel();
         NookItemFrame entity = new NookItemFrame(this.frame.get(), level, at, face);
         EntityType.<NookItemFrame>createDefaultStackConfig(level, stack, player).apply(entity);
-        if (!entity.survives()) {
+        if (!entity.canBePlaced()) { // 26.4: survives() and inside the world border, as vanilla's hanging items
             return InteractionResult.CONSUME;
         }
         if (!level.isClientSide()) {

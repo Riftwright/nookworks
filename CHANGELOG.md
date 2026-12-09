@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+- Changed: mobs keep out of a Hook hung with sweet berries, as they keep out of a sweet berry bush, instead of walking into the sprig and being pricked.
+
+## 1.12.0.1 (2026-12-09) - Minecraft 26.4 only
+- 1.12.0.1: for Minecraft 26.4 alone, what a review of its file found, mended: shields block only from the front again, an oiled Daemon Door is quiet, and tooltips stay right of the pointer. The 26.3 file stays at 1.12.0.
+- Fixed: a hit from the side or from behind on a player holding up a shield counted as blocked though the shield stopped nothing (a fault of NeoForge's 26.4 beta): the shield's sound instead of the hurt, the attacker knocked back, an axe from behind disabling the shield, "Not Today, Thank You" for an arrow in the back. It is no block again, for every attack and every mob, other mods' too, as on 26.3. Kept until NeoForge's 26.4 release mends it.
+- Fixed: an oiled Daemon Door still sounded when opened and shut. Oil quiets it again, and every door and fence gate, whatever its sounds.
+- Fixed: one of our longer tooltips, over the right-hand columns of an inventory, jumped to the left of the pointer again in a small window or at a large GUI scale. It stays on the right, broken to fit.
+- Fixed: a Poster or one of our item frames could be hung across the world border. They hang only inside it, as vanilla's do.
+- Fixed: Nookworks' dispenser handling of water and lava buckets, buckets, glass bottles and potions replaced another mod's own handling of them. It now steps in only while they have vanilla's.
+- Fixed: the Brazilian Portuguese texts name vanilla things as Minecraft 26.4 does (Orbes de Experiência, Bife, Neve em Pó), where they had 26.3's names.
+- Changed: mobs keep out of a Hook hung with sweet berries, as they keep out of a sweet berry bush, instead of walking into the sprig and being pricked. (For 26.3 with the next version.)
+
 ## 1.12.0 (2026-12-09)
 - 1.12.0: the first Nookworks for Minecraft 26.4, and the same for 26.3: a seat no longer swallows you, machines are stood on where they are drawn, and a Wind Chime rings when brushed past.
 - Added: a build for Minecraft 26.4, on NeoForge 26.4.0.0-beta or later. NeoForge for 26.4 is itself a beta, so that file goes up as a Beta; the 26.3 file is a Release as always. Worlds from every earlier version keep everything in them, in 26.4 too. 1.11.x and 1.12.0 clients and servers on 26.3 can join each other.

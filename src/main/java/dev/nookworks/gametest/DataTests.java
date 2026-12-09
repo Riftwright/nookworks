@@ -679,6 +679,35 @@ final class DataTests {
         if (fitted != null && dev.nookworks.client.TooltipRoom.fit(fitted, room, splitter) != null) {
             problems.add("a second pass changed it again");
         }
+        // 26.4 draws a slot's tooltip from lines broken before GatherComponents, so the same is done on the item's own
+        // tooltip lines (TooltipRoom.forRoom, from ItemTooltipEvent): broken to the room, every word and colour kept
+        var lines = List.<net.minecraft.network.chat.Component>of(net.minecraft.network.chat.Component.literal("Gear"),
+                net.minecraft.network.chat.Component.literal(japanese).withStyle(net.minecraft.ChatFormatting.GRAY), english);
+        var forRoom = dev.nookworks.client.TooltipRoom.forRoom(lines, room, splitter);
+        if (forRoom == null) {
+            problems.add("forRoom: nothing broken");
+        } else {
+            StringBuilder all = new StringBuilder();
+            for (var piece : forRoom) {
+                all.append(piece.getString(Integer.MAX_VALUE));
+                if (splitter.stringWidth(piece) > room) {
+                    problems.add("forRoom: too wide: " + piece.getString(Integer.MAX_VALUE));
+                }
+            }
+            if (!all.toString().replace(" ", "").equals(("Gear" + japanese + "Speed: twice as fast as iron").replace(" ", ""))) {
+                problems.add("forRoom: text lost: " + all);
+            }
+            boolean gold = forRoom.stream().anyMatch(piece -> piece.visitUnbounded((style, part) -> part.contains("iron")
+                    && java.util.Objects.equals(style.getColor(), net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GOLD))
+                    ? java.util.Optional.of(true) : java.util.Optional.<Boolean>empty(), net.minecraft.network.chat.Style.EMPTY).isPresent());
+            if (!gold) {
+                problems.add("forRoom: the English value lost its gold");
+            }
+        }
+        if (dev.nookworks.client.TooltipRoom.forRoom(lines, 400, splitter) != null
+                || dev.nookworks.client.TooltipRoom.forRoom(lines, dev.nookworks.client.TooltipRoom.LEAST - 1, splitter) != null) {
+            problems.add("forRoom: a tooltip with room enough, or with too little, was changed");
+        }
         NookworksGameTests.check(helper, problems.isEmpty(), String.join(" | ", problems));
         helper.succeed();
     }
