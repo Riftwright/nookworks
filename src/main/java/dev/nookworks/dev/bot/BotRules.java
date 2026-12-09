@@ -145,6 +145,18 @@ public final class BotRules {
         return retreat == Retreat.HOME && (night(dayTime) || health <= LOW_HEALTH);
     }
 
+    /**
+     * Whether to eat now (food of 20, two to a drumstick): with more than two drumsticks gone and nothing hostile within
+     * 16 blocks, as a person tops up between jobs; at three left (or hurt and five gone) whatever is about but the
+     * nearest threat. It ate at three left before, much later than people do (stage D, 2026-12-07).
+     */
+    public static boolean wantsToEat(int food, float health, boolean hostileWithin16, boolean threat) {
+        if (threat) {
+            return false;
+        }
+        return food <= 15 && !hostileWithin16 || food <= 6 || food <= 14 && health <= 14.0F;
+    }
+
     /** Air (of 300) below which it stops what it does and swims up. */
     public static final int LOW_AIR = 120;
 
@@ -265,14 +277,36 @@ public final class BotRules {
      * while the input waits for the bot ({@code botwait}).
      */
     public static int jumpTo(List<String> waiting) {
-        for (int i = waiting.size() - 1; i >= 0; i--) {
+        return jumpTo(waiting, false);
+    }
+
+    /**
+     * The same, for input whose calls each open with a {@code #batch} line ({@code batches}, once one was seen): the
+     * jump goes to the start of the call the last now or stop is in, so that call's own lines before it still run (a
+     * "bot set ..." or "bot chat ..." sent with a now was skipped, 2026-11-21). A now with no {@code #batch} before it
+     * among the lines waiting is in the call being read: no jump.
+     */
+    public static int jumpTo(List<String> waiting, boolean batches) {
+        int now = -1;
+        for (int i = waiting.size() - 1; i >= 0 && now < 0; i--) {
             String[] w = waiting.get(i).trim().split("\\s+");
             if (w.length >= 2 && w[0].equals("bot") && (w[1].equals("now") || w[1].equals("stop"))) {
+                now = i;
+            }
+        }
+        if (now < 0 || !batches) {
+            return now;
+        }
+        for (int i = now; i >= 0; i--) {
+            if (waiting.get(i).trim().equals(BATCH)) {
                 return i;
             }
         }
         return -1;
     }
+
+    /** The line that opens each call's commands in the agent's input (tools/mcwin.ps1 agent). */
+    public static final String BATCH = "#batch";
 
     // ---- chores: the daily round while nobody tells it what to do (NookAI alone for a day, 2026-10-22)
 

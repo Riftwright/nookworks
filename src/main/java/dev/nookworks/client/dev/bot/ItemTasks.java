@@ -206,6 +206,22 @@ final class ItemTasks {
                 }
                 default -> { // waiting, taking what comes out
                     ItemStack out = menu.getSlot(AbstractFurnaceMenu.RESULT_SLOT).getItem();
+                    // the fuel gone with some left to smelt: more put in (what it was given, else its best, else what came
+                    // out - a charcoal burns for eight): half-fuelled with saplings, it stopped and gave up as "too slow"
+                    ItemStack left = menu.getSlot(AbstractFurnaceMenu.INGREDIENT_SLOT).getItem();
+                    if (!left.isEmpty() && !menu.isLit() && menu.getSlot(AbstractFurnaceMenu.FUEL_SLOT).getItem().isEmpty() && this.waited % 20 == 5) {
+                        int from = this.fuel != null ? Inv.find(player, s -> s.is(this.fuel)) : -1;
+                        if (from < 0) {
+                            from = bestFuel(player);
+                        }
+                        if (from >= 0) {
+                            ItemStack f = inv.getItem(from);
+                            int n = (int) Math.ceil(left.getCount() * 200.0 / Math.max(1, burnTicks(f)));
+                            moveSome(mc, menu, Inv.menuSlot(menu, inv, from), AbstractFurnaceMenu.FUEL_SLOT, Math.max(1, n));
+                        } else if (!out.isEmpty() && burnTicks(out) > 0) {
+                            moveSome(mc, menu, AbstractFurnaceMenu.RESULT_SLOT, AbstractFurnaceMenu.FUEL_SLOT, 1);
+                        }
+                    }
                     if (!out.isEmpty() && (this.waited % 40 == 0 || menu.getSlot(AbstractFurnaceMenu.INGREDIENT_SLOT).getItem().isEmpty())) {
                         this.taken += out.getCount();
                         Inv.click(mc, menu, AbstractFurnaceMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE);
@@ -276,6 +292,8 @@ final class ItemTasks {
 
     /** Eats the best food for the hunger it has: the key held until it is eaten. */
     static final class Eat implements Task {
+        private net.minecraft.world.item.@Nullable Item beforeItem;
+        private int foodBefore;
         /** Hurt: a golden apple may be eaten, hungry or not. */
         private final boolean hurt;
         private int ticks;
@@ -303,8 +321,23 @@ final class ItemTasks {
                         && !Inv.alwaysEdible(player.getInventory().getItem(food))) {
                     return Result.DONE;
                 }
+                if (HumanHands.on()) {
+                    // the food to the hotbar; the model changes to it and holds the use key (stage D)
+                    this.handSlot = Inv.toHotbar(mc, food);
+                    ItemStack meal = player.getInventory().getItem(this.handSlot >= 0 ? this.handSlot : food);
+                    this.wanted = meal.getItem();
+                    this.before = meal.getCount(); // (taken again from the hand when the meal begins)
+                    this.beforeItem = this.wanted;
+                    this.foodBefore = player.getFoodData().getFoodLevel();
+                    return Result.RUNNING;
+                }
                 Inv.hold(mc, food);
                 this.before = player.getMainHandItem().getCount();
+                this.beforeItem = player.getMainHandItem().getItem();
+                this.foodBefore = player.getFoodData().getFoodLevel();
+                return Result.RUNNING;
+            }
+            if (this.handSlot >= 0 && this.handsTick(mc, player, c)) {
                 return Result.RUNNING;
             }
             c.stopMoving();
@@ -320,13 +353,67 @@ final class ItemTasks {
             mc.options.keyUse.setDown(true);
             if (++this.ticks > 50 || this.ticks > 3 && !player.isUsingItem()) {
                 mc.options.keyUse.setDown(false);
-                if (player.getMainHandItem().getCount() < this.before || player.getMainHandItem().isEmpty()) {
+                // (a stew leaves its bowl in the hand: eaten all the same - "did not eat (bowl in hand)" was said after
+                // every stew, 2026-11-22)
+                if (player.getMainHandItem().getCount() < this.before || player.getMainHandItem().isEmpty()
+                        || player.getMainHandItem().getItem() != this.beforeItem || player.getFoodData().getFoodLevel() > this.foodBefore) {
                     return Result.DONE;
                 }
                 Bot.fail("did not eat (" + Bot.name(player.getMainHandItem().getItem()) + " in hand)");
                 return Result.FAILED;
             }
             return Result.RUNNING;
+        }
+
+        /** With the human hands: the hotbar slot of the food, the food, ticks waited for the model's press. */
+        private int handSlot = -1;
+        private net.minecraft.world.item.@Nullable Item wanted;
+        private int waited;
+
+        /**
+         * A tick of the meal through the model (stage D): it looks up a little (the use key on a chest in view opens it),
+         * changes to the food and presses use; its press, the food in the hand, begins the meal, and from then the use key
+         * is held until it is eaten. True while the model has it; after two seconds without a press the walker's own hands
+         * eat (from the next tick, as before: the food taken, the look up, the key held).
+         */
+        private boolean handsTick(Minecraft mc, LocalPlayer player, Controls c) {
+            if (this.ticks > 0) {
+                return false; // begun: held as before
+            }
+            if (!HumanHands.on()) {
+                this.waited = 40; // the model gone silent (stage E): the walker's own hands eat, from this tick
+            }
+            net.minecraft.world.phys.Vec3 up = player.getEyePosition().add(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(2.0)).add(0.0, 4.0, 0.0);
+            var act = HumanHands.on() ? HumanHands.aim(mc, player, c, up, false, true, this.handSlot, false) : null;
+            if (act != null) {
+                HumanHands.aimTicks++;
+            }
+            boolean inHand = player.getInventory().getSelectedSlot() == this.handSlot && this.wanted != null
+                    && player.getMainHandItem().is(this.wanted);
+            if (act != null && HumanHands.pressed(act, 1) && inHand && player.getXRot() < -40.0F) {
+                HumanHands.clicks++;
+                HumanHands.usedAt = player.tickCount;
+                this.begin(mc, player);
+                return true;
+            }
+            if (++this.waited > 40) {
+                HumanHands.forced++;
+                this.handSlot = -1;
+                Inv.hold(mc, Inv.find(player, s -> this.wanted != null && s.is(this.wanted)));
+                this.before = player.getMainHandItem().getCount();
+                this.beforeItem = player.getMainHandItem().getItem();
+                return false;
+            }
+            return true;
+        }
+
+        /** The meal begun by the model's press: the use key down from here, held as the walker's hands hold it. */
+        private void begin(Minecraft mc, LocalPlayer player) {
+            this.before = player.getMainHandItem().getCount();
+            this.beforeItem = player.getMainHandItem().getItem();
+            Acts.useItem(mc);
+            mc.options.keyUse.setDown(true);
+            this.ticks = 2;
         }
 
         @Override
@@ -609,7 +696,34 @@ final class ItemTasks {
         @Override
         boolean work(Minecraft mc, AbstractContainerMenu menu) {
             Inventory inv = mc.player.getInventory();
-            boolean loot = this.which.equals("loot");
+            // "keepings": the hall's - what "loot" puts in, but not the dug-up stone nor worn-out tools (the store is kept
+            // for the dirt, gravel and ores, 2026-11-22)
+            boolean keepings = this.which.equals("keepings");
+            // "stone": the hall's dug-up stone and worn-out tools, into its own stone chests (but the first stack of what
+            // seals, for the holes and the hammers)
+            boolean stone = this.which.equals("stone");
+            // "cobble": its cobblestone and cobbled deepslate only - into the barrel over the crusher's hopper (the user,
+            // 2026-11-22: 「粉砕機の上のホッパーの上の樽に、余った丸石や深層岩の丸石をどんどん入れる」)
+            boolean cobble = this.which.equals("cobble");
+            if (stone || cobble) {
+                for (int i = 0; i < menu.slots.size(); i++) {
+                    Slot slot = menu.slots.get(i);
+                    ItemStack s = slot.getItem();
+                    if (cobble && !s.is(Items.COBBLESTONE) && !s.is(Items.COBBLED_DEEPSLATE)) {
+                        continue;
+                    }
+                    if (slot.container == inv && !s.isEmpty() && HallTasks.junk(s) && !Bot.settings.keep.contains(s.getItem())
+                            && !(Inv.throwaway(s) && firstStack(menu, inv, i, s)) && slot.getContainerSlot() != inv.getSelectedSlot()) {
+                        Inv.click(mc, menu, i, 0, ContainerInput.QUICK_MOVE);
+                        if (!slot.getItem().isEmpty() && slot.getItem().getCount() == s.getCount()) {
+                            return true; // the chest is full
+                        }
+                        return false;
+                    }
+                }
+                return true;
+            }
+            boolean loot = this.which.equals("loot") || keepings;
             Item only = this.which.equals("all") || loot ? null : Bot.item(this.which);
             for (int i = 0; i < menu.slots.size(); i++) {
                 Slot slot = menu.slots.get(i);
@@ -622,13 +736,67 @@ final class ItemTasks {
                         ? gear || s.has(DataComponents.EQUIPPABLE) || s.is(Items.TORCH) || s.getItem() instanceof net.minecraft.world.item.BucketItem
                                 || s.is(net.minecraft.tags.ItemTags.LOGS) || s.is(net.minecraft.tags.ItemTags.PLANKS) || s.is(Items.STICK)
                                 || s.is(Items.IRON_INGOT) || s.is(Items.COAL) || s.is(Items.CHARCOAL) || s.is(Items.STRING)
-                                || Inv.throwaway(s) && firstStack(menu, inv, i, s)
+                                || s.is(net.minecraft.tags.ItemTags.SAPLINGS) // fuel for a furnace (the logs burnt for charcoal, 2026-11-22)
+                                || Inv.throwaway(s) && firstStack(menu, inv, i, s) && !Bot.settings.keep.contains(s.getItem())
                         : slot.getContainerSlot() < 9 && gear);
+                if (keepings && HallTasks.junk(s) && !Bot.settings.keep.contains(s.getItem())) {
+                    continue;
+                }
                 if (slot.container == inv && !s.isEmpty() && !hotbarTool && (only == null || s.is(only))) {
                     Inv.click(mc, menu, i, 0, ContainerInput.QUICK_MOVE);
                     if (!slot.getItem().isEmpty() && slot.getItem().getCount() == s.getCount()) {
                         return true; // the container is full
                     }
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** Takes from a container what {@code wanted} says, a stack at a time, while the bag has room (two slots kept). */
+    static final class TakeWhat extends AtContainer {
+        private final java.util.function.Predicate<ItemStack> wanted;
+        private final String what;
+        private int taken;
+
+        TakeWhat(BlockPos pos, java.util.function.Predicate<ItemStack> wanted, String what) {
+            super(pos);
+            this.wanted = wanted;
+            this.what = what;
+        }
+
+        @Override
+        public String describe() {
+            return "take " + this.what + " from " + this.pos.toShortString() + (this.taken > 0 ? " (" + this.taken + " stacks)" : "");
+        }
+
+        int taken() {
+            return this.taken;
+        }
+
+        @Override
+        boolean work(Minecraft mc, AbstractContainerMenu menu) {
+            Inventory inv = mc.player.getInventory();
+            int free = 0;
+            for (int i = 0; i < 36; i++) {
+                if (inv.getItem(i).isEmpty()) {
+                    free++;
+                }
+            }
+            if (free <= 2) {
+                return true;
+            }
+            for (int i = 0; i < menu.slots.size(); i++) {
+                Slot slot = menu.slots.get(i);
+                ItemStack s = slot.getItem();
+                if (slot.container != inv && !s.isEmpty() && this.wanted.test(s)) {
+                    int before = s.getCount();
+                    Inv.click(mc, menu, i, 0, ContainerInput.QUICK_MOVE);
+                    if (!slot.getItem().isEmpty() && slot.getItem().getCount() == before) {
+                        return true; // no room for it
+                    }
+                    this.taken++;
                     return false;
                 }
             }

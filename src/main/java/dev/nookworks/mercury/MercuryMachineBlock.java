@@ -47,6 +47,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BodyShapes;
+import net.minecraft.world.phys.shapes.Shapes;
 
 /**
  * Block of the three mercury machines (Sealed Retort, Stirring Tank, Vacuum Distiller). Like the other FE
@@ -223,5 +228,21 @@ public class MercuryMachineBlock extends MachineBlock {
             case STIRRING_TANK -> createTickerHelper(type, ModBlockEntities.STIRRING_TANK.get(), withLamp(StirringTankBlockEntity::serverTick));
             case DISTILLER -> createTickerHelper(type, ModBlockEntities.DISTILLER.get(), withLamp(DistillerBlockEntity::serverTick));
         };
+    }
+
+    /** The Stirring Tank and the Vacuum Distiller as drawn (BodyShapes); the Retort is a whole block. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (this.kind) {
+            case STIRRING_TANK -> BodyShapes.STIRRING_TANK;
+            case DISTILLER -> BodyShapes.DISTILLER;
+            case RETORT -> Shapes.block();
+        };
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 }

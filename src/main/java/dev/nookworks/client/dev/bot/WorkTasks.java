@@ -659,7 +659,9 @@ final class WorkTasks {
                         this.giveUp("something of someone's is in the way at " + t.pos().toShortString());
                         return Result.RUNNING;
                     }
-                    if (!Bot.walker.isFor(this.goal)) {
+                    // goal null with the walker idle (its goal null too) reads as "already going there": the block was
+                    // never walked to nor broken (a floor relaid from on top of it, 2026-11-22)
+                    if (this.goal == null || !Bot.walker.isFor(this.goal)) {
                         this.goal = new ReachGoal(t.pos());
                         Bot.walker.go(this.goal);
                     }
@@ -743,14 +745,39 @@ final class WorkTasks {
                 }
                 return Result.RUNNING;
             }
-            Inv.holdItem(mc, s -> s.is(wanted.getItem()), wanted);
             this.clickTicks++;
+            // with the human hands the model aims, changes to the block and presses; its press sets the block down only
+            // where this plan says, with the crosshair on the face the plan clicks and the block in the hand (stage D).
+            // Two seconds without such a press and the walker's own hands set it down.
+            boolean hands = HumanHands.on() && this.clickTicks <= 40;
+            var act = (com.google.gson.JsonObject) null;
+            if (hands) {
+                int slot = Inv.toHotbar(mc, Inv.find(player, s -> s.is(wanted.getItem())));
+                act = HumanHands.aim(mc, player, c, p.hit(), false, true, slot, false);
+                if (this.clickTicks == 40) {
+                    HumanHands.forced++;
+                }
+            }
+            if (act == null) {
+                Inv.holdItem(mc, s -> s.is(wanted.getItem()), wanted);
+                c.lookAt(player, p.hit());
+            } else {
+                HumanHands.aimTicks++;
+            }
             c.sneak = true; // never opens what it clicks on
-            c.lookAt(player, p.hit());
-            if (Controls.looking(player, p.hit(), 2.0F) && player.getMainHandItem().is(wanted.getItem()) && this.phaseTicks % 2 == 0
+            // (the model's look within 6 degrees: it stops a degree or more short as people do, the crosshair on the face
+            // the plan clicks, and the block it would set down checked from where the eyes really are, as the plan was
+            // chosen to come out right a few degrees either way)
+            boolean onFace = act == null ? Controls.looking(player, p.hit(), 2.0F)
+                    : Controls.looking(player, p.hit(), 6.0F) && HumanHands.pressed(act, 1) && Acts.Breaker.onFace(player, p.clicked(), p.face());
+            if (onFace && player.getMainHandItem().is(wanted.getItem()) && (act != null || this.phaseTicks % 2 == 0)
                     && wanted.getItem() instanceof BlockItem bi
                     && sameWay(t.state(), simulate(mc, bi, wanted, player.getYRot(), player.getXRot(), p.hit(), p.clicked(), p.face()))) {
                 Acts.useOn(mc, p.clicked(), p.face(), p.hit());
+                if (act != null) {
+                    HumanHands.clicks++;
+                    HumanHands.usedAt = player.tickCount;
+                }
             }
             if (this.clickTicks > 160) {
                 this.giveUp("did not take at " + t.pos().toShortString());

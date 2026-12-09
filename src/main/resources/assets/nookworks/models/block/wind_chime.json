@@ -23,22 +23,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -119,22 +155,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -183,22 +255,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -247,22 +355,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -311,22 +455,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -375,22 +555,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },
@@ -439,22 +655,58 @@
       ],
       "faces": {
         "north": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "south": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "east": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "west": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ]
         },
         "up": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         },
         "down": {
-          "texture": "#cord"
+          "texture": "#cord",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
         }
       }
     },

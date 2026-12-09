@@ -46,7 +46,7 @@ public final class ModRecycling {
     public static final DeferredItem<BlockItem> BALER = ModItems.ITEMS.registerSimpleBlockItem(BALER_BLOCK);
 
     public static final DeferredBlock<CompressorBlock> COMPRESSOR = ModBlocks.BLOCKS.registerBlock("compressor",
-            CompressorBlock::new, p -> machine(p).noOcclusion());
+            CompressorBlock::new, p -> dev.nookworks.block.BodyShapes.solid(machine(p).noOcclusion()));
     public static final DeferredItem<BlockItem> COMPRESSOR_ITEM = ModItems.ITEMS.registerSimpleBlockItem(COMPRESSOR);
     public static final DeferredBlock<RecyclerBlock> RECYCLER = ModBlocks.BLOCKS.registerBlock("recycler",
             RecyclerBlock::new, p -> machine(p).noOcclusion().pushReaction(PushReaction.IMMOVEABLE));

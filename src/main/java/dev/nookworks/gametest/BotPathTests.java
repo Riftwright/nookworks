@@ -34,6 +34,17 @@ final class BotPathTests {
 
     static void register() {
         test("bot_path_walks_round_a_wall", BotPathTests::aroundWall);
+        test("bot_path_wall_cells_are_no_floor", BotPathTests::wallNoFloor);
+        test("bot_path_ghost_floor_and_seen_empty", BotPathTests::ghostFloor);
+        // the walker's natural ground (client Bot.natural) is #substrate_overworld: in 26.3 #dirt has no grass blocks
+        test("bot_path_ground_tag_holds_grass", h -> {
+            for (var b : new net.minecraft.world.level.block.Block[] {Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MYCELIUM,
+                    Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MOSS_BLOCK}) {
+                check(h, b.defaultBlockState().is(BlockTags.SUBSTRATE_OVERWORLD), b + " is natural ground to dig through");
+            }
+            check(h, !Blocks.GRASS_BLOCK.defaultBlockState().is(BlockTags.DIRT), "#dirt alone would miss grass blocks (26.3)");
+            h.succeed();
+        });
         test("bot_path_climbs_a_ladder", BotPathTests::ladder);
         test("bot_path_swims_across_deep_water", BotPathTests::swim);
         test("bot_path_jumps_up_block_steps", BotPathTests::steps);
@@ -87,6 +98,52 @@ final class BotPathTests {
         fill(helper, 1, 1, 0, 6, 2, 0, Blocks.AIR.defaultBlockState());
         fill(helper, 6, 1, 1, 6, 2, 5, Blocks.AIR.defaultBlockState());
         expect(helper, Abilities.walkOnly(), new BlockPos(0, 1, 0), new BlockPos(6, 1, 6), true);
+        helper.succeed();
+    }
+
+    /**
+     * A wall cell (Abilities.wall: the hall's end wall row over a dug-out section) is no way in and no floor: a platform's
+     * edge with air past it, the air marked wall, is not a place to stand. As bedrock it was a floor, and NookAI walked
+     * out over the dug-out section and fell (2026-11-22).
+     */
+    private static void wallNoFloor(GameTestHelper helper) {
+        fill(helper, 0, 1, 0, 6, 3, 2, Blocks.STONE.defaultBlockState()); // the platform, its top at y 3, its edge at z 2
+        int wallZ = helper.absolutePos(new BlockPos(0, 0, 3)).getZ();
+        Abilities ab = Abilities.walkOnly();
+        ab.wall = p -> p.getZ() == wallZ;
+        expect(helper, ab, new BlockPos(3, 4, 1), new BlockPos(3, 4, 3), false); // over the marked air: nowhere to stand
+        // control: a real block there is a floor, unmarked
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.STONE);
+        expect(helper, Abilities.walkOnly(), new BlockPos(3, 4, 1), new BlockPos(3, 4, 3), true);
+        helper.succeed();
+    }
+
+    /**
+     * The eyes' test hook and what their refusal leaves: a phantom floor (Abilities.ghost) over a trench is walked over by
+     * the planner - #3's wrong rule (a floor where there was none) made on purpose - and the trench's cells walled off, as
+     * a step refused for the eyes walls them, send it round again.
+     */
+    private static void ghostFloor(GameTestHelper helper) {
+        fill(helper, 0, 3, 0, 6, 3, 6, Blocks.STONE.defaultBlockState()); // the floor, its top at y 4
+        fill(helper, 1, 1, 3, 5, 3, 3, Blocks.AIR.defaultBlockState()); // a trench across it at z 3, open at x 0 and 6
+        java.util.Set<BlockPos> floorCells = new java.util.HashSet<>();
+        java.util.Set<BlockPos> feetCells = new java.util.HashSet<>();
+        for (int x = 1; x <= 5; x++) {
+            floorCells.add(helper.absolutePos(new BlockPos(x, 3, 3)));
+            feetCells.add(helper.absolutePos(new BlockPos(x, 4, 3)));
+        }
+        java.util.function.Predicate<List<Step>> overTrench = path -> path.stream().anyMatch(st -> feetCells.contains(st.to()));
+        List<Step> round = expect(helper, Abilities.walkOnly(), new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, !overTrench.test(round), "no phantom: round the trench's end, " + show(helper, round));
+        Abilities wrong = Abilities.walkOnly();
+        wrong.ghost = floorCells::contains;
+        List<Step> over = expect(helper, wrong, new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, overTrench.test(over), "the phantom floor: straight over the trench, " + show(helper, over));
+        Abilities seen = Abilities.walkOnly();
+        seen.ghost = floorCells::contains;
+        seen.wall = feetCells::contains;
+        List<Step> refused = expect(helper, seen, new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, !overTrench.test(refused), "the cells the eyes saw empty walled: round again, " + show(helper, refused));
         helper.succeed();
     }
 
@@ -259,7 +316,7 @@ final class BotPathTests {
     private static Abilities naturalDigger() {
         Abilities ab = Abilities.walkOnly();
         ab.canBreak = true;
-        ab.mayBreak = (state, pos) -> state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.DIRT);
+        ab.mayBreak = (state, pos) -> state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SUBSTRATE_OVERWORLD);
         ab.breakTicks = (state, pos) -> 30.0;
         return ab;
     }

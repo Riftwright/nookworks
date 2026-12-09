@@ -67,8 +67,12 @@ public final class PathWorld {
         long key = BlockPos.asLong(x, y, z);
         BlockState state = this.states.get(key);
         if (state == null) {
-            state = this.known(x, y, z) && (this.ab.wall == null || !this.ab.wall.test(this.cursor.set(x, y, z)))
-                    ? this.level.getBlockState(this.cursor.set(x, y, z)) : Blocks.BEDROCK.defaultBlockState();
+            // a wall cell (Abilities.wall) is lava to the planner: no way into it and none on top of it. As bedrock it was
+            // a floor too, over the air of a dug-out section, and NookAI walked out onto it and fell 27 (2026-11-22)
+            state = !this.known(x, y, z) ? Blocks.BEDROCK.defaultBlockState()
+                    : this.ab.ghost != null && this.ab.ghost.test(this.cursor.set(x, y, z)) ? Blocks.BEDROCK.defaultBlockState()
+                    : this.ab.wall != null && this.ab.wall.test(this.cursor.set(x, y, z)) ? Blocks.LAVA.defaultBlockState()
+                    : this.level.getBlockState(this.cursor.set(x, y, z));
             this.states.put(key, state);
         }
         return state;

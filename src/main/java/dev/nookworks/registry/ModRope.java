@@ -105,7 +105,7 @@ public final class ModRope {
      */
     public static final DeferredBlock<dev.nookworks.block.WindChimeBlock> WIND_CHIME_BLOCK = ModBlocks.BLOCKS.registerBlock("wind_chime",
             dev.nookworks.block.WindChimeBlock::new, p -> p.mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.BAMBOO_WOOD)
-                    .noCollision().noOcclusion().pushReaction(PushReaction.POPPED));
+                    .noOcclusion().pushReaction(PushReaction.POPPED)); // bumped into, and rung, since 1.12
     public static final DeferredItem<BlockItem> WIND_CHIME = ModItems.ITEMS.registerSimpleBlockItem(WIND_CHIME_BLOCK);
 
     /**

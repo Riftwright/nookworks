@@ -82,6 +82,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.nookworks.block.BodyShapes;
 
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Nookworks.MODID);
@@ -149,16 +150,16 @@ public final class ModBlocks {
             p -> keeperProperties(p).lightLevel(state -> state.getValue(GeneratorBlock.LIT) ? GeneratorBlock.LIGHT_LEVEL : 0));
     // No fire to light a room with: its lamp glows, as a quad of its own. Open, for the stack standing on its lid.
     public static final DeferredBlock<DieselGeneratorBlock> DIESEL_GENERATOR = BLOCKS.registerBlock("diesel_generator",
-            DieselGeneratorBlock::new, p -> keeperProperties(p).noOcclusion());
+            DieselGeneratorBlock::new, p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
     // Creative mode's, as vanilla's command block is: no survival player breaks it (a creative one does at a touch), no
     // explosion, wither or dragon either, and it drops nothing.
     public static final DeferredBlock<CreativeGeneratorBlock> CREATIVE_GENERATOR = BLOCKS.registerBlock("creative_generator",
             CreativeGeneratorBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(-1.0F, 3_600_000.0F)
                     .sound(SoundType.METAL).noLootTable());
     public static final DeferredBlock<CrusherBlock> CRUSHER = BLOCKS.registerBlock("crusher", CrusherBlock::new,
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<PrintingPressBlock> PRINTING_PRESS = BLOCKS.registerBlock("printing_press",
-            PrintingPressBlock::new, p -> machineProperties(p, true));
+            PrintingPressBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<ElectrolyticCellBlock> ELECTROLYTIC_CELL = BLOCKS.registerBlock("electrolytic_cell",
             ElectrolyticCellBlock::new, p -> keeperProperties(p));
     public static final DeferredBlock<ElectricFurnaceBlock> ELECTRIC_FURNACE = BLOCKS.registerBlock("electric_furnace",
@@ -195,7 +196,7 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(SpawnerLinkReceiverBlock.LIT) ? SpawnerLinkReceiverBlock.LIGHT_LEVEL : 0));
     // The console model is a desk with a tilted screen, not a full cube, so it must not hide its neighbours' faces.
     public static final DeferredBlock<SpawnerControllerBlock> SPAWNER_CONTROLLER = BLOCKS.registerBlock("spawner_controller",
-            SpawnerControllerBlock::new, p -> metalProperties(p).noOcclusion()
+            SpawnerControllerBlock::new, p -> BodyShapes.solid(metalProperties(p).noOcclusion())
                     .lightLevel(state -> state.getValue(SpawnerControllerBlock.LIT) ? SpawnerControllerBlock.LIGHT_LEVEL : 0));
 
     // ---- Mercury ----
@@ -214,15 +215,15 @@ public final class ModBlocks {
                             ? RetortBlock.LIGHT_LEVEL : 0));
     public static final DeferredBlock<MercuryMachineBlock> STIRRING_TANK = BLOCKS.registerBlock("stirring_tank",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.STIRRING_TANK, p),
-            p -> keeperProperties(p).noOcclusion());
+            p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
     public static final DeferredBlock<MercuryMachineBlock> DISTILLER = BLOCKS.registerBlock("distiller",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.DISTILLER, p),
-            p -> keeperProperties(p).noOcclusion());
-    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.registerSimpleBlock("distillation_column",
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
+    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.<Block>registerBlock("distillation_column",
+            dev.nookworks.mercury.DistillationColumnBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     /** Kept a plain Block for what add-ons compiled against; its ports since 1.5 (dev.nookworks.mercury.CondenserBlock). */
     public static final DeferredBlock<Block> CONDENSER = BLOCKS.<Block>registerBlock("condenser", CondenserBlock::new,
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(machineProperties(p, true)));
     /** A small alarm bell fitted beside a machine: rings, and gives a signal, when the machine stops (MachineBellBlock). */
     public static final DeferredBlock<dev.nookworks.block.MachineBellBlock> MACHINE_BELL = BLOCKS.registerBlock("machine_bell",
             dev.nookworks.block.MachineBellBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(1.0F).sound(SoundType.COPPER)
@@ -339,7 +340,7 @@ public final class ModBlocks {
             CopperTankBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(3.0F, KEEPER_BLAST_RESISTANCE)
                     .sound(SoundType.COPPER).noOcclusion()); // a keeper (keeperProperties), in copper
     public static final DeferredBlock<WaterPumpBlock> WATER_PUMP = BLOCKS.registerBlock("water_pump",
-            WaterPumpBlock::new, p -> machineProperties(p, true));
+            WaterPumpBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<ExperiencePipeBlock> EXPERIENCE_PIPE = BLOCKS.registerBlock("experience_pipe",
             ExperiencePipeBlock::new,
             p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.5F)
@@ -461,7 +462,7 @@ public final class ModBlocks {
     }
 
     private static BlockBehaviour.Properties sconceProperties(BlockBehaviour.Properties p) {
-        return p.noCollision().strength(0.5F)
+        return p.strength(0.5F) // bumped into since 1.12, as a candle is (the user, 2026-12-06)
                 .lightLevel(state -> state.getValue(SconceBlock.LIT) ? SconceBlock.LIGHT_LEVEL : 0).sound(SoundType.LANTERN)
                 .pushReaction(PushReaction.POPPED);
     }

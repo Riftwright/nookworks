@@ -251,13 +251,14 @@ public final class Hall {
         return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    /** Torch places along a side: every 12, 3 in from the start, and one more if the far end is left over 6 from one. */
+    /** Torch places along a side: every 9 (the lanes' 3 times 3), 3 in from the start, and one more if the far end is left over 6 from one (every
+     *  12, the hall's dark middles spawned the zombies that killed NookAI again and again, 2026-11-22). */
     static int[] spots(int n) {
         List<Integer> out = new ArrayList<>();
         int s = Math.min(3, (n - 1) / 2);
         while (s <= n - 1) {
             out.add(s);
-            s += 12;
+            s += 9;
         }
         int last = out.get(out.size() - 1);
         if (n - 1 - last > 6) {

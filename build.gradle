@@ -125,6 +125,11 @@ neoForge {
             // each takes up to a quarter of the machine's memory.
             jvmArguments.add '-Xmx' + review.getProperty('heap', '4G')
             // -PagentWindow=1280x720 opens a bigger window, for listing screenshots; the default stays small.
+            // -PagentVision=HZ starts NookAI's eyes with the game (dev.nookworks.client.dev.vision.VisionStream):
+            // the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            if (project.hasProperty('agentVision')) {
+                systemProperty 'nookworks.vision', project.property('agentVision').toString()
+            }
             if (project.hasProperty('agentWindow')) {
                 def size = project.property('agentWindow').toString().split('x')
                 programArguments.addAll '--width', size[0], '--height', size[1]

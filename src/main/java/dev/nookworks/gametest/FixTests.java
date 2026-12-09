@@ -436,7 +436,7 @@ final class FixTests {
     }
 
     /**
-     * A player sits at the usual height in a room two blocks high (sat, their head is 1.62 over the floor); under a top
+     * A player sits at the usual height in a room two blocks high (sat, their head is 1.8 over the floor); under a top
      * slab, 1.5 up, a little lower, their head clear of it - measured where the game really sets a rider, its feet
      * 0.6 under the seat; under a full block straight above the chair, not at all.
      */

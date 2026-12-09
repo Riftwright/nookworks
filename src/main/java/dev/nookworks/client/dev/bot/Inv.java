@@ -116,6 +116,39 @@ final class Inv {
         return true;
     }
 
+    /**
+     * The item at inventory {@code index} brought to the hotbar if it is not there (into an empty slot, else the one
+     * given up most easily), the slot in the hand left as it is: the hotbar slot it is in, -1 if none. The human hands
+     * take a tool this way and leave the change of slot to the model (stage D).
+     */
+    static int toHotbar(Minecraft mc, int index) {
+        LocalPlayer player = mc.player;
+        Inventory inv = player.getInventory();
+        if (index < 0) {
+            return -1;
+        }
+        if (Inventory.isHotbarSlot(index)) {
+            return index;
+        }
+        int target = -1;
+        for (int i = 0; i < 9; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                target = i;
+                break;
+            }
+        }
+        if (target < 0) {
+            target = spareHotbarSlot(player);
+        }
+        AbstractContainerMenu menu = player.containerMenu;
+        int slot = menuSlot(menu, inv, index);
+        if (slot < 0) {
+            return -1;
+        }
+        click(mc, menu, slot, target, ContainerInput.SWAP);
+        return target;
+    }
+
     /** The hotbar slot it gives up most easily: not a tool, not food, not its building blocks. */
     private static int spareHotbarSlot(LocalPlayer player) {
         Inventory inv = player.getInventory();
@@ -169,6 +202,8 @@ final class Inv {
         if (state.getBlock() instanceof FallingBlock) {
             return false;
         }
+        // #dirt on purpose, not the whole ground (#substrate_overworld): grass blocks, podzol and mycelium come as items
+        // only by silk touch, and mud and moss have their uses - none of them is spoil to throw or stash
         return state.is(BlockTags.DIRT) && !state.is(net.minecraft.world.level.block.Blocks.MOSS_BLOCK)
                 || state.is(Tags.Blocks.COBBLESTONES) || state.is(Tags.Blocks.NETHERRACKS)
                 || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER)
@@ -288,6 +323,10 @@ final class Inv {
             int n = nutrition(stack);
             if (n <= 0 || harmful(stack) && !starving || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
                 continue;
+            }
+            if (HomeTasks.isRaw(stack)) {
+                continue; // raw meat, fish and potatoes are cooked first: raw pork made it ill (the user, too: 「ジャガイモは焼いて
+                          // 食べたらいいのに…」, 2026-11-22)
             }
             // as close to what is missing as possible, without much waste
             double score = Math.min(n, need) - Math.max(0, n - need) * 0.3;

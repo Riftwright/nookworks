@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.0 (2026-12-09)
+- 1.12.0: the first Nookworks for Minecraft 26.4, and the same for 26.3: a seat no longer swallows you, machines are stood on where they are drawn, and a Wind Chime rings when brushed past.
+- Added: a build for Minecraft 26.4, on NeoForge 26.4.0.0-beta or later. NeoForge for 26.4 is itself a beta, so that file goes up as a Beta; the 26.3 file is a Release as always. Worlds from every earlier version keep everything in them, in 26.4 too. 1.11.x and 1.12.0 clients and servers on 26.3 can join each other.
+- Fixed: a player sitting on a Chair, Stool or Bench no longer sinks into it: the thighs sat two or three pixels down in the seat. The rider now sits on the seat itself.
+- Changed: machines and vessels drawn smaller than their block are stood on where they are drawn, and outlined so: the round Copper Tank, Stirring Tank, Water Pump, Vacuum Distiller, Distillation Column and Condenser (no more standing in the air past a tank's rounded edge), the low Diesel Generator, Printing Press, Compressor, Crusher and Spawner Controller (no more floating a few pixels over them), the Spawn Egg Brewer, and the Glazed Flower Pot's rim. Everything else about them is as before: a torch, a lantern or a plate set on one still goes, they conduct redstone, a chest under one stays shut, and they are carried.
+- Changed: the Sconce (standing and on a wall), the Kitchen Tap and the Wind Chime are bumped into, no longer walked through as if nothing were there.
+- Added: a Wind Chime rings when brushed past - a player or a mob moving through it, now and then as they go - or hit by an arrow or a snowball, set down or hung on a rope.
+- Fixed: a Wind Chime's cords were drawn black, and its sail hung from nothing: they are the Thin Rope's cord now, the sail on its string, set down or hung on a rope.
+- Changed: the Wind Chime's picture in the inventory is drawn again: its disc seen from a little above, four tubes, the clapper and the sail, clear of the slot's edges. The old one, face-on, could be taken for a goblet.
+
 ## 1.11.1 (2026-12-06)
 - 1.11.1: every language's text read through again; felling a big jungle tree at a stroke no longer runs the game's sounds out; the Vacuum Distiller's boil made again; and a block tag that lets add-ons' blocks join a Duct.
 - Changed: the Vacuum Distiller's boil is made again: round, lower bubbles in the flask, each with a speck of spray, and a drop now and then into the receiver, where it popped like a cartoon.

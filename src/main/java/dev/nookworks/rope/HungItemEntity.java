@@ -235,6 +235,22 @@ public class HungItemEntity extends Entity {
         this.vineAge = this.random.nextInt(GrowingPlantHeadBlock.MAX_AGE);
     }
 
+    /**
+     * A hung Wind Chime brushed past rings as a set-down one does (WindChimeBlock#brushes): one moving through where it
+     * hangs, now and then while they move, heard by everyone near.
+     */
+    private void ringWhenBrushed(ServerLevel level) {
+        if (!this.item().is(ModRope.WIND_CHIME.get())) {
+            return;
+        }
+        for (Entity near : level.getEntities(this, this.getBoundingBox(), dev.nookworks.block.WindChimeBlock::brushes)) {
+            if (this.random.nextFloat() < dev.nookworks.block.WindChimeBlock.BRUSHED) {
+                dev.nookworks.block.WindChimeBlock.ring(level, this.getBoundingBox().getCenter());
+            }
+            return;
+        }
+    }
+
     /** A Wind Chime touched by the wind now and then ({@link #windChime}), heard where it hangs: each player's own. */
     private void chimeNowAndThen() {
         if (!this.item().is(ModRope.WIND_CHIME.get())) {
@@ -576,6 +592,7 @@ public class HungItemEntity extends Entity {
             }
             return;
         }
+        this.ringWhenBrushed(level);
         if (this.warming > 0 && --this.warming == 0 && this.glow() > 0) {
             this.light(level); // switched on a second ago: the filament has warmed
         }

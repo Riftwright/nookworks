@@ -112,6 +112,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *   lid X Y Z open|shut open or shut a chest's lid (a vanilla chest, a Repair Box) on this client only, as when someone
  *                       has it open, with no screen in front of it
  *   bot COMMAND...      the agent's own player: walks, mines, builds, crafts, fights (see client.dev.bot.Bot)
+ *   vision on [HZ]|off  stream the frame, its depth and what the game knows of it to vision/stream.bin for the
+ *                       watching process (client.dev.vision.VisionStream); vision alone: how it goes, in
+ *                       vision_status.txt
  *   botwait [TICKS]     hold the queue until the bot has done what it was given
  *   window show|hide    show the hidden window (without taking the focus: to watch, or to film it with a window
  *                       capture), or hide it again
@@ -253,6 +256,11 @@ public final class AgentInput {
             botWait = 0;
         }
         String line = nextLine(dir.resolve("agent_input.txt"));
+        if (line != null && line.trim().equals(dev.nookworks.dev.bot.BotRules.BATCH)) {
+            batches = true;
+            dev.nookworks.client.dev.bot.Bot.batchBegins(); // what is queued now is what a now in this call drops
+            return;
+        }
         if (line != null && !line.isBlank()) {
             try {
                 run(mc, line.trim().split("\\s+"));
@@ -325,6 +333,13 @@ public final class AgentInput {
             case "wait" -> waitTicks = Integer.parseInt(a[1]);
             // the agent's own player (dev.nookworks.client.dev.bot.Bot): bot <command...>
             case "bot" -> dev.nookworks.client.dev.bot.Bot.command(mc, Arrays.copyOfRange(a, 1, a.length));
+            // NookAI's eyes: the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            // (dev.nookworks.client.dev.vision): vision on [HZ] | off | (nothing: how it is going, in vision_status.txt)
+            case "vision" -> {
+                String said = dev.nookworks.client.dev.vision.VisionStream.command(a);
+                Nookworks.LOGGER.info("[vision] {}", said);
+                write(mc.gameDirectory.toPath().resolve("vision_status.txt"), said + "\n", false);
+            }
             // the queue held until the bot has done all it was given (or TICKS have gone by): botwait [TICKS]
             case "botwait" -> botWait = a.length > 1 ? Integer.parseInt(a[1]) : 72000;
             case "state" -> Nookworks.LOGGER.info("[agent-input] state: focused={} grabbed={} screen={} jumpDown={} shiftDown={} onGround={} fps={} windowHidden={}",
@@ -610,6 +625,9 @@ public final class AgentInput {
      * unrun (written to agent_output as failed, skipped), and a wait or botwait under way ends. Before, a "now" sent
      * behind a botwait waited for the very jobs it was meant to replace.
      */
+    /** Whether the input's calls open with a #batch line (tools/mcwin.ps1 writes one): read once one is seen. */
+    private static boolean batches;
+
     private static void jumpToNow(Path dir) {
         Path file = dir.resolve("agent_input.txt");
         if (readOffset < 0 || !Files.exists(file)) {
@@ -638,7 +656,7 @@ public final class AgentInput {
         } catch (IOException e) {
             return;
         }
-        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines);
+        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines, batches);
         if (at < 0 || at == 0 && waitTicks == 0 && botWait == 0) {
             return;
         }

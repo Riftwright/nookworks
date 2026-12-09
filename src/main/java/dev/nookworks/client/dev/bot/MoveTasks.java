@@ -442,6 +442,15 @@ final class MoveTasks {
     /** Swims up for air: jump held, looking up, until the head is out of the water - or, with rock over the water,
      *  to the nearest place the head is in air (back the way it came, likely). */
     static final class Surface implements Task {
+        {
+            // where it had to swim up for air in the hall: water it cannot shut in time - the dig leaves round it be
+            // (it drowned twice in one flooded pocket, six minutes apart, 2026-11-22)
+            Minecraft m = Minecraft.getInstance();
+            if (m.player != null && HallTasks.inHall(m)) {
+                HallTasks.wetZones.add(Walker.feetCell(m.player));
+            }
+        }
+
         private int ticks;
         private @Nullable Goal goal;
 

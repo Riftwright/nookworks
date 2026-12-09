@@ -73,8 +73,8 @@ public class WallSconceBlock extends WallTorchBlock {
     }
 
     /**
-     * A burning arrow lights it as it passes through: a sconce has nothing to hit (an arrow flies through it as through a
-     * torch), so the hit below never comes from one.
+     * A burning arrow lights it as it passes through its block; one that hits its body (it has had one since 1.12) lights
+     * it by the hit below.
      */
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects,

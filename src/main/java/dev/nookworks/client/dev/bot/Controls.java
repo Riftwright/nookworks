@@ -24,6 +24,10 @@ final class Controls {
     boolean sprint;
     /** Degrees a tick the view turns at most. */
     float turnSpeed = 30.0F;
+    /** The pitch a walk eases toward (degrees down): a little below level, more where it watches its step. */
+    float walkPitch = 10.0F;
+    /** Until when (ms) turns are slowed: the eyes saw the view whirl or jerk. */
+    long slowTurnsUntil;
     private @Nullable Float yaw;
     private @Nullable Float pitch;
     /** Whether the keys are the walker's: released once when it lets go, so the keys a person holds are theirs again. */
@@ -42,6 +46,20 @@ final class Controls {
     void face(float yaw, float pitch) {
         this.yaw = yaw;
         this.pitch = Mth.clamp(pitch, -90.0F, 90.0F);
+        this.walking = false;
+    }
+
+    /** Whether the look asked for is a walk's heading (headFor): turned no faster than {@link #WALK_TURN}. */
+    private boolean walking;
+    /** The view's turning speed now (degrees a tick): it speeds up and slows down, not starts and stops dead. */
+    private float yawVel;
+    /** Degrees a tick a walk's heading turns at most (round 3b: 20-30 swung the view round at every route's start). */
+    static final float WALK_TURN = 12.0F;
+
+    /** Turn to a look as a walk's heading turns: eased, no faster than {@link #WALK_TURN}. */
+    void turnTo(float yaw, float pitch) {
+        this.face(yaw, pitch);
+        this.walking = true;
     }
 
     /** Turn to look at a point from the eyes. */
@@ -57,16 +75,38 @@ final class Controls {
     void headFor(LocalPlayer player, double x, double z) {
         double dx = x - player.getX();
         double dz = z - player.getZ();
-        if (dx * dx + dz * dz < 1e-4) {
+        float pitchNow = this.pitch != null ? this.pitch : player.getXRot();
+        float pitch = pitchNow + Mth.clamp(this.walkPitch - pitchNow, -6.0F, 6.0F);
+        this.walking = true;
+        // within half a block of the point the bearing to it swings with every move of the body: the view is held, not
+        // turned after it - chasing it, the walker spun round two and three times on a cell (round 3b, the hall)
+        if (dx * dx + dz * dz < 0.5 * 0.5) {
+            this.yaw = this.yaw != null ? this.yaw : player.getYRot();
+            this.pitch = Mth.clamp(pitch, -90.0F, 90.0F);
             return;
         }
-        float pitchNow = this.pitch != null ? this.pitch : player.getXRot();
-        this.face((float) Math.toDegrees(Math.atan2(-dx, dz)), pitchNow + Mth.clamp(10.0F - pitchNow, -6.0F, 6.0F));
+        this.face((float) Math.toDegrees(Math.atan2(-dx, dz)), pitch);
+        this.walking = true;
     }
 
     void stopTurning() {
         this.yaw = null;
         this.pitch = null;
+        this.yawVel = 0.0F;
+    }
+
+    /** A turn this tick as it is, not eased toward a heading: the human motion model's camera (HumanHands). */
+    private boolean raw;
+    private float rawYaw;
+    private float rawPitch;
+
+    void turnBy(float dyaw, float dpitch) {
+        this.raw = true;
+        this.rawYaw = dyaw;
+        this.rawPitch = dpitch;
+        this.yaw = null;
+        this.pitch = null;
+        this.yawVel = 0.0F;
     }
 
     /** Whether the view has come round to where it was asked to look, within {@code degrees}. */
@@ -106,19 +146,33 @@ final class Controls {
         o.keyShift.setDown(this.sneak);
         o.keySprint.setDown(this.sprint);
         LocalPlayer player = mc.player;
+        if (player != null && this.raw) {
+            this.raw = false;
+            player.setYRot(player.getYRot() + this.rawYaw);
+            player.setXRot(Mth.clamp(player.getXRot() + this.rawPitch, -90.0F, 90.0F));
+            player.setYHeadRot(player.getYRot());
+            return;
+        }
         if (player != null && this.yaw != null && this.pitch != null) {
             float dy = Mth.wrapDegrees(this.yaw - player.getYRot());
             float dp = this.pitch - player.getXRot();
-            float yawStep = Mth.clamp(dy, -this.turnSpeed, this.turnSpeed);
-            float pitchStep = Mth.clamp(dp, -this.turnSpeed, this.turnSpeed);
-            // the last few degrees eased, not stopped dead
-            if (Math.abs(dy) < this.turnSpeed * 0.6F) {
-                yawStep = dy * 0.75F;
-                if (Math.abs(dy) < 0.4F) {
-                    yawStep = dy;
-                }
+            float speed = dev.nookworks.dev.bot.VisionRules.turnSpeed(this.turnSpeed, this.slowTurnsUntil > System.currentTimeMillis(), 0L);
+            if (this.walking) {
+                speed = Math.min(speed, WALK_TURN);
             }
-            if (Math.abs(dp) < this.turnSpeed * 0.6F) {
+            // eased both ways: the turn speeds up by at most a fifth of the top speed a tick, and slows in time to stop
+            // on the heading (the speed it could still stop from, sqrt(2 a d)) - no snap round at a route's start
+            float accel = Math.max(1.5F, speed * 0.2F);
+            float canStop = (float) Math.sqrt(2.0F * accel * Math.abs(dy));
+            float want = Math.signum(dy) * Math.min(speed, canStop);
+            this.yawVel += Mth.clamp(want - this.yawVel, -accel, accel);
+            float yawStep = this.yawVel;
+            if (Math.abs(dy) < 0.4F || Math.abs(yawStep) > Math.abs(dy) && Math.signum(yawStep) == Math.signum(dy)) {
+                yawStep = dy;
+                this.yawVel = 0.0F;
+            }
+            float pitchStep = Mth.clamp(dp, -speed, speed);
+            if (Math.abs(dp) < speed * 0.6F) {
                 pitchStep = dp * 0.75F;
                 if (Math.abs(dp) < 0.4F) {
                     pitchStep = dp;
