@@ -1077,7 +1077,7 @@ final class StorageTests {
             helper.setBlock(pos, block);
             var waterlogged = (SimpleWaterloggedBlock) block;
             check(helper, waterlogged.placeLiquid(helper.getLevel(), helper.absolutePos(pos), helper.getBlockState(pos),
-                    Fluids.WATER.getSource(false)), block + " takes a bucket of water");
+                    Fluids.WATER.getSource()), block + " takes a bucket of water");
             check(helper, helper.getBlockState(pos).getValue(BlockStateProperties.WATERLOGGED), block + " is waterlogged");
             ItemStack bucket = waterlogged.pickupBlock(null, helper.getLevel(), helper.absolutePos(pos), helper.getBlockState(pos));
             check(helper, bucket.is(Items.WATER_BUCKET) && !helper.getBlockState(pos).getValue(BlockStateProperties.WATERLOGGED),

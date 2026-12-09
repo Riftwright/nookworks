@@ -14,7 +14,6 @@ import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModKitchen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -42,6 +41,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.minecraft.core.HolderGetter;
 
 /**
  * What lies on a Wooden Tray: up to four lots - Bread Dough set down to rise, loaves, a bowl of rice and a cutlet to
@@ -477,7 +477,7 @@ public class TrayBlockEntity extends BlockEntity implements Readout {
 
     /** The client draws what is on the tray, and the dough swelling as it rises. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             this.write(output);

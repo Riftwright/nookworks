@@ -180,8 +180,9 @@ public final class MachineHints {
             if (!bottle.isEmpty() && !filled.contains(bottle.getItem()) && !bottle.is(Items.POTION)) {
                 filled.add(bottle.getItem());
             }
-            Item bucket = fluid == dev.nookworks.mercury.MercuryFluids.SOURCE.get() ? ModItems.MERCURY_BUCKET.get() : fluid.getBucket();
-            if (bucket != Items.AIR && !filled.contains(bucket)) {
+            Item bucket = fluid == dev.nookworks.mercury.MercuryFluids.SOURCE.get() ? ModItems.MERCURY_BUCKET.get()
+                    : BuiltInRegistries.ITEM.getValue(fluid.getBucket()); // the fluid names its bucket by key
+            if (bucket != null && bucket != Items.AIR && !filled.contains(bucket)) {
                 filled.add(bucket);
             }
         }

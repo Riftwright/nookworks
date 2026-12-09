@@ -1,16 +1,16 @@
 package dev.nookworks.storage;
 
-import java.util.Set;
 
 import com.mojang.serialization.MapCodec;
 
 import dev.nookworks.Nookworks;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.level.storage.loot.ValidationContext;
+import org.jspecify.annotations.Nullable;
 
 /**
  * {@code nookworks:storage_spills}: true unless the block being looted is a Storage Barrel that leaves whole. A barrel
@@ -33,9 +33,14 @@ public record StorageSpillsCondition() implements LootItemCondition {
         return MAP_CODEC;
     }
 
+    /** Where no block entity can be given, nothing can leave whole: it spills, always. */
     @Override
-    public Set<ContextKey<?>> getReferencedContextParams() {
-        return Set.of(LootContextParams.BLOCK_ENTITY);
+    public @Nullable Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        return context.contextKeySet().allowed().contains(LootContextParams.BLOCK_ENTITY) ? null : true;
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
     }
 
     @Override

@@ -1,14 +1,16 @@
 package dev.nookworks.photo;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.CommandDispatcher;
 
 import dev.nookworks.Nookworks;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.minecraft.commands.CommandPermissionLevels;
 
 /**
  * {@code /nookworks photo}, for operators: {@code info <number>} (who took it, which day, whether it was printed) and
@@ -21,12 +23,17 @@ public final class PhotoCommands {
 
     @SubscribeEvent
     static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(Nookworks.MODID).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        tree(event.getDispatcher());
+    }
+
+    /** The command put into {@code dispatcher}; also by the test that has the game build 26.4's tree of it. */
+    public static void tree(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal(Nookworks.MODID).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("photo")
-                        .then(Commands.literal("info").then(Commands.argument("number", IntegerArgumentType.integer(1))
-                                .executes(c -> info(c.getSource(), IntegerArgumentType.getInteger(c, "number")))))
-                        .then(Commands.literal("remove").then(Commands.argument("number", IntegerArgumentType.integer(1))
-                                .executes(c -> remove(c.getSource(), IntegerArgumentType.getInteger(c, "number")))))));
+                        .then(Commands.literal("info").then(Commands.argument("number", IntegerArgument.integer(1))
+                                .executes(c -> info(c.getSource(), IntegerArgument.getInteger(c, "number")))))
+                        .then(Commands.literal("remove").then(Commands.argument("number", IntegerArgument.integer(1))
+                                .executes(c -> remove(c.getSource(), IntegerArgument.getInteger(c, "number")))))));
     }
 
     private static int info(CommandSourceStack source, int number) {

@@ -23,11 +23,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BodyShapes;
 
 /** Spawn Egg Brewer block: a glass still of violet brew on a blackstone plate; see {@link SpawnEggBrewerBlockEntity}. */
 public class SpawnEggBrewerBlock extends BaseEntityBlock {
-    /** The plate, the vessel with its stopper and shard, and the rods either side (tools/gen_machine_models.py). */
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 2, 15), Block.box(3, 2, 3, 13, 13, 13),
+    /** What it supports, as its shape was until 1.12; its shape now follows the round flask ({@link BodyShapes#SPAWN_EGG_BREWER}). */
+    private static final VoxelShape SUPPORT = Shapes.or(Block.box(1, 0, 1, 15, 2, 15), Block.box(3, 2, 3, 13, 13, 13),
             Block.box(7, 13, 7, 9, 16, 9), Block.box(1, 2, 7, 15, 12, 9));
 
     public SpawnEggBrewerBlock(Properties properties) {
@@ -47,7 +48,12 @@ public class SpawnEggBrewerBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return BodyShapes.SPAWN_EGG_BREWER;
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return SUPPORT;
     }
 
     @Override

@@ -16,6 +16,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** See {@link CrusherBlockEntity}. */
 public class CrusherBlock extends MachineBlock {
@@ -42,5 +45,16 @@ public class CrusherBlock extends MachineBlock {
     @Override
     public @Nullable SoundEvent workSound(BlockState state) {
         return state.getValue(MachineBlockEntity.RUNNING) ? ModSounds.CRUSHER_RUN.get() : null;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BodyShapes.CRUSHER;
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 }

@@ -134,7 +134,7 @@ public class WallShelfBlock extends HorizontalDirectionalBlock implements Simple
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         LevelReader level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        boolean water = level.getFluidState(pos).getType() == Fluids.WATER;
+        boolean water = level.getFluidState(pos).isSourceOfType(Fluids.WATER);
         Direction clicked = context.getClickedFace();
         Direction[] tries = clicked.getAxis().isHorizontal() ? new Direction[] {clicked.getOpposite()} : context.getNearestLookingDirections();
         for (Direction towardsWall : tries) {
@@ -179,7 +179,7 @@ public class WallShelfBlock extends HorizontalDirectionalBlock implements Simple
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

@@ -3,13 +3,16 @@ package dev.nookworks.client;
 import java.util.HashMap;
 import java.util.Map;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.KitchenTapBlock;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -21,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  * now and then - a pour that lasts two seconds a bucket would be cut into pieces by one. Started from the tap's client
  * tick while its stream is drawn ({@code POURING}, open, something poured) and the player is near, it goes as the
  * stream goes. The sound is a loop of our own (block.kitchen_tap.pour, one file made to loop), with no start and no end
- * of its own, so it is faded in and out here; a thick liquid (oil) runs a little lower than water. No more than
+ * of its own, so it is faded in and out here; a thick liquid (mercury, lava) runs a little lower than water. No more than
  * {@link #MAX} are heard at once, the first come.
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = dev.nookworks.Nookworks.MODID, value = net.neoforged.api.distmarker.Dist.CLIENT)
@@ -34,8 +37,13 @@ public final class TapStream extends AbstractTickableSoundInstance {
     static final int FADE_IN = 3, FADE_OUT = 6;
     /** Ticks before a tap whose sound did not start (sounds off, no channel free) is tried again. */
     private static final int RETRY = 20;
-    /** A liquid thicker than this (water is 1000) is heard a little lower. */
-    private static final int THICK = 1500;
+    /**
+     * The liquids heard a little lower: those NeoForge up to 26.3 called thicker than 1500 (water 1000, vegetable oil
+     * 1500), which were mercury (1550) and lava (6000). NeoForge 26.4 dropped a fluid's viscosity, so they are listed by
+     * name; an add-on's thick liquid joins the tag. Vegetable oil stays out, poured at water's pitch as before (the user,
+     * 2026-12-08).
+     */
+    static final TagKey<Fluid> THICK = TagKey.create(Registries.FLUID, Nookworks.id("thick"));
     private static final Map<BlockPos, TapStream> PLAYING = new HashMap<>();
     private static final Map<BlockPos, Long> TRIED = new HashMap<>();
 
@@ -59,9 +67,9 @@ public final class TapStream extends AbstractTickableSoundInstance {
         this.pitch = pitchOf(fluid);
     }
 
-    /** Water and what runs like it at the pitch the loop is made at; oil and thicker a little lower. */
+    /** Water and what runs like it at the pitch the loop is made at; mercury, lava and the like ({@link #THICK}) a little lower. */
     static float pitchOf(Fluid fluid) {
-        return fluid.getFluidType().getViscosity() > THICK ? 0.85F : 1.0F;
+        return fluid.defaultFluidState().is(THICK) ? 0.85F : 1.0F;
     }
 
     /** The stream is drawn: the tap is open and something has just run through it. */

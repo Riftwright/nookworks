@@ -53,6 +53,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.timeline.Timelines;
+import dev.nookworks.Clamp;
 
 /**
  * Trading Counter (取引カウンター): a shop counter set in front of a villager, over which the villager sells. The villager
@@ -209,7 +210,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
     public static int ownPrice(MerchantOffer offer, int reputation) {
         ItemCost cost = offer.getItemCostA();
         int special = -Mth.floor(reputation * offer.getPriceMultiplier());
-        return Mth.clamp(cost.count() + special, 1, cost.itemStack().getMaxStackSize());
+        return Clamp.clamp(cost.count() + special, 1, cost.itemStack().getMaxStackSize());
     }
 
     /** Whether demand has raised {@code offer}'s price above its own at {@code reputation}. */
@@ -226,7 +227,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
         int base = cost.count();
         int demand = Math.max(0, Mth.floor(base * offer.getDemand() * offer.getPriceMultiplier()));
         int special = -Mth.floor(reputation * offer.getPriceMultiplier());
-        return Mth.clamp(base + demand + special, 1, cost.itemStack().getMaxStackSize());
+        return Clamp.clamp(base + demand + special, 1, cost.itemStack().getMaxStackSize());
     }
 
     /**
@@ -663,7 +664,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
             this.tickedWhat.add(at, what.get(i));
         }
         Status[] all = Status.values();
-        this.status = all[Mth.clamp(input.getIntOr("Status", Status.NO_VILLAGER.ordinal()), 0, all.length - 1)];
+        this.status = all[Clamp.clamp(input.getIntOr("Status", Status.NO_VILLAGER.ordinal()), 0, all.length - 1)];
         this.villagerLevel = input.getIntOr("VillagerLevel", 0);
     }
 

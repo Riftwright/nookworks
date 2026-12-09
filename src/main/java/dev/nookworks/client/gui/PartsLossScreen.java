@@ -137,7 +137,7 @@ public final class PartsLossScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
             if (!this.stack.isEmpty()) {
                 g.fakeItem(this.stack, this.getX(), this.getY() + 1);
             }

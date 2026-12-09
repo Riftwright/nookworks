@@ -106,8 +106,7 @@ final class TurnedShapeTests {
         level.addFreshEntity(frame);
         List<LabelEntity> stuck = List.of(spout, frame);
         Vec3i size = new Vec3i(3, 1, 3);
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(level, origin, size, true, List.of());
+        StructureTemplate template = StructureTemplate.createFromWorld(level, origin, size, "?", true, List.of());
         int k = 0;
         for (Rotation rotation : List.of(Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90)) {
             k++;

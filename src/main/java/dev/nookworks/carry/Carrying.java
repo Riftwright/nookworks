@@ -218,7 +218,7 @@ public final class Carrying {
 
     /** Whole enough to carry by its shape: a full cube, a chest, a barrel, or named in {@link #CARRIABLE}. */
     private static boolean whole(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.is(CARRIABLE) || state.is(Tags.Blocks.CHESTS) || state.is(Tags.Blocks.BARRELS)
+        return state.is(CARRIABLE) || state.is(Tags.BlockItems.CHESTS.block()) || state.is(Tags.BlockItems.BARRELS.block())
                 || state.isCollisionShapeFullBlock(level, pos);
     }
 

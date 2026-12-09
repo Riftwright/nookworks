@@ -8,7 +8,6 @@ import com.mojang.serialization.Codec;
 
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -24,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import dev.nookworks.Clamp;
+import net.minecraft.core.HolderGetter;
 
 /**
  * The books lying on a block, bottom first, each kept as it was laid down (an enchanted book keeps its enchantments, a
@@ -165,13 +166,13 @@ public class PlacedBooksBlockEntity extends BlockEntity {
         super.loadAdditional(input);
         this.books.clear();
         ContainerHelper.loadAllItems(input, this.books);
-        this.lean = Mth.clamp(input.getFloatOr("Lean", 15.0F), 0.0F, 30.0F);
+        this.lean = Clamp.clamp(input.getFloatOr("Lean", 15.0F), 0.0F, 30.0F);
         List<Float> lie = input.read("Lie", Codec.FLOAT.listOf()).orElse(List.of());
         for (int i = 0; i < PlacedBooksBlock.MAX; i++) {
             boolean known = lie.size() >= 3 * (i + 1);
             this.yaw[i] = known ? Mth.wrapDegrees(finite(lie.get(3 * i))) : 0.0F;
-            this.dx[i] = known ? Mth.clamp(finite(lie.get(3 * i + 1)), -REACH, REACH) : 0.0F;
-            this.dz[i] = known ? Mth.clamp(finite(lie.get(3 * i + 2)), -REACH, REACH) : 0.0F;
+            this.dx[i] = known ? Clamp.clamp(finite(lie.get(3 * i + 1)), -REACH, REACH) : 0.0F;
+            this.dz[i] = known ? Clamp.clamp(finite(lie.get(3 * i + 2)), -REACH, REACH) : 0.0F;
             if (this.books.get(i).getCount() > 1) {
                 this.books.set(i, this.books.get(i).copyWithCount(1)); // one book to a place, whatever a command wrote
             }
@@ -194,7 +195,7 @@ public class PlacedBooksBlockEntity extends BlockEntity {
      * read near by (the r18 review; vanilla's lectern and shelf send nothing of their books).
      */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             this.save(output, shown(this.books));

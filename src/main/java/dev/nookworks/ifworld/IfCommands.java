@@ -3,6 +3,7 @@ package dev.nookworks.ifworld;
 import java.util.Collection;
 import java.util.List;
 
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import dev.nookworks.Nookworks;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.minecraft.commands.CommandPermissionLevels;
 
 /**
  * {@code /nookworks if}, for operators: {@code info} (its number and where its mirrors stand), {@code home <players>}
@@ -31,7 +33,12 @@ public final class IfCommands {
 
     @SubscribeEvent
     static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(Nookworks.MODID).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        tree(event.getDispatcher());
+    }
+
+    /** The command put into {@code dispatcher}; also by the test that has the game build 26.4's tree of it. */
+    public static void tree(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal(Nookworks.MODID).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("if")
                         .then(Commands.literal("info").executes(c -> info(c.getSource())))
                         .then(Commands.literal("home").then(Commands.argument("players", EntityArgument.players())

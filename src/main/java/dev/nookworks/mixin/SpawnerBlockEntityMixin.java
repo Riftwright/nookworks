@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -38,7 +38,7 @@ abstract class SpawnerBlockEntityMixin extends BlockEntity {
 
     /** Sent without the controller's place; only that it is held off, so the clients show it standing still. */
     @Inject(method = "getUpdateTag", at = @At("RETURN"))
-    private void nookworks$keepTheHoldOut(HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
+    private void nookworks$keepTheHoldOut(HolderGetter.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
         CompoundTag tag = cir.getReturnValue();
         if (tag.contains("NookworksHeldOffBy")) {
             tag.remove("NookworksHeldOffBy");

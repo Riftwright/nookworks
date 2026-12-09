@@ -59,7 +59,7 @@ public class SpawnEggBrewerMenu extends AbstractContainerMenu implements TabbedM
         this.addSlot(new InputSlot(container, SpawnEggBrewerBlockEntity.BOTTLE, BOTTLE_X, BOTTLE_Y));
         this.addSlot(new InputSlot(container, SpawnEggBrewerBlockEntity.EGG, EGG_X, EGG_Y));
         this.addSlot(new InputSlot(container, SpawnEggBrewerBlockEntity.FUEL, FUEL_X, FUEL_Y));
-        this.addSlot(new Slot(container, SpawnEggBrewerBlockEntity.OUTPUT, OUTPUT_X, OUTPUT_Y) {
+        this.addSlot(new Slot(container, SpawnEggBrewerBlockEntity.OUTPUT, OUTPUT_X, OUTPUT_Y, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -145,7 +145,7 @@ public class SpawnEggBrewerMenu extends AbstractContainerMenu implements TabbedM
 
     private static class InputSlot extends Slot {
         InputSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.INPUT);
         }
 
         @Override

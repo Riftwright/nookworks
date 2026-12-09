@@ -148,7 +148,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
                         this.flag(SorterSettings.KEEP_OUT_OTHERS) ? "message.nookworks.sorter.allow_full" : "message.nookworks.sorter.deny_full"))));
         for (int i = 0; i < SorterBlockEntity.FILTER_SLOTS; i++) {
             boolean used = i < tier.filterSlots;
-            this.addSlot(new Slot(filter, i, FILTER_X + (i % COLUMNS) * 18, FILTER_Y + (i / COLUMNS) * 18) {
+            this.addSlot(new Slot(filter, i, FILTER_X + (i % COLUMNS) * 18, FILTER_Y + (i / COLUMNS) * 18, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPickup(Player player) {
                     return false;
@@ -167,7 +167,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
                 }
             });
         }
-        this.addSlot(new Slot(gear, 0, GEAR_X + 1, gearY(tier) + 1) {
+        this.addSlot(new Slot(gear, 0, GEAR_X + 1, gearY(tier) + 1, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof SorterGearItem;
@@ -185,7 +185,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
         });
         this.addSlot(this.picker.sampleSlot(SAMPLE_X + 1, SAMPLE_Y + 1));
         for (int i = 0; i < SorterBlockEntity.DENY_SLOTS; i++) {
-            this.addSlot(new Slot(deny, i, DENY_X + i * 18, denyY(tier) + 1) {
+            this.addSlot(new Slot(deny, i, DENY_X + i * 18, denyY(tier) + 1, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPickup(Player player) {
                     return false;
@@ -203,7 +203,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
             });
         }
         for (int i = 0; i < SorterBlockEntity.INPUT_SLOTS; i++) {
-            this.addSlot(new Slot(held, i, HELD_X, playerY(tier) - 17) {
+            this.addSlot(new Slot(held, i, HELD_X, playerY(tier) - 17, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPickup(Player player) {
                     return false;

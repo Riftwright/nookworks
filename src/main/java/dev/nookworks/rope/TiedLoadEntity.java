@@ -35,6 +35,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.IShearable;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * A block tied up with rope: taken out of the world into a {@link CarriedBlock} (its contents, power, liquids kept) and
@@ -263,7 +264,7 @@ public class TiedLoadEntity extends Entity implements IShearable {
         if (wasFalling) {
             BlockState state = this.carried == null ? null : this.carried.state();
             if (state != null) {
-                level.playSound(null, this.getX(), this.getY(), this.getZ(), state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.8F);
+                BlockSounds.play(level, null, this.getX(), this.getY(), this.getZ(), state.getSounds(level).placeSound(), SoundSource.BLOCKS, 1.0F, 0.8F);
             }
         }
     }

@@ -10,12 +10,13 @@ import dev.nookworks.trading.TradingCounterMenu;
 import dev.nookworks.trading.TradingCounterView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
+import dev.nookworks.Clamp;
 
 /**
  * Trading Counter GUI, in vanilla's light grey: on the left the villager's offers as its own trading screen lists them -
@@ -119,7 +121,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     @Override
     protected void containerTick() {
         super.containerTick();
-        this.scroll = Mth.clamp(this.scroll, 0, this.maxScroll());
+        this.scroll = Clamp.clamp(this.scroll, 0, this.maxScroll());
         if (this.rerollWait > 0) {
             this.rerollWait--;
         }
@@ -144,7 +146,9 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+        protected void extractContents(GuiGraphicsExtractor g) {
+            int mouseX = g.mouseX();
+            int mouseY = g.mouseY();
             TradingCounterScreen screen = TradingCounterScreen.this;
             TradingCounterBlockEntity.Reroll why = screen.view().rerollOf();
             this.active = why == TradingCounterBlockEntity.Reroll.OK && screen.rerollWait == 0; // as the view stands this frame
@@ -205,7 +209,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     private void dragBar(double mouseY) {
         int free = ROWS * ROW_H - this.thumbH();
         double f = free <= 0 ? 0 : (mouseY - this.barGrab - this.topPos - LIST_Y) / free;
-        this.scroll = Mth.clamp((int) Math.round(f * this.maxScroll()), 0, this.maxScroll());
+        this.scroll = Clamp.clamp((int) Math.round(f * this.maxScroll()), 0, this.maxScroll());
     }
 
     /** The offer under the pointer, as its index in the villager's list, or -1. */
@@ -244,13 +248,13 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         }
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.onPause(event.x(), event.y())) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, TradingCounterMenu.BUTTON_PAUSE_WHEN_DEAR);
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.25F));
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
             return true;
         }
         int row = this.rowAt(event.x(), event.y());
         if (row >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.menu.getCarried().isEmpty()) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, row);
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.25F));
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -274,7 +278,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (this.isHovering(LIST_X, LIST_Y, LIST_W, ROWS * ROW_H, x, y)) {
-            this.scroll = Mth.clamp(this.scroll - (int) Math.signum(scrollY), 0, this.maxScroll());
+            this.scroll = Clamp.clamp(this.scroll - (int) Math.signum(scrollY), 0, this.maxScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -283,8 +287,8 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     // ---- drawing ----
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractBackground(g, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor g) {
+        super.extractBackground(g);
         int x = this.leftPos;
         int y = this.topPos;
         GuiDraw.panel(g, x, y, this.imageWidth, this.imageHeight);
@@ -296,6 +300,12 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         this.extractXp(g, x, y);
         this.extractStatusDot(g, x + LIST_X, y + STATUS_Y + 1);
         this.extractBox(g, x + RIGHT_X, y + PAUSE_Y, this.view().pauseWhenDear());
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     /** Whether the pointer is over "Stop when prices rise": its box or its words. */
@@ -325,12 +335,12 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         }
         int bx = x + RIGHT_X + (RIGHT_W - XP_W) / 2;
         int by = y + LIST_Y + 12;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, XP_BACK, bx, by, XP_W, 5);
+        g.blitSprite(GuiPipeline.TEXTURED, XP_BACK, bx, by, XP_W, 5);
         int min = VillagerData.getMinXpPerLevel(level);
         int max = VillagerData.getMaxXpPerLevel(level);
         if (view.xp() >= min && max > min) {
             int w = Math.min(Mth.floor((float) XP_W * (view.xp() - min) / (max - min)), XP_W);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, XP_CURRENT, XP_W, 5, 0, 0, bx, by, w, 5);
+            g.blitSprite(GuiPipeline.TEXTURED, XP_CURRENT, XP_W, 5, 0, 0, bx, by, w, 5);
         }
     }
 
@@ -350,8 +360,10 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractContents(g, mouseX, mouseY, a);
+    public void extractContents(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        super.extractContents(g);
         this.extractList(g, mouseX, mouseY);
     }
 
@@ -407,14 +419,14 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
             g.itemDecorations(this.font, base, x + COST_A, top, base.getCount() == 1 ? "1" : null);
             String count = String.valueOf(price);
             g.text(this.font, count, x + COST_A + 14 + 19 - 2 - this.font.width(count), top + 9, 0xFFFFFFFF, true);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, STRIKE, x + COST_A + 7, top + 12, 9, 2);
+            g.blitSprite(GuiPipeline.TEXTURED, STRIKE, x + COST_A + 7, top + 12, 9, 2);
         }
         ItemStack costB = offer.getCostB();
         if (!costB.isEmpty()) {
             g.fakeItem(costB, x + COST_B, top);
             g.itemDecorations(this.font, costB, x + COST_B, top);
         }
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, out ? TRADE_ARROW_OUT : TRADE_ARROW, x + ARROW, top + 3, 10, 9);
+        g.blitSprite(GuiPipeline.TEXTURED, out ? TRADE_ARROW_OUT : TRADE_ARROW, x + ARROW, top + 3, 10, 9);
         ItemStack result = offer.getResult();
         g.fakeItem(result, x + RESULT, top);
         g.itemDecorations(this.font, result, x + RESULT, top);
@@ -449,7 +461,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor g) {
         g.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL, false);
         g.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL, false);
         TradingCounterView view = this.view();
@@ -484,8 +496,14 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         MachineStyle.fitText(g, this.font, text, middle - w / 2, y, width, LABEL, false);
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor g) {
+        this.extractTooltip(g, g.mouseX(), g.mouseY());
+        super.extractSlots(g);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int row = this.rowAt(mouseX, mouseY);
         if (row >= 0 && this.menu.getCarried().isEmpty()) {
             MerchantOffer offer = this.view().offers().get(row);
@@ -526,6 +544,5 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
             g.setTooltipForNextFrame(this.font, this.view().statusOf().text(), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(g, mouseX, mouseY);
     }
 }

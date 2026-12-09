@@ -25,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -72,6 +73,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.resources.ResourceKey;
 
 /**
  * Mob Bottle. Empty: right-click a mob that is down to half health or less to capture it (bosses, players and
@@ -193,9 +195,15 @@ public class MobBottleItem extends Item {
         }
     }
 
-    /** The spawn egg for a mob, if the game has one. */
+    /**
+     * The spawn egg for a mob, if the game has one. Only a spawn egg: since 26.4 a boat, a minecart or an armour stand
+     * carries the entity it makes as an egg does, and vanilla's {@code SpawnEggItem.byId} finds those too - which would
+     * have let a bottle made up with a command block minecart in it let one out.
+     */
     public static Optional<Holder<Item>> spawnEgg(EntityType<?> type) {
-        return SpawnEggItem.byId(type);
+        return BuiltInRegistries.ITEM.componentLookup().findMatching(DataComponents.ENTITY_DATA, data -> data.type() == type)
+                .filter(item -> item.value() instanceof SpawnEggItem)
+                .findAny();
     }
 
     /**

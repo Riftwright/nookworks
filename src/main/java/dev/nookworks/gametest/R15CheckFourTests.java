@@ -397,8 +397,7 @@ final class R15CheckFourTests {
             check(helper, berries != null && banner != null && skull != null && bottle != null, "all four hang");
             BlockPos lit = berries.litAt();
             check(helper, lit != null, "the berries are lit");
-            StructureTemplate template = new StructureTemplate();
-            template.fillFromWorld(level, origin, SIZE, true, List.of());
+            StructureTemplate template = StructureTemplate.createFromWorld(level, origin, SIZE, "?", true, List.of());
             StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(mirror).setRotation(rotation);
             template.placeInWorld(level, at, at, settings, level.getRandom(), Block.UPDATE_ALL);
             java.util.function.UnaryOperator<BlockPos> copy = pos -> StructureTemplate.transform(pos.subtract(origin), mirror, rotation, BlockPos.ZERO).offset(at);

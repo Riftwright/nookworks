@@ -44,6 +44,7 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraft.resources.ResourceKey;
 
 /**
  * The world's photos, one file each under {@code data/nookworks/photos/<number>.dat}, numbered as maps are. A camera keeps

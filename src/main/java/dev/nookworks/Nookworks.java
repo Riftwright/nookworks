@@ -85,6 +85,7 @@ public class Nookworks {
         ModTrading.init();
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        dev.nookworks.registry.ModDispensing.TYPES.register(modEventBus);
         ModSounds.SOUND_EVENTS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITY_TYPES.register(modEventBus);
         RenamedIds.register();

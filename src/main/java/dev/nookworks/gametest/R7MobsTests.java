@@ -11,6 +11,8 @@ import java.util.UUID;
 
 import com.mojang.logging.LogUtils;
 
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import dev.nookworks.barter.BarterRoom;
 import dev.nookworks.barter.BarterTerminalBlockEntity;
 import dev.nookworks.machine.MachineStatus;
@@ -343,7 +345,7 @@ final class R7MobsTests {
             Object was = tags.get(holder);
             Set<TagKey<EntityType<?>>> with = new HashSet<>((Set<TagKey<EntityType<?>>>) was);
             with.add(MobBottleItem.NOT_BOTTLEABLE);
-            tags.set(holder, Set.copyOf(with));
+            tags.set(holder, new ReferenceOpenHashSet<>(with)); // 26.4 keeps a holder's tags in a fastutil ReferenceSet
             try {
                 body.run();
             } finally {

@@ -17,7 +17,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -38,7 +37,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.minecraft.util.TriState;
@@ -54,6 +52,8 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 
 /**
  * Tempering Velarium (the user, 2026-10-12: "焼き入れがいいな。ただし、鍋でやるのは無理がありるから、大釜とか使わせたい";
@@ -321,24 +321,29 @@ public final class Quenching {
                     ModBlocks.VEGETABLE_OIL_CAULDRON.get());
         }
 
-        @SubscribeEvent
-        static void setup(FMLCommonSetupEvent event) {
-            event.enqueueWork(() -> DispenserBlock.registerBehavior(ModItems.RED_HOT_VELARIUM_INGOT.get(), new Dispense()));
-        }
-
         private Registration() {}
     }
 
     /** A dispenser facing a cauldron of oil dips the ingot in, and waits while it cannot; facing anything else, throws it. */
-    static final class Dispense extends DefaultDispenseItemBehavior {
+    public static final class Dispense implements DispenseBehavior {
+        public static final Dispense INSTANCE = new Dispense();
+        public static final MapCodec<Dispense> MAP_CODEC = MapCodec.unit(INSTANCE);
+
+        private Dispense() {}
+
         @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack) {
+        public MapCodec<Dispense> codec() {
+            return MAP_CODEC;
+        }
+
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack) {
             BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
             if (source.level().getBlockState(front).is(ModBlocks.VEGETABLE_OIL_CAULDRON.get())) {
                 dip(source.level(), front, stack);
-                return stack;
+                return DispenseResult.success(stack);
             }
-            return super.execute(source, stack);
+            return DispenseResult.failure(); // thrown out by the next behaviour
         }
     }
 

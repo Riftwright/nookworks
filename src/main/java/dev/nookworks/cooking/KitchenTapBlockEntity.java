@@ -12,7 +12,6 @@ import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +32,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.core.HolderGetter;
 
 /**
  * What runs through a {@link KitchenTapBlock}. It has a cup of its own, {@link #CAPACITY} - a bucket - between what it
@@ -432,7 +432,7 @@ public class KitchenTapBlockEntity extends BlockEntity implements DrawRights.Own
 
     /** To the client, only what it pours and how far it falls (for the stream): the cup is the server's. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (this.poured != Fluids.EMPTY) {
             tag.putString("poured", BuiltInRegistries.FLUID.getKey(this.poured).toString());

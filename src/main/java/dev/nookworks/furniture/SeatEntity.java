@@ -32,11 +32,17 @@ import net.minecraft.world.phys.Vec3;
  * has no hitbox to speak of and cannot be hurt, pushed or targeted - the chair is what you interact with.
  */
 public class SeatEntity extends Entity {
-    /** How high above the block's floor the rider sits; the chair's seat plate is at 9/16. */
-    public static final double SEAT_HEIGHT = 0.42;
+    /**
+     * How high above the block's floor the rider sits; the chair's seat plate is at 9/16. A sitting player's thighs reach
+     * forward from their hips (0.7 over their feet, 0.6 under this) and dip a little toward the knee, each a quarter of
+     * a block thick: at 0.6 they rest on the plate, less than a pixel over it at the hip and in it at its front edge.
+     * Until 1.12.0 it was 0.42, and the thighs sat two or three pixels down in the seat (the user, 2026-12-06:
+     * 「椅子に座ったらめり込む気がする」).
+     */
+    public static final double SEAT_HEIGHT = 0.6;
     /**
      * The lowest the seat goes to keep a rider's head under a low ceiling: a top slab over the chair has its underside
-     * 1.5 above the floor, and sat at the usual height a player's head would reach 1.62, into the slab. A rider's feet
+     * 1.5 above the floor, and sat at the usual height a player's head would reach 1.8, into the slab. A rider's feet
      * are 0.6 under the seat and their head 1.8 over their feet, so under the slab they sit at 0.28 (a hair's room left).
      */
     public static final double LOW_SEAT = 0.25;

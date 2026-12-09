@@ -13,7 +13,7 @@ public class TabSlot extends Slot {
     private final MachineTab tab;
 
     public TabSlot(MenuTabs tabs, MachineTab tab, Container container, int slot, int x, int y) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Slot.Section.CONTAINER);
         this.tabs = tabs;
         this.tab = tab;
     }

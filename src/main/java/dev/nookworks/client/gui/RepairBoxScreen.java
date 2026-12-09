@@ -1,6 +1,7 @@
 package dev.nookworks.client.gui;
 
 import java.util.List;
+import java.util.Optional;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.experience.RepairBoxBlockEntity;
@@ -13,6 +14,7 @@ import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -60,9 +62,11 @@ public class RepairBoxScreen extends AbstractContainerScreen<RepairBoxMenu> impl
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         this.leftPos -= this.tabs.fit(this.children()); // first: all that follows is drawn from the left edge
-        super.extractBackground(graphics, mouseX, mouseY, a);
+        super.extractBackground(graphics);
         this.tabs.extractBackground(graphics, mouseX, mouseY); // under the panel, which covers their inner edge
         int x = this.leftPos;
         int y = this.topPos;
@@ -114,15 +118,21 @@ public class RepairBoxScreen extends AbstractContainerScreen<RepairBoxMenu> impl
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 19, MachineStyle.TITLE, true); // to the bracket on the corner
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         this.statusCut = MachineStyle.fitText(graphics, this.font, this.statusLine(), 18, MachineLayout.STATUS_Y + 2, this.imageWidth - 28,
                 MachineStyle.toneColour(this.status().tone()), false);
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.getCarried().isEmpty()) {
             List<Component> tabbed = this.tabs.tooltip(mouseX, mouseY);
             if (!tabbed.isEmpty()) {
@@ -146,7 +156,6 @@ public class RepairBoxScreen extends AbstractContainerScreen<RepairBoxMenu> impl
             graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, lines), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     private static Component number(int n) {
@@ -160,8 +169,14 @@ public class RepairBoxScreen extends AbstractContainerScreen<RepairBoxMenu> impl
 
     /** A click on a tab is no click outside the screen: it throws nothing. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !this.tabs.inside(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !this.tabs.inside(mouseX, mouseY);
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     @Override

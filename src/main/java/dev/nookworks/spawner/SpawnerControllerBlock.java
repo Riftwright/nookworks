@@ -26,6 +26,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BodyShapes;
 
 /**
  * Spawner Controller block, a console; see {@link SpawnerControllerBlockEntity}. It works set on top of a Spawner
@@ -92,5 +96,16 @@ public class SpawnerControllerBlock extends BaseEntityBlock {
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BodyShapes.SPAWNER_CONTROLLER.get(state.getValue(FACING));
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 }

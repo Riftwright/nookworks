@@ -43,6 +43,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 
 /**
  * The r7 review's findings on the Building Wand, the Wrench, Soap, vein mining's last point, the sneaking empty hand,
@@ -279,7 +280,7 @@ final class R7WandItemsTests {
         helper.setBlock(foot, red.setValue(BedBlock.PART, BedPart.FOOT));
         helper.setBlock(head, red.setValue(BedBlock.PART, BedPart.HEAD));
         BlockPos home = helper.absolutePos(head);
-        check(helper, claim(level, home, PoiTypes.HOME), "a villager claims the bed");
+        check(helper, claim(level, home, PoiTypeIds.HOME), "a villager claims the bed");
         ItemStack soap = new ItemStack(ModOil.SOAP.get());
         ServerPlayer player = holding(helper, GameType.SURVIVAL, soap);
         BlockPos at = helper.absolutePos(foot);
@@ -287,7 +288,7 @@ final class R7WandItemsTests {
                 new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.06, 0), Direction.UP, at, false)));
         check(helper, helper.getBlockState(head).is(Blocks.BED.pick(DyeColor.WHITE)), "the bed washed white from its foot: "
                 + helper.getBlockState(head));
-        stillTaken(helper, home, PoiTypes.HOME, "and still the villager's: no other may claim it");
+        stillTaken(helper, home, PoiTypeIds.HOME, "and still the villager's: no other may claim it");
     }
 
     /** Checked a tick on, when anything the level put off for its points of interest has run. */
@@ -307,10 +308,10 @@ final class R7WandItemsTests {
         BlockPos composter = new BlockPos(2, 1, 2);
         helper.setBlock(composter, Blocks.COMPOSTER);
         BlockPos at = helper.absolutePos(composter);
-        check(helper, claim(level, at, PoiTypes.FARMER), "a farmer takes the composter");
+        check(helper, claim(level, at, PoiTypeIds.FARMER), "a farmer takes the composter");
         ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
         check(helper, Permission.mayPlace(level, at, Direction.UP, player), "nothing refuses here");
         check(helper, helper.getBlockState(composter).is(Blocks.COMPOSTER), "the composter is put back");
-        stillTaken(helper, at, PoiTypes.FARMER, "and still the farmer's: no other villager may take it");
+        stillTaken(helper, at, PoiTypeIds.FARMER, "and still the farmer's: no other villager may take it");
     }
 }

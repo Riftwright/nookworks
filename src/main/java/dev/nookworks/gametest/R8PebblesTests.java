@@ -176,7 +176,8 @@ final class R8PebblesTests {
         helper.setBlock(dry, ModBlocks.PEBBLES.get().defaultBlockState().setValue(PebblesBlock.PEBBLES, 2));
         helper.setBlock(new BlockPos(1, 2, 5), Blocks.WATER);
         helper.runAfterDelay(30, () -> {
-            check(helper, helper.getLevel().getFluidState(helper.absolutePos(new BlockPos(2, 2, 5))).is(Fluids.FLOWING_WATER),
+            var ran = helper.getLevel().getFluidState(helper.absolutePos(new BlockPos(2, 2, 5)));
+            check(helper, ran.is(Fluids.WATER) && !ran.isSource(), // flowing water (26.4: one water, its state not a source)
                     "the water ran up to them");
             check(helper, pebblesAt(helper, dry) == 2, "and left them lying: " + helper.getBlockState(dry));
             check(helper, !helper.getBlockState(dry).getValue(PebblesBlock.WATERLOGGED), "dry, as flowing water does not fill them");

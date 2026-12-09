@@ -110,13 +110,13 @@ public final class IconSheetScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         graphics.fill(0, 0, this.width, this.height, this.key);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        this.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        this.extractBackground(graphics);
         // Cells are measured in window pixels: the GUI scale is undone, so the sheet is the same at any setting.
         float gui = (float) Minecraft.getInstance().getWindow().getGuiScale();
         if (this.single > 0) {

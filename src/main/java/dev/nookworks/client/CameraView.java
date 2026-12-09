@@ -9,7 +9,6 @@ import dev.nookworks.photo.Photo;
 import dev.nookworks.photo.Photos;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,6 +29,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import dev.nookworks.Clamp;
 
 /**
  * Looking through the Camera: while it is held up (use held down), the screen is its viewfinder - everything but the
@@ -134,11 +134,11 @@ public final class CameraView {
         double stepY = frame[3] / Photo.HEIGHT;
         byte[] out = new byte[Photo.BYTES];
         for (int y = 0; y < Photo.HEIGHT; y++) {
-            int y0 = Mth.clamp((int) Math.round(frame[1] + y * stepY), 0, image.getHeight() - 1);
-            int y1 = Mth.clamp((int) Math.round(frame[1] + (y + 1) * stepY), y0 + 1, image.getHeight());
+            int y0 = Clamp.clamp((int) Math.round(frame[1] + y * stepY), 0, image.getHeight() - 1);
+            int y1 = Clamp.clamp((int) Math.round(frame[1] + (y + 1) * stepY), y0 + 1, image.getHeight());
             for (int x = 0; x < Photo.WIDTH; x++) {
-                int x0 = Mth.clamp((int) Math.round(frame[0] + x * stepX), 0, image.getWidth() - 1);
-                int x1 = Mth.clamp((int) Math.round(frame[0] + (x + 1) * stepX), x0 + 1, image.getWidth());
+                int x0 = Clamp.clamp((int) Math.round(frame[0] + x * stepX), 0, image.getWidth() - 1);
+                int x1 = Clamp.clamp((int) Math.round(frame[0] + (x + 1) * stepX), x0 + 1, image.getWidth());
                 long r = 0;
                 long g = 0;
                 long b = 0;
@@ -186,11 +186,11 @@ public final class CameraView {
         }
     }
 
-    private static void drawViewfinder(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    private static void drawViewfinder(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        float flashNow = Mth.lerp(delta.getGameTimeDeltaPartialTick(false), flashBefore, flash) / FLASH_TICKS;
+        float flashNow = Mth.lerp(graphics.deltaTracker().getGameTimeDeltaPartialTick(false), flashBefore, flash) / FLASH_TICKS;
         if (looking() && !shutter) {
             double[] frame = frame(width, height);
             int left = (int) Math.round(frame[0]);

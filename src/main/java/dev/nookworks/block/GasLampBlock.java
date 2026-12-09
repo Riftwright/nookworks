@@ -76,7 +76,7 @@ public class GasLampBlock extends Block implements SimpleWaterloggedBlock {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         BlockState state = this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(WATERLOGGED, level.getFluidState(pos).is(Fluids.WATER)).setValue(POWERED, level.hasNeighborSignal(pos));
+                .setValue(WATERLOGGED, level.getFluidState(pos).isSourceOfType(Fluids.WATER)).setValue(POWERED, level.hasNeighborSignal(pos));
         return state.canSurvive(level, pos) ? state : null;
     }
 
@@ -98,7 +98,7 @@ public class GasLampBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     /**

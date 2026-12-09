@@ -82,7 +82,8 @@ public class KitchenTapBlock extends BaseEntityBlock {
 
     // facing north, set on the block to the south: the flange in the middle of that block's face and the neck out of it,
     // the body, the bonnet and its cross handle either way it is turned, the spout down to its nozzle
-    // (tools/textures/gen_kitchen_tap.py draws them)
+    // (tools/textures/gen_kitchen_tap.py draws them). Bumped into as drawn since 1.12 (the user, 2026-12-06): it had
+    // no collision, reached past rather than bumped into, and a tap one walked through felt like nothing there
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
             Block.box(4, 4, 15, 12, 12, 16),
             Block.box(6.5, 6, 10, 9.5, 10, 15),
@@ -103,11 +104,6 @@ public class KitchenTapBlock extends BaseEntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
-    }
-
-    @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.empty(); // a tap is reached past, not bumped into
     }
 
     /** Set on the side of what it is clicked against, if that holds a liquid; shut, a signal there or not. */

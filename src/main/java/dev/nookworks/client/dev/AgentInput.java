@@ -51,6 +51,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import dev.nookworks.Clamp;
 
 /**
  * DEVELOPMENT ONLY. Lets an automated agent drive the game while its window sits in the background.
@@ -112,6 +113,9 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *   lid X Y Z open|shut open or shut a chest's lid (a vanilla chest, a Repair Box) on this client only, as when someone
  *                       has it open, with no screen in front of it
  *   bot COMMAND...      the agent's own player: walks, mines, builds, crafts, fights (see client.dev.bot.Bot)
+ *   vision on [HZ]|off  stream the frame, its depth and what the game knows of it to vision/stream.bin for the
+ *                       watching process (client.dev.vision.VisionStream); vision alone: how it goes, in
+ *                       vision_status.txt
  *   botwait [TICKS]     hold the queue until the bot has done what it was given
  *   window show|hide    show the hidden window (without taking the focus: to watch, or to film it with a window
  *                       capture), or hide it again
@@ -253,6 +257,11 @@ public final class AgentInput {
             botWait = 0;
         }
         String line = nextLine(dir.resolve("agent_input.txt"));
+        if (line != null && line.trim().equals(dev.nookworks.dev.bot.BotRules.BATCH)) {
+            batches = true;
+            dev.nookworks.client.dev.bot.Bot.batchBegins(); // what is queued now is what a now in this call drops
+            return;
+        }
         if (line != null && !line.isBlank()) {
             try {
                 run(mc, line.trim().split("\\s+"));
@@ -274,7 +283,7 @@ public final class AgentInput {
                 double y = Double.parseDouble(a[2]);
                 invoke(MouseHandler.class, mc.mouseHandler, "onMove", // 26.3 (SDL) is told the motion beside the place
                         new Class<?>[] {long.class, double.class, double.class, double.class, double.class},
-                        handle, x, y, x - mc.mouseHandler.xpos(), y - mc.mouseHandler.ypos());
+                        handle, x, y, x - pointer(mc, "xpos"), y - pointer(mc, "ypos"));
             }
             case "down", "up" -> invoke(MouseHandler.class, mc.mouseHandler, "onButton",
                     new Class<?>[] {long.class, MouseButtonInfo.class, int.class},
@@ -283,7 +292,7 @@ public final class AgentInput {
                     new Class<?>[] {long.class, double.class, double.class}, handle, 0.0, Double.parseDouble(a[1]));
             case "keydown", "keyup" -> invoke(KeyboardHandler.class, mc.keyboardHandler, "keyPress",
                     new Class<?>[] {long.class, int.class, KeyEvent.class},
-                    handle, a[0].equals("keydown") ? 1 : 0, new KeyEvent(sdlKey(Integer.parseInt(a[1])), 0, sdlMods(mods)));
+                    handle, a[0].equals("keydown") ? 1 : 0, new KeyEvent(sdlKey(Integer.parseInt(a[1])), 0, sdlMods(mods), false));
             // In-world clicking, without going near MouseHandler: posting a real button press there would
             // capture the cursor. These are the same calls the game makes for the attack and use keys.
             // characters typed into whatever has focus, as the keyboard sends them: type <text>
@@ -325,6 +334,13 @@ public final class AgentInput {
             case "wait" -> waitTicks = Integer.parseInt(a[1]);
             // the agent's own player (dev.nookworks.client.dev.bot.Bot): bot <command...>
             case "bot" -> dev.nookworks.client.dev.bot.Bot.command(mc, Arrays.copyOfRange(a, 1, a.length));
+            // NookAI's eyes: the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            // (dev.nookworks.client.dev.vision): vision on [HZ] | off | (nothing: how it is going, in vision_status.txt)
+            case "vision" -> {
+                String said = dev.nookworks.client.dev.vision.VisionStream.command(a);
+                Nookworks.LOGGER.info("[vision] {}", said);
+                write(mc.gameDirectory.toPath().resolve("vision_status.txt"), said + "\n", false);
+            }
             // the queue held until the bot has done all it was given (or TICKS have gone by): botwait [TICKS]
             case "botwait" -> botWait = a.length > 1 ? Integer.parseInt(a[1]) : 72000;
             case "state" -> Nookworks.LOGGER.info("[agent-input] state: focused={} grabbed={} screen={} jumpDown={} shiftDown={} onGround={} fps={} windowHidden={}",
@@ -531,12 +547,12 @@ public final class AgentInput {
         float yaw;
         float pitch;
         if (camFrom != null) {
-            double t = Mth.clamp((camTick - 1 + partial) / camTicks, 0.0, 1.0);
+            double t = Clamp.clamp((camTick - 1 + partial) / camTicks, 0.0, 1.0);
             double k = camEase ? eased(t) : t;
             yaw = (float) (camFrom[3] + Mth.wrapDegrees(camTo[3] - camFrom[3]) * k);
             pitch = (float) (camFrom[4] + (camTo[4] - camFrom[4]) * k);
         } else if (turnFrom != null) {
-            double t = Mth.clamp((turnTick + partial) / turnTicks, 0.0, 1.0);
+            double t = Clamp.clamp((turnTick + partial) / turnTicks, 0.0, 1.0);
             double k = turnEase ? eased(t) : t;
             yaw = (float) (turnFrom[0] + (turnTo[0] - turnFrom[0]) * k);
             pitch = (float) (turnFrom[1] + (turnTo[1] - turnFrom[1]) * k);
@@ -610,6 +626,9 @@ public final class AgentInput {
      * unrun (written to agent_output as failed, skipped), and a wait or botwait under way ends. Before, a "now" sent
      * behind a botwait waited for the very jobs it was meant to replace.
      */
+    /** Whether the input's calls open with a #batch line (tools/mcwin.ps1 writes one): read once one is seen. */
+    private static boolean batches;
+
     private static void jumpToNow(Path dir) {
         Path file = dir.resolve("agent_input.txt");
         if (readOffset < 0 || !Files.exists(file)) {
@@ -638,7 +657,7 @@ public final class AgentInput {
         } catch (IOException e) {
             return;
         }
-        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines);
+        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines, batches);
         if (at < 0 || at == 0 && waitTicks == 0 && botWait == 0) {
             return;
         }
@@ -753,6 +772,17 @@ public final class AgentInput {
             focused.setBoolean(window, true);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("agent input: cannot set window focus", e);
+        }
+    }
+
+    /** Where the pointer is now in the window, along {@code axis} ("xpos" or "ypos"): MouseHandler keeps it to itself since 26.4. */
+    private static double pointer(Minecraft mc, String axis) {
+        try {
+            Field field = MouseHandler.class.getDeclaredField(axis);
+            field.setAccessible(true);
+            return field.getDouble(mc.mouseHandler);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("agent input: cannot read the pointer's " + axis, e);
         }
     }
 

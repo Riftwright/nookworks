@@ -63,6 +63,14 @@ public final class MockPlayers {
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(mode);
+        // Facing south, head and all. 26.4 turns a new living thing any way round (26.3 at most 6 degrees: radians taken
+        // for degrees), and a test aims its player with snapTo, which leaves the head - and the view, which follows the
+        // head - where it was.
+        player.setYRot(0.0F);
+        player.setYBodyRot(0.0F);
+        player.setYHeadRot(0.0F);
+        player.yHeadRotO = 0.0F;
+        player.setOldPosAndRot();
         AfterTest.undo(helper, () -> {
             if (server.getPlayerList().getPlayer(player.getUUID()) == player) {
                 server.getPlayerList().remove(player); // unless the test took it out itself

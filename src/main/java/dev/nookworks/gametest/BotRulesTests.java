@@ -6,6 +6,9 @@ import static dev.nookworks.gametest.NookworksGameTests.test;
 import java.util.List;
 
 import dev.nookworks.dev.bot.BotRules;
+import dev.nookworks.dev.bot.HandsWatch;
+import dev.nookworks.dev.bot.HandsWatch.Mode;
+import dev.nookworks.dev.bot.VisionRules;
 import dev.nookworks.dev.bot.BotRules.Survive;
 import dev.nookworks.dev.bot.path.Goal;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,11 +38,88 @@ final class BotRulesTests {
         test("bot_rules_yard_lit_with_torches", BotRulesTests::torches);
         test("bot_rules_nights_spent_in", BotRulesTests::nights);
         test("bot_rules_larder_kept", BotRulesTests::larderSteps);
+        test("bot_rules_vision_floor_veto", BotRulesTests::visionFloor);
+        test("bot_rules_vision_air_turns_score", BotRulesTests::visionReflexes);
+        test("bot_rules_hands_fall_back_to_script", BotRulesTests::handsWatch);
         test("bot_rules_dusk_calls_it_home", h -> {
             dry(h);
             lakeBed(h);
             dusk(h);
         });
+    }
+
+    /** The eyes' floor (tools/vision/reflexes.py) against a step: #3's walk off an edge a wrong rule called floor. */
+    private static void visionFloor(GameTestHelper helper) {
+        long now = 1_000_000L;
+        // a 3 x 3 grid from (10, 5, 20), two heights (5 and 6): a pit at x 11 (seen empty), floor at x 10, x 12 unseen
+        String level5 = "F" + "E" + "?" + "F" + "E" + "?" + "F" + "M" + "?";
+        String level6 = "?????????";
+        VisionRules.Floor floor = new VisionRules.Floor(10, 5, 20, 3, 2, level5 + level6, now - 100L);
+        check(helper, floor.at(11, 5, 21) == 'E', "the pit column reads empty");
+        check(helper, floor.at(10, 5, 21) == 'F', "the floor column reads floor");
+        check(helper, floor.at(13, 5, 21) == '?' && floor.at(10, 4, 20) == '?' && floor.at(10, 7, 20) == '?', "outside the grid: not seen");
+        check(helper, VisionRules.vetoStep(floor, 11, 5, 20, now), "a step onto a column seen empty is refused");
+        check(helper, !VisionRules.vetoStep(floor, 10, 5, 20, now), "a step onto a floor seen goes ahead");
+        check(helper, !VisionRules.vetoStep(floor, 12, 5, 20, now), "a step onto a column not seen goes ahead (the planner's word)");
+        check(helper, !VisionRules.vetoStep(floor, 11, 5, 22, now), "an edge cut by the column (mixed) goes ahead");
+        check(helper, !VisionRules.vetoStep(floor, 11, 6, 20, now), "the same column a height up, not seen: goes ahead");
+        check(helper, !VisionRules.vetoStep(floor, 11, 5, 20, now + VisionRules.MAX_AGE_MS), "a stale sight refuses nothing");
+        check(helper, !VisionRules.vetoStep(null, 11, 5, 20, now), "no eyes: nothing refused");
+        check(helper, !VisionRules.vetoStep(new VisionRules.Floor(10, 5, 20, 3, 1, "E", now), 11, 5, 20, now), "a short cell string reads unseen");
+        check(helper, VisionRules.vetoStep(new VisionRules.Floor(10, 5, 20, 1, 1, "L", now), 10, 5, 20, now), "lava seen by the detector: refused");
+        helper.succeed();
+    }
+
+    /** The eyes' other reflexes: air first when seen under water, turns slowed in a whirl, the minute's score. */
+    /**
+     * The hands' default (stage E, the user's 「いいよ」 on 2026-12-07): the model's while it answers, the walker's own
+     * within two seconds of its last answer - one event, never a wait - and the model's again from its next; forced
+     * either way by {@code bot set hands human|script}.
+     */
+    private static void handsWatch(GameTestHelper helper) {
+        HandsWatch w = new HandsWatch();
+        check(helper, !w.on(Mode.AUTO) && !w.waits(), "nothing heard yet (no motion_live): the walker's hands, no waiting");
+        check(helper, w.on(Mode.HUMAN) && !w.on(Mode.SCRIPT), "forced either way, heard or not");
+        check(helper, w.heard() && !w.heard(), "the first answer is the one change to log");
+        check(helper, w.on(Mode.AUTO) && w.waits() && !w.on(Mode.SCRIPT), "answering: the model's hands, its answers waited for");
+        boolean changed = false;
+        for (int t = 1; t < HandsWatch.SILENT_TICKS; t++) {
+            changed |= w.missed(1);
+        }
+        check(helper, !changed && w.on(Mode.AUTO), "39 ticks with no answer (late ones under a busy GPU): still the model's");
+        check(helper, w.missed(1) && !w.on(Mode.AUTO) && !w.waits() && w.on(Mode.HUMAN),
+                "two seconds with none: the walker's own hands, no more waits (one event)");
+        check(helper, !w.missed(400) && !w.missed(1), "silent on: no more events");
+        check(helper, w.heard() && w.on(Mode.AUTO), "an answer again (motion_live started anew): the model's hands again");
+        for (int k = 0; k < 3; k++) {
+            check(helper, !w.missed(10), "a probe unanswered (half a second)");
+        }
+        check(helper, w.on(Mode.AUTO) && w.missed(10) && !w.on(Mode.AUTO), "the fourth probe unanswered (two seconds): gone");
+        w.heard();
+        w.missed(30);
+        w.heard();
+        check(helper, !w.missed(30) && w.on(Mode.AUTO), "an answer between starts the count afresh");
+        w.reset();
+        check(helper, !w.answering() && !w.on(Mode.AUTO), "the mode changed: heard afresh");
+        check(helper, Mode.parse("auto") == Mode.AUTO && Mode.parse("Human") == Mode.HUMAN && Mode.parse("script") == Mode.SCRIPT
+                && Mode.parse("model") == null, "bot set hands auto|human|script");
+        helper.succeed();
+    }
+
+    private static void visionReflexes(GameTestHelper helper) {
+        check(helper, VisionRules.needsAir(true, false, Long.MAX_VALUE, 300, 300), "its own rule stands without eyes");
+        check(helper, VisionRules.needsAir(false, true, 100L, 190, 300), "seen under water with a third of its air gone: up");
+        check(helper, !VisionRules.needsAir(false, true, 100L, 250, 300), "seen under water, air near full: carries on");
+        check(helper, !VisionRules.needsAir(false, true, 5000L, 100, 300), "an old sight of water does not count");
+        check(helper, !VisionRules.needsAir(false, false, 100L, 100, 300), "not under water by sight or rule: no");
+        check(helper, VisionRules.turnSpeed(30.0F, true, 100L) == 10.0F, "a whirl seen: turns slowed to 10 a tick");
+        check(helper, VisionRules.turnSpeed(6.0F, true, 100L) == 6.0F, "slower than that already: left be");
+        check(helper, VisionRules.turnSpeed(30.0F, false, 100L) == 30.0F && VisionRules.turnSpeed(30.0F, true, 9000L) == 30.0F,
+                "no whirl, or an old one: as set");
+        check(helper, VisionRules.looksRight(0, 0, 0, 0, 0.0, 0) == 100, "a clean minute: 100");
+        check(helper, VisionRules.looksRight(1, 1, 1, 1, 3.0, 0) == 77, "a whirl, a jerk, a flicker, a throw, 3 s stuck: 77");
+        check(helper, VisionRules.looksRight(2, 0, 0, 0, 0.0, 4) == 0, "deaths and whirls: never below 0");
+        helper.succeed();
     }
 
     private static void survive(GameTestHelper helper) {
@@ -79,6 +159,14 @@ final class BotRulesTests {
                 "a now jumps over those before it");
         check(helper, BotRules.jumpTo(List.of("bot now goto 1 64 2", "bot say a", "bot stop", "bot say b")) == 2, "the last now or stop");
         check(helper, BotRules.jumpTo(List.of("bot say now", "say nowhere", "bot nowhere")) == -1, "only bot now / bot stop");
+        // calls opened with #batch: the jump goes to the start of the now's own call, its lines before the now kept
+        check(helper, BotRules.jumpTo(List.of("#batch", "bot smelt minecraft:cod 3", "botwait", "#batch", "player on", "bot set dry on",
+                "bot now excavate resume"), true) == 3, "to the now's own call: its settings run first");
+        check(helper, BotRules.jumpTo(List.of("bot chat hi", "bot now excavate resume"), true) == -1,
+                "a now in the call under way (its #batch read already): no jump");
+        check(helper, BotRules.jumpTo(List.of("#batch", "bot say a", "#batch", "bot now goto 1 64 2", "#batch", "bot say b"), true) == 2,
+                "the last now's call, later calls not skipped");
+        check(helper, BotRules.jumpTo(List.of("#batch", "bot say a"), true) == -1, "no now: nothing skipped");
         helper.succeed();
     }
 
@@ -116,6 +204,12 @@ final class BotRulesTests {
                 && BotRules.chore(10, true, true, true, true, 1, false, 20, true, java.util.Set.of()) == BotRules.Chore.NONE,
                 "few torches: more made, if there is coal and wood");
         check(helper, BotRules.needsAir(80, true) && !BotRules.needsAir(80, false) && !BotRules.needsAir(250, true), "air");
+        check(helper, BotRules.wantsToEat(15, 20.0F, false, false) && !BotRules.wantsToEat(16, 20.0F, false, false),
+                "more than two drumsticks gone, nothing about: eat");
+        check(helper, !BotRules.wantsToEat(15, 20.0F, true, false) && BotRules.wantsToEat(6, 20.0F, true, false),
+                "a hostile within 16: not yet, unless down to three drumsticks");
+        check(helper, BotRules.wantsToEat(14, 12.0F, true, false) && !BotRules.wantsToEat(4, 20.0F, false, true),
+                "hurt: at five gone; never with a threat at hand");
     }
 
     /** The run's end: dry land, never in the sea (the shore, a shallow pool's edge are fine). */

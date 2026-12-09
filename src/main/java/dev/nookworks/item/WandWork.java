@@ -40,6 +40,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * The Building Wands' work on the server (the user, 2026-11-07): what one use puts down, remembered so that it can be
@@ -184,7 +185,7 @@ public final class WandWork {
         }
         wear(level, player, wand, placed, last);
         if (placed > 0) {
-            level.playSound(null, clicked, template.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            BlockSounds.play(level, null, clicked, template.getSounds(level).placeSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
         } else {
             level.playSound(null, clicked, ModSounds.BUILDING_WAND_FAIL.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         }
@@ -220,7 +221,7 @@ public final class WandWork {
         if (!BuildingWandItem.canCopy(old)) {
             return "cannot_replace";
         }
-        if (old.is(Tags.Blocks.ORES) || old.is(BlockTags.ORES)) {
+        if (old.is(Tags.BlockItems.ORES.block()) || old.is(BlockTags.ORES)) {
             return "ore";
         }
         float hardness = old.getDestroySpeed(level, clicked);
@@ -308,7 +309,7 @@ public final class WandWork {
         }
         wear(level, player, wand, replaced, last);
         if (replaced > 0) {
-            level.playSound(null, clicked, template.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            BlockSounds.play(level, null, clicked, template.getSounds(level).placeSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
             say(player, ranOut ? "out_of_blocks" : replaced >= budget && budget < squares.size() ? "worn" : "replaced", replaced);
         } else {
             fail(level, player, clicked, ranOut ? "no_blocks" : null);
@@ -380,7 +381,7 @@ public final class WandWork {
         }
         Last last = begin(player, level);
         JOBS.put(player.getUUID(), new Job(player, level, wand, block, WandBox.cells(a, b, mode), last));
-        level.playSound(null, a, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        BlockSounds.play(level, null, a, block.getSounds(level).placeSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** Whether a box of this player's is still being filled. */
@@ -397,7 +398,7 @@ public final class WandWork {
                 it.remove();
                 say(job.player, end, job.placed);
                 if (job.placed > 0) {
-                    job.level.playSound(null, job.player.blockPosition(), job.block.getSoundType().getPlaceSound(),
+                    BlockSounds.play(job.level, null, job.player.blockPosition(), job.block.getSounds(job.level).placeSound(),
                             SoundSource.BLOCKS, 1.0F, 1.0F);
                 }
             }

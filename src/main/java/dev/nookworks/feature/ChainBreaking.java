@@ -65,7 +65,7 @@ public final class ChainBreaking {
             tree.add(origin);
             FastLeafDecay.schedule(level, tree, player, tool);
             Rootbound.felling(level, player, tool, origin, targets); // read now, while its crown still tells the kind
-        } else if (state.is(Tags.Blocks.ORES) && tool.is(ItemTags.PICKAXES)
+        } else if (state.is(Tags.BlockItems.ORES.block()) && tool.is(ItemTags.PICKAXES)
                 && state.canHarvestBlock(level, origin, player)
                 && FeatureGate.vein()
                 && NookworksConfig.VEIN_ACTIVATION.get().allows(sneaking)) {

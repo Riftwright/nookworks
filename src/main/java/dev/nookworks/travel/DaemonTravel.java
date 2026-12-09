@@ -32,7 +32,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +55,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import dev.nookworks.Clamp;
 
 /**
  * Going through a Dock-a-Daemon Door. Through the home door a player steps out at their chosen dimension's door - set
@@ -661,13 +661,13 @@ public final class DaemonTravel {
         level.getChunk(start); // its heights are read: an unloaded chunk's read as the world's floor
         if (sky) {
             // on the surface, a sea's included: a little raft on the water
-            start = start.atY(Mth.clamp(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ()),
+            start = start.atY(Clamp.clamp(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ()),
                     level.getMinY() + 1, top - 1));
         } else {
             // as a portal's own floor: at least at 70, so above a sea (the Nether's lava), and under the roof
             int low = Math.max(level.getMinY() + 1, 70);
             int high = top - 8;
-            start = start.atY(high < low ? Mth.clamp(base.getY(), level.getMinY() + 1, top - 1) : Mth.clamp(base.getY(), low, high));
+            start = start.atY(high < low ? Clamp.clamp(base.getY(), level.getMinY() + 1, top - 1) : Clamp.clamp(base.getY(), low, high));
         }
         Direction out = Direction.NORTH;
         List<BlockPos> room = List.of(start, start.above(), start.relative(out), start.relative(out).above());

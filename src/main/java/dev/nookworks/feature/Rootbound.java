@@ -35,7 +35,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -44,6 +43,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
+import dev.nookworks.block.BlockSounds;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 /**
  * Rootbound (植え戻し), an axe enchantment (data/nookworks/enchantment/rootbound.json; the user's spec of 2026-10-22,
@@ -421,9 +422,9 @@ public final class Rootbound {
             level.setBlockAndUpdate(pos, plan.planted());
         }
         ModAdvancements.quest(player, "replanted"); // the pack's quest: a tree felled and set again
-        SoundType sound = plan.planted().getSoundType(level, plan.at().getFirst(), player);
+        BlockSoundSet sound = plan.planted().getSounds(level, plan.at().getFirst(), player);
         BlockPos first = plan.at().getFirst();
-        level.playSound(null, first, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+        BlockSounds.play(level, null, first, sound.placeSound(), SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F);
     }
 
     /** Takes {@code count} of {@code item} out of the player's inventory, the plain ones first. */

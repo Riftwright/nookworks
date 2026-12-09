@@ -44,6 +44,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Grill: an iron grate on four legs. Over a campfire it stands astride the fire, the legs down its corners to the ground
@@ -186,7 +187,7 @@ public class GrillBlock extends BaseEntityBlock {
             if (level.getBlockEntity(pos) instanceof DrawRights.Owned owned) {
                 owned.setOwner(DrawRights.ownerOf(player));
             }
-            level.playSound(null, pos, pot.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.9F);
+            BlockSounds.play(level, null, pos, pot.getSounds(level, pos, player).placeSound(), SoundSource.BLOCKS, 1.0F, 0.9F);
             level.gameEvent(player, GameEvent.BLOCK_PLACE, pos);
             stack.consume(1, player);
         }

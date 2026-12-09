@@ -77,12 +77,12 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
 
     /** {@code state}, waterlogged if it goes where water stands. */
     protected BlockState inWater(BlockState state, LevelReader level, BlockPos pos) {
-        return state.setValue(WATERLOGGED, level.getFluidState(pos).getType() == Fluids.WATER);
+        return state.setValue(WATERLOGGED, level.getFluidState(pos).isSourceOfType(Fluids.WATER));
     }
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     /**
@@ -172,7 +172,7 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
             }
             BlockState placed = this.inWater(this.defaultBlockState(), level, target); // hangs from more rope: flush
             level.setBlock(target, placed, Block.UPDATE_ALL);
-            level.playSound(null, heardAt(player, target), placed.getSoundType(level, target, player).getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.9F);
+            BlockSounds.play(level, null, heardAt(player, target), placed.getSounds(level, target, player).placeSound(), SoundSource.BLOCKS, 1.0F, 0.9F);
             level.gameEvent(player, GameEvent.BLOCK_PLACE, target);
             stack.consume(1, player);
         }
@@ -202,7 +202,7 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
                 TiedLoads.moveWithRope(load, 1);
                 dev.nookworks.feature.ModAdvancements.quest(player, "load_lifted"); // the pack's quest: a load hoisted
             }
-            level.playSound(null, heardAt(player, bottom), state.getSoundType(level, bottom, player).getBreakSound(), SoundSource.BLOCKS, 1.0F, 1.1F);
+            BlockSounds.play(level, null, heardAt(player, bottom), state.getSounds(level, bottom, player).breakSound(), SoundSource.BLOCKS, 1.0F, 1.1F);
             level.gameEvent(player, GameEvent.BLOCK_DESTROY, bottom);
             if (!player.getAbilities().instabuild) {
                 ItemStack rope = new ItemStack(this.asItem());

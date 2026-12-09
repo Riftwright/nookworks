@@ -11,13 +11,14 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 
 /**
  * Crops, and what is made of them. Rice comes from sifting soil as brown rice, the grain to plant (with Farmer's Delight
@@ -26,20 +27,22 @@ import net.neoforged.neoforge.registries.DeferredItem;
  */
 public final class ModCrops {
     public static final DeferredBlock<RiceBlock> RICE_CROP = ModBlocks.BLOCKS.registerBlock("rice", RiceBlock::new,
-            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(SoundType.WET_GRASS).pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(BlockSoundSets.WET_GRASS).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<RicePaniclesBlock> RICE_PANICLES = ModBlocks.BLOCKS.registerBlock("rice_panicles",
             RicePaniclesBlock::new,
-            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(BlockSoundSets.CROP).pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> BROWN_RICE = ModItems.ITEMS.registerItem("brown_rice", p -> new BlockItem(RICE_CROP.get(), p));
     public static final DeferredItem<Item> WHITE_RICE = ModItems.ITEMS.registerSimpleItem("white_rice");
     /** Rubbed off brown rice. A fertilizer too, used like bone meal. */
-    public static final DeferredItem<BoneMealItem> RICE_BRAN = ModItems.ITEMS.registerItem("rice_bran", BoneMealItem::new);
+    /** Bone meal's dispenser behaviour, vanilla's own: used on the crop in front, one at a time (r8: they were thrown out). */
+    public static final DeferredItem<BoneMealItem> RICE_BRAN = ModItems.ITEMS.registerItem("rice_bran", BoneMealItem::new,
+            p -> p.dispensed(DispenseBehaviorIds.BONE_MEAL));
     public static final DeferredBlock<RicePolisherBlock> RICE_POLISHER = ModBlocks.BLOCKS.registerBlock("rice_polisher",
-            RicePolisherBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+            RicePolisherBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F).sound(BlockSoundSets.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> RICE_POLISHER_ITEM = ModItems.ITEMS.registerSimpleBlockItem(RICE_POLISHER);
     /** Sifted, rarely, from End Gravel; sown in farmland it grows into a plant drawn by lot (dev.nookworks.crop.EndSeedPlant). */
     public static final DeferredBlock<EndSproutBlock> END_SPROUT = ModBlocks.BLOCKS.registerBlock("end_sprout",
-            EndSproutBlock::new, p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP)
+            EndSproutBlock::new, p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(BlockSoundSets.CROP)
                     .pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> END_SEED = ModItems.ITEMS.registerItem("end_seed",
             p -> new BlockItem(END_SPROUT.get(), p));

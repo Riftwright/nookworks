@@ -75,13 +75,16 @@ import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.WeatheringCopperCollection;
 import net.minecraft.world.level.block.WeatheringLanternBlock;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.nookworks.block.BodyShapes;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.resources.ResourceKey;
 
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Nookworks.MODID);
@@ -90,13 +93,13 @@ public final class ModBlocks {
     public static final float KEEPER_BLAST_RESISTANCE = 1200.0F;
 
     public static final DeferredBlock<RopeBlock> ROPE = BLOCKS.registerBlock("rope", RopeBlock::new,
-            p -> p.mapColor(MapColor.WOOL).noCollision().strength(0.2F).sound(SoundType.WOOL)
+            p -> p.mapColor(MapColor.WOOL).noCollision().strength(0.2F).sound(BlockSoundSets.WOOL)
                     .ignitedByLava().pushReaction(PushReaction.POPPED));
 
     /** A cord to hang things from, not to climb (it is not in #climbable). */
     public static final DeferredBlock<ThinRopeBlock> THIN_ROPE = BLOCKS.registerBlock("thin_rope",
             ThinRopeBlock::new, p -> p.mapColor(MapColor.WOOL).noCollision().strength(0.2F)
-                    .sound(SoundType.WOOL).ignitedByLava().pushReaction(PushReaction.POPPED));
+                    .sound(BlockSoundSets.WOOL).ignitedByLava().pushReaction(PushReaction.POPPED));
 
     public static final DeferredBlock<SconceBlock> SCONCE = BLOCKS.registerBlock("sconce", SconceBlock::new,
             p -> sconceProperties(p));
@@ -108,28 +111,28 @@ public final class ModBlocks {
     /** Oil Lamp (油火皿): a clay dish of oil with a wick; its light only while lit. */
     public static final DeferredBlock<OilLampBlock> OIL_LAMP = BLOCKS.registerBlock("oil_lamp",
             OilLampBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.3F).noOcclusion()
-                    .sound(SoundType.DECORATED_POT).pushReaction(PushReaction.POPPED)
+                    .sound(BlockSoundSets.DECORATED_POT).pushReaction(PushReaction.POPPED)
                     .lightLevel(state -> state.getValue(OilLampBlock.LIT) ? OilLampBlock.LIGHT_LEVEL : 0));
 
     /** Gas Lamp: glass in a black iron frame on a brass burner, a lantern's light; never goes out of itself. */
     public static final DeferredBlock<dev.nookworks.block.GasLampBlock> GAS_LAMP = BLOCKS.registerBlock("gas_lamp",
             dev.nookworks.block.GasLampBlock::new, p -> p.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.5F)
-                    .noOcclusion().sound(SoundType.LANTERN).pushReaction(PushReaction.POPPED)
+                    .noOcclusion().sound(BlockSoundSets.LANTERN).pushReaction(PushReaction.POPPED)
                     .lightLevel(dev.nookworks.block.GasLampBlock::light));
     public static final DeferredBlock<WorkbenchBlock> IRON_WORKBENCH = BLOCKS.registerBlock("iron_workbench",
-            WorkbenchBlock::new, p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
+            WorkbenchBlock::new, p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredBlock<WorkbenchBlock> BRASS_WORKBENCH = BLOCKS.registerBlock("brass_workbench",
-            WorkbenchBlock::new, p -> p.mapColor(MapColor.GOLD).strength(3.0F, 6.0F).sound(SoundType.METAL)
+            WorkbenchBlock::new, p -> p.mapColor(MapColor.GOLD).strength(3.0F, 6.0F).sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredBlock<CrateBlock> CRATE = BLOCKS.registerBlock("crate", CrateBlock::new,
             p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0F)
-                    .sound(SoundType.WOOD).ignitedByLava());
+                    .sound(BlockSoundSets.WOOD).ignitedByLava());
 
     // stone's strength and tool, as it had when it was drawn as smooth stone - but steel's sound, since it is drawn and
     // made of steel and brass (the sound audit, 2026-11-14: set down, broken and trodden on it sounded of stone)
     public static final DeferredBlock<Block> ELEVATOR = BLOCKS.registerSimpleBlock("elevator",
-            p -> stoneProperties(p).sound(SoundType.METAL));
+            p -> stoneProperties(p).sound(BlockSoundSets.METAL));
 
     public static final DeferredBlock<ItemWarpSenderBlock> ITEM_WARP_SENDER = BLOCKS.registerBlock("item_warp_sender",
             ItemWarpSenderBlock::new, p -> stoneProperties(p));
@@ -149,16 +152,16 @@ public final class ModBlocks {
             p -> keeperProperties(p).lightLevel(state -> state.getValue(GeneratorBlock.LIT) ? GeneratorBlock.LIGHT_LEVEL : 0));
     // No fire to light a room with: its lamp glows, as a quad of its own. Open, for the stack standing on its lid.
     public static final DeferredBlock<DieselGeneratorBlock> DIESEL_GENERATOR = BLOCKS.registerBlock("diesel_generator",
-            DieselGeneratorBlock::new, p -> keeperProperties(p).noOcclusion());
+            DieselGeneratorBlock::new, p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
     // Creative mode's, as vanilla's command block is: no survival player breaks it (a creative one does at a touch), no
     // explosion, wither or dragon either, and it drops nothing.
     public static final DeferredBlock<CreativeGeneratorBlock> CREATIVE_GENERATOR = BLOCKS.registerBlock("creative_generator",
             CreativeGeneratorBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(-1.0F, 3_600_000.0F)
-                    .sound(SoundType.METAL).noLootTable());
+                    .sound(BlockSoundSets.METAL).noLootTable());
     public static final DeferredBlock<CrusherBlock> CRUSHER = BLOCKS.registerBlock("crusher", CrusherBlock::new,
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<PrintingPressBlock> PRINTING_PRESS = BLOCKS.registerBlock("printing_press",
-            PrintingPressBlock::new, p -> machineProperties(p, true));
+            PrintingPressBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<ElectrolyticCellBlock> ELECTROLYTIC_CELL = BLOCKS.registerBlock("electrolytic_cell",
             ElectrolyticCellBlock::new, p -> keeperProperties(p));
     public static final DeferredBlock<ElectricFurnaceBlock> ELECTRIC_FURNACE = BLOCKS.registerBlock("electric_furnace",
@@ -167,25 +170,25 @@ public final class ModBlocks {
     public static final DeferredBlock<StoneMakerBlock> STONE_MAKER = BLOCKS.registerBlock("stone_maker", StoneMakerBlock::new,
             p -> machineProperties(p, false));
     public static final DeferredBlock<EnergyCableBlock> ENERGY_CABLE = BLOCKS.registerBlock("energy_cable", EnergyCableBlock::new,
-            p -> p.mapColor(MapColor.COLOR_GRAY).strength(0.3F).sound(SoundType.COPPER).noOcclusion().forceSolidOn());
+            p -> p.mapColor(MapColor.COLOR_GRAY).strength(0.3F).sound(BlockSoundSets.COPPER).noOcclusion().forceSolidOn());
 
     // Two sorters, by what they tell apart; their speed is the Sorter Gear fitted in them (ModItems).
-    public static final DeferredBlock<SorterBlock> ITEM_SORTER = sorter("item_sorter", SorterTier.ITEM, SoundType.IRON);
-    public static final DeferredBlock<SorterBlock> PRECISION_SORTER = sorter("precision_sorter", SorterTier.PRECISION, SoundType.NETHERITE_BLOCK);
+    public static final DeferredBlock<SorterBlock> ITEM_SORTER = sorter("item_sorter", SorterTier.ITEM, BlockSoundSets.IRON);
+    public static final DeferredBlock<SorterBlock> PRECISION_SORTER = sorter("precision_sorter", SorterTier.PRECISION, BlockSoundSets.NETHERITE_BLOCK);
     // 0.2.0's tiered sorters, kept only to become Item Sorters with their gear (LegacySorterBlock).
     public static final DeferredBlock<LegacySorterBlock> GOLD_SORTER = legacySorter("gold_sorter",
-            SorterGear.GOLD, SoundType.METAL);
+            SorterGear.GOLD, BlockSoundSets.METAL);
     public static final DeferredBlock<LegacySorterBlock> DIAMOND_SORTER = legacySorter("diamond_sorter",
-            SorterGear.DIAMOND, SoundType.METAL);
+            SorterGear.DIAMOND, BlockSoundSets.METAL);
     public static final DeferredBlock<LegacySorterBlock> NETHERITE_SORTER = legacySorter("netherite_sorter",
-            SorterGear.NETHERITE, SoundType.NETHERITE_BLOCK);
+            SorterGear.NETHERITE, BlockSoundSets.NETHERITE_BLOCK);
 
     // Storage Barrels are wooden barrels in metal hoops: they sound as wood, and an axe takes them as well as a pickaxe.
-    public static final DeferredBlock<StorageBlock> IRON_STORAGE = storage("iron_storage_barrel", StorageTier.IRON, SoundType.WOOD);
-    public static final DeferredBlock<StorageBlock> GOLD_STORAGE = storage("gold_storage_barrel", StorageTier.GOLD, SoundType.WOOD);
-    public static final DeferredBlock<StorageBlock> DIAMOND_STORAGE = storage("diamond_storage_barrel", StorageTier.DIAMOND, SoundType.WOOD);
-    public static final DeferredBlock<StorageBlock> NETHERITE_STORAGE = storage("netherite_storage_barrel", StorageTier.NETHERITE, SoundType.WOOD);
-    public static final DeferredBlock<StorageBlock> VELARIUM_STORAGE = storage("velarium_storage_barrel", StorageTier.VELARIUM, SoundType.WOOD);
+    public static final DeferredBlock<StorageBlock> IRON_STORAGE = storage("iron_storage_barrel", StorageTier.IRON, BlockSoundSets.WOOD);
+    public static final DeferredBlock<StorageBlock> GOLD_STORAGE = storage("gold_storage_barrel", StorageTier.GOLD, BlockSoundSets.WOOD);
+    public static final DeferredBlock<StorageBlock> DIAMOND_STORAGE = storage("diamond_storage_barrel", StorageTier.DIAMOND, BlockSoundSets.WOOD);
+    public static final DeferredBlock<StorageBlock> NETHERITE_STORAGE = storage("netherite_storage_barrel", StorageTier.NETHERITE, BlockSoundSets.WOOD);
+    public static final DeferredBlock<StorageBlock> VELARIUM_STORAGE = storage("velarium_storage_barrel", StorageTier.VELARIUM, BlockSoundSets.WOOD);
 
     public static final DeferredBlock<SpawnerLinkSenderBlock> SPAWNER_LINK_SENDER = BLOCKS.registerBlock("spawner_link_sender",
             SpawnerLinkSenderBlock::new, p -> metalProperties(p)
@@ -195,37 +198,37 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(SpawnerLinkReceiverBlock.LIT) ? SpawnerLinkReceiverBlock.LIGHT_LEVEL : 0));
     // The console model is a desk with a tilted screen, not a full cube, so it must not hide its neighbours' faces.
     public static final DeferredBlock<SpawnerControllerBlock> SPAWNER_CONTROLLER = BLOCKS.registerBlock("spawner_controller",
-            SpawnerControllerBlock::new, p -> metalProperties(p).noOcclusion()
+            SpawnerControllerBlock::new, p -> BodyShapes.solid(metalProperties(p).noOcclusion())
                     .lightLevel(state -> state.getValue(SpawnerControllerBlock.LIT) ? SpawnerControllerBlock.LIGHT_LEVEL : 0));
 
     // ---- Mercury ----
     public static final DeferredBlock<MercuryBlock> MERCURY = BLOCKS.registerBlock("mercury",
             p -> new MercuryBlock(MercuryFluids.SOURCE.get(), p),
             p -> p.mapColor(MapColor.METAL).replaceable().noCollision().strength(100.0F)
-                    .pushReaction(PushReaction.POPPED).noLootTable().liquid().sound(SoundType.EMPTY));
+                    .pushReaction(PushReaction.POPPED).noLootTable().liquid().noSound());
     public static final DeferredBlock<MercuryTankBlock> MERCURY_TANK = BLOCKS.registerBlock("mercury_tank",
             MercuryTankBlock::new, p -> keeperProperties(p));
     public static final DeferredBlock<MercuryPipeBlock> MERCURY_PIPE = BLOCKS.registerBlock("mercury_pipe",
             MercuryPipeBlock::new, p -> p.mapColor(MapColor.METAL)
-                    .strength(1.5F).sound(SoundType.IRON).noOcclusion().forceSolidOn());
+                    .strength(1.5F).sound(BlockSoundSets.IRON).noOcclusion().forceSolidOn());
     public static final DeferredBlock<RetortBlock> RETORT = BLOCKS.registerBlock("retort",
             RetortBlock::new, p -> keeperProperties(p).lightLevel(
                     state -> state.getValue(RetortBlock.LIT)
                             ? RetortBlock.LIGHT_LEVEL : 0));
     public static final DeferredBlock<MercuryMachineBlock> STIRRING_TANK = BLOCKS.registerBlock("stirring_tank",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.STIRRING_TANK, p),
-            p -> keeperProperties(p).noOcclusion());
+            p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
     public static final DeferredBlock<MercuryMachineBlock> DISTILLER = BLOCKS.registerBlock("distiller",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.DISTILLER, p),
-            p -> keeperProperties(p).noOcclusion());
-    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.registerSimpleBlock("distillation_column",
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(keeperProperties(p).noOcclusion()));
+    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.<Block>registerBlock("distillation_column",
+            dev.nookworks.mercury.DistillationColumnBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     /** Kept a plain Block for what add-ons compiled against; its ports since 1.5 (dev.nookworks.mercury.CondenserBlock). */
     public static final DeferredBlock<Block> CONDENSER = BLOCKS.<Block>registerBlock("condenser", CondenserBlock::new,
-            p -> machineProperties(p, true));
+            p -> BodyShapes.solid(machineProperties(p, true)));
     /** A small alarm bell fitted beside a machine: rings, and gives a signal, when the machine stops (MachineBellBlock). */
     public static final DeferredBlock<dev.nookworks.block.MachineBellBlock> MACHINE_BELL = BLOCKS.registerBlock("machine_bell",
-            dev.nookworks.block.MachineBellBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(1.0F).sound(SoundType.COPPER)
+            dev.nookworks.block.MachineBellBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(1.0F).sound(BlockSoundSets.COPPER)
                     .noCollision().noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
     /** The blackened steel frame every powered machine is built on. A crafting material, nothing more. */
     public static final DeferredBlock<Block> MACHINE_CHASSIS = BLOCKS.registerSimpleBlock("machine_chassis", p -> machineProperties(p, true));
@@ -242,22 +245,22 @@ public final class ModBlocks {
     /** Books laid down on a block, up to three in a pile (dev.nookworks.decor.PlacedBooksBlock). No item: books lay it. */
     public static final DeferredBlock<dev.nookworks.decor.PlacedBooksBlock> PLACED_BOOKS = BLOCKS.registerBlock("placed_books",
             dev.nookworks.decor.PlacedBooksBlock::new, p -> p.mapColor(MapColor.COLOR_BROWN).strength(0.2F)
-                    .sound(SoundType.CHISELED_BOOKSHELF).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
+                    .sound(BlockSoundSets.CHISELED_BOOKSHELF).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
     /** A Bookend: books stand upright in it, spines out, up to five (dev.nookworks.decor.BookendBlock). */
     public static final DeferredBlock<dev.nookworks.decor.BookendBlock> BOOKEND = BLOCKS.registerBlock("bookend",
             dev.nookworks.decor.BookendBlock::new, p -> p.mapColor(MapColor.METAL).strength(0.8F)
-                    .sound(SoundType.LANTERN).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
+                    .sound(BlockSoundSets.LANTERN).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
     /** The Standing Mirror: the If Mirror's Dawnwood frame round a plain glass that reflects (dev.nookworks.decor.StandingMirrorBlock). */
     public static final DeferredBlock<dev.nookworks.decor.StandingMirrorBlock> STANDING_MIRROR = BLOCKS.registerBlock("standing_mirror",
-            dev.nookworks.decor.StandingMirrorBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD)
+            dev.nookworks.decor.StandingMirrorBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(BlockSoundSets.WOOD)
                     .noOcclusion().pushReaction(PushReaction.POPPED));
     /** Books standing on in a row past a full Bookend, five to a block (dev.nookworks.decor.BookendBlock). No item. */
     public static final DeferredBlock<dev.nookworks.decor.BookendBlock> BOOK_ROW = BLOCKS.registerBlock("book_row",
             p -> new dev.nookworks.decor.BookendBlock(p, false), p -> p.mapColor(MapColor.COLOR_BROWN).strength(0.2F)
-                    .sound(SoundType.CHISELED_BOOKSHELF).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
+                    .sound(BlockSoundSets.CHISELED_BOOKSHELF).noOcclusion().forceSolidOff().pushReaction(PushReaction.POPPED));
     /** Bottles set down on a block, up to four (dev.nookworks.decor.PlacedBottlesBlock); no item of its own. */
     public static final DeferredBlock<PlacedBottlesBlock> PLACED_BOTTLES = BLOCKS.registerBlock("placed_bottles",
-            PlacedBottlesBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.GLASS)
+            PlacedBottlesBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(BlockSoundSets.GLASS)
                     .noOcclusion().pushReaction(PushReaction.POPPED)
                     .lightLevel(state -> state.getValue(PlacedBottlesBlock.LIT) ? dev.nookworks.decor.BottleLook.LIGHT : 0));
     /** A cauldron of vegetable oil, filled by bucket or pipe: Velarium is quenched in it (dev.nookworks.quench). */
@@ -285,65 +288,65 @@ public final class ModBlocks {
 
     public static final DeferredBlock<Block> VELARIUM_BLOCK = BLOCKS.registerSimpleBlock("velarium_block",
             p -> p.mapColor(MapColor.COLOR_CYAN).strength(50.0F, 1200.0F)
-                    .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK));
+                    .requiresCorrectToolForDrops().sound(BlockSoundSets.NETHERITE_BLOCK));
 
     // ---- Liquid Experience ----
     public static final DeferredBlock<LiquidBlock> LIQUID_EXPERIENCE = BLOCKS.registerBlock("liquid_experience",
             p -> new LiquidExperienceBlock(ExperienceFluids.SOURCE.get(), p),
             p -> p.mapColor(MapColor.EMERALD).replaceable().noCollision().strength(100.0F)
                     .pushReaction(PushReaction.POPPED).noLootTable().liquid()
-                    .lightLevel(s -> 7).sound(SoundType.EMPTY));
+                    .lightLevel(s -> 7).noSound());
     public static final DeferredBlock<ExperienceTankBlock> EXPERIENCE_TANK = BLOCKS.registerBlock("experience_tank",
             ExperienceTankBlock::new,
             p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(3.0F)
-                    .requiresCorrectToolForDrops().sound(SoundType.METAL)); // a steel cabinet with a window
+                    .requiresCorrectToolForDrops().sound(BlockSoundSets.METAL)); // a steel cabinet with a window
     /** What the Crusher makes of cobbled deepslate and netherrack, for the Sifter: rock is crushed before it is sifted. */
     public static final DeferredBlock<ColoredFallingBlock> DEEPSLATE_GRAVEL = BLOCKS.registerBlock(
             "deepslate_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFF46464E), p),
-            p -> p.mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL));
+            p -> p.mapColor(MapColor.DEEPSLATE).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(BlockSoundSets.GRAVEL));
     public static final DeferredBlock<ColoredFallingBlock> NETHER_GRIT = BLOCKS.registerBlock(
             "nether_grit", p -> new ColoredFallingBlock(new ColorRGBA(0xFF7A3030), p),
-            p -> p.mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(SoundType.NETHERRACK));
+            p -> p.mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(BlockSoundSets.NETHERRACK));
     /** And of End Stone (the user, 2026-10-10): sifted, chorus, ender pearls and the End's other things come out. */
     public static final DeferredBlock<ColoredFallingBlock> END_GRAVEL = BLOCKS.registerBlock(
             "end_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFFC9C98C), p),
-            p -> p.mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL));
+            p -> p.mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(BlockSoundSets.GRAVEL));
     /**
      * And of basalt (the user, 2026-11-14: 「玄武岩を粉砕すると、玄武岩の砂利的なものができて、それをふるうといろいろ出てくる」),
      * the Stone Maker's with blue ice: sifted, iron sand, flint, and now and then sulfur, amethyst and cinnabar.
      */
     public static final DeferredBlock<ColoredFallingBlock> BASALT_GRAVEL = BLOCKS.registerBlock(
             "basalt_gravel", p -> new ColoredFallingBlock(new ColorRGBA(0xFF34343A), p),
-            p -> p.mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.GRAVEL));
+            p -> p.mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(BlockSoundSets.GRAVEL));
     /**
      * Ground halfway between dirt and cobblestone, for paths and yards: stones packed close in earth. As firm as it is
      * between the two, and dug with a shovel or broken with a pickaxe alike; it does not fall.
      */
     public static final DeferredBlock<Block> STONY_DIRT = BLOCKS.registerSimpleBlock("stony_dirt",
-            p -> p.mapColor(MapColor.DIRT).strength(1.2F).sound(SoundType.GRAVEL));
+            p -> p.mapColor(MapColor.DIRT).strength(1.2F).sound(BlockSoundSets.GRAVEL));
     /** Small stones to scatter, one to four in a block: picked up at a touch, by hand or pickaxe alike; a piston pops them. */
     public static final DeferredBlock<PebblesBlock> PEBBLES = BLOCKS.registerBlock("pebbles", PebblesBlock::new,
-            p -> p.mapColor(MapColor.STONE).instabreak().noCollision().sound(SoundType.STONE).pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.STONE).instabreak().noCollision().sound(BlockSoundSets.STONE).pushReaction(PushReaction.POPPED));
 
     public static final DeferredBlock<CopperPipeBlock> COPPER_PIPE = BLOCKS.registerBlock("copper_pipe",
             CopperPipeBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(1.5F)
-                    .sound(SoundType.COPPER).noOcclusion().forceSolidOn());
+                    .sound(BlockSoundSets.COPPER).noOcclusion().forceSolidOn());
     /** Fittings in a copper line, and the tank it fills: brass, glass and copper, one maker's set with the pipe. */
     public static final DeferredBlock<SightGlassBlock> SIGHT_GLASS = BLOCKS.registerBlock("sight_glass",
             SightGlassBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(1.5F)
-                    .sound(SoundType.COPPER).noOcclusion());
+                    .sound(BlockSoundSets.COPPER).noOcclusion());
     public static final DeferredBlock<ValveBlock> VALVE = BLOCKS.registerBlock("valve",
             ValveBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5F)
-                    .sound(SoundType.COPPER).noOcclusion());
+                    .sound(BlockSoundSets.COPPER).noOcclusion());
     public static final DeferredBlock<CopperTankBlock> COPPER_TANK = BLOCKS.registerBlock("copper_tank",
             CopperTankBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(3.0F, KEEPER_BLAST_RESISTANCE)
-                    .sound(SoundType.COPPER).noOcclusion()); // a keeper (keeperProperties), in copper
+                    .sound(BlockSoundSets.COPPER).noOcclusion()); // a keeper (keeperProperties), in copper
     public static final DeferredBlock<WaterPumpBlock> WATER_PUMP = BLOCKS.registerBlock("water_pump",
-            WaterPumpBlock::new, p -> machineProperties(p, true));
+            WaterPumpBlock::new, p -> BodyShapes.solid(machineProperties(p, true)));
     public static final DeferredBlock<ExperiencePipeBlock> EXPERIENCE_PIPE = BLOCKS.registerBlock("experience_pipe",
             ExperiencePipeBlock::new,
             p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.5F)
-                    .noOcclusion().sound(SoundType.GLASS).forceSolidOn());
+                    .noOcclusion().sound(BlockSoundSets.GLASS).forceSolidOn());
     public static final DeferredBlock<AbsorptionPadBlock> ABSORPTION_PAD = BLOCKS.registerBlock("absorption_pad",
             AbsorptionPadBlock::new,
             p -> metalProperties(p).noOcclusion().forceSolidOn());
@@ -353,22 +356,22 @@ public final class ModBlocks {
     /** Puts out the light round it (dev.nookworks.darkmatter). Rings as the amethyst it is made from. */
     public static final DeferredBlock<DarkMatterBlock> DARK_MATTER = BLOCKS.registerBlock("dark_matter",
             DarkMatterBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).requiresCorrectToolForDrops()
-                    .sound(SoundType.AMETHYST));
+                    .sound(BlockSoundSets.AMETHYST_BLOCK));
     /** Stops warping round it (dev.nookworks.anchor): obsidian's hardness, amethyst's ring, its own faint glow while on. */
     public static final DeferredBlock<WarpAnchorBlock> WARP_ANCHOR = BLOCKS.registerBlock("warp_anchor",
             WarpAnchorBlock::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
-                    .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(WarpAnchorBlock.ON) ? WarpAnchorBlock.LIGHT : 0));
+                    .sound(BlockSoundSets.AMETHYST_BLOCK).noOcclusion().lightLevel(s -> s.getValue(WarpAnchorBlock.ON) ? WarpAnchorBlock.LIGHT : 0));
     /** Tableware for decor, up to four to a block (dev.nookworks.decor.TablewareBlock): a glass's ring and a mug's clink. */
     public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", TablewareBlock::new,
-            p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(BlockSoundSets.GLASS).noOcclusion().pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<TablewareBlock> MUG = BLOCKS.registerBlock("mug", TablewareBlock::new,
-            p -> p.mapColor(MapColor.QUARTZ).strength(0.2F).sound(SoundType.DECORATED_POT).noOcclusion().pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.QUARTZ).strength(0.2F).sound(BlockSoundSets.DECORATED_POT).noOcclusion().pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<TrashCanBlock> TRASH_CAN = BLOCKS.registerBlock("trash_can",
             TrashCanBlock::new, p -> metalProperties(p).noOcclusion());
 
     public static final DeferredBlock<FertileSoilBlock> FERTILE_SOIL = BLOCKS.registerBlock("nourished_soil",
             FertileSoilBlock::new, p -> p.mapColor(MapColor.DIRT)
-                    .strength(0.5F).sound(SoundType.GRAVEL).randomTicks());
+                    .strength(0.5F).sound(BlockSoundSets.GRAVEL).randomTicks());
 
     public static final DeferredBlock<LaserBlock> LASER = BLOCKS.registerBlock("laser",
             LaserBlock::new, p -> metalProperties(p).noOcclusion());
@@ -385,12 +388,12 @@ public final class ModBlocks {
 
     public static final DeferredBlock<SpawnEggBrewerBlock> SPAWN_EGG_BREWER = BLOCKS.registerBlock("spawn_egg_brewer",
             SpawnEggBrewerBlock::new, p -> p.mapColor(MapColor.METAL).strength(0.5F).lightLevel(state -> 1).noOcclusion()
-                    .sound(SoundType.METAL));
+                    .sound(BlockSoundSets.METAL));
 
     public static final DeferredBlock<NestedTimerBlock> NESTED_TIMER = BLOCKS.registerBlock("nested_timer",
-            NestedTimerBlock::new, p -> p.instabreak().sound(SoundType.STONE).pushReaction(PushReaction.POPPED));
+            NestedTimerBlock::new, p -> p.instabreak().sound(BlockSoundSets.STONE).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<DiceBlock> DICE = BLOCKS.registerBlock("dice",
-            DiceBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(0.5F).sound(SoundType.BONE_BLOCK)
+            DiceBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(0.5F).sound(BlockSoundSets.BONE_BLOCK)
                     .pushReaction(PushReaction.POPPED).dynamicShape().noOcclusion());
 
     /**
@@ -404,7 +407,7 @@ public final class ModBlocks {
     }
 
     private static BlockBehaviour.Properties metalProperties(BlockBehaviour.Properties p) {
-        return p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL);
+        return p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.METAL);
     }
 
     /**
@@ -413,36 +416,36 @@ public final class ModBlocks {
      * pickaxe or a creeper (the user, 2026-10-01). A pickaxe is still the quick way.
      */
     private static BlockBehaviour.Properties keeperProperties(BlockBehaviour.Properties p) {
-        return p.mapColor(MapColor.METAL).strength(3.0F, KEEPER_BLAST_RESISTANCE).sound(SoundType.METAL);
+        return p.mapColor(MapColor.METAL).strength(3.0F, KEEPER_BLAST_RESISTANCE).sound(BlockSoundSets.METAL);
     }
 
     /**
      * A banded barrel: it drops to any tool or a bare hand, as a wooden barrel does (an axe is quicker), and no explosion
      * breaks it, so a creeper cannot scatter thousands of stacks.
      */
-    private static DeferredBlock<StorageBlock> storage(String name, StorageTier tier, SoundType sound) {
+    private static DeferredBlock<StorageBlock> storage(String name, StorageTier tier, ResourceKey<BlockSoundSet> sound) {
         return BLOCKS.registerBlock(name, p -> new StorageBlock(tier, p),
                 p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(3.0F, 1200.0F).sound(sound));
     }
 
-    private static DeferredBlock<SorterBlock> sorter(String name, SorterTier tier, SoundType sound) {
+    private static DeferredBlock<SorterBlock> sorter(String name, SorterTier tier, ResourceKey<BlockSoundSet> sound) {
         return BLOCKS.registerBlock(name, p -> new SorterBlock(tier, p),
                 p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(sound));
     }
 
     private static DeferredBlock<LegacySorterBlock> legacySorter(String name, SorterGear gear,
-            SoundType sound) {
+            ResourceKey<BlockSoundSet> sound) {
         return BLOCKS.registerBlock(name, p -> new LegacySorterBlock(gear, p),
                 p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(sound));
     }
 
     private static BlockBehaviour.Properties stoneProperties(BlockBehaviour.Properties p) {
         return p.mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).strength(1.5F, 6.0F)
-                .requiresCorrectToolForDrops().sound(SoundType.STONE);
+                .requiresCorrectToolForDrops().sound(BlockSoundSets.STONE);
     }
 
     private static BlockBehaviour.Properties unlitLanternProperties(BlockBehaviour.Properties p) {
-        return p.mapColor(MapColor.METAL).forceSolidOn().strength(3.5F).sound(SoundType.LANTERN).noOcclusion()
+        return p.mapColor(MapColor.METAL).forceSolidOn().strength(3.5F).sound(BlockSoundSets.LANTERN).noOcclusion()
                 .pushReaction(PushReaction.POPPED);
     }
 
@@ -461,8 +464,8 @@ public final class ModBlocks {
     }
 
     private static BlockBehaviour.Properties sconceProperties(BlockBehaviour.Properties p) {
-        return p.noCollision().strength(0.5F)
-                .lightLevel(state -> state.getValue(SconceBlock.LIT) ? SconceBlock.LIGHT_LEVEL : 0).sound(SoundType.LANTERN)
+        return p.strength(0.5F) // bumped into since 1.12, as a candle is (the user, 2026-12-06)
+                .lightLevel(state -> state.getValue(SconceBlock.LIT) ? SconceBlock.LIGHT_LEVEL : 0).sound(BlockSoundSets.LANTERN)
                 .pushReaction(PushReaction.POPPED);
     }
 

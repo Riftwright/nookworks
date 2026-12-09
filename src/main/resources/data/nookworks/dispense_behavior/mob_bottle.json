@@ -1,0 +1,8 @@
+[
+  {
+    "type": "nookworks:let_out_of_mob_bottle"
+  },
+  {
+    "type": "minecraft:drop_item"
+  }
+]

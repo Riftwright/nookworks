@@ -86,13 +86,13 @@ final class WoodVinegarTests {
     private static void fluidAndBucket(GameTestHelper helper) {
         TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", "wood_vinegar"));
         check(helper, OilFluids.WOOD_VINEGAR.get().defaultFluidState().is(tag)
-                && OilFluids.FLOWING_WOOD_VINEGAR.get().defaultFluidState().is(tag), "source and flowing in #c:wood_vinegar");
+                && OilFluids.WOOD_VINEGAR.get().getFlowing(7).is(tag), "source and flowing in #c:wood_vinegar");
         check(helper, "nookworks:wood_vinegar".equals(BuiltInRegistries.FLUID.getKey(OilFluids.WOOD_VINEGAR.get()).toString()),
                 "the fluid's id is nookworks:wood_vinegar");
         var held = ItemAccess.forStack(new ItemStack(ModOil.WOOD_VINEGAR_BUCKET.get())).getCapability(Capabilities.Fluid.ITEM);
         check(helper, held != null && held.getResource(0).getFluid() == OilFluids.WOOD_VINEGAR.get() && held.getAmountAsLong(0) == 1_000,
                 "its bucket holds a bucket of wood vinegar");
-        check(helper, OilFluids.WOOD_VINEGAR.get().getBucket() == ModOil.WOOD_VINEGAR_BUCKET.get(), "and is the fluid's bucket");
+        check(helper, OilFluids.WOOD_VINEGAR.get().getBucket().equals(ModOil.WOOD_VINEGAR_BUCKET.key()), "and is the fluid's bucket");
         check(helper, Bottles.fluidOf(new ItemStack(ModOil.WOOD_VINEGAR.get())) == OilFluids.WOOD_VINEGAR.get()
                 && Bottles.filled(OilFluids.WOOD_VINEGAR.get()).is(ModOil.WOOD_VINEGAR.get()),
                 "the Bottle of Wood Vinegar is its bottle, both ways");
@@ -278,7 +278,7 @@ final class WoodVinegarTests {
 
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(at);
-        ItemStack item = Block.getDrops(level.getBlockState(abs), level, abs, level.getBlockEntity(abs)).stream()
+        ItemStack item = Block.getDrops(level.getBlockState(abs), level, abs, level.getBlockEntity(abs), null, ItemStack.EMPTY).stream()
                 .filter(s -> s.is(ModItems.DISTILLER.get())).findFirst().orElse(ItemStack.EMPTY);
         var kept = item.get(dev.nookworks.registry.ModDataComponents.HELD_FLUIDS.get());
         check(helper, kept != null && kept.stream().anyMatch(f -> f.copy().getFluid() == OilFluids.WOOD_VINEGAR.get()),

@@ -11,7 +11,7 @@ import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.machine.RedstoneMode;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -172,13 +172,13 @@ public final class MachineStyle {
 
     /** A tab's icon, 16x16. */
     public static void tabIcon(GuiGraphicsExtractor g, int ordinal, int x, int y) {
-        g.blit(RenderPipelines.GUI_TEXTURED, TABS, x, y, ordinal * 16, 0, 16, 16, 48, 16);
+        g.blit(GuiPipeline.TEXTURED, TABS, x, y, ordinal * 16, 0, 16, 16, 48, 16);
     }
 
     /** The Liquid tab's timer dial, {@link #DIAL} square, filled clockwise as far as {@code done} (0 to 1). */
     public static void dial(GuiGraphicsExtractor g, int x, int y, float done) {
         int frame = Math.round(Math.max(0.0F, Math.min(1.0F, done)) * (DIAL_FRAMES - 1));
-        g.blit(RenderPipelines.GUI_TEXTURED, DIAL_TEXTURE, x, y, frame * DIAL, 0, DIAL, DIAL, DIAL * DIAL_FRAMES, DIAL);
+        g.blit(GuiPipeline.TEXTURED, DIAL_TEXTURE, x, y, frame * DIAL, 0, DIAL, DIAL, DIAL * DIAL_FRAMES, DIAL);
     }
 
     /** A small button's frame lit in brass: the choice made among several (the Liquid tab's liquids). */
@@ -244,7 +244,7 @@ public final class MachineStyle {
             for (int tx = 0; tx < w; tx += STEEL_SIZE) {
                 int bw = Math.min(STEEL_SIZE, w - tx);
                 int bh = Math.min(STEEL_SIZE, h - ty);
-                g.blit(RenderPipelines.GUI_TEXTURED, STEEL, x + tx, y + ty, tx % STEEL_SIZE, ty % STEEL_SIZE,
+                g.blit(GuiPipeline.TEXTURED, STEEL, x + tx, y + ty, tx % STEEL_SIZE, ty % STEEL_SIZE,
                         bw, bh, STEEL_SIZE, STEEL_SIZE, tint);
             }
         }
@@ -291,7 +291,7 @@ public final class MachineStyle {
 
     /** One of the gauge icons, 8x8; dimmed when what it stands for is empty or missing. */
     public static void icon(GuiGraphicsExtractor g, Icon icon, int x, int y, boolean dim) {
-        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, x, y, icon.ordinal() * 8, dim ? 8 : 0, 8, 8, Icon.values().length * 8, 16);
+        g.blit(GuiPipeline.TEXTURED, ICONS, x, y, icon.ordinal() * 8, dim ? 8 : 0, 8, 8, Icon.values().length * 8, 16);
     }
 
     /**

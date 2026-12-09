@@ -252,21 +252,21 @@ final class KitchenTests {
         helper.setBlock(pos.below(), Blocks.FARMLAND);
         helper.setBlock(pos, ModKitchen.CORN_CROP.get());
         BlockPos at = helper.absolutePos(pos);
-        check(helper, Block.getDrops(level.getBlockState(at), level, at, null).isEmpty(), "just come up, it gives nothing back");
+        check(helper, Block.getDrops(level.getBlockState(at), level, at, null, null, ItemStack.EMPTY).isEmpty(), "just come up, it gives nothing back");
         for (int age = 1; age <= CornBlock.MAX_AGE; age++) {
             check(helper, CornBlock.grow(level, at, level.getBlockState(at)), "it grows to stage " + age);
             if (age < CornBlock.MAX_AGE) {
-                check(helper, Block.getDrops(level.getBlockState(at), level, at, null).isEmpty(), "unripe at stage " + age + ", nothing");
+                check(helper, Block.getDrops(level.getBlockState(at), level, at, null, null, ItemStack.EMPTY).isEmpty(), "unripe at stage " + age + ", nothing");
             }
             BlockState top = level.getBlockState(at.above());
             check(helper, top.is(ModKitchen.CORN_CROP.get()) == CornBlock.isDouble(age)
                     && (!CornBlock.isDouble(age) || top.getValue(CornBlock.HALF) == DoubleBlockHalf.UPPER), "stage " + age + ": top half " + top);
         }
         check(helper, !CornBlock.grow(level, at, level.getBlockState(at)), "and no further");
-        var drops = Block.getDrops(level.getBlockState(at), level, at, null);
+        var drops = Block.getDrops(level.getBlockState(at), level, at, null, null, ItemStack.EMPTY);
         int ears = drops.stream().filter(s -> s.is(ModKitchen.CORN.get())).mapToInt(ItemStack::getCount).sum();
         check(helper, ears >= 2 && ears <= 4, "ripe: two to four ears, " + ears);
-        check(helper, Block.getDrops(level.getBlockState(at.above()), level, at.above(), null).isEmpty(),
+        check(helper, Block.getDrops(level.getBlockState(at.above()), level, at.above(), null, null, ItemStack.EMPTY).isEmpty(),
                 "and the top half drops nothing of its own: the plant is one plant");
         // Broken for real, by either half, the plant drops its ears once (it dropped them for each half, twice over).
         for (BlockPos broken : List.of(at, at.above())) {
@@ -296,7 +296,7 @@ final class KitchenTests {
         BlockPos onion = new BlockPos(4, 2, 2);
         helper.setBlock(onion.below(), Blocks.FARMLAND);
         helper.setBlock(onion, ModKitchen.ONION_CROP.get().getStateForAge(7));
-        var onions = Block.getDrops(helper.getBlockState(onion), level, helper.absolutePos(onion), null);
+        var onions = Block.getDrops(helper.getBlockState(onion), level, helper.absolutePos(onion), null, null, ItemStack.EMPTY);
         check(helper, onions.stream().filter(s -> s.is(ModKitchen.ONION.get())).mapToInt(ItemStack::getCount).sum() >= 1, "ripe onions: at least one");
         check(helper, new ItemStack(ModKitchen.ONION.get()).is(TagKey.create(Registries.ITEM, Identifier.parse("c:crops/onion"))),
                 "c:crops/onion, so the recipes take other mods' onions");

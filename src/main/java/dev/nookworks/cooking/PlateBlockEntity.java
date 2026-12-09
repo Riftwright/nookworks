@@ -9,7 +9,6 @@ import com.mojang.logging.LogUtils;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -29,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderGetter;
 
 /**
  * What is on a Plate ({@link PlateBlock}): one kind of thing to eat - one of it, or as many as a plate holds of that food
@@ -221,7 +221,7 @@ public class PlateBlockEntity extends BlockEntity implements Readout {
 
     /** The client draws what is on it. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             ContainerHelper.saveAllItems(output, this.items, true);

@@ -332,7 +332,7 @@ final class RopeTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.getBlockState(b).useWithoutItem(level, player, atHook);
         check(helper, level.getBlockState(b).getValue(HookBlock.SPRIG) == HookBlock.Sprig.NONE, "an empty hand takes them back off");
-        var drops = Block.getDrops(ceilingHook.setValue(HookBlock.SPRIG, HookBlock.Sprig.SWEET_BERRIES), level, b, null);
+        var drops = Block.getDrops(ceilingHook.setValue(HookBlock.SPRIG, HookBlock.Sprig.SWEET_BERRIES), level, b, null, null, ItemStack.EMPTY);
         check(helper, drops.stream().anyMatch(s -> s.is(ModRope.HOOK_ITEM.get())) && drops.stream().anyMatch(s -> s.is(Items.SWEET_BERRIES)),
                 "broken with berries on it, it drops the hook and the berries");
 
@@ -349,7 +349,7 @@ final class RopeTests {
         check(helper, zombie.getHealth() == whole && level.getBlockState(b).getEntityInsideCollisionShape(level, b, zombie).isEmpty(),
                 "which prick nothing");
         zombie.discard();
-        drops = Block.getDrops(level.getBlockState(b), level, b, null);
+        drops = Block.getDrops(level.getBlockState(b), level, b, null, null, ItemStack.EMPTY);
         check(helper, drops.stream().anyMatch(s -> s.is(Items.GLOW_BERRIES)) && drops.stream().noneMatch(s -> s.is(Items.SWEET_BERRIES)),
                 "and broken, it gives the glow berries back");
 

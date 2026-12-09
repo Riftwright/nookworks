@@ -8,8 +8,8 @@ import dev.nookworks.NookworksNetwork;
 import dev.nookworks.inventory.RecipeChoice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -99,7 +99,7 @@ public final class RecipeChoiceClient {
     }
 
     private static void clickSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     private static int buttonX(AbstractContainerScreen<?> screen, Slot slot) {
@@ -132,12 +132,12 @@ public final class RecipeChoiceClient {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) event.getScreen();
         GuiGraphicsExtractor g = event.getGuiGraphics();
         Minecraft mc = Minecraft.getInstance();
-        int mx = event.getMouseX();
-        int my = event.getMouseY();
+        int mx = g.mouseX();
+        int my = g.mouseY();
         int bx = buttonX(screen, slot);
         int by = buttonY(screen, slot);
         boolean overButton = mx >= bx && mx < bx + SIZE && my >= by && my < by + SIZE;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, overButton || open ? BUTTON_HOVERED : BUTTON, bx, by, SIZE, SIZE);
+        g.blitSprite(GuiPipeline.TEXTURED, overButton || open ? BUTTON_HOVERED : BUTTON, bx, by, SIZE, SIZE);
         arrows(g, bx + 2, by + 2, 0xFFE0E0E0);
         if (overButton && !open) {
             g.setTooltipForNextFrame(mc.font, Component.translatable("gui.nookworks.recipe_choice", outputs.size()), mx, my);

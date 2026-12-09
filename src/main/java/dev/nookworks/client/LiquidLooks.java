@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
@@ -28,19 +28,19 @@ public final class LiquidLooks {
     private static final Identifier WOBBLE = Identifier.withDefaultNamespace("textures/misc/underwater.png");
 
     public static void register(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(new Look(0xD6A834, -1.0F, 7.0F), OilFluids.TYPE.get());
-        event.registerFluidType(new Look(0x6E4414, -0.5F, 4.5F), OilFluids.BIODIESEL_TYPE.get());
-        event.registerFluidType(new Look(0xC4D2DE, -1.0F, 18.0F), OilFluids.METHANOL_TYPE.get());
-        event.registerFluidType(new Look(0x8A5428, -1.0F, 12.0F), OilFluids.WOOD_VINEGAR_TYPE.get());
-        event.registerFluidType(new Look(0x8C929E, 0.25F, 1.5F), MercuryFluids.TYPE.get());
-        event.registerFluidType(new Look(0x5CBF30, -2.0F, 12.0F), ExperienceFluids.TYPE.get());
+        event.registerFluid(new Look(0xD6A834, -1.0F, 7.0F), OilFluids.SOURCE.get());
+        event.registerFluid(new Look(0x6E4414, -0.5F, 4.5F), OilFluids.BIODIESEL.get());
+        event.registerFluid(new Look(0xC4D2DE, -1.0F, 18.0F), OilFluids.METHANOL.get());
+        event.registerFluid(new Look(0x8A5428, -1.0F, 12.0F), OilFluids.WOOD_VINEGAR.get());
+        event.registerFluid(new Look(0x8C929E, 0.25F, 1.5F), MercuryFluids.SOURCE.get());
+        event.registerFluid(new Look(0x5CBF30, -2.0F, 12.0F), ExperienceFluids.SOURCE.get());
     }
 
     /**
      * One liquid's look from inside: its fog colour (lit as the spot the camera is in, so a pool of oil in a dark cave
      * is dark, not a golden lamp) and the distances the fog starts and closes at, in blocks.
      */
-    private record Look(int colour, float start, float end) implements IClientFluidTypeExtensions {
+    private record Look(int colour, float start, float end) implements IClientFluidExtensions {
         @Override
         public Identifier getRenderOverlayTexture(Minecraft mc) {
             return WOBBLE;

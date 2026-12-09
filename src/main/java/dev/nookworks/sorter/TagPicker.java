@@ -129,7 +129,7 @@ public final class TagPicker {
         if (this.sampleSlot != null) {
             throw new IllegalStateException("the sample slot is made once");
         }
-        this.sampleSlot = new Slot(this.sample, 0, x, y) {
+        this.sampleSlot = new Slot(this.sample, 0, x, y, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPickup(Player player) {
                 return false;

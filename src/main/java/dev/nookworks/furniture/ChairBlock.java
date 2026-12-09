@@ -67,7 +67,7 @@ public class ChairBlock extends HorizontalDirectionalBlock implements SimpleWate
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        boolean water = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
+        boolean water = context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER);
         // The chair looks at you when you put it down, the way a chair is set out for someone.
         return this.defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
@@ -87,7 +87,7 @@ public class ChairBlock extends HorizontalDirectionalBlock implements SimpleWate
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     /** How high above the block's floor its rider sits, room overhead allowing. */

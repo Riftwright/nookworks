@@ -1,8 +1,8 @@
 """The Wind Chime: a garden chime of metal tubes hung from a wooden disc, hung as a bottle is - from a Thin Rope's end
 or on a line - that chimes now and then in the wind, more in rain and in a storm (the user, 2026-11-10:
 「できそうなことはぜんぶやっていいよ」, of the sound session's survey: only the Thin Chain was heard of what hangs). Its own
-picture, drawn here (no vanilla pixels): a loop of string, the disc, four tubes of four lengths, the clapper between
-them on its string and the sail under it that the wind catches.
+picture, drawn here (no vanilla pixels): the disc on its cord, four tubes of four lengths, the clapper among them on its
+string and the sail under it that the wind catches.
 
 A block since the play-test after 1.5 (the user, 2026-11-12: 「ちゃんとブロックとして作ろう。アイコンぶら下げるだけはダサすぎる。」):
 its model is the chime in the round - a cord, a wooden disc, five metal tubes of five lengths round the clapper on its
@@ -26,35 +26,43 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/nookworks"
 DATA = ROOT / "src/main/resources/data/nookworks"
 
-COLOURS = {"s": (206, 192, 152), "W": (150, 106, 62), "D": (102, 70, 40), "L": (226, 230, 236), "T": (176, 182, 192),
-           "S": (120, 126, 138), "C": (112, 80, 48), "P": (170, 124, 74), "p": (122, 86, 50)}
-RING = {ch: (COLOURS["S"] if ch in "LTS" else COLOURS["D"] if ch in "WDCPp" else (150, 136, 100)) for ch in COLOURS}
+# The item's picture (the user's pick of three drafts and the block's own shape, 2026-12-07: 「Aでいいよ」; the picture
+# before it, face-on and touching the slot's top and bottom, read as a goblet or a trophy to those not told what it was).
+# Seen from a little above: the round disc on its cord; four tubes of four lengths out of step (long outside and short
+# inside drew an arch), each on a pixel of cord (butted on the disc they read as legs); the clapper swung against a tube,
+# on a string one pixel wide (two read as a post) and in a lighter wood than the block's dark oak (lost on the tooltip's
+# dark ground); the sail lowest, small and in mid oak (a pale square was the brightest thing in the picture). 14x14 with
+# a clear pixel on every side. Placed pixel by pixel with its own dark edges: no ring is added.
+COLOURS = {
+    "s": (200, 180, 134), "r": (146, 124, 82), "q": (104, 84, 52),                             # cord
+    "W": (150, 108, 64), "w": (116, 80, 46), "D": (82, 54, 30), "E": (56, 36, 20),             # the disc: spruce
+    "H": (252, 253, 255), "K": (232, 237, 245), "L": (212, 220, 233), "M": (156, 167, 190),    # the tubes: iron, lit
+    "S": (88, 100, 130), "o": (44, 50, 74),                                                    # and in shade
+    "C": (154, 106, 62), "c": (100, 66, 36),                                                   # the clapper
+    "Q": (232, 204, 152), "P": (204, 170, 116), "p": (160, 124, 76), "j": (104, 76, 42),       # the sail: oak
+}
+ICON = [
+    "................",
+    ".......sr.......",
+    ".....DWsrWD.....",
+    "..DWWWWWWWWWWD..",
+    ".DwwwwwwwwwwwwD.",
+    "..EEEEEEEEEEEE..",
+    "..r..r.q..r..r..",
+    ".HS.HS.q..HS.HS.",
+    ".KS.KS.q..LS.KS.",
+    ".LS.LSCCC.Mo.LS.",
+    ".Mo.LSccc....LS.",
+    "....Mo.q.....LS.",
+    "......QPp....Mo.",
+    "......PPp.......",
+    "......ppj.......",
+    "................",
+]
 
 
 def icon():
-    grid = [["."] * 16 for _ in range(16)]
-
-    def put(x, y, ch):
-        grid[y][x] = ch
-
-    put(7, 1, "s"), put(8, 1, "s"), put(6, 2, "s"), put(9, 2, "s")  # the loop it hangs by
-    for x in range(2, 14):
-        put(x, 3, "W")
-        put(x, 4, "D")
-    # four tubes, two pixels each, lit on their left; four lengths, the longest inside
-    for left, bottom in ((2, 11), (5, 13), (9, 12), (12, 10)):
-        for y in range(5, bottom + 1):
-            put(left, y, "L" if y < bottom else "S")
-            put(left + 1, y, "T" if y < bottom else "S")
-    for y in range(5, 14):
-        put(7, y, "s")  # the clapper's string, down between the tubes to the sail
-    for x in (7, 8):
-        for y in (8, 9):
-            put(x, y, "C")  # the clapper
-    for x in range(6, 10):
-        put(x, 14, "P")
-        put(x, 15, "p")  # the sail
-    return ["".join(row) for row in grid]
+    return itemkit.sprite(itemkit.check(ICON), COLOURS, ring=False)
 
 
 def recipe():
@@ -65,8 +73,16 @@ def recipe():
 
 
 def box(frm, to, tex):
+    """A box with every face drawn from {tex}. A cord takes the Thin Rope's cord, its first column, as the rope's own model
+    does (gen_hanging_planter.py thin_rope_model): left to their own from/to, the cords' faces took the black iron
+    fitting drawn beside it in block/thin_rope.png, and the clapper's string the clear part, so the sail hung from nothing
+    (the user, 2026-12-07, through the icon session)."""
+    def face(side):
+        if tex == "#cord":
+            return {"texture": tex, "uv": [0, 0, 1, 1] if side in ("up", "down") else [0, 0, 1, 16]}
+        return {"texture": tex}
     return {"from": [round(c, 3) for c in frm], "to": [round(c, 3) for c in to],
-            "faces": {side: {"texture": tex} for side in ("north", "south", "east", "west", "up", "down")}}
+            "faces": {side: face(side) for side in ("north", "south", "east", "west", "up", "down")}}
 
 
 # The tubes round the clapper, (angle in degrees, length in px), hung from just under the disc on short strings.
@@ -116,7 +132,7 @@ def write_json(path, data):
 
 
 if __name__ == "__main__":
-    itemkit.sprite(itemkit.check(icon()), COLOURS, lit=0.9, dark=0.72, ring_from=RING).save(ASSETS / "textures/item/wind_chime.png")
+    icon().save(ASSETS / "textures/item/wind_chime.png")
     write_json(ASSETS / "models/item/wind_chime.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "nookworks:item/wind_chime"}})
     write_json(ASSETS / "items/wind_chime.json", {"model": {"type": "minecraft:model", "model": "nookworks:item/wind_chime"}})
     write_json(ASSETS / "models/block/wind_chime.json", block_model())

@@ -19,9 +19,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * Keeps a tooltip of ours right of the pointer over an inventory, as vanilla's short ones stay. Vanilla puts a tooltip
@@ -41,6 +43,53 @@ public final class TooltipRoom {
     private static final int MARGIN = 16;
     /** Less room than this and broken lines would be a tall column: left as the game places it. */
     public static final int LEAST = 48;
+    /** What vanilla 26.4 breaks an item's tooltip lines to ({@code Tooltip.splitTooltip}). */
+    public static final int VANILLA_WIDTH = 170;
+
+    /**
+     * Since 26.4 the game breaks an item's tooltip lines at {@link #VANILLA_WIDTH} wherever its splitter likes, which in
+     * Japanese and Chinese is between any two characters: the Red-Hot Ingot's 「まだ熱い（…あと30秒）」 had its closing
+     * bracket on a line of its own. Ours that are wider are broken here first, between words ({@link CjkLines}), so the
+     * game finds nothing left to break; other languages it breaks at spaces, and they are left to it. Last of the
+     * tooltip's handlers, after every line of ours is in; on the render thread over an open inventory only, as the
+     * creative search reads tooltips too, off that thread.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onItemTooltip(ItemTooltipEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!ours(event.getItemStack()) || !minecraft.isSameThread()
+                || !(minecraft.gui.screen() instanceof AbstractContainerScreen<?>)) {
+            return;
+        }
+        List<Component> broken = breakForVanilla(event.getToolTip(), minecraft.font.getSplitter());
+        if (broken != null) {
+            event.getToolTip().clear();
+            event.getToolTip().addAll(broken);
+        }
+    }
+
+    /**
+     * {@code lines} with each Chinese, Japanese or Korean one wider than {@link #VANILLA_WIDTH} broken to it between words,
+     * in its first style; null when there is none.
+     */
+    public static @org.jspecify.annotations.Nullable List<Component> breakForVanilla(List<Component> lines, StringSplitter splitter) {
+        List<Component> out = null;
+        for (int i = 0; i < lines.size(); i++) {
+            Component line = lines.get(i);
+            String plain = line.getString(Integer.MAX_VALUE);
+            if (width(splitter, line) <= VANILLA_WIDTH || !CjkLines.needed(plain)) {
+                if (out != null) {
+                    out.add(line);
+                }
+                continue;
+            }
+            if (out == null) {
+                out = new ArrayList<>(lines.subList(0, i));
+            }
+            out.addAll(cjkPieces(line, plain, VANILLA_WIDTH, splitter));
+        }
+        return out;
+    }
 
     @SubscribeEvent
     static void onGather(RenderTooltipEvent.GatherComponents event) {
@@ -94,13 +143,18 @@ public final class TooltipRoom {
     }
 
     private static List<FormattedText> split(FormattedText text, int room, StringSplitter splitter) {
-        String plain = text.getString();
+        String plain = text.getString(Integer.MAX_VALUE); // the whole line
         if (!CjkLines.needed(plain)) {
             return splitter.splitLines(text, room, Style.EMPTY);
         }
+        return List.copyOf(cjkPieces(text, plain, room, splitter));
+    }
+
+    /** {@code text} (its plain string {@code plain}) broken to {@code room} between words, each piece in its first style. */
+    private static List<Component> cjkPieces(FormattedText text, String plain, int room, StringSplitter splitter) {
         // CjkLines breaks plain text: the pieces take the line's first style (a name's colour, a hint's grey)
-        Style style = text.visit((s, part) -> part.isEmpty() ? Optional.empty() : Optional.of(s), Style.EMPTY).orElse(Style.EMPTY);
-        List<FormattedText> pieces = new ArrayList<>();
+        Style style = text.visitUnbounded((s, part) -> part.isEmpty() ? Optional.empty() : Optional.of(s), Style.EMPTY).orElse(Style.EMPTY);
+        List<Component> pieces = new ArrayList<>();
         for (String line : CjkLines.wrap(plain, room, s -> Mth.ceil(splitter.stringWidth(s))).split("\n")) {
             pieces.add(Component.literal(line).withStyle(style));
         }

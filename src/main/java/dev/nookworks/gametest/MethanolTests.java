@@ -267,14 +267,14 @@ final class MethanolTests {
      */
     private static void fluidAndBucket(GameTestHelper helper) {
         TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", "methanol"));
-        check(helper, OilFluids.METHANOL.get().defaultFluidState().is(tag) && OilFluids.FLOWING_METHANOL.get().defaultFluidState().is(tag),
+        check(helper, OilFluids.METHANOL.get().defaultFluidState().is(tag) && OilFluids.METHANOL.get().getFlowing(7).is(tag),
                 "source and flowing methanol in #c:methanol");
         check(helper, "nookworks:methanol".equals(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(OilFluids.METHANOL.get()).toString()),
                 "the fluid's id is nookworks:methanol");
         var held = ItemAccess.forStack(new ItemStack(ModOil.METHANOL_BUCKET.get())).getCapability(Capabilities.Fluid.ITEM);
         check(helper, held != null && held.getResource(0).getFluid() == OilFluids.METHANOL.get() && held.getAmountAsLong(0) == 1_000,
                 "its bucket holds a bucket of methanol");
-        check(helper, OilFluids.METHANOL.get().getBucket() == ModOil.METHANOL_BUCKET.get(), "and is the fluid's bucket");
+        check(helper, OilFluids.METHANOL.get().getBucket().equals(ModOil.METHANOL_BUCKET.key()), "and is the fluid's bucket");
 
         BlockPos pool = new BlockPos(2, 2, 2);
         helper.setBlock(pool, Blocks.AIR);
@@ -316,7 +316,7 @@ final class MethanolTests {
 
         ServerLevel level = helper.getLevel();
         BlockPos at = helper.absolutePos(pos);
-        ItemStack item = Block.getDrops(level.getBlockState(at), level, at, level.getBlockEntity(at)).stream()
+        ItemStack item = Block.getDrops(level.getBlockState(at), level, at, level.getBlockEntity(at), null, ItemStack.EMPTY).stream()
                 .filter(s -> s.is(ModItems.DISTILLER.get())).findFirst().orElse(ItemStack.EMPTY);
         var kept = item.get(dev.nookworks.registry.ModDataComponents.HELD_FLUIDS.get());
         check(helper, kept != null && kept.stream().anyMatch(f -> f.copy().getFluid() == OilFluids.METHANOL.get() && f.getAmount() == 750),

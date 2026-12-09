@@ -888,7 +888,7 @@ final class DecorTests {
             check(helper, helper.getBlockState(standing).is(Blocks.SOUL_LANTERN) && charges.getCount() == 1, "a fire charge lights it, spent");
 
             BlockState unlit = ModBlocks.UNLIT_LANTERN.get().defaultBlockState();
-            check(helper, Block.getDrops(unlit, helper.getLevel(), helper.absolutePos(standing), null).stream()
+            check(helper, Block.getDrops(unlit, helper.getLevel(), helper.absolutePos(standing), null, null, ItemStack.EMPTY).stream()
                     .anyMatch(s -> s.is(ModItems.UNLIT_LANTERN.get())), "broken, it gives itself");
             helper.succeed();
         });
@@ -960,7 +960,7 @@ final class DecorTests {
         BlockState lit = helper.getBlockState(hanging);
         check(helper, lit.is(Blocks.COPPER_LANTERN.waxed().exposed()) && lit.getValue(LanternBlock.HANGING) && lit.getLightEmission() == 15,
                 "lit again, the same waxed exposed lantern: " + lit);
-        check(helper, Block.getDrops(out, helper.getLevel(), helper.absolutePos(hanging), null).stream()
+        check(helper, Block.getDrops(out, helper.getLevel(), helper.absolutePos(hanging), null, null, ItemStack.EMPTY).stream()
                 .anyMatch(s -> s.is(out.getBlock().asItem())), "broken, an unlit one gives itself");
         helper.succeed();
     }
@@ -1330,8 +1330,8 @@ final class DecorTests {
         level.setBlock(lower.above(), mirror.setValue(ChevalMirrorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
         Vec3 out = Vec3.atLowerCornerOf(facing.getUnitVec3i());
         Vec3 eye = MirrorSight.glassCentre(lower, facing).add(out.scale(3.4)).add(0, 0.3, 0);
-        java.util.function.Predicate<BlockState> glassy = state -> state.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)
-                || state.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES);
+        java.util.function.Predicate<BlockState> glassy = state -> state.is(net.neoforged.neoforge.common.Tags.BlockItems.GLASS_BLOCKS.block())
+                || state.is(net.neoforged.neoforge.common.Tags.BlockItems.GLASS_PANES.block());
         BlockPos between = lower.relative(facing, 2);
         BlockPos aside = between.relative(facing.getClockWise(), 2);
         check(helper, !MirrorSight.veiled(level, lower, facing, eye, glassy), "nothing before the glass: it is drawn");

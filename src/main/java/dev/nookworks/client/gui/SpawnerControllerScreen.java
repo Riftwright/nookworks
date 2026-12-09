@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -107,6 +108,12 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
     }
 
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}): an add-on page's among its slots. */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
+    }
+
     /**
      * A tab over the panel: the settings ({@code id} null) or an add-on's page, its icon (if any) before its name, no
      * wider than {@code room} when all would not fit. Its width, with the gap after it.
@@ -140,8 +147,8 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-            boolean hover = !this.open && this.isHoveredOrFocused();
+        protected void extractContents(GuiGraphicsExtractor g) {
+            boolean hover = !this.open && (this.isHovered() || this.isFocused());
             MachineStyle.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), hover, true);
             if (this.open) {
                 g.fill(this.getX() + 2, this.getY() + this.getHeight() - 3, this.getX() + this.getWidth() - 2,
@@ -238,8 +245,11 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float a = graphics.partialTicks();
+        super.extractBackground(graphics);
         MachineStyle.panel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         SpawnerControllerPages.Page open = this.page == null ? null : SpawnerControllerPages.get(this.page);
         if (open != null) {
@@ -266,7 +276,7 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 30, MachineStyle.TITLE, true);
         if (this.page != null) {
             if (this.menu.slots.stream().anyMatch(slot -> slot.isActive() && slot.container instanceof Inventory)) {
@@ -332,11 +342,16 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
                 : !this.menu.powered() ? MachineStatus.Tone.BAD : MachineStatus.Tone.GOOD;
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.page != null) {
-            super.extractTooltip(graphics, mouseX, mouseY);
-            return;
+            return; // an add-on's page: its slots' own tooltips
         }
         if (this.statusCut && this.isHovering(7, STATUS_Y, this.imageWidth - 14, STATUS_H, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, List.of(this.status(), this.detail())), mouseX, mouseY);
@@ -352,6 +367,5 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
                     Optional.empty(), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 }

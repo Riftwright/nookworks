@@ -72,7 +72,7 @@ public class CorrugatedSheetBlock extends Block implements SimpleWaterloggedBloc
         Direction facing = context.replacingClickedOnBlock() && onGround ? Direction.UP : context.getClickedFace();
         Direction.Axis axis = context.getHorizontalDirection().getAxis();
         return this.defaultBlockState().setValue(FACING, facing).setValue(AXIS, axis)
-                .setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
+                .setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER));
     }
 
     @Override
@@ -101,7 +101,7 @@ public class CorrugatedSheetBlock extends Block implements SimpleWaterloggedBloc
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

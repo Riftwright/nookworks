@@ -16,6 +16,7 @@ import dev.nookworks.sorter.SorterSettings;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -97,8 +98,8 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
         SteelButton swap = this.addRenderableWidget(new SteelButton(this.leftPos + 130, this.topPos + this.rowsBottom() + 5, 38, 20,
                 Component.empty(), () -> this.press(SorterMenu.BUTTON_SWAP)) {
             @Override
-            protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-                super.extractContents(g, mouseX, mouseY, a);
+            protected void extractContents(GuiGraphicsExtractor g) {
+                super.extractContents(g);
                 SorterScreen.this.drawOutlets(g, this.getX() + 7, this.getY() + 3);
             }
         });
@@ -121,8 +122,14 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
 
     /** A click on a tab is no click outside the screen: it throws nothing. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !this.tabs.inside(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !this.tabs.inside(mouseX, mouseY);
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     /** A Precision Sorter's switches along the bottom, and its tag picker. */
@@ -161,7 +168,7 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
     /** The sorter's own widgets, hidden while the picker is open (it shows its own). */
     private void showMode() {
         boolean picking = this.menu.picking();
-        this.sortingWidgets.forEach(w -> w.visible = !picking);
+        this.sortingWidgets.forEach(w -> w.setVisible(!picking));
     }
 
     private Component flagLabel(int flag) {
@@ -197,7 +204,7 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !this.menu.picking() && this.menu.getCarried().isEmpty()
                 && this.isHovering(7, SorterMenu.denyY(this.menu.tier()) + 1, 16, 16, event.x(), event.y())) {
             this.press(SorterMenu.BUTTON_FLAG + SorterSettings.KEEP_OUT_OTHERS);
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.25F));
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
             return true;
         }
         // a press one of its buttons takes is that button's: its release is no click on the slot it comes up over (the
@@ -232,9 +239,11 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
     // ---- drawing ----
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         this.leftPos -= this.tabs.fit(this.children()); // first: all that follows is drawn from the left edge
-        super.extractBackground(graphics, mouseX, mouseY, a);
+        super.extractBackground(graphics);
         this.tabs.extractBackground(graphics, mouseX, mouseY); // under the panel, which covers their inner edge
         MachineStyle.panel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         int bottom = SorterMenu.denyY(this.menu.tier()) + 22;
@@ -281,26 +290,37 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
         return slot != null && slot.index >= SorterMenu.DENY_SLOT && slot.index < SorterMenu.DENY_SLOT + SorterBlockEntity.DENY_SLOTS;
     }
 
-    /** A tag entry, in the filter or the Keep Out row: its sample, marked with a brass "#"; a mod entry, with a brass "@". */
+    /** Slots drawn as ours, entries marked ({@link #drawSlot}), with what an entry catches as its tooltip ({@link #entryTooltip}). */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        super.extractSlot(graphics, slot, mouseX, mouseY);
+    protected void updateSlotWidgets() {
+        this.setSlotWidgets(DrawnSlot.all(this, this::entryTooltip, this::drawSlot));
+    }
+
+    /** A tag entry, in the filter or the Keep Out row: its sample, marked with a brass "#"; a mod entry, with a brass "@". */
+    private void drawSlot(GuiGraphicsExtractor graphics, DrawnSlot drawn) {
+        drawn.drawItem(graphics);
+        Slot slot = drawn.slot();
         if (slot.index < SorterMenu.GEAR_SLOT || isDenySlot(slot)) {
             TagPickerView.markEntry(graphics, slot);
         }
     }
 
     /** What a tag or mod entry catches - or in the Keep Out row, keeps out - in place of its sample's own tooltip. */
-    @Override
-    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        String entry = isDenySlot(this.hoveredSlot) ? this.row("gui.nookworks.sorter.tag_entry.deny") : "gui.nookworks.sorter.tag_entry";
+    private Tooltip entryTooltip(Slot slot, ItemStack stack) {
+        String entry = isDenySlot(slot) ? this.row("gui.nookworks.sorter.tag_entry.deny") : "gui.nookworks.sorter.tag_entry";
         List<Component> lines = TagPickerView.entryTooltip(stack, entry);
-        return lines != null ? lines : super.getTooltipFromContainerItem(stack);
+        return Tooltip.createForItem(lines != null ? lines : getTooltipFromItem(this.minecraft, stack), stack);
+    }
+
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
+    @Override
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
     }
 
     /** The empty gear slot's hint, what the gear fitted does, and in the picker, the items of each tag's or the mod's line. */
-    @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.getCarried().isEmpty()) {
             List<Component> tabbed = this.tabs.tooltip(mouseX, mouseY);
             if (!tabbed.isEmpty()) {
@@ -314,8 +334,9 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
         // the Keep Out row: what it is, on its mark and on an empty slot of it
         int denyY = SorterMenu.denyY(this.menu.tier());
         boolean onMark = this.isHovering(7, denyY + 1, 16, 16, mouseX, mouseY);
-        boolean onEmptyDeny = this.hoveredSlot != null && this.hoveredSlot.index >= SorterMenu.DENY_SLOT
-                && this.hoveredSlot.index < SorterMenu.DENY_SLOT + SorterBlockEntity.DENY_SLOTS && !this.hoveredSlot.hasItem();
+        Slot hovered = this.getRawHoveredSlot();
+        boolean onEmptyDeny = hovered != null && hovered.index >= SorterMenu.DENY_SLOT
+                && hovered.index < SorterMenu.DENY_SLOT + SorterBlockEntity.DENY_SLOTS && !hovered.hasItem();
         if (!this.menu.picking() && this.menu.getCarried().isEmpty() && (onMark || onEmptyDeny)) {
             String rowKey = this.row("gui.nookworks.sorter.deny");
             List<Component> lines = new ArrayList<>(List.of(Component.translatable(rowKey),
@@ -354,7 +375,6 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
                             .withStyle(ChatFormatting.GRAY)), Optional.empty(), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     /** How far apart the held things' icons stand, leftwards from {@link SorterMenu#HELD_X}. */
@@ -369,7 +389,7 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         List<ItemStack> heldStacks = this.menu.held();

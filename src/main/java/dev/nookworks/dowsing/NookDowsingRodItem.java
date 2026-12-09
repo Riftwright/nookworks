@@ -67,7 +67,7 @@ public class NookDowsingRodItem extends Item {
         BlockPos at = player.blockPosition();
         String what = sought(server);
         TagKey<Structure> structures = what == null ? null : server.dimension() == Level.NETHER ? NETHER_FIND : END_FIND;
-        if (structures == null ? server.getBiome(at).is(HAS_CINNABAR) : server.structureManager().getStructureWithPieceAt(at, structures).isValid()) {
+        if (structures == null ? server.getBiome(at).is(HAS_CINNABAR) : server.structureManager().getStructureWithPieceAt(at, structures) != null) {
             player.sendOverlayMessage(what == null ? Component.translatable("message.nookworks.nook_dowsing_rod.here")
                     : Component.translatable("message.nookworks.nook_dowsing_rod.inside", name(what)));
             server.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 1.4F);

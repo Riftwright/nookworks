@@ -59,7 +59,7 @@ final class BulbSwitchTests {
         check(helper, helper.getBlockState(pos).useWithoutItem(level, player, hit) == InteractionResult.SUCCESS
                 && !helper.getBlockState(pos).getValue(FilamentBulbBlock.LIT) && helper.getBlockState(pos).getLightEmission() == 0,
                 "an empty hand switches it off: no light");
-        List<ItemStack> drops = Block.getDrops(helper.getBlockState(pos), level, at, null);
+        List<ItemStack> drops = Block.getDrops(helper.getBlockState(pos), level, at, null, null, ItemStack.EMPTY);
         check(helper, drops.size() == 1 && drops.get(0).is(ModRope.FILAMENT_BULB_ITEM.get()) && drops.get(0).get(DataComponents.BLOCK_STATE) == null,
                 "off, it is mined as the plain bulb: " + drops);
         helper.getBlockState(pos).useWithoutItem(level, player, hit);

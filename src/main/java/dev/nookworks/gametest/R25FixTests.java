@@ -52,7 +52,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SculkSensorBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -61,6 +60,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.resources.ResourceKey;
 
 /**
  * The r25 review (2026-11-28: how each thing of ours sits beside vanilla's), each finding kept fixed: mobs no longer
@@ -233,7 +234,7 @@ final class R25FixTests {
 
     private static void soundsAndInstruments(GameTestHelper helper) {
         for (String id : List.of("chimney", "brick_flue")) {
-            check(helper, block(id).defaultBlockState().getSoundType() == Blocks.BRICKS.defaultBlockState().getSoundType(),
+            check(helper, block(id).defaultBlockState().getSounds().equals(Blocks.BRICKS.defaultBlockState().getSounds()),
                     id + " sounds as bricks");
         }
         for (String id : List.of("chimney", "stone_brick_chimney", "nether_brick_chimney", "cobblestone_chimney", "brick_flue",
@@ -247,7 +248,7 @@ final class R25FixTests {
                 "trading_counter", "wooden_tray", "standing_mirror", "if_mirror")) {
             check(helper, block(id).defaultBlockState().instrument() == NoteBlockInstrument.BASS, id + " plays the bass, as wood");
         }
-        check(helper, Blocks.STONE.defaultBlockState().getSoundType() == SoundType.STONE, "bricks' sound is stone's");
+        check(helper, Blocks.STONE.defaultBlockState().getSounds().equals(java.util.Optional.of(BlockSoundSets.STONE)), "bricks' sound is stone's");
         helper.succeed();
     }
 

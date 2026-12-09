@@ -184,7 +184,7 @@ final class R15LateAuditTests {
         BlockPos fresh = new BlockPos(5, 2, 1);
         helper.setBlock(fresh, ModBlocks.STIRRING_TANK.get());
         BlockPos freshAt = helper.absolutePos(fresh);
-        ItemStack plain = Block.getDrops(level.getBlockState(freshAt), level, freshAt, level.getBlockEntity(freshAt)).stream()
+        ItemStack plain = Block.getDrops(level.getBlockState(freshAt), level, freshAt, level.getBlockEntity(freshAt), null, ItemStack.EMPTY).stream()
                 .filter(s -> s.is(ModItems.STIRRING_TANK.get())).findFirst().orElse(ItemStack.EMPTY);
         check(helper, !plain.isEmpty() && plain.get(ModDataComponents.CATALYST_LEFT.get()) == null
                 && ItemStack.isSameItemSameComponents(plain, new ItemStack(ModItems.STIRRING_TANK.get())),

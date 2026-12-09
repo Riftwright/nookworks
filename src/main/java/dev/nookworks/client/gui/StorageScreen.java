@@ -2,6 +2,7 @@ package dev.nookworks.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -10,19 +11,20 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.storage.StorageMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -106,10 +108,12 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             this.extractDefaultSprite(graphics);
             int icon = StorageScreen.this.menu.sortOrder().ordinal();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ORDER_ICONS, this.getX() + 3, this.getY() + 3,
+            graphics.blit(GuiPipeline.TEXTURED, ORDER_ICONS, this.getX() + 3, this.getY() + 3,
                     icon * 8, 0, 8, 8, 32, 8);
             if (this.isHovered()) {
                 graphics.setTooltipForNextFrame(StorageScreen.this.font, List.of(this.getMessage().getVisualOrderText(),
@@ -125,8 +129,8 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         GuiDraw.panel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         for (Slot slot : this.menu.slots) {
             GuiDraw.slotAt(graphics, this.leftPos, this.topPos, slot.x, slot.y);
@@ -179,14 +183,20 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.titleRoom(), TEXT, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, TEXT, false);
         graphics.text(this.font, this.fillLabel(), 8, this.fillY() - 1, TEXT, false);
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.maxScroll() > 0 && this.isHovering(BAR_X, StorageMenu.GRID_Y, BAR_W, this.menu.visibleRows() * 18, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(this.font, Component.translatable("gui.nookworks.storage.rows", this.row() + 1,
                     this.row() + this.menu.visibleRows(), this.menu.tier().rows()), mouseX, mouseY);
@@ -204,20 +214,12 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
                     Decimals.grouped(this.menu.tier().stackCapacity())), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     /** The width the barrel's name has, up to a few pixels short of the order button. */
     private int titleRoom() {
         return this.order.getX() - this.leftPos - 3 - this.titleLabelX;
     }
-
-    /**
-     * The kind of the drag under way, as vanilla takes it when the drag starts (its own is private): 0 shares out (left),
-     * 1 one each (right), 2 a stack each (middle, creative). The mouse handler's pressed flags cannot be read for it:
-     * they are not kept while a screen is open.
-     */
-    private int dragKind;
 
     /**
      * Oversized stacks: draw the item ourselves with a shortened count. Anything longer than vanilla's two digits is
@@ -227,24 +229,23 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
      * r5 A08: vanilla draws that preview in the slot drawing this replaces).
      */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+    protected void updateSlotWidgets() {
+        this.setSlotWidgets(DrawnSlot.all(this, this::drawSlot));
+    }
+
+    private void drawSlot(GuiGraphicsExtractor graphics, DrawnSlot drawn) {
+        Slot slot = drawn.slot();
         if (slot instanceof StorageMenu.StorageSlot) {
             ItemStack stack = slot.getItem();
             int colour = -1;
-            ItemStack carried = this.menu.getCarried();
-            if (this.isQuickCrafting && this.quickCraftSlots.size() > 1 && this.quickCraftSlots.contains(slot) && !carried.isEmpty()
-                    && AbstractContainerMenu.canItemQuickReplace(slot, carried, true) && this.menu.canDragTo(slot)) {
-                // the drag's kind, kept from the button that started it (dragKind): left shares out, right puts one in
-                // each, middle (creative) fills each; at most a stack, as the drop itself gives
-                int kind = this.dragKind;
-                int max = Math.min(carried.getMaxStackSize(), slot.getMaxStackSize(carried));
-                int count = AbstractContainerMenu.getQuickCraftPlaceCount(this.quickCraftSlots.size(), kind, carried)
-                        + (stack.isEmpty() ? 0 : stack.getCount());
-                if (count > max) {
-                    count = max;
+            ItemStack dragged = drawn.dragged();
+            if (dragged != null) {
+                // what the drag would leave here, as vanilla works it out for each slot dragged over (left shares out,
+                // right puts one in each, middle - creative - fills each): at most a stack, as the drop itself gives
+                if (drawn.draggedFull()) {
                     colour = 0xFFFFFF55; // vanilla's yellow for a slot that is full
                 }
-                stack = carried.copyWithCount(count);
+                stack = dragged;
                 graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, -2130706433);
             }
             if (!stack.isEmpty()) {
@@ -268,7 +269,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
             }
             return;
         }
-        super.extractSlot(graphics, slot, mouseX, mouseY);
+        drawn.drawItem(graphics);
     }
 
     /**
@@ -327,7 +328,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Slot slot = this.hoveredSlot;
+        Slot slot = this.getRawHoveredSlot();
         this.gathering = doubleClick && event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown()
                 && slot instanceof StorageMenu.StorageSlot && slot == this.lastClicked;
         this.lastClicked = slot;
@@ -343,13 +344,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
             this.dragging = true;
             return true;
         }
-        boolean wasDragging = this.isQuickCrafting;
-        boolean handled = super.mouseClicked(event, doubleClick);
-        if (this.isQuickCrafting && !wasDragging) { // a drag starts: its kind, as vanilla takes it (dragKind)
-            this.dragKind = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? 0
-                    : event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 2;
-        }
-        return handled;
+        return super.mouseClicked(event, doubleClick);
     }
 
     /**
@@ -357,8 +352,8 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
      * double-click gathering a stack, which takes from the barrel's rows on screen too.
      */
     @Override
-    protected void slotClicked(Slot slot, int slotId, int button, ContainerInput input) {
-        if ((slot instanceof StorageMenu.StorageSlot || input == ContainerInput.PICKUP_ALL) && this.scrolling()) {
+    protected void slotClicked(@Nullable SlotWidget slot, int slotId, int button, ContainerInput input) {
+        if ((slot != null && slot.slot() instanceof StorageMenu.StorageSlot || input == ContainerInput.PICKUP_ALL) && this.scrolling()) {
             return;
         }
         super.slotClicked(slot, slotId, button, input);
@@ -380,7 +375,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         this.dragging = false;
-        boolean gather = this.gathering && event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && this.hoveredSlot == this.lastClicked
+        boolean gather = this.gathering && event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && this.getRawHoveredSlot() == this.lastClicked
                 && !this.scrolling();
         this.gathering = false;
         boolean handled = super.mouseReleased(event);
@@ -388,6 +383,12 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, StorageMenu.BUTTON_GATHER);
         }
         return handled;
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     private boolean onBar(double x, double y) {

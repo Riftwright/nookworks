@@ -42,10 +42,15 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
-import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import dev.nookworks.client.gui.NookworksSettingsScreen;
 import dev.nookworks.client.gui.WorldFeaturesScreen;
 import dev.nookworks.feature.WorldPartsEditing;
@@ -69,22 +74,20 @@ public class NookworksClient {
         PotLines.init(); // an Iron Pot's contents on the action bar, fitted to the screen
         RedHotLook.register(modEventBus); // a red-hot ingot cooling in a chest, and its heat left
         UnlitCampfireLook.register(modEventBus); // a campfire item unlit while campfires are set down unlit
-        modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
-                PhotoIconRenderer.TYPE, PhotoIconRenderer.Unbaked.MAP_CODEC));
-        modEventBus.addListener((RegisterConditionalItemModelPropertyEvent event) -> event.register(
-                PhotoIconRenderer.TYPE, PhotoIconRenderer.IsPhoto.MAP_CODEC));
-        // a label's item shows what it prints (items/label.json lays it over the plain card)
-        modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
-                LabelIconRenderer.TYPE, LabelIconRenderer.Unbaked.MAP_CODEC));
-        // the Repair Box's item, with the handle its lid has in the world (vanilla's chest item model has none)
-        modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
-                RepairBoxItemRenderer.TYPE, RepairBoxItemRenderer.Unbaked.MAP_CODEC));
-        // a Plate lifted with its food shows the food on its item
-        modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
-                dev.nookworks.client.render.PlateItemRenderer.TYPE, dev.nookworks.client.render.PlateItemRenderer.Unbaked.MAP_CODEC));
-        // a Wooden Tray lifted with its food shows the food on its item
-        modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
-                dev.nookworks.client.render.TrayItemRenderer.TYPE, dev.nookworks.client.render.TrayItemRenderer.Unbaked.MAP_CODEC));
+        // item models' special renderers and conditions: vanilla's client registries since 26.4
+        modEventBus.addListener((RegisterEvent event) -> event.register(ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, renderers -> {
+            renderers.register(PhotoIconRenderer.TYPE, PhotoIconRenderer.Unbaked.MAP_CODEC);
+            // a label's item shows what it prints (items/label.json lays it over the plain card)
+            renderers.register(LabelIconRenderer.TYPE, LabelIconRenderer.Unbaked.MAP_CODEC);
+            // the Repair Box's item, with the handle its lid has in the world (vanilla's chest item model has none)
+            renderers.register(RepairBoxItemRenderer.TYPE, RepairBoxItemRenderer.Unbaked.MAP_CODEC);
+            // a Plate lifted with its food shows the food on its item
+            renderers.register(dev.nookworks.client.render.PlateItemRenderer.TYPE, dev.nookworks.client.render.PlateItemRenderer.Unbaked.MAP_CODEC);
+            // a Wooden Tray lifted with its food shows the food on its item
+            renderers.register(dev.nookworks.client.render.TrayItemRenderer.TYPE, dev.nookworks.client.render.TrayItemRenderer.Unbaked.MAP_CODEC);
+        }));
+        modEventBus.addListener((RegisterEvent event) -> event.register(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE,
+                PhotoIconRenderer.TYPE, () -> PhotoIconRenderer.IsPhoto.MAP_CODEC));
         container.registerConfig(ModConfig.Type.CLIENT, NookworksClientConfig.SPEC);
         // the loot tables a server sent are its own: the next one, or a world of one's own, sends its
         NeoForge.EVENT_BUS.addListener(
@@ -110,51 +113,60 @@ public class NookworksClient {
         };
     }
 
-    /** Our liquids are drawn with their own still/flowing textures (no tint); what they look like from inside is {@link dev.nookworks.client.LiquidLooks}. */
+    /**
+     * Our liquids are drawn with their own still/flowing textures (no tint), one model a liquid (26.4 has one fluid a
+     * kind, its flowing states included); what they look like from inside is {@link dev.nookworks.client.LiquidLooks}.
+     */
     private static void registerFluidModels(RegisterFluidModelsEvent event) {
-        event.register(new FluidModel.Unbaked(
+        event.register(MercuryFluids.SOURCE, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/mercury_still")),
                 new Material(Nookworks.id("block/mercury_flow")),
-                null, (FluidTintSource) null),
-                MercuryFluids.SOURCE.get(), MercuryFluids.FLOWING.get());
-        event.register(new FluidModel.Unbaked(
+                null, (FluidTintSource) null));
+        event.register(ExperienceFluids.SOURCE, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/liquid_experience_still")),
                 new Material(Nookworks.id("block/liquid_experience_flow")),
-                null, (FluidTintSource) null),
-                ExperienceFluids.SOURCE.get(), ExperienceFluids.FLOWING.get());
-        event.register(new FluidModel.Unbaked(
+                null, (FluidTintSource) null));
+        event.register(OilFluids.SOURCE, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/vegetable_oil_still")),
                 new Material(Nookworks.id("block/vegetable_oil_flow")),
-                null, (FluidTintSource) null),
-                OilFluids.SOURCE.get(), OilFluids.FLOWING.get());
-        event.register(new FluidModel.Unbaked(
+                null, (FluidTintSource) null));
+        event.register(OilFluids.BIODIESEL, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/biodiesel_still")),
                 new Material(Nookworks.id("block/biodiesel_flow")),
-                null, (FluidTintSource) null),
-                OilFluids.BIODIESEL.get(), OilFluids.FLOWING_BIODIESEL.get());
-        event.register(new FluidModel.Unbaked(
+                null, (FluidTintSource) null));
+        event.register(OilFluids.METHANOL, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/methanol_still")),
                 new Material(Nookworks.id("block/methanol_flow")),
-                null, (FluidTintSource) null),
-                OilFluids.METHANOL.get(), OilFluids.FLOWING_METHANOL.get());
-        event.register(new FluidModel.Unbaked(
+                null, (FluidTintSource) null));
+        event.register(OilFluids.WOOD_VINEGAR, new FluidModel.Unbaked(
                 new Material(Nookworks.id("block/wood_vinegar_still")),
                 new Material(Nookworks.id("block/wood_vinegar_flow")),
-                null, (FluidTintSource) null),
-                OilFluids.WOOD_VINEGAR.get(), OilFluids.FLOWING_WOOD_VINEGAR.get());
+                null, (FluidTintSource) null));
     }
 
-    private static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenus.SORTER.get(), SorterScreen::new);
-        event.register(ModMenus.STORAGE.get(), StorageScreen::new);
-        event.register(ModMenus.SPAWNER_CONTROLLER.get(), SpawnerControllerScreen::new);
-        event.register(ModMenus.SPAWN_EGG_BREWER.get(), SpawnEggBrewerScreen::new);
-        event.register(ModMenus.PRINTING_PRESS.get(), PrintingPressScreen::new);
-        event.register(ModMenus.REPAIR_BOX.get(), RepairBoxScreen::new);
-        event.register(ModMenus.MACHINE.get(), MachineScreen::new);
-        event.register(ModMenus.CRATE.get(), CrateScreen::new);
-        event.register(ModMenus.NESTED_TIMER.get(), NestedTimerScreen::new);
-        event.register(ModMenus.DESTINATION_PANEL.get(), DestinationPanelScreen::new);
-        event.register(ModMenus.TRADING_COUNTER.get(), TradingCounterScreen::new);
+    /**
+     * Each menu's screen, in vanilla's client registry of them (26.4): keyed by the menu's own id, as vanilla's
+     * {@code MenuScreens.bootstrap} keys its. The menus are registered before any client registry, so they are here.
+     */
+    private static void registerScreens(RegisterEvent event) {
+        event.register(ClientRegistries.MENU_SCREEN, screens -> {
+            screen(screens, ModMenus.SORTER.get(), SorterScreen::new);
+            screen(screens, ModMenus.STORAGE.get(), StorageScreen::new);
+            screen(screens, ModMenus.SPAWNER_CONTROLLER.get(), SpawnerControllerScreen::new);
+            screen(screens, ModMenus.SPAWN_EGG_BREWER.get(), SpawnEggBrewerScreen::new);
+            screen(screens, ModMenus.PRINTING_PRESS.get(), PrintingPressScreen::new);
+            screen(screens, ModMenus.REPAIR_BOX.get(), RepairBoxScreen::new);
+            screen(screens, ModMenus.MACHINE.get(), MachineScreen::new);
+            screen(screens, ModMenus.CRATE.get(), CrateScreen::new);
+            screen(screens, ModMenus.NESTED_TIMER.get(), NestedTimerScreen::new);
+            screen(screens, ModMenus.DESTINATION_PANEL.get(), DestinationPanelScreen::new);
+            screen(screens, ModMenus.TRADING_COUNTER.get(), TradingCounterScreen::new);
+        });
+    }
+
+    private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void screen(
+            RegisterEvent.RegisterHelper<MenuScreens.ScreenConstructor<?, ?>> screens, MenuType<M> menu,
+            MenuScreens.ScreenConstructor<M, S> constructor) {
+        screens.register(BuiltInRegistries.MENU.getKey(menu), constructor);
     }
 }

@@ -11,7 +11,6 @@ import com.mojang.logging.LogUtils;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,6 +34,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.minecraft.core.HolderGetter;
 
 /**
  * What lies on a Grill: four places, each cooked as a campfire cooks it (the same recipes, the same times). Unlike a
@@ -275,7 +275,7 @@ public class GrillBlockEntity extends BlockEntity implements Readout {
 
     /** The client needs what lies on the grill (to draw it) and which pieces are done (for the smoke). */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             ContainerHelper.saveAllItems(output, this.items, true);

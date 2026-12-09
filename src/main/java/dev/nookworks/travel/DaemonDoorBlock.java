@@ -33,7 +33,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -43,6 +42,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * The Dock-a-Daemon Door: one door to every dimension, so a base in a pack of many mods is not walled with portals. It
@@ -60,11 +60,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class DaemonDoorBlock extends DoorBlock implements EntityBlock {
     /** Opened by hand and by a wind charge; a wooden leaf rolling along its rail, as it sounds. */
-    public static final BlockSetType TYPE = BlockSetType.register(new BlockSetType(Nookworks.id("daemon").toString(), true, true, true,
-            BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.WOOD,
+    public static final BlockSetType TYPE = new BlockSetType(true, true, true,
+            BlockSetType.PressurePlateSensitivity.EVERYTHING, BlockSoundSets.WOOD,
             SoundEvents.BARREL_CLOSE, SoundEvents.BARREL_OPEN, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundEvents.WOODEN_TRAPDOOR_OPEN,
             SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_OFF, SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_ON,
-            SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundEvents.WOODEN_BUTTON_CLICK_ON));
+            SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundEvents.WOODEN_BUTTON_CLICK_ON);
     /**
      * The leaf, hung in front of the wall over the doorway: two pixels out from the block's front (shaped here for a door
      * whose front is north). Shut, it is in the way; open, it has slid off along the wall and only a click on the doorway

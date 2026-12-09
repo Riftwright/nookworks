@@ -135,7 +135,7 @@ public class MachineMenu extends AbstractContainerMenu implements TabbedMenu {
         this.machine = machine;
         for (int i = 0; i < layout.slotCount(); i++) {
             MachineLayout.Spot spot = layout.spots().get(i);
-            this.addSlot(new Slot(container, i, spot.x(), spot.y()) {
+            this.addSlot(new Slot(container, i, spot.x(), spot.y(), spot.output() ? Slot.Section.RESULT : Slot.Section.INPUT) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return !spot.output() && this.container.canPlaceItem(this.getContainerSlot(), stack);

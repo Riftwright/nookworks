@@ -14,9 +14,9 @@ import dev.nookworks.travel.DaemonDestinations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -171,13 +171,13 @@ public final class DaemonGates {
     /** {@code gate} filling a screen {@code width} by {@code height}, as vanilla fills the screen while one goes through a portal. */
     public static void fill(GuiGraphicsExtractor g, Gate gate, int width, int height, float time) {
         switch (gate.kind()) {
-            case SPRITE -> g.blitSprite(RenderPipelines.GUI_OPAQUE_TEXTURED_BACKGROUND, sprite(gate), 0, 0, width, height);
+            case SPRITE -> g.blitSprite(GuiPipeline.OPAQUE_TEXTURED_BACKGROUND, sprite(gate), 0, 0, width, height);
             case END -> {
                 var textures = Minecraft.getInstance().getTextureManager();
-                AbstractTexture sky = textures.getTexture(AbstractEndPortalRenderer.END_SKY_LOCATION);
-                AbstractTexture portal = textures.getTexture(AbstractEndPortalRenderer.END_PORTAL_LOCATION);
-                g.fill(RenderPipelines.END_PORTAL, TextureSetup.doubleTexture(sky.getTextureView(), sky.getSampler(), portal.getTextureView(),
-                        portal.getSampler()), 0, 0, width, height);
+                TextureHandle sky = textures.getTexture(AbstractEndPortalRenderer.END_SKY_LOCATION);
+                TextureHandle portal = textures.getTexture(AbstractEndPortalRenderer.END_PORTAL_LOCATION);
+                g.fill(GuiPipeline.END_PORTAL, TextureSetup.doubleTexture(sky.textureView(), sky.sampler(), portal.textureView(),
+                        portal.sampler()), 0, 0, width, height);
             }
             case MIRROR, SWIRL -> {
                 // the door's own pixels, grown to the screen: 32 to its height

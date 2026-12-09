@@ -153,7 +153,7 @@ public final class CopperTankColumn implements ResourceHandler<FluidResource> {
         if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof CopperTankBlockEntity tank) || tank.isRemoved()) {
             return null;
         }
-        return (fluid == null || tank.amount() <= 0 || tank.resource().getFluid().isSame(fluid)) && together(level, tank, next) ? tank : null;
+        return (fluid == null || tank.amount() <= 0 || tank.resource().getFluid() == fluid) && together(level, tank, next) ? tank : null;
     }
 
     /**

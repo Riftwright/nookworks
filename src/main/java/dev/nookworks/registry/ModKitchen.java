@@ -17,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -26,6 +25,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * The bakery and the noodle bar, corn and onions, and the rice bale.
@@ -44,26 +44,26 @@ import net.neoforged.neoforge.registries.DeferredItem;
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class ModKitchen {
     public static final DeferredBlock<HandQuernBlock> HAND_QUERN = ModBlocks.BLOCKS.registerBlock("hand_quern", HandQuernBlock::new,
-            p -> p.mapColor(MapColor.STONE).strength(2.0F).requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion());
+            p -> p.mapColor(MapColor.STONE).strength(2.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.STONE).noOcclusion());
     public static final DeferredItem<BlockItem> HAND_QUERN_ITEM = ModItems.ITEMS.registerSimpleBlockItem(HAND_QUERN);
     public static final DeferredBlock<NoodleMakerBlock> NOODLE_MAKER = ModBlocks.BLOCKS.registerBlock("noodle_maker", NoodleMakerBlock::new,
-            p -> p.mapColor(MapColor.METAL).strength(2.0F).sound(SoundType.LANTERN).noOcclusion());
+            p -> p.mapColor(MapColor.METAL).strength(2.0F).sound(BlockSoundSets.LANTERN).noOcclusion());
     public static final DeferredItem<BlockItem> NOODLE_MAKER_ITEM = ModItems.ITEMS.registerSimpleBlockItem(NOODLE_MAKER);
 
     /** A board with a rim for the kitchen table: dough rises on it, and food is served on it. */
     public static final DeferredBlock<TrayBlock> WOODEN_TRAY = ModBlocks.BLOCKS.registerBlock("wooden_tray", TrayBlock::new,
-            p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(0.5F).sound(SoundType.WOOD).ignitedByLava().noOcclusion()
+            p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(0.5F).sound(BlockSoundSets.WOOD).ignitedByLava().noOcclusion()
                     .pushReaction(PushReaction.POPPED).forceSolidOn());
     public static final DeferredItem<BlockItem> WOODEN_TRAY_ITEM = ModItems.ITEMS.registerSimpleBlockItem(WOODEN_TRAY);
     /** A white glazed plate for the table: one dish served on it (the user, 2026-10-31). */
     public static final DeferredBlock<PlateBlock> PLATE = ModBlocks.BLOCKS.registerBlock("plate", PlateBlock::new,
             // its shape is what is on it, as tall as it stands: worked out each time, not kept with the state
-            p -> p.mapColor(MapColor.QUARTZ).strength(0.3F).sound(SoundType.DECORATED_POT).noOcclusion().dynamicShape()
+            p -> p.mapColor(MapColor.QUARTZ).strength(0.3F).sound(BlockSoundSets.DECORATED_POT).noOcclusion().dynamicShape()
                     .pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> PLATE_ITEM = ModItems.ITEMS.registerSimpleBlockItem(PLATE);
     /** Dishes in bowls set straight down on a table, one or two (dev.nookworks.cooking.PlacedBowlsBlock); no item of its own. */
     public static final DeferredBlock<dev.nookworks.cooking.PlacedBowlsBlock> PLACED_BOWLS = ModBlocks.BLOCKS.registerBlock("placed_bowls",
-            dev.nookworks.cooking.PlacedBowlsBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.2F).sound(SoundType.WOOD)
+            dev.nookworks.cooking.PlacedBowlsBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.2F).sound(BlockSoundSets.WOOD)
                     .noOcclusion().forceSolidOff().noLootTable().pushReaction(PushReaction.POPPED));
     /**
      * Fried rice and stir-fried vegetables served on a plate (dev.nookworks.cooking.Plating): as filling as in a bowl,
@@ -94,19 +94,19 @@ public final class ModKitchen {
     public static final DeferredItem<Item> GRILLED_CORN = food("grilled_corn", 6, 0.6F);
 
     public static final DeferredBlock<CornBlock> CORN_CROP = ModBlocks.BLOCKS.registerBlock("corn", CornBlock::new,
-            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().sound(BlockSoundSets.CROP).pushReaction(PushReaction.POPPED));
     /** An ear of corn: eaten raw (sweet corn is), grilled, or shelled for its kernels. It is not planted as it is. */
     public static final DeferredItem<Item> CORN = food("corn", 2, 0.3F);
     /** Kernels dried for seed: what corn is planted from, as wheat is from its seeds. Not eaten raw. */
     public static final DeferredItem<BlockItem> CORN_KERNELS = ModItems.ITEMS.registerItem("corn_kernels",
             p -> new BlockItem(CORN_CROP.get(), p));
     public static final DeferredBlock<OnionBlock> ONION_CROP = ModBlocks.BLOCKS.registerBlock("onions", OnionBlock::new,
-            p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.POPPED));
+            p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(BlockSoundSets.CROP).pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> ONION = ModItems.ITEMS.registerItem("onion", p -> new BlockItem(ONION_CROP.get(), p),
             p -> p.food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.2F).build()));
 
     public static final DeferredBlock<RiceBaleBlock> RICE_BALE = ModBlocks.BLOCKS.registerBlock("rice_bale", RiceBaleBlock::new,
-            p -> p.mapColor(MapColor.COLOR_YELLOW).instrument(NoteBlockInstrument.BANJO).strength(0.5F).sound(SoundType.GRASS).ignitedByLava()
+            p -> p.mapColor(MapColor.COLOR_YELLOW).instrument(NoteBlockInstrument.BANJO).strength(0.5F).sound(BlockSoundSets.GRASS).ignitedByLava()
                     .noOcclusion()); // round, not a cube: its lids and ropes are lit, and what is behind its corners shows
     public static final DeferredItem<BlockItem> RICE_BALE_ITEM = ModItems.ITEMS.registerSimpleBlockItem(RICE_BALE);
 

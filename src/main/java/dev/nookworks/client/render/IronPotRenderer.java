@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+import dev.nookworks.Clamp;
 
 /**
  * Draws what is in an Iron Pot or a Frying Pan (trial of the cooking review, 2026-11-14; it drew every thing in the pot
@@ -195,7 +196,7 @@ public class IronPotRenderer implements BlockEntityRenderer<IronPotBlockEntity, 
             if (pot.cookingSeen < 0) {
                 pot.cookingSeen = now;
             }
-            float t = Mth.clamp((float) (state.ticks - pot.cookingSeen) / 200.0F, 0.0F, 1.0F);
+            float t = Clamp.clamp((float) (state.ticks - pot.cookingSeen) / 200.0F, 0.0F, 1.0F);
             state.liquid = POT_BROTH;
             state.tints[0] = ARGB.srgbLerp(t, base, 0xFF000000 | cooking.value().color().get());
         } else {

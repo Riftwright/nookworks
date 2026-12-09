@@ -29,7 +29,7 @@ public record CarriedLook(List<LookPart> parts) {
     public record LookPart(BlockPos offset, BlockState state, @Nullable CompoundTag updateTag) {
         public static final StreamCodec<ByteBuf, LookPart> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, LookPart::offset,
-                ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), LookPart::state,
+                ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byIdOrThrow, Block.BLOCK_STATE_REGISTRY::getIdOrThrow), LookPart::state,
                 ByteBufCodecs.OPTIONAL_COMPOUND_TAG, part -> Optional.ofNullable(part.updateTag()),
                 (offset, state, tag) -> new LookPart(offset, state, tag.orElse(null)));
 

@@ -1,13 +1,9 @@
 package dev.nookworks.gametest;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.IdentityHashMap;
-import java.util.Map;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -21,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -46,7 +41,6 @@ final class BlockAudit {
     private static void dump(GameTestHelper helper, Path out) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
-        Map<SoundType, String> sounds = soundNames();
         JsonArray blocks = new JsonArray();
         for (Block block : BuiltInRegistries.BLOCK) {
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
@@ -57,8 +51,7 @@ final class BlockAudit {
             JsonObject b = new JsonObject();
             b.addProperty("id", id);
             b.addProperty("class", block.getClass().getName());
-            SoundType sound = state.getSoundType();
-            b.addProperty("sound", sounds.getOrDefault(sound, "custom:" + sound.getBreakSound().location()));
+            b.addProperty("sound", soundName(state));
             b.addProperty("hardness", block.defaultDestroyTime());
             b.addProperty("resistance", block.getExplosionResistance());
             b.addProperty("needs_tool", state.requiresCorrectToolForDrops());
@@ -121,18 +114,12 @@ final class BlockAudit {
         helper.succeed();
     }
 
-    /** Vanilla's named sound types, by the object each field holds. */
-    private static Map<SoundType, String> soundNames() {
-        Map<SoundType, String> names = new IdentityHashMap<>();
-        for (Field field : SoundType.class.getFields()) {
-            if (Modifier.isStatic(field.getModifiers()) && field.getType() == SoundType.class) {
-                try {
-                    names.putIfAbsent((SoundType) field.get(null), field.getName());
-                } catch (IllegalAccessException e) {
-                    // a public field: not reached
-                }
-            }
-        }
-        return names;
+    /**
+     * A block's sound set by name, as the dump named 26.3's sound types (WOOD, METAL...): vanilla's keys upper-cased, another
+     * namespace's as custom:id, none as EMPTY.
+     */
+    private static String soundName(BlockState state) {
+        return state.getSounds().map(key -> key.identifier().getNamespace().equals("minecraft")
+                ? key.identifier().getPath().toUpperCase(java.util.Locale.ROOT) : "custom:" + key.identifier()).orElse("EMPTY");
     }
 }

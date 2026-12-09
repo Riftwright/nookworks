@@ -45,7 +45,7 @@ public final class DaemonLeafOutline {
             pose.translate(lower.getX() - camera.x, lower.getY() - camera.y, lower.getZ() - camera.z);
             float width = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
             if (contrast) {
-                collector.submitShapeOutline(pose, leaf, RenderTypes.secondaryBlockOutline(), 0xFF000000, 7.0F, translucent);
+                collector.submitShapeOutline(pose, leaf, RenderTypes.lines(), 0xFF000000, 7.0F, translucent);
             }
             collector.submitShapeOutline(pose, leaf, contrast ? RenderTypes.linesDepthBias() : RenderTypes.linesTranslucent(),
                     contrast ? 0xFF57FFE1 : ARGB.black(102), width, translucent);

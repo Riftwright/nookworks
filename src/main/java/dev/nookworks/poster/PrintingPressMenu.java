@@ -96,7 +96,7 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
         for (int i = 0; i < PrintingPressBlockEntity.INK_SLOTS; i++) {
             this.addSlot(new FilterSlot(container, PrintingPressBlockEntity.FIRST_INK + i, INK_X + i * 18, INK_Y));
         }
-        this.addSlot(new Slot(container, PrintingPressBlockEntity.OUTPUT, OUTPUT_X, OUTPUT_Y) {
+        this.addSlot(new Slot(container, PrintingPressBlockEntity.OUTPUT, OUTPUT_X, OUTPUT_Y, Slot.Section.RESULT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -334,7 +334,7 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
         private final int index;
 
         private FilterSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.INPUT);
             this.index = index;
         }
 

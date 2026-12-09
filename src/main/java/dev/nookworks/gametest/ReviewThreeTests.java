@@ -224,7 +224,7 @@ final class ReviewThreeTests {
      * with a water bucket by the stove was enough. They stand in the water's way now, as a sign does, and it flows round.
      */
     private static void waterFlowsRoundPotsAndPipes(GameTestHelper helper) {
-        var water = Fluids.FLOWING_WATER;
+        var water = Fluids.WATER; // flowing or still, one fluid since 26.4
         for (var block : List.of(ModCooking.IRON_POT.get(), ModKitchen.WOODEN_TRAY.get(),
                 ModBlocks.ABSORPTION_PAD.get(), ModVentilation.DUCT.get(), ModBlocks.COPPER_PIPE.get(),
                 ModBlocks.MERCURY_PIPE.get(), ModBlocks.EXPERIENCE_PIPE.get(), ModBlocks.ENERGY_CABLE.get())) {

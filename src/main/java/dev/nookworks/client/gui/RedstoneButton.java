@@ -37,9 +37,11 @@ public class RedstoneButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    protected void extractContents(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         RedstoneMode current = this.mode.get();
-        MachineStyle.redstoneButton(g, this.getX(), this.getY(), SIZE, current, this.isHoveredOrFocused());
+        MachineStyle.redstoneButton(g, this.getX(), this.getY(), SIZE, current, this.isHovered() || this.isFocused());
         if (this.isHovered()) {
             g.setTooltipForNextFrame(Minecraft.getInstance().font, List.of(
                     Component.translatable("gui.nookworks.redstone"),

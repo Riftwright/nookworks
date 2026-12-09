@@ -109,7 +109,7 @@ public class StepSlider extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
         int x = this.getX();
         int mid = this.getY() + 6;
         int right = x + this.width;

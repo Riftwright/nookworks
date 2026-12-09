@@ -135,7 +135,7 @@ final class TurnedPlanksTests {
             Block plainSlab = plainSlab(wood);
             helper.setBlock(at, turned);
             BlockState state = helper.getBlockState(at);
-            List<ItemStack> drops = Block.getDrops(state, level, abs, null);
+            List<ItemStack> drops = Block.getDrops(state, level, abs, null, null, ItemStack.EMPTY);
             if (drops.size() != 1 || !drops.get(0).is(plain.asItem()) || drops.get(0).getCount() != 1) {
                 wrong.add(wood + " planks drop " + drops);
             }
@@ -147,7 +147,7 @@ final class TurnedPlanksTests {
             }
             BlockState plainState = plain.defaultBlockState();
             if (state.getDestroySpeed(level, abs) != plainState.getDestroySpeed(level, abs) || turned.getExplosionResistance() != plain.getExplosionResistance()
-                    || state.getSoundType() != plainState.getSoundType() || state.getMapColor(level, abs) != plainState.getMapColor(level, abs)
+                    || !state.getSounds().equals(plainState.getSounds()) || state.getMapColor(level, abs) != plainState.getMapColor(level, abs)
                     || state.ignitedByLava() != plainState.ignitedByLava()
                     || state.isFlammable(level, abs, Direction.UP) != plainState.isFlammable(level, abs, Direction.UP)
                     || state.getFlammability(level, abs, Direction.UP) != plainState.getFlammability(level, abs, Direction.UP)) {
@@ -159,7 +159,7 @@ final class TurnedPlanksTests {
             for (SlabType type : SlabType.values()) {
                 helper.setBlock(at, slab.defaultBlockState().setValue(SlabBlock.TYPE, type));
                 BlockState s = helper.getBlockState(at);
-                List<ItemStack> slabDrops = Block.getDrops(s, level, abs, null);
+                List<ItemStack> slabDrops = Block.getDrops(s, level, abs, null, null, ItemStack.EMPTY);
                 int count = slabDrops.stream().filter(d -> d.is(plainSlab.asItem())).mapToInt(ItemStack::getCount).sum();
                 if (slabDrops.size() != 1 || count != (type == SlabType.DOUBLE ? 2 : 1)) {
                     wrong.add(wood + " " + type + " slab drops " + slabDrops);

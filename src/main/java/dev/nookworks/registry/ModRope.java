@@ -23,7 +23,6 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
@@ -31,6 +30,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * What Thin Rope does beyond hanging a planter: ropes strung from post to post - fence posts, or Hooks on a wall or
@@ -75,7 +75,7 @@ public final class ModRope {
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("tied_load"))));
 
     public static final DeferredBlock<FilamentBulbBlock> FILAMENT_BULB = ModBlocks.BLOCKS.registerBlock("filament_bulb", FilamentBulbBlock::new,
-            p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.POPPED)
+            p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(BlockSoundSets.GLASS).noOcclusion().pushReaction(PushReaction.POPPED)
                     .lightLevel(FilamentBulbBlock::light));
     public static final DeferredItem<BlockItem> FILAMENT_BULB_ITEM = ModItems.ITEMS.registerSimpleBlockItem(FILAMENT_BULB);
 
@@ -89,7 +89,7 @@ public final class ModRope {
      * to walk into.
      */
     public static final DeferredBlock<HookBlock> HOOK = ModBlocks.BLOCKS.registerBlock("hook", HookBlock::new,
-            p -> p.mapColor(MapColor.NONE).strength(0.5F).sound(SoundType.CHAIN).noCollision().noOcclusion()
+            p -> p.mapColor(MapColor.NONE).strength(0.5F).sound(BlockSoundSets.CHAIN).noCollision().noOcclusion()
                     .lightLevel(HookBlock::light).pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> HOOK_ITEM = ModItems.ITEMS.registerSimpleBlockItem(HOOK);
 
@@ -104,8 +104,8 @@ public final class ModRope {
      * 2026-11-12, 「ちゃんとブロックとして作ろう」). The id is the item's as it was, so chimes kept and hung carry over.
      */
     public static final DeferredBlock<dev.nookworks.block.WindChimeBlock> WIND_CHIME_BLOCK = ModBlocks.BLOCKS.registerBlock("wind_chime",
-            dev.nookworks.block.WindChimeBlock::new, p -> p.mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.BAMBOO_WOOD)
-                    .noCollision().noOcclusion().pushReaction(PushReaction.POPPED));
+            dev.nookworks.block.WindChimeBlock::new, p -> p.mapColor(MapColor.WOOD).strength(0.3F).sound(BlockSoundSets.BAMBOO_WOOD)
+                    .noOcclusion().pushReaction(PushReaction.POPPED)); // bumped into, and rung, since 1.12
     public static final DeferredItem<BlockItem> WIND_CHIME = ModItems.ITEMS.registerSimpleBlockItem(WIND_CHIME_BLOCK);
 
     /**

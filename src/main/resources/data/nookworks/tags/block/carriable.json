@@ -11,6 +11,16 @@
     "nookworks:rice_polisher",
     "nookworks:noodle_maker",
     "nookworks:spawn_egg_brewer",
-    "nookworks:laser"
+    "nookworks:laser",
+    "nookworks:diesel_generator",
+    "nookworks:printing_press",
+    "nookworks:crusher",
+    "nookworks:compressor",
+    "nookworks:water_pump",
+    "nookworks:stirring_tank",
+    "nookworks:distiller",
+    "nookworks:condenser",
+    "nookworks:distillation_column",
+    "nookworks:spawner_controller"
   ]
 }

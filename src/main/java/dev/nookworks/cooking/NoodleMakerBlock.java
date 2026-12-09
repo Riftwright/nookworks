@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Noodle Maker: a hand-cranked machine clamped to a board, as noodle shops use - a sheet of udon dough goes in at
@@ -55,7 +56,7 @@ public class NoodleMakerBlock extends HandMachineBlock {
 
         @Override
         protected SoundEvent turnSound() {
-            return SoundEvents.WOOD_HIT;
+            return BlockSounds.event(SoundEvents.WOOD.hitSound());
         }
 
         @Override

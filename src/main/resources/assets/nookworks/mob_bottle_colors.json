@@ -111,6 +111,10 @@
     "#c87c4e",
     "#7e4528"
   ],
+  "minecraft:frostbite": [
+    "#8bb3b2",
+    "#2b505f"
+  ],
   "minecraft:ghast": [
     "#e8e3e3",
     "#b3aaaa"

@@ -195,8 +195,7 @@ final class R18FixTests {
         float dz = pile.dz(0);
         float[] here = PlacedBooksBlock.lieInWorld(level.getBlockState(at), yaw, dx, dz);
         check(helper, near(here[0], net.minecraft.util.Mth.wrapDegrees(yaw)) && near(here[1], dx) && near(here[2], dz), "laid in the world, as kept");
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(level, at.below(), new Vec3i(1, 2, 1), false, List.of());
+        StructureTemplate template = StructureTemplate.createFromWorld(level, at.below(), new Vec3i(1, 2, 1), "?", false, List.of());
 
         BlockPos turnedAt = helper.absolutePos(new BlockPos(4, 1, 4));
         template.placeInWorld(level, turnedAt, turnedAt, new StructurePlaceSettings().setRotation(Rotation.CLOCKWISE_90).setKnownShape(true),

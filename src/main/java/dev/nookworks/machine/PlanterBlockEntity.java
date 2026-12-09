@@ -15,7 +15,6 @@ import dev.nookworks.feature.DrawRights;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -49,6 +48,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
+import dev.nookworks.block.BlockSounds;
+import net.minecraft.core.HolderGetter;
 
 /**
  * Planter: holds 9 stacks of seeds and saplings and, powered by FE, plants them in the field in front of it:
@@ -266,7 +267,7 @@ public class PlanterBlockEntity extends BaseContainerBlockEntity implements Mach
 
     /** The client is told its reach alone (the outline of its field goes by it), never its stock or power. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (this.extraSide > 0) {
             tag.putInt(REACH_SIDE_KEY, this.extraSide);
@@ -339,7 +340,7 @@ public class PlanterBlockEntity extends BaseContainerBlockEntity implements Mach
                 level.gameEvent(GameEvent.BLOCK_PLACE, spot, GameEvent.Context.of(plant));
                 if (level.getGameTime() - this.heardAt >= HEARD_EVERY) {
                     this.heardAt = level.getGameTime();
-                    level.playSound(null, spot, plant.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.7F, 1.0F);
+                    BlockSounds.play(level, null, spot, plant.getSounds(level).placeSound(), SoundSource.BLOCKS, 0.7F, 1.0F);
                 }
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, spot.getX() + 0.5, spot.getY() + 0.3, spot.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0);
                 ItemStack planted = stack.copyWithCount(1);

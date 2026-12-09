@@ -19,7 +19,6 @@ import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -61,6 +60,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.minecraft.core.HolderGetter;
 
 /**
  * Repair Box: leave gear in it and it grinds the damage out, spending power and Liquid Experience.
@@ -220,7 +220,7 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
      * the slots themselves - it learns from the screen, when one is open.
      */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             output.putInt("Shown", this.shownStep());

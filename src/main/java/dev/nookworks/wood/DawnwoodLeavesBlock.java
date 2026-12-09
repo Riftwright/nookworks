@@ -7,7 +7,7 @@ import net.minecraft.util.ParticleUtils;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FallingParticlesLeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
+import java.util.Optional;
 
 /**
  * Dawnwood leaves. Their colour is drawn into the texture rather than taken from the biome, so the falling needles
@@ -17,7 +17,7 @@ public class DawnwoodLeavesBlock extends FallingParticlesLeavesBlock {
     private static final int NEEDLE_GREEN = 0xFF5A9638;
 
     public DawnwoodLeavesBlock(Properties properties) {
-        super(0.01F, AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties);
+        super(0.01F, Optional.empty(), properties);
     }
 
     @Override

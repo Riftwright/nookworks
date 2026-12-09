@@ -132,11 +132,12 @@ public class SpawnerControllerMenu extends AbstractContainerMenu {
         this.playerSlotsFrom = this.slots.size();
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new InventorySlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+                this.addSlot(new InventorySlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18,
+                        Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new InventorySlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
+            this.addSlot(new InventorySlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58, Slot.Section.HOTBAR));
         }
     }
 
@@ -223,7 +224,7 @@ public class SpawnerControllerMenu extends AbstractContainerMenu {
         private final SpawnerControllerExtensions.Extension extension;
 
         PageSlot(Container container, int index, int x, int y, SpawnerControllerExtensions.Extension extension) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.CONTAINER);
             this.extension = extension;
         }
 
@@ -241,8 +242,8 @@ public class SpawnerControllerMenu extends AbstractContainerMenu {
 
     /** The player's inventory: there only on a page that asks for it. */
     private final class InventorySlot extends Slot {
-        InventorySlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+        InventorySlot(Container container, int index, int x, int y, Slot.Section section) {
+            super(container, index, x, y, section);
         }
 
         @Override

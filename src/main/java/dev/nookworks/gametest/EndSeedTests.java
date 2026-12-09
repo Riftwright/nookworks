@@ -210,7 +210,7 @@ final class EndSeedTests {
         BlockState bud = helper.getBlockState(roofed.above());
         check(helper, bud.getCloneItemStack(level, helper.absolutePos(roofed.above()), false).is(ModCrops.END_SEED.get()),
                 "picking the bud gives a seed");
-        check(helper, Block.getDrops(bud, level, helper.absolutePos(roofed.above()), null).stream()
+        check(helper, Block.getDrops(bud, level, helper.absolutePos(roofed.above()), null, null, ItemStack.EMPTY).stream()
                 .allMatch(s -> s.is(ModCrops.END_SEED.get()) && s.getCount() == 1), "broken, it gives its seed back, one");
         check(helper, sprout.isValidBonemealTarget(level, helper.absolutePos(roofed.above()), bud, BonemealSource.INTERACTION), "under a roof it can still open, short");
         var drawn = BuiltInRegistries.BLOCK.getDataMap(EndSeedPlant.DATA_MAP).keySet();

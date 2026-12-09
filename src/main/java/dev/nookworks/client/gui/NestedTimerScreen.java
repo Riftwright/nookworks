@@ -48,8 +48,8 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         MachineStyle.panel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         MachineStyle.bay(graphics, this.leftPos + 5, this.topPos + 16, this.imageWidth - 10, STATUS_Y - 3 - 16);
         for (int row = 1; row < 3; row++) {
@@ -83,7 +83,7 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         int intervalTicks = NestedTimerBlockEntity.INTERVALS[this.interval.shown()];
         int pulseCount = this.pulses.shown() + 1;
@@ -96,8 +96,14 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
                 MachineStyle.toneColour(this.tone()), false);
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.isHovering(this.imageWidth - 17, STATUS_Y, 10, 12, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(this.font, List.of(Component.translatable(K + "output")), Optional.empty(),
                     mouseX, mouseY);
@@ -107,7 +113,6 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
             graphics.setTooltipForNextFrame(this.font, List.of(this.status()), Optional.empty(), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     private void row(GuiGraphicsExtractor graphics, int row, Component name, Component value) {

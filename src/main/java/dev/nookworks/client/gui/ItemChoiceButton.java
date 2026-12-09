@@ -49,9 +49,11 @@ public class ItemChoiceButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    protected void extractContents(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         this.active = this.enabled.getAsBoolean();
-        MachineStyle.button(g, this.getX(), this.getY(), SIZE, SIZE, this.active && this.isHoveredOrFocused(), this.active);
+        MachineStyle.button(g, this.getX(), this.getY(), SIZE, SIZE, this.active && (this.isHovered() || this.isFocused()), this.active);
         g.item(this.shown.get(), this.getX() + 1, this.getY() + 1);
         if (this.isHovered()) {
             List<Component> lines = new java.util.ArrayList<>();

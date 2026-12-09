@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import dev.nookworks.machine.MachineTuning;
-import net.minecraft.util.Mth;
+import dev.nookworks.Clamp;
 
 /**
  * What a Spawner Controller imposes on its linked spawners.
@@ -46,9 +46,9 @@ public record SpawnerSettings(boolean enabled, int interval, int count, int maxN
     }
 
     public SpawnerSettings {
-        interval = Mth.clamp(interval, MIN_INTERVAL, MAX_INTERVAL);
-        count = Mth.clamp(count, 1, MAX_COUNT);
-        maxNearby = Mth.clamp(maxNearby, 1, MAX_NEARBY);
+        interval = Clamp.clamp(interval, MIN_INTERVAL, MAX_INTERVAL);
+        count = Clamp.clamp(count, 1, MAX_COUNT);
+        maxNearby = Clamp.clamp(maxNearby, 1, MAX_NEARBY);
     }
 
     /**

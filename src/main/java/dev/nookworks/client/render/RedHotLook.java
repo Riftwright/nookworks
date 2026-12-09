@@ -9,6 +9,7 @@ import dev.nookworks.quench.Quenching;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.network.chat.Component;
@@ -17,7 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -45,7 +46,7 @@ public final class RedHotLook {
     }
 
     public static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterConditionalItemModelPropertyEvent event) -> event.register(TYPE, StillHot.MAP_CODEC));
+        modEventBus.addListener((RegisterEvent event) -> event.register(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, TYPE, () -> StillHot.MAP_CODEC));
         NeoForge.EVENT_BUS.addListener(RedHotLook::tooltip);
     }
 

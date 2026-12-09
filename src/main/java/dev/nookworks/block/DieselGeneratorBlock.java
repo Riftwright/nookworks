@@ -43,6 +43,9 @@ import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import dev.nookworks.fluid.PipePorts;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * See {@link DieselGeneratorBlockEntity}. A heavy cabinet with a radiator for its front and an exhaust stack on its
@@ -175,5 +178,16 @@ public class DieselGeneratorBlock extends MachineBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof DieselGeneratorBlockEntity gen ? gen.comparatorSignal() : 0;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BodyShapes.DIESEL_GENERATOR.get(state.getValue(FACING));
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 }

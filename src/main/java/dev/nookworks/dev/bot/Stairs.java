@@ -181,7 +181,7 @@ public final class Stairs {
      *  the deep's tuff, calcite and dripstone. */
     public static boolean deepRock(BlockState state) {
         return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(Blocks.CALCITE) || state.is(Blocks.DRIPSTONE_BLOCK)
-                || state.is(Blocks.POINTED_DRIPSTONE) || state.is(Blocks.SMOOTH_BASALT) || state.is(Tags.Blocks.ORES)
+                || state.is(Blocks.POINTED_DRIPSTONE) || state.is(Blocks.SMOOTH_BASALT) || state.is(Tags.BlockItems.ORES.block())
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(Blocks.MOSS_BLOCK);
     }
 
@@ -189,7 +189,7 @@ public final class Stairs {
     public static List<BlockPos> ores(BlockGetter level, Step s) {
         List<BlockPos> out = new ArrayList<>();
         for (BlockPos p : shell(s)) {
-            if (level.getBlockState(p).is(Tags.Blocks.ORES)) {
+            if (level.getBlockState(p).is(Tags.BlockItems.ORES.block())) {
                 out.add(p);
             }
         }

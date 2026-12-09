@@ -52,7 +52,7 @@ public record CarriedBlock(List<Part> parts) {
                 .apply(instance, (offset, state, data) -> new Part(offset, state, data.orElse(null))));
         public static final StreamCodec<ByteBuf, Part> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Part::offset,
-                ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), Part::state,
+                ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byIdOrThrow, Block.BLOCK_STATE_REGISTRY::getIdOrThrow), Part::state,
                 ByteBufCodecs.OPTIONAL_COMPOUND_TAG, part -> Optional.ofNullable(part.data()),
                 (offset, state, data) -> new Part(offset, state, data.orElse(null)));
 

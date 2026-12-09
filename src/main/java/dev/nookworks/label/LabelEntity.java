@@ -144,7 +144,9 @@ public class LabelEntity extends HangingEntity {
     /** It stays while the face it is stuck to is still behind it, and nothing solid lies where the card does. */
     @Override
     public boolean survives() {
-        return this.backed(this.level()) && !this.hasLevelCollision(this.getBoundingBox().deflate(1.0E-4)) && this.canCoexist(false);
+        AABB card = this.getBoundingBox().deflate(1.0E-4);
+        return this.backed(this.level()) && !this.collidesWithBlocks(card) && this.level().noBorderCollision(this, card)
+                && this.canCoexist(false);
     }
 
     /**

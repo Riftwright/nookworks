@@ -8,7 +8,6 @@ import com.mojang.logging.LogUtils;
 import dev.nookworks.registry.ModTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -25,6 +24,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
+import dev.nookworks.Clamp;
+import net.minecraft.core.HolderGetter;
 
 /**
  * A Dock-a-Daemon Door's lower half, as the client needs it to draw the world beyond: whether it is the home door (which
@@ -76,7 +77,7 @@ public class DaemonDoorBlockEntity extends BlockEntity {
             return to; // as it was first seen: no slide
         }
         float span = Math.abs(to - this.slideFrom) * SLIDE_TICKS;
-        float t = span <= 0 ? 1 : Mth.clamp((float) ((now - this.slideStart) / span), 0.0F, 1.0F);
+        float t = span <= 0 ? 1 : Clamp.clamp((float) ((now - this.slideStart) / span), 0.0F, 1.0F);
         t = t * t * (3 - 2 * t);
         return Mth.lerp(t, this.slideFrom, to);
     }
@@ -126,7 +127,7 @@ public class DaemonDoorBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             if (this.level instanceof ServerLevel server) {

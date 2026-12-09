@@ -125,8 +125,7 @@ final class StructureCopyTests {
         BlockPos a = StructureTemplate.transform(BlockPos.ZERO, mirror, rotation, BlockPos.ZERO);
         BlockPos b = StructureTemplate.transform(new BlockPos(SIZE.getX() - 1, 0, SIZE.getZ() - 1), mirror, rotation, BlockPos.ZERO);
         BlockPos at = helper.absolutePos(new BlockPos(1 - Math.min(a.getX(), b.getX()), 5, 1 - Math.min(a.getZ(), b.getZ())));
-        StructureTemplate template = new StructureTemplate();
-        template.fillFromWorld(level, origin, SIZE, true, List.of());
+        StructureTemplate template = StructureTemplate.createFromWorld(level, origin, SIZE, "?", true, List.of());
         template.placeInWorld(level, at, at, new StructurePlaceSettings().setMirror(mirror).setRotation(rotation), level.getRandom(), Block.UPDATE_ALL);
 
         AABB copyBox = AABB.encapsulatingFullBlocks(at.offset(-SIZE.getX(), 0, -SIZE.getZ()), at.offset(SIZE.getX(), SIZE.getY(), SIZE.getZ()));

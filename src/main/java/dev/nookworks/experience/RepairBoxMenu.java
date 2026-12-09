@@ -53,7 +53,7 @@ public class RepairBoxMenu extends AbstractContainerMenu implements TabbedMenu {
         int columns = container.getContainerSize() / 2;
         int left = slotLeft(columns);
         for (int i = 0; i < container.getContainerSize(); i++) {
-            this.addSlot(new Slot(container, i, left + (i % columns) * 18, SLOT_Y + (i / columns) * 18) {
+            this.addSlot(new Slot(container, i, left + (i % columns) * 18, SLOT_Y + (i / columns) * 18, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return RepairBoxBlockEntity.repairable(stack);

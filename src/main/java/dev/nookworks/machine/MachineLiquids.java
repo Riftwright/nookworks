@@ -47,7 +47,7 @@ public final class MachineLiquids implements LiquidTab.Tanks {
 
     /** Whether a tank of {@code kind} holds {@code fluid}: by its gauge's rule, mercury by its own. */
     private static boolean holds(GuiTank.Kind kind, Fluid fluid) {
-        return kind == GuiTank.Kind.MERCURY ? fluid.isSame(MercuryFluids.SOURCE.get()) : GaugePouring.holds(kind, fluid);
+        return kind == GuiTank.Kind.MERCURY ? fluid == MercuryFluids.SOURCE.get() : GaugePouring.holds(kind, fluid);
     }
 
     /** Only a machine with a tank shown flowing in takes anything (not the Electric Furnace, which gives experience). */

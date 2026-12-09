@@ -244,7 +244,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
             return true;
         }
         var given = recipe.liquid().get();
-        return (this.liquidStored() == 0 || this.liquid.getResource(0).getFluid().isSame(given.getFluid()))
+        return (this.liquidStored() == 0 || this.liquid.getResource(0).getFluid() == given.getFluid())
                 && LIQUID_TANK - this.liquidStored() >= given.getAmount();
     }
 

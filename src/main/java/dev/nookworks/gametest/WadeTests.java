@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Bodies move through our fluids (WadeFluidType): NeoForge 26.3 left anyone in a modded fluid frozen, not even falling,
+ * Bodies move through our fluids (KeptFluid#move, WadeFluidType's until 26.4): NeoForge 26.3 left anyone in a modded fluid frozen, not even falling,
  * unless the fluid moved them itself (the user, 2026-11-04: 「植物油踏むと、全く動けなくなる」).
  */
 final class WadeTests {

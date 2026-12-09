@@ -32,7 +32,7 @@ public record WandBox(GlobalPos first, Optional<BlockPos> second, BlockState tem
     public static final StreamCodec<RegistryFriendlyByteBuf, WandBox> STREAM_CODEC = StreamCodec.composite(
             GlobalPos.STREAM_CODEC, WandBox::first,
             ByteBufCodecs.optional(BlockPos.STREAM_CODEC), WandBox::second,
-            ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), WandBox::template,
+            ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byIdOrThrow, Block.BLOCK_STATE_REGISTRY::getIdOrThrow), WandBox::template,
             WandBox::new);
 
     public WandBox withSecond(BlockPos pos) {

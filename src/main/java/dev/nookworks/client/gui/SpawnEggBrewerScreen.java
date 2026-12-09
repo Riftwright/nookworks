@@ -1,6 +1,7 @@
 package dev.nookworks.client.gui;
 
 import java.util.List;
+import java.util.Optional;
 
 import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.machine.MachineStatus;
@@ -12,6 +13,7 @@ import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -49,9 +51,11 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         this.leftPos -= this.tabs.fit(this.children()); // first: all that follows is drawn from the left edge
-        super.extractBackground(graphics, mouseX, mouseY, a);
+        super.extractBackground(graphics);
         this.tabs.extractBackground(graphics, mouseX, mouseY); // under the panel, which covers their inner edge
         int x = this.leftPos;
         int y = this.topPos;
@@ -70,8 +74,14 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
         MachineStyle.bar(graphics, x + 7, y + 38, 18, 5, (float) this.menu.fuel() / SpawnEggBrewerBlockEntity.BREWS_PER_FUEL);
     }
 
+    /** Slots drawn as ours: the empty inputs show what goes in them, faded ({@link #drawSlot}). */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+    protected void updateSlotWidgets() {
+        this.setSlotWidgets(DrawnSlot.all(this, this::drawSlot));
+    }
+
+    private void drawSlot(GuiGraphicsExtractor graphics, DrawnSlot drawn) {
+        Slot slot = drawn.slot();
         if (slot.index < 3 && !slot.hasItem()) {
             ItemStack hint = switch (slot.index) {
                 case SpawnEggBrewerBlockEntity.BOTTLE -> MobBottleItem.filled(EntityTypes.PIG);
@@ -81,7 +91,7 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
             MachineStyle.ghost(graphics, hint, slot.x, slot.y);
             return;
         }
-        super.extractSlot(graphics, slot, mouseX, mouseY);
+        drawn.drawItem(graphics);
     }
 
     private MachineStatus status() {
@@ -92,7 +102,7 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         graphics.text(this.font, Component.translatable("gui.nookworks.spawn_egg_brewer.fuel"), 8, 28, MachineStyle.DIM, false);
@@ -108,8 +118,14 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
 
     /** A click on a tab is no click outside the screen: it throws nothing. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !this.tabs.inside(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !this.tabs.inside(mouseX, mouseY);
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     @Override
@@ -117,8 +133,14 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
         return this.tabs.mouseClicked(event) || super.mouseClicked(event, doubleClick);
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.getCarried().isEmpty()) {
             List<Component> tabbed = this.tabs.tooltip(mouseX, mouseY);
             if (!tabbed.isEmpty()) {
@@ -126,6 +148,5 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
                 return;
             }
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 }

@@ -14,7 +14,6 @@ import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -38,6 +37,7 @@ import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.minecraft.core.HolderGetter;
 
 /**
  * Copper Tank: sixteen buckets of what the copper line carries - water, vegetable oil or biodiesel, one at a time -
@@ -79,8 +79,8 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
 
     /** What the copper line carries, ours or another mod's water. */
     public static boolean holds(Fluid fluid) {
-        return fluid.isSame(Fluids.WATER) || fluid.isSame(OilFluids.SOURCE.get()) || fluid.isSame(OilFluids.BIODIESEL.get())
-                || fluid.isSame(OilFluids.METHANOL.get()) || fluid.isSame(OilFluids.WOOD_VINEGAR.get());
+        return fluid == Fluids.WATER || fluid == OilFluids.SOURCE.get() || fluid == OilFluids.BIODIESEL.get()
+                || fluid == OilFluids.METHANOL.get() || fluid == OilFluids.WOOD_VINEGAR.get();
     }
 
     public FluidStacksResourceHandler fluidHandler() {
@@ -326,7 +326,7 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
 
     /** The client is told which liquid is in the window (WindowFluid), with every change of the block's state. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return WindowFluid.tag(this.amount() > 0 ? this.resource().getFluid() : Fluids.EMPTY);
     }
 

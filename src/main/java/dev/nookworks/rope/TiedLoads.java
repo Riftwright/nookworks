@@ -44,6 +44,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Tying blocks with rope and hoisting them (the user, 2026-11-10; DECISIONS "Tying blocks with rope and hoisting them").
@@ -250,7 +251,7 @@ public final class TiedLoads {
         if (step <= 0) {
             return false;
         }
-        level.playSound(null, load.getX(), load.getY() + 0.5, load.getZ(), state.getSoundType().getHitSound(), SoundSource.BLOCKS, 0.5F, 0.75F);
+        BlockSounds.play(level, null, load.getX(), load.getY() + 0.5, load.getZ(), state.getSounds(level).hitSound(), SoundSource.BLOCKS, 0.5F, 0.75F);
         if (load.hit(step, level.getGameTime())) {
             breakBy(level, load, player);
         }

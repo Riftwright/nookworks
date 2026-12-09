@@ -65,6 +65,23 @@ import net.minecraft.world.level.material.Fluid;
  * before putting things on someone's land.
  */
 final class CompatTests {
+    /**
+     * 26.4 folded each liquid's flowing half into the liquid (one fluid a kind, as vanilla's water). A world saved before
+     * names nookworks:flowing_x among a chunk's pending fluid ticks, where one unknown id drops every tick of the chunk:
+     * each old id reads as its liquid (RenamedIds), and an id never ours still reads as nothing.
+     */
+    private static void flowingIdsLoadAsTheirLiquids(GameTestHelper helper) {
+        var liquids = java.util.Map.of("flowing_vegetable_oil", OilFluids.SOURCE.get(), "flowing_biodiesel", OilFluids.BIODIESEL.get(),
+                "flowing_methanol", OilFluids.METHANOL.get(), "flowing_wood_vinegar", OilFluids.WOOD_VINEGAR.get(),
+                "flowing_mercury", MercuryFluids.SOURCE.get(), "flowing_liquid_experience", dev.nookworks.experience.ExperienceFluids.SOURCE.get());
+        liquids.forEach((old, liquid) -> check(helper,
+                net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(dev.nookworks.Nookworks.id(old)) == liquid,
+                "nookworks:" + old + " reads as " + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(liquid)));
+        check(helper, net.minecraft.core.registries.BuiltInRegistries.FLUID.getValue(dev.nookworks.Nookworks.id("flowing_nothing"))
+                == net.minecraft.world.level.material.Fluids.EMPTY, "an id never ours reads as no fluid");
+        helper.succeed();
+    }
+
     static void register() {
         NookworksGameTests.test("compat_hooks_wait_for_their_mods", CompatTests::compatHooksWaitForTheirMods);
         NookworksGameTests.test("other_mods_salt_and_eggs_go_in", CompatTests::otherModsSaltAndEggsGoIn);
@@ -72,6 +89,7 @@ final class CompatTests {
         NookworksGameTests.test("planter_asks_as_its_owner", CompatTests::planterAsksAsItsOwner);
         NookworksGameTests.test("mob_bottle_lets_claims_decide_first", CompatTests::mobBottleLetsClaimsDecideFirst);
         NookworksGameTests.test("english_names_read_as_the_game_reads_them", CompatTests::englishNamesReadAsTheGameReadsThem);
+        NookworksGameTests.test("flowing_ids_load_as_their_liquids", CompatTests::flowingIdsLoadAsTheirLiquids);
     }
 
     /**
@@ -257,7 +275,7 @@ final class CompatTests {
             check(helper, new ItemStack(tagged.item()).is(item(tagged.tag())), tagged.item() + " is in #" + tagged.tag());
         }
         check(helper, OilFluids.SOURCE.get().defaultFluidState().is(fluid("c:vegetable_oil"))
-                && OilFluids.FLOWING.get().defaultFluidState().is(fluid("c:plantoil")), "vegetable oil, and Immersive Engineering's plant oil");
+                && OilFluids.SOURCE.get().getFlowing(7).is(fluid("c:plantoil")), "vegetable oil, and Immersive Engineering's plant oil");
         check(helper, OilFluids.BIODIESEL.get().defaultFluidState().is(fluid("c:biodiesel")), "biodiesel");
         check(helper, MercuryFluids.SOURCE.get().defaultFluidState().is(fluid("c:mercury")), "mercury");
         helper.succeed();

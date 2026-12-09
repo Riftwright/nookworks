@@ -26,7 +26,6 @@ import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -63,6 +62,7 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureSpawnOverride;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.event.EventHooks;
+import dev.nookworks.Clamp;
 
 /**
  * The If's terrain: vanilla's overworld as vanilla's own code defines it, so another mod's changes to the overworld do
@@ -202,8 +202,8 @@ public class IfChunkGenerator extends NoiseBasedChunkGenerator {
                     BlockPos ground = topNonColliding(region, type, x, z);
                     if (type.canSummon() && SpawnPlacements.isSpawnPositionOk(type, region, ground)) {
                         float width = type.getWidth();
-                        double fx = Mth.clamp(x, (double) x0 + width, x0 + 16.0 - width);
-                        double fz = Mth.clamp(z, (double) z0 + width, z0 + 16.0 - width);
+                        double fx = Clamp.clamp(x, (double) x0 + width, x0 + 16.0 - width);
+                        double fz = Clamp.clamp(z, (double) z0 + width, z0 + 16.0 - width);
                         if (!region.noCollision(type.getSpawnAABB(fx, ground.getY(), fz)) || !SpawnPlacements.checkSpawnRules(type, region,
                                 EntitySpawnReason.CHUNK_GENERATION, BlockPos.containing(fx, ground.getY(), fz), region.getRandom())) {
                             continue; // (as vanilla's: tried again at the same spot)
@@ -251,13 +251,12 @@ public class IfChunkGenerator extends NoiseBasedChunkGenerator {
 
     /**
      * {@code attribute} at {@code pos} as vanilla's own biome there sets it over the dimension's, where the level's
-     * environment would read the server's biome - read as a chunk being made reads it: the biome at the block's centre,
-     * at the noise's resolution unless the attribute asks for the full one.
+     * environment would read the server's biome - read as the environment reads it: the biome at the block (26.4 keeps
+     * biomes block by block; until 26.3 it was at the noise's resolution unless the attribute asked for the full one).
      */
     private <V> V vanillaAttribute(LevelReader level, EnvironmentAttribute<V> attribute, BlockPos pos) {
         V dimension = level.dimensionType().attributes().applyModifier(attribute, attribute.defaultValue());
-        Holder<Biome> biome = attribute.isFullResolutionBiomes() ? level.getBiomeManager().getBiome(pos)
-                : level.getBiomeManager().getNoiseBiomeAtPosition(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        Holder<Biome> biome = level.getBiome(pos);
         return this.vanilla(biome).getAttributes().applyModifier(attribute, dimension);
     }
 

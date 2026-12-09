@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.Nookworks;
 import dev.nookworks.mobcapture.MobBottleItem;
 import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -30,7 +31,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * The colours a filled Mob Bottle's contents take, so a shelf of them can be told apart: the two colours of the mob's
@@ -112,9 +113,10 @@ public final class MobBottleColors {
         }
     }
 
+    /** The tint source's type, in vanilla's client registry of them since 26.4. */
     @SubscribeEvent
-    static void registerTint(RegisterColorHandlersEvent.ItemTintSources event) {
-        event.register(Nookworks.id("captured_mob"), Tint.CODEC);
+    static void registerTint(RegisterEvent event) {
+        event.register(ClientRegistries.ITEM_TINT_SOURCE_TYPE, Nookworks.id("captured_mob"), () -> Tint.CODEC);
     }
 
     @SubscribeEvent

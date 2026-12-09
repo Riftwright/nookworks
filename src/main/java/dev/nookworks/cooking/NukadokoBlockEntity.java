@@ -10,7 +10,6 @@ import com.mojang.logging.LogUtils;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -29,6 +28,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.minecraft.core.HolderGetter;
 
 /**
  * A tub of Nukadoko (salted, fermenting rice bran): up to {@link #SLOTS} vegetables buried in it, each pickling for its
@@ -188,7 +188,7 @@ public class NukadokoBlockEntity extends BlockEntity implements Readout {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         try (var reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             var output = TagValueOutput.createWithContext(reporter, registries);
             ContainerHelper.saveAllItems(output, this.items, true);

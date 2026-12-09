@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
 }
 
@@ -125,6 +125,11 @@ neoForge {
             // each takes up to a quarter of the machine's memory.
             jvmArguments.add '-Xmx' + review.getProperty('heap', '4G')
             // -PagentWindow=1280x720 opens a bigger window, for listing screenshots; the default stays small.
+            // -PagentVision=HZ starts NookAI's eyes with the game (dev.nookworks.client.dev.vision.VisionStream):
+            // the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            if (project.hasProperty('agentVision')) {
+                systemProperty 'nookworks.vision', project.property('agentVision').toString()
+            }
             if (project.hasProperty('agentWindow')) {
                 def size = project.property('agentWindow').toString().split('x')
                 programArguments.addAll '--width', size[0], '--height', size[1]
@@ -228,12 +233,10 @@ configurations {
 dependencies {
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
-    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${jei_minecraft_version}-neoforge-api:${jei_version}"
+    // Not run in development until JEI and Jade have 26.4 builds.
     compileOnly "maven.modrinth:jade:${jade_version}"
-    localRuntime "maven.modrinth:jade:${jade_version}"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
@@ -328,6 +331,7 @@ tasks.named('jar') {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.compilerArgs += ['-Xmaxerrs', '10000'] // the port: every error at once
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.

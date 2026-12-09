@@ -17,7 +17,8 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -26,7 +27,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.client.NookworksClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -100,23 +101,27 @@ public final class MirrorLight {
     /** A table not read for this long is taken whole from the next reading: the light may have changed since (ms). */
     private static final long STALE_MS = 500;
 
+    /** What a table is drawn into: its one texture of floats, no depth. */
+    public static final RenderPassLayout LAYOUT = RenderPassLayout.simple("Nookworks mirror light", GpuFormat.RGBA16_FLOAT);
+
+    /** The table's part this frame, read off the pack's picture (a triangle over the whole table: 26.4's screen triangle). */
     public static final RenderPipeline READ = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Nookworks.id("pipeline/mirror_light"))
-            .withVertexShader("core/screenquad")
+            .withVertexShader("core/screentriangle")
             .withFragmentShader(Nookworks.id("core/mirror_light"))
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
-            .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_COLOR))
+            .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
 
     /** A new table begun as the game's own lightmap, copied (by the game's own copying shader): what a level not yet read is lit by. */
     public static final RenderPipeline START = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Nookworks.id("pipeline/mirror_light_start"))
-            .withVertexShader("core/screenquad")
+            .withVertexShader("core/screentriangle")
             .withFragmentShader("core/blit_screen")
             .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
 
@@ -151,8 +156,9 @@ public final class MirrorLight {
             this.texture = device.createTexture("Nookworks mirror light " + index,
                     GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT, GpuFormat.RGBA16_FLOAT, 16, 16, 1, 1);
             this.view = device.createTextureView(this.texture);
-            try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Nookworks mirror light start", this.view, Optional.empty())) {
-                pass.setPipeline(RenderSystem.getCompiledPipeline(START));
+            try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Nookworks mirror light start", LAYOUT, this.view,
+                    Optional.empty())) {
+                pass.setPipeline(RenderSystem.getCompiledPipeline(START, pass.activeSubpass()));
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("InSampler", Minecraft.getInstance().gameRenderer.levelLightmap(),
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
@@ -249,8 +255,9 @@ public final class MirrorLight {
         table.read = now;
         GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(board,
                 new Vector4f(gain, MARGIN, PEAK, weight), new Vector3f(EDGE, zeroToOne ? 1 : 0, 0), over);
-        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror light", table.view, Optional.empty())) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(READ));
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror light", LAYOUT, table.view,
+                Optional.empty())) {
+            pass.setPipeline(RenderSystem.getCompiledPipeline(READ, pass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transform);
             pass.setUniform("Sampler0", picture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));

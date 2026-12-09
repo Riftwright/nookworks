@@ -40,7 +40,6 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.ShelfBlock;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -61,6 +60,8 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 
 /**
  * Dawnwood, the wood grown from a Rare Seed, and the wooden supports, one per wood.
@@ -73,10 +74,10 @@ import net.neoforged.neoforge.registries.DeferredItem;
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class ModWoods {
-    public static final BlockSetType DAWNWOOD_SET = BlockSetType.register(new BlockSetType("nookworks:dawnwood"));
-    public static final WoodType DAWNWOOD_TYPE = WoodType.register(new WoodType("nookworks:dawnwood", DAWNWOOD_SET));
+    public static final BlockSetType DAWNWOOD_SET = BlockSetType.DEFAULT_WOOD;
+    public static final WoodType DAWNWOOD_TYPE = new WoodType("nookworks:dawnwood", DAWNWOOD_SET);
     public static final ResourceKey<Feature> DAWNWOOD_TREE = ResourceKey.create(Registries.FEATURE, Nookworks.id("dawnwood"));
-    public static final TreeGrower DAWNWOOD_GROWER = new TreeGrower("nookworks:dawnwood", WeightedList.of(DAWNWOOD_TREE),
+    public static final TreeGrower DAWNWOOD_GROWER = new TreeGrower(WeightedList.of(DAWNWOOD_TREE),
             WeightedList.of(), WeightedList.of(), DAWNWOOD_TREE);
 
     private static final MapColor HEARTWOOD = MapColor.TERRACOTTA_LIGHT_GREEN;
@@ -108,13 +109,13 @@ public final class ModWoods {
             "dawnwood_pressure_plate", p -> new PressurePlateBlock(DAWNWOOD_SET, p),
             p -> wood(p).forceSolidOn().noCollision().strength(0.5F).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<DawnwoodLeavesBlock> DAWNWOOD_LEAVES = ModBlocks.BLOCKS.registerBlock("dawnwood_leaves",
-            DawnwoodLeavesBlock::new, p -> p.mapColor(MapColor.PLANT).strength(0.2F).randomTicks().sound(SoundType.GRASS)
+            DawnwoodLeavesBlock::new, p -> p.mapColor(MapColor.PLANT).strength(0.2F).randomTicks().sound(BlockSoundSets.GRASS)
                     .noOcclusion().isValidSpawn((state, level, pos, type) -> false).isSuffocating((s, l, p2) -> false)
                     .isViewBlocking((s, l, p2, near) -> false).ignitedByLava().pushReaction(PushReaction.POPPED)
                     .isRedstoneConductor((s, l, p2) -> false));
     public static final DeferredBlock<SaplingBlock> DAWNWOOD_SAPLING = ModBlocks.BLOCKS.registerBlock("dawnwood_sapling",
             p -> new SaplingBlock(DAWNWOOD_GROWER, p), p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks()
-                    .instabreak().sound(SoundType.GRASS).pushReaction(PushReaction.POPPED));
+                    .instabreak().sound(BlockSoundSets.GRASS).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<FlowerPotBlock> POTTED_DAWNWOOD_SAPLING = ModBlocks.BLOCKS.registerBlock(
             "potted_dawnwood_sapling", p -> new FlowerPotBlock(() -> (FlowerPotBlock) Blocks.FLOWER_POT, DAWNWOOD_SAPLING, p),
             p -> p.instabreak().noOcclusion().pushReaction(PushReaction.POPPED));
@@ -129,7 +130,7 @@ public final class ModWoods {
             "dawnwood_wall_hanging_sign", p -> new WallHangingSignBlock(DAWNWOOD_TYPE, p),
             p -> sign(wallOf(p, DAWNWOOD_HANGING_SIGN.get())));
     public static final DeferredBlock<ShelfBlock> DAWNWOOD_SHELF = ModBlocks.BLOCKS.registerBlock("dawnwood_shelf", ShelfBlock::new,
-            p -> p.mapColor(HEARTWOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.SHELF).ignitedByLava().strength(2.0F, 3.0F));
+            p -> p.mapColor(HEARTWOOD).instrument(NoteBlockInstrument.BASS).sound(BlockSoundSets.SHELF).ignitedByLava().strength(2.0F, 3.0F));
 
     /** Every block item of the set, in creative-tab order. The sapling's item is the Rare Seed. */
     public static final List<DeferredItem<? extends BlockItem>> DAWNWOOD_ITEMS = new ArrayList<>();
@@ -154,10 +155,11 @@ public final class ModWoods {
         DAWNWOOD_ITEMS.add(ModItems.ITEMS.registerSimpleBlockItem(DAWNWOOD_SHELF));
     }
 
+    /** Set on the water in front of a dispenser, as vanilla's boats are (vanilla's own boat behaviour: 2026-11-24 audit). */
     public static final DeferredItem<BoatItem> DAWNWOOD_BOAT = ModItems.ITEMS.registerItem("dawnwood_boat",
-            p -> new BoatItem(ModEntities.DAWNWOOD_BOAT.get(), p), p -> p.stacksTo(1));
+            BoatItem::new, p -> p.stacksTo(1).spawns(ModEntities.DAWNWOOD_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT));
     public static final DeferredItem<BoatItem> DAWNWOOD_CHEST_BOAT = ModItems.ITEMS.registerItem("dawnwood_chest_boat",
-            p -> new BoatItem(ModEntities.DAWNWOOD_CHEST_BOAT.get(), p), p -> p.stacksTo(1));
+            BoatItem::new, p -> p.stacksTo(1).spawns(ModEntities.DAWNWOOD_CHEST_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT));
 
     /** A sign's properties, as vanilla gives its own: no collision, soft, and catching from lava. */
     private static BlockBehaviour.Properties sign(BlockBehaviour.Properties p) {
@@ -185,8 +187,8 @@ public final class ModWoods {
             boolean nether = wood.equals("crimson") || wood.equals("warped");
             DeferredBlock<SupportBlock> block = ModBlocks.BLOCKS.registerBlock(wood + "_support", SupportBlock::new, p -> {
                 p.mapColor(planksColour(wood)).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
-                        .sound(nether ? SoundType.NETHER_WOOD : wood.equals("bamboo") ? SoundType.BAMBOO_WOOD
-                                : wood.equals("cherry") ? SoundType.CHERRY_WOOD : SoundType.WOOD);
+                        .sound(nether ? BlockSoundSets.NETHER_WOOD : wood.equals("bamboo") ? BlockSoundSets.BAMBOO_WOOD
+                                : wood.equals("cherry") ? BlockSoundSets.CHERRY_WOOD : BlockSoundSets.WOOD);
                 return nether ? p : p.ignitedByLava();
             });
             blocks.put(wood, block);
@@ -257,8 +259,8 @@ public final class ModWoods {
     private static BlockBehaviour.Properties furniture(BlockBehaviour.Properties p, String wood) {
         boolean nether = wood.equals("crimson") || wood.equals("warped");
         p.mapColor(planksColour(wood)).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).noOcclusion()
-                .sound(nether ? SoundType.NETHER_WOOD : wood.equals("bamboo") ? SoundType.BAMBOO_WOOD
-                        : wood.equals("cherry") ? SoundType.CHERRY_WOOD : SoundType.WOOD);
+                .sound(nether ? BlockSoundSets.NETHER_WOOD : wood.equals("bamboo") ? BlockSoundSets.BAMBOO_WOOD
+                        : wood.equals("cherry") ? BlockSoundSets.CHERRY_WOOD : BlockSoundSets.WOOD);
         return nether ? p : p.ignitedByLava();
     }
 
@@ -279,7 +281,7 @@ public final class ModWoods {
     }
 
     private static BlockBehaviour.Properties wood(BlockBehaviour.Properties p) {
-        return p.mapColor(HEARTWOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.WOOD).ignitedByLava();
+        return p.mapColor(HEARTWOOD).instrument(NoteBlockInstrument.BASS).sound(BlockSoundSets.WOOD).ignitedByLava();
     }
 
     /** Loads this class, so its blocks and items are registered with the rest. */

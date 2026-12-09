@@ -149,7 +149,23 @@
       "required": false
     },
     {
+      "id": "minecraft:snow_bricks",
+      "required": false
+    },
+    {
       "id": "minecraft:calcite",
+      "required": false
+    },
+    {
+      "id": "minecraft:calcite_pillar",
+      "required": false
+    },
+    {
+      "id": "minecraft:polished_calcite",
+      "required": false
+    },
+    {
+      "id": "minecraft:polished_calcite_bricks",
       "required": false
     },
     {

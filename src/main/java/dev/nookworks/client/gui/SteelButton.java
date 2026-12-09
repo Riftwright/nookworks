@@ -22,8 +22,8 @@ public class SteelButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        MachineStyle.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active && this.isHoveredOrFocused(),
+    protected void extractContents(GuiGraphicsExtractor g) {
+        MachineStyle.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.active && (this.isHovered() || this.isFocused()),
                 this.active);
         int colour = this.active ? MachineStyle.TEXT : MachineStyle.DIM;
         g.centeredText(Minecraft.getInstance().font, this.getMessage(), this.getX() + this.getWidth() / 2,

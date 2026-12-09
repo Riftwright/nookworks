@@ -36,15 +36,18 @@
     "ServerPlayerGameModeMixin",
     "CrossCollisionJoinMixin",
     "WallBlockJoinMixin",
-    "PaintingMixin"
+    "PaintingMixin",
+    "IgniteDispenseBehaviorMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
     "client.CreateWorldMoreTabMixin",
     "client.EnchantmentScreenMixin",
+    "client.EnchantmentOptionButtonMixin",
     "client.AbstractContainerScreenMixin",
     "client.ClientLevelMirrorMixin",
-    "client.GameRendererMirrorLightMixin"
+    "client.GameRendererMirrorLightMixin",
+    "client.EntityRenderersPaintingMixin"
   ],
   "injectors": {
     "defaultRequire": 0

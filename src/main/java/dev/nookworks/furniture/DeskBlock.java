@@ -144,7 +144,7 @@ public class DeskBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        boolean water = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
+        boolean water = context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER);
         BlockState state = this.defaultBlockState().setValue(WATERLOGGED, water);
         for (Direction side : Direction.Plane.HORIZONTAL) {
             state = state.setValue(joined(side), context.getLevel().getBlockState(context.getClickedPos().relative(side)).getBlock() instanceof DeskBlock);
@@ -201,7 +201,7 @@ public class DeskBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

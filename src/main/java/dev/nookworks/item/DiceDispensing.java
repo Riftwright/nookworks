@@ -1,22 +1,18 @@
 package dev.nookworks.item;
 
-import dev.nookworks.Nookworks;
 import dev.nookworks.block.DiceBlock;
 import dev.nookworks.registry.ModBlocks;
-import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 
 /**
  * A dispenser throws a die: it drops to the ground in front of it, lands as a die block and tumbles to a number - coming
@@ -24,15 +20,9 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
  * which a comparator reads as it would any die. Knock it loose with a piston and a Magnet Chest (or a hopper) brings
  * it back round to the dispenser. With nowhere to land it is spat out as an item, as anything else would be.
  */
-@EventBusSubscriber(modid = Nookworks.MODID)
 public final class DiceDispensing {
     /** How far a thrown die falls before it is simply dropped as an item instead. */
     private static final int MAX_FALL = 8;
-
-    @SubscribeEvent
-    static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> DispenserBlock.registerBehavior(ModItems.DICE.get(), new Throw()));
-    }
 
     /**
      * Where a die thrown from {@code from} towards {@code side} comes to rest, or null if it cannot: through air and
@@ -55,14 +45,25 @@ public final class DiceDispensing {
         return state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 
-    static final class Throw extends DefaultDispenseItemBehavior {
+    /** The die's dispenser behaviour (data/nookworks/dispense_behavior/dice.json): with nowhere to land, the next one throws it out. */
+    public static final class Throw implements DispenseBehavior {
+        public static final Throw INSTANCE = new Throw();
+        public static final MapCodec<Throw> MAP_CODEC = MapCodec.unit(INSTANCE);
+
+        private Throw() {}
+
         @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack) {
+        public MapCodec<Throw> codec() {
+            return MAP_CODEC;
+        }
+
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack) {
             ServerLevel level = source.level();
             Direction side = source.state().getValue(DispenserBlock.FACING);
             BlockPos spot = landing(level, source.pos(), side);
             if (spot == null) {
-                return super.execute(source, stack);
+                return DispenseResult.failure();
             }
             BlockState die = ModBlocks.DICE.get().defaultBlockState()
                     .setValue(DiceBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom()))
@@ -73,7 +74,7 @@ public final class DiceDispensing {
             // it landed, as a die rolled by hand is (a throw is worked out side on: up or down has no side to come from)
             DiceBlock.roll(level, spot, die, side.getAxis().isHorizontal() ? side : null);
             stack.shrink(1);
-            return stack;
+            return DispenseResult.success(stack);
         }
     }
 

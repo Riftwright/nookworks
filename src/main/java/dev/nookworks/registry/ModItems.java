@@ -173,7 +173,7 @@ public final class ModItems {
     public static final DeferredItem<Item> VELARIUM_NUGGET = ITEMS.registerSimpleItem("velarium_nugget", p -> p.fireResistant());
     /** A Velarium Ingot out of the fire, one at a time: too hot to hold, quenched in oil within half a minute (dev.nookworks.quench). */
     public static final DeferredItem<dev.nookworks.quench.RedHotIngotItem> RED_HOT_VELARIUM_INGOT = ITEMS.registerItem("red_hot_velarium_ingot",
-            dev.nookworks.quench.RedHotIngotItem::new, p -> p.fireResistant().stacksTo(1));
+            dev.nookworks.quench.RedHotIngotItem::new, p -> p.fireResistant().stacksTo(1).dispensed(ModDispensing.RED_HOT_INGOT));
     /** Quenched in oil: what Velarium tools and armour are made and mended of. */
     public static final DeferredItem<Item> TEMPERED_VELARIUM_INGOT = ITEMS.registerSimpleItem("tempered_velarium_ingot", p -> p.fireResistant());
     /** A breeze rod sheathed in brass: the handle of Velarium tools, a wooden stick being no match for their heads. */
@@ -197,7 +197,8 @@ public final class ModItems {
      */
     public static final DeferredItem<WoolShearsItem> WOOL_SHEARS = ITEMS.registerItem("wool_shears", WoolShearsItem::new,
             p -> p.durability(320).repairable(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots/brass"))).enchantable(10)
-                    .component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties()));
+                    .delayedComponent(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem::createToolProperties)
+                    .dispensed(ModDispensing.WOOL_SHEARS));
     /**
      * A flower cut from a planted one with the Fine Shears, to stand in a vase (dev.nookworks.decor.CutFlowers): which
      * flower it is, how far its stem is cut back and how fresh it is ride on it. It is planted nowhere.
@@ -311,7 +312,7 @@ public final class ModItems {
     public static final DeferredItem<MagnetItem> ADVANCED_MAGNET = ITEMS.registerItem("advanced_magnet", p -> new MagnetItem(16, p),
             p -> p.stacksTo(1));
 
-    public static final DeferredItem<MobBottleItem> MOB_BOTTLE = ITEMS.registerItem("mob_bottle", MobBottleItem::new, p -> p.stacksTo(16));
+    public static final DeferredItem<MobBottleItem> MOB_BOTTLE = ITEMS.registerItem("mob_bottle", MobBottleItem::new, p -> p.stacksTo(16).dispensed(ModDispensing.MOB_BOTTLE));
     public static final DeferredItem<BlockItem> SPAWN_EGG_BREWER = ITEMS.registerSimpleBlockItem(ModBlocks.SPAWN_EGG_BREWER);
 
     private static DeferredItem<StorageItem> storage(String name, Supplier<? extends Block> block) {
@@ -334,7 +335,7 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> NESTED_TIMER = ITEMS.registerSimpleBlockItem(ModBlocks.NESTED_TIMER);
     public static final DeferredItem<DiceItem> DICE = ITEMS.registerItem("dice",
-            p -> new DiceItem(ModBlocks.DICE.get(), p), p -> p.useBlockDescriptionPrefix().stacksTo(16));
+            p -> new DiceItem(ModBlocks.DICE.get(), p), p -> p.useBlockDescriptionPrefix().stacksTo(16).dispensed(ModDispensing.DICE));
 
 
     private static DeferredItem<Item> hammer(String name, ToolMaterial material) {

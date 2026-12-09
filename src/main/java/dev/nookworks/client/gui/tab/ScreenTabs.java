@@ -20,6 +20,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
@@ -110,7 +111,7 @@ public final class ScreenTabs {
     public <W extends AbstractWidget> W addSetting(W widget, @Nullable Supplier<Component> label) {
         this.tabs.enable(MachineTab.SETTINGS);
         this.settings.add(new Row(widget, label));
-        widget.visible = false;
+        widget.setVisible(false);
         return widget;
     }
 
@@ -118,7 +119,7 @@ public final class ScreenTabs {
     public <W extends AbstractWidget> W addAddonWidget(W widget) {
         this.tabs.enable(MachineTab.ADDON);
         this.addon.add(widget);
-        widget.visible = false;
+        widget.setVisible(false);
         return widget;
     }
 
@@ -179,7 +180,7 @@ public final class ScreenTabs {
                     int rowY = cy;
                     for (Row row : this.settings) {
                         AbstractWidget widget = row.widget();
-                        widget.visible = open;
+                        widget.setVisible(open);
                         widget.setX(this.left() + cx);
                         widget.setY(this.top() + rowY);
                         int w = widget.getWidth();
@@ -222,7 +223,7 @@ public final class ScreenTabs {
                         bottom = rowY - 3;
                     }
                     for (AbstractWidget widget : this.addon) {
-                        widget.visible = open;
+                        widget.setVisible(open);
                         widget.setX(this.left() + cx);
                         widget.setY(this.top() + rowY);
                         right = Math.max(right, widget.getWidth());
@@ -246,9 +247,9 @@ public final class ScreenTabs {
      * small window, or at a large GUI scale, its far side ran off the screen, cut short (r22 CXP-003: 640x480 at the
      * second scale). Then the panel moves left as far as needs be - as vanilla's recipe book moves it - to the window's
      * left edge at most, and back as the tab shuts. Returns how far the panel is to move left now (less than nothing:
-     * back right), {@code widgets} - the screen's own, set from its left edge - moved so far already: the screen takes
-     * it off its left edge, {@code leftPos -= tabs.fit(children())}, at the end of {@code init} and first in its
-     * background each frame. Public for add-ons' screens (docs/compat.md).
+     * back right), {@code widgets} - the screen's own, set from its left edge, and its slots - moved so far already: the
+     * screen takes it off its left edge, {@code leftPos -= tabs.fit(children())}, at the end of {@code init} and first in
+     * its background each frame. Public for add-ons' screens (docs/compat.md).
      */
     public int fit(List<? extends GuiEventListener> widgets) {
         this.layout();
@@ -264,7 +265,9 @@ public final class ScreenTabs {
         int move = want - this.shifted;
         if (move != 0) {
             for (GuiEventListener widget : widgets) {
-                if (widget instanceof AbstractWidget w) {
+                if (widget instanceof SlotGroup group) {
+                    group.updateX(this.screen.getLeftPos() - move); // the slots too, from the panel's new left edge (26.4)
+                } else if (widget instanceof AbstractWidget w) {
                     w.setX(w.getX() - move);
                 }
             }
@@ -392,7 +395,7 @@ public final class ScreenTabs {
                 this.press(MenuTabs.button(now));
                 this.layout();
                 Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 return true;
             }
         }
@@ -405,7 +408,7 @@ public final class ScreenTabs {
                     liquid.choose(tanks.get(i));
                     this.press(MenuTabs.BUTTON_LIQUID_CHOICE + tanks.get(i));
                     Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                     return true;
                 }
             }

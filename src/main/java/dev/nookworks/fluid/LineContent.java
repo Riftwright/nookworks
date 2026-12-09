@@ -36,16 +36,16 @@ public enum LineContent implements StringRepresentable {
     }
 
     public static LineContent of(Fluid fluid) {
-        if (fluid.isSame(Fluids.WATER)) {
+        if (fluid == Fluids.WATER) {
             return WATER;
         }
-        if (fluid.isSame(OilFluids.SOURCE.get())) {
+        if (fluid == OilFluids.SOURCE.get()) {
             return OIL;
         }
-        if (fluid.isSame(OilFluids.BIODIESEL.get())) {
+        if (fluid == OilFluids.BIODIESEL.get()) {
             return BIODIESEL;
         }
-        if (fluid.isSame(OilFluids.METHANOL.get())) {
+        if (fluid == OilFluids.METHANOL.get()) {
             return METHANOL;
         }
         return fluid == Fluids.EMPTY ? EMPTY : OTHER;

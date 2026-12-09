@@ -53,6 +53,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Wrench: right-click a block to turn it.
@@ -179,7 +180,7 @@ public class WrenchItem extends Item {
             }
             if (level instanceof ServerLevel) {
                 level.setBlock(pos, turnedPlanks, Block.UPDATE_ALL);
-                level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.8F, 1.1F);
+                BlockSounds.play(level, null, pos, state.getSounds(level, pos, player).placeSound(), SoundSource.BLOCKS, 0.8F, 1.1F);
                 if (player != null) {
                     context.getItemInHand().hurtAndBreak(1, player, context.getHand());
                 }
@@ -194,7 +195,7 @@ public class WrenchItem extends Item {
             }
             if (level instanceof ServerLevel server) {
                 boolean lowered = JoinOverrides.toggleGate(server, pos, state);
-                level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.8F, lowered ? 0.8F : 1.2F);
+                BlockSounds.play(level, null, pos, state.getSounds(level, pos, player).placeSound(), SoundSource.BLOCKS, 0.8F, lowered ? 0.8F : 1.2F);
                 if (player != null) {
                     player.sendOverlayMessage(Component.translatable(lowered ? "message.nookworks.wrench.gate_low" : "message.nookworks.wrench.gate_high"));
                     context.getItemInHand().hurtAndBreak(1, player, context.getHand());
@@ -216,7 +217,7 @@ public class WrenchItem extends Item {
                 Direction side = JoinOverrides.sideFromHit(pos, context.getClickLocation(), context.getClickedFace(),
                         player != null ? player.getDirection().getOpposite() : context.getClickedFace());
                 boolean joined = JoinOverrides.toggle(server, pos, state, side);
-                level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.8F, joined ? 1.2F : 0.8F);
+                BlockSounds.play(level, null, pos, state.getSounds(level, pos, player).placeSound(), SoundSource.BLOCKS, 0.8F, joined ? 1.2F : 0.8F);
                 if (player != null) {
                     player.sendOverlayMessage(Component.translatable(joined ? "message.nookworks.wrench.join_on" : "message.nookworks.wrench.join_off",
                             Component.translatable("direction.nookworks." + side.getSerializedName())));
@@ -317,7 +318,7 @@ public class WrenchItem extends Item {
                 boolean apart = state.getBlock() instanceof BenchBlock ? BenchBlock.toggleApart(level, pos, state, apartSide)
                         : state.getBlock() instanceof DeskBlock ? DeskBlock.toggleApart(level, pos, state, apartSide)
                         : WallShelfBlock.toggleApart(level, pos, state, apartSide);
-                level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, apart ? 0.8F : 1.2F);
+                BlockSounds.play(level, null, pos, SoundEvents.WOOD.placeSound(), SoundSource.BLOCKS, 0.8F, apart ? 0.8F : 1.2F);
                 if (player != null) {
                     player.sendOverlayMessage(Component.translatable(apart ? "message.nookworks.wrench.furniture_apart"
                             : "message.nookworks.wrench.furniture_joined"));

@@ -28,6 +28,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Nukadoko: a wooden tub of salted rice bran to pickle vegetables in (see {@link NukadokoBlockEntity}).
@@ -67,7 +68,7 @@ public class NukadokoBlock extends BaseEntityBlock {
                 return Clicks.REFUSED;
             }
             stack.consume(1, player);
-            level.playSound(null, pos, SoundEvents.MUD_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
+            BlockSounds.play(level, null, pos, SoundEvents.MUD.placeSound(), SoundSource.BLOCKS, 0.6F, 1.2F);
         }
         return InteractionResult.SUCCESS;
     }
@@ -87,7 +88,7 @@ public class NukadokoBlock extends BaseEntityBlock {
                         player.drop(stack, false, Prediction.PREDICTED);
                     }
                 }
-                level.playSound(null, pos, SoundEvents.MUD_BREAK, SoundSource.BLOCKS, 0.6F, 1.2F);
+                BlockSounds.play(level, null, pos, SoundEvents.MUD.breakSound(), SoundSource.BLOCKS, 0.6F, 1.2F);
             }
         }
         return InteractionResult.SUCCESS;

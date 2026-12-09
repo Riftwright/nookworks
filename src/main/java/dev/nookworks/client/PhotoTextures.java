@@ -14,7 +14,9 @@ import dev.nookworks.photo.Photo;
 import dev.nookworks.photo.PhotoPrints;
 import dev.nookworks.photo.Photos;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -58,8 +60,14 @@ public final class PhotoTextures {
         String author = "";
         int status = UNKNOWN;
         long askedAt = Long.MIN_VALUE / 2;
-        final Map<Photo.Size, Identifier> textures = new HashMap<>();
+        final Map<Photo.Size, Picture> textures = new HashMap<>();
     }
+
+    /**
+     * A picture on the GPU and the name the texture manager knows it by. The manager only lends it out (26.4's
+     * {@link ExternalTextureProvider}), so it is closed here when let go, as 26.3's DynamicTexture was by the manager.
+     */
+    private record Picture(Identifier id, TextureResources texture) {}
 
     private static final Map<Integer, Entry> PHOTOS = new HashMap<>();
     private static boolean blankMade;
@@ -84,7 +92,7 @@ public final class PhotoTextures {
             return null;
         }
         byte[] finished = entry.finished;
-        return entry.textures.computeIfAbsent(size, kind -> upload(photo, finished, kind));
+        return entry.textures.computeIfAbsent(size, kind -> upload(photo, finished, kind)).id();
     }
 
     /** As {@link #texture}, with blank paper while there is no picture. */
@@ -119,7 +127,10 @@ public final class PhotoTextures {
                     image.setPixel(x, y, x == 0 || y == 0 || x == 15 || y == 15 ? PAPER_EDGE : PAPER);
                 }
             }
-            Minecraft.getInstance().getTextureManager().register(BLANK, new DynamicTexture(() -> "Blank photo", image));
+            // kept for the rest of the game, as it was in 26.3
+            TextureResources texture = TextureResources.from2dImage(() -> "Blank photo", image);
+            image.close();
+            Minecraft.getInstance().getTextureManager().registerProvider(BLANK, new ExternalTextureProvider(texture));
             blankMade = true;
         }
         return BLANK;
@@ -162,7 +173,7 @@ public final class PhotoTextures {
         PHOTOS.clear();
     }
 
-    private static Identifier upload(int photo, byte[] pixels, Photo.Size size) {
+    private static Picture upload(int photo, byte[] pixels, Photo.Size size) {
         int width = size.width() * Photo.PIXELS_PER_BLOCK;
         int height = size.height() * Photo.PIXELS_PER_BLOCK;
         int[] argb = Photo.print(pixels, size.width(), size.height());
@@ -173,12 +184,18 @@ public final class PhotoTextures {
             }
         }
         Identifier id = PhotoPrints.variant(new PhotoPrints.Print(photo, size)).texture();
-        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Photo " + photo + " " + size, image));
-        return id;
+        TextureResources texture = TextureResources.from2dImage(() -> "Photo " + photo + " " + size, image);
+        image.close();
+        Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(texture));
+        return new Picture(id, texture);
     }
 
     private static void release(Entry entry) {
-        entry.textures.values().forEach(Minecraft.getInstance().getTextureManager()::release);
+        TextureManager textures = Minecraft.getInstance().getTextureManager();
+        for (Picture picture : entry.textures.values()) {
+            textures.release(picture.id());
+            picture.texture().close();
+        }
         entry.textures.clear();
     }
 

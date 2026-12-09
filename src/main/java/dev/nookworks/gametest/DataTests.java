@@ -96,6 +96,7 @@ final class DataTests {
         NookworksGameTests.test("no_lang_file_names_a_key_twice", DataTests::noLangKeyTwice);
         NookworksGameTests.test("hints_fit_a_vanilla_tooltips_width", DataTests::hintsFitVanillasWidth);
         NookworksGameTests.test("tooltips_keep_right_of_the_pointer", DataTests::tooltipsKeepRightOfThePointer);
+        NookworksGameTests.test("tooltips_break_before_vanilla_does", DataTests::tooltipsBreakBeforeVanillaDoes);
         NookworksGameTests.test("every_language_keeps_englishs_placeholders", DataTests::everyLanguageKeepsPlaceholders);
         NookworksGameTests.test("every_shown_key_is_written", DataTests::everyShownKeyIsWritten);
         NookworksGameTests.test("every_item_is_in_a_creative_tab", DataTests::everyItemIsInACreativeTab);
@@ -399,10 +400,10 @@ final class DataTests {
                 named.accept("entity " + id, type.getDescriptionId());
             }
         }
-        for (var type : NeoForgeRegistries.FLUID_TYPES) {
-            Identifier id = NeoForgeRegistries.FLUID_TYPES.getKey(type);
-            if (id != null && id.getNamespace().equals(Nookworks.MODID)) {
-                named.accept("fluid " + id, type.getDescriptionId());
+        for (var fluid : BuiltInRegistries.FLUID) { // 26.4: a fluid is named itself (NeoForge's FluidType is gone)
+            Identifier id = BuiltInRegistries.FLUID.getKey(fluid);
+            if (id.getNamespace().equals(Nookworks.MODID)) {
+                named.accept("fluid " + id, fluid.getDescriptionId());
             }
         }
         for (var tab : ModCreativeTabs.CREATIVE_MODE_TABS.getEntries()) {
@@ -635,9 +636,9 @@ final class DataTests {
             StringBuilder all = new StringBuilder();
             for (var element : fitted) {
                 element.ifLeft(text -> {
-                    all.append(text.getString());
+                    all.append(text.getString(Integer.MAX_VALUE));
                     if (splitter.stringWidth(text) > room) {
-                        problems.add("too wide: " + text.getString());
+                        problems.add("too wide: " + text.getString(Integer.MAX_VALUE));
                     }
                 });
             }
@@ -650,10 +651,10 @@ final class DataTests {
             }
             for (var element : fitted) {
                 element.ifLeft(text -> {
-                    String s = text.getString();
+                    String s = text.getString(Integer.MAX_VALUE);
                     boolean jaPiece = !s.isEmpty() && japanese.contains(s.strip()) && !s.equals("Gear");
                     var styles = new ArrayList<net.minecraft.network.chat.Style>();
-                    text.visit((style, part) -> { if (!part.isBlank()) styles.add(style); return java.util.Optional.empty(); },
+                    text.visitUnbounded((style, part) -> { if (!part.isBlank()) styles.add(style); return java.util.Optional.empty(); },
                             net.minecraft.network.chat.Style.EMPTY);
                     if (jaPiece && styles.stream().anyMatch(st -> !java.util.Objects.equals(st.getColor(),
                             net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GRAY)))) {
@@ -665,7 +666,7 @@ final class DataTests {
                     }
                 });
             }
-            if (fitted.stream().anyMatch(e -> e.left().filter(t -> t.getString().equals("データがす")).isPresent())) {
+            if (fitted.stream().anyMatch(e -> e.left().filter(t -> t.getString(Integer.MAX_VALUE).equals("データがす")).isPresent())) {
                 problems.add("Japanese broken within a word");
             }
         }
@@ -677,6 +678,58 @@ final class DataTests {
         }
         if (fitted != null && dev.nookworks.client.TooltipRoom.fit(fitted, room, splitter) != null) {
             problems.add("a second pass changed it again");
+        }
+        NookworksGameTests.check(helper, problems.isEmpty(), String.join(" | ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * Since 26.4 the game breaks an item's tooltip lines at 170 px between any two Japanese characters, which left the
+     * closing bracket of the Red-Hot Ingot's 「まだ熱い（…あと30秒）」 on a line of its own. Ours are broken first, between
+     * words: each piece fits, none starts with closing punctuation, nothing is lost, the colour is kept; an English line
+     * and a short one are left to the game. The control: the game's own break of the same line does start a line with
+     * the bracket. Measured 6 px a letter, 9 a Chinese, Japanese or Korean character.
+     */
+    private static void tooltipsBreakBeforeVanillaDoes(GameTestHelper helper) {
+        var splitter = new net.minecraft.client.StringSplitter((c, style) -> c >= 0x1100 ? 9 : 6);
+        int width = dev.nookworks.client.TooltipRoom.VANILLA_WIDTH;
+        String hot = "まだ熱い（焼き入れできるのはあと30秒）";
+        var name = net.minecraft.network.chat.Component.literal("赤熱したヴェラリウムインゴット");
+        var line = net.minecraft.network.chat.Component.literal(hot).withStyle(net.minecraft.ChatFormatting.GOLD);
+        var english = net.minecraft.network.chat.Component.literal("Still hot: it can be quenched for another 30 seconds, then it cools");
+        List<String> problems = new ArrayList<>();
+        var vanilla = splitter.splitLines(line, width, net.minecraft.network.chat.Style.EMPTY);
+        if (vanilla.size() < 2 || !vanilla.getLast().getString(Integer.MAX_VALUE).startsWith("）")) {
+            problems.add("control: the game's own break no longer orphans the bracket: " + vanilla.stream().map(v -> v.getString(Integer.MAX_VALUE)).toList());
+        }
+        var broken = dev.nookworks.client.TooltipRoom.breakForVanilla(List.of(name, line, english), splitter);
+        if (broken == null) {
+            problems.add("nothing broken");
+        } else {
+            StringBuilder all = new StringBuilder();
+            for (var piece : broken.subList(1, broken.size() - 1)) {
+                String s = piece.getString(Integer.MAX_VALUE);
+                all.append(s);
+                if (splitter.stringWidth(piece) > width) {
+                    problems.add("too wide: " + s);
+                }
+                if (!s.isEmpty() && "）)、。」』".indexOf(s.charAt(0)) >= 0) {
+                    problems.add("a line starts with closing punctuation: " + s);
+                }
+                if (!java.util.Objects.equals(piece.getStyle().getColor(),
+                        net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GOLD))) {
+                    problems.add("a piece lost its gold: " + s);
+                }
+            }
+            if (!all.toString().equals(hot)) {
+                problems.add("text lost: " + all);
+            }
+            if (broken.getFirst() != name || broken.getLast() != english) {
+                problems.add("the short name or the English line changed");
+            }
+        }
+        if (dev.nookworks.client.TooltipRoom.breakForVanilla(List.of(name, english), splitter) != null) {
+            problems.add("lines the game breaks well were changed");
         }
         NookworksGameTests.check(helper, problems.isEmpty(), String.join(" | ", problems));
         helper.succeed();

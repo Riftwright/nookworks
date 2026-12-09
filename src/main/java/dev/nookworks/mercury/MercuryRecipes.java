@@ -137,7 +137,7 @@ public final class MercuryRecipes {
     public static @Nullable Retorting retorting(ItemStack stack) {
         Retorting recipe = stack.isEmpty() ? null : stack.typeHolder().getData(RETORTING);
         return recipe != null && Features.enabled(recipe.byproduct().value())
-                && recipe.liquid().map(liquid -> Features.enabled(liquid.getFluid().getBucket())).orElse(true) ? recipe : null;
+                && recipe.liquid().map(liquid -> Features.enabled(BuiltInRegistries.ITEM.getValue(liquid.getFluid().getBucket().identifier()))).orElse(true) ? recipe : null;
     }
 
     public static @Nullable Amalgamation amalgamation(ItemStack stack) {

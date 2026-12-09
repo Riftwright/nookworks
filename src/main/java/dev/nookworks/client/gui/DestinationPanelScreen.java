@@ -76,7 +76,7 @@ public class DestinationPanelScreen extends AbstractContainerScreen<DaemonPanelM
         int index = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? this.rowAt(event.x(), event.y()) : -1;
         if (index >= 0) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, index);
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -92,8 +92,11 @@ public class DestinationPanelScreen extends AbstractContainerScreen<DaemonPanelM
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractBackground(g, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float a = g.partialTicks();
+        super.extractBackground(g);
         MachineStyle.panel(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         MachineStyle.bay(g, this.leftPos + 5, this.topPos + 16, this.imageWidth - 10, STATUS_Y - 20);
         int x = this.leftPos + LIST_X;
@@ -168,7 +171,7 @@ public class DestinationPanelScreen extends AbstractContainerScreen<DaemonPanelM
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor g) {
         MachineStyle.fitText(g, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         String k = "gui.nookworks.destination_panel.";
         Optional<ResourceKey<Level>> chosen = this.chosen();
@@ -184,16 +187,20 @@ public class DestinationPanelScreen extends AbstractContainerScreen<DaemonPanelM
         }
     }
 
-    /** Over a row, its dimension's id: two mods may name theirs alike. */
+    /** The screen's own tooltip is set before the slots' (the first set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor g) {
+        this.extractTooltip(g, g.mouseX(), g.mouseY());
+        super.extractSlots(g);
+    }
+
+    /** Over a row, its dimension's id: two mods may name theirs alike. */
+    private void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         int index = this.rowAt(mouseX, mouseY);
         if (index > 0) {
             ResourceKey<Level> key = this.menu.choices().get(index - 1);
             g.setTooltipForNextFrame(this.font, List.of(DaemonDestinations.name(key),
                     Component.literal(key.identifier().toString()).withStyle(ChatFormatting.DARK_GRAY)), Optional.empty(), mouseX, mouseY);
-            return;
         }
-        super.extractTooltip(g, mouseX, mouseY);
     }
 }

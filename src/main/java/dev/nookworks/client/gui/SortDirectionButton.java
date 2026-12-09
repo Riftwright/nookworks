@@ -9,10 +9,10 @@ import dev.nookworks.storage.SortOrder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -55,9 +55,11 @@ public final class SortDirectionButton extends AbstractButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         this.extractDefaultSprite(graphics);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, ICONS, this.getX() + 3, this.getY() + 3, this.descending() ? 8 : 0, 0, 8, 8, 16, 8);
+        graphics.blit(GuiPipeline.TEXTURED, ICONS, this.getX() + 3, this.getY() + 3, this.descending() ? 8 : 0, 0, 8, 8, 16, 8);
         if (this.isHovered()) {
             Minecraft mc = Minecraft.getInstance();
             graphics.setTooltipForNextFrame(mc.font, List.of(this.getMessage().getVisualOrderText(),

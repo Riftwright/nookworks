@@ -30,9 +30,11 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import dev.nookworks.Nookworks;
@@ -44,7 +46,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -59,7 +62,8 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -176,10 +180,11 @@ public final class MirrorReflections {
 
     @SubscribeEvent
     static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(GLASS);
-        event.registerPipeline(GLASS_OVER_SHADERS);
-        event.registerPipeline(MirrorLight.READ);
-        event.registerPipeline(MirrorLight.START);
+        // the glass is drawn with the world, and over the pack's picture, both onto the game's main picture and depth
+        event.registerStaticPipeline(GLASS, RenderPassLayouts.COLOR_DEPTH);
+        event.registerStaticPipeline(GLASS_OVER_SHADERS, RenderPassLayouts.COLOR_DEPTH);
+        event.registerStaticPipeline(MirrorLight.READ, MirrorLight.LAYOUT);
+        event.registerStaticPipeline(MirrorLight.START, MirrorLight.LAYOUT);
     }
 
     /** Where the glass's face is: the plane it reflects in, through its middle. */
@@ -218,7 +223,7 @@ public final class MirrorReflections {
      * plain glass and panes, which the game cuts out but packs draw as glass (Complementary does).
      */
     private static boolean drawnSeeThrough(BlockState state) {
-        return state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)
+        return state.is(Tags.BlockItems.GLASS_BLOCKS.block()) || state.is(Tags.BlockItems.GLASS_PANES.block())
                 || Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state).hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT);
     }
 
@@ -324,9 +329,9 @@ public final class MirrorReflections {
             }
         }
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror glass over shaders",
-                main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
+                RenderPassLayouts.COLOR_DEPTH, main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
             RenderSystem.bindDefaultUniforms(pass);
-            pass.setPipeline(RenderSystem.getCompiledPipeline(GLASS_OVER_SHADERS));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(GLASS_OVER_SHADERS, pass.activeSubpass()));
             pass.setUniform("DynamicTransforms", transform);
             pass.setVertexBuffer(0, vertices.slice());
             pass.setIndexBuffer(indices, quads.type());
@@ -492,10 +497,17 @@ public final class MirrorReflections {
         SkyRenderState sky = mc.gameRenderer.gameRenderState().levelRenderState.skyRenderState;
         if (sky.skybox != DimensionType.Skybox.NONE && seen != FogType.POWDER_SNOW && seen != FogType.LAVA
                 && !camera.entityRenderState.doesMobEffectBlockSky) {
-            // the sky only turns: the reflection's turn without its shift, and the camera's own frustum
+            // the sky only turns: the reflection's turn without its shift, and the camera's own frustum; in a pass of its
+            // own, as 26.3's sky renderer drew it (26.4's draws into the pass it is given)
             modelView.set(new Matrix4f(view).setTranslation(0, 0, 0));
             RenderSystem.setProjectionMatrix(slot.projection.getBuffer(camera.projectionMatrix), ProjectionType.PERSPECTIVE);
-            slot.sky.render(worldFog, sky);
+            RenderSystem.setShaderFog(worldFog);
+            slot.sky.prepare(sky);
+            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror sky",
+                    slot.layout, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+                RenderSystem.bindDefaultUniforms(pass);
+                slot.sky.render(sky, pass, fogColour);
+            }
         }
         // under a shader pack, lit as the pack lights: by the table measured from it, once there is one (MirrorLight)
         boolean lit = IrisHooks.shaderPackInUse() && MirrorLight.mode() == MirrorLight.Mode.ON && slot.light != null && slot.light.measured;
@@ -503,18 +515,34 @@ public final class MirrorReflections {
         RenderSystem.setShaderFog(worldFog);
         modelView.set(view);
         mc.gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
-        GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        GpuTextureView atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
         var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         MirrorLight.use(lit ? slot.light.view : null);
-        try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits);
-                RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror",
-                        target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-            RenderSystem.bindDefaultUniforms(pass);
-            chunks.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, false);
-            frame.executeSolid(pass);
-            chunks.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, sampler, atlas, false);
-            frame.executeTranslucent(pass);
-            frame.executeTranslucentAfterTerrain(pass);
+        try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits)) {
+            // the water kept out of a boat (26.4 masks it by a picture of the boats' insides, which the water's draw reads)
+            boolean waterMask = frame.hasAnyWaterMask();
+            if (waterMask) {
+                RenderSystem.getDevice().createCommandEncoder().clearColorTexture(slot.waterMask.getColorTexture(), new Vector4f(-1.0F));
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror water mask",
+                        RenderPassLayouts.WATER_MASK, slot.waterMask.getColorTextureView())) {
+                    RenderSystem.bindDefaultUniforms(pass);
+                    frame.executeWaterMask(pass);
+                }
+            }
+            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks mirror",
+                    slot.layout, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+                RenderSystem.bindDefaultUniforms(pass);
+                if (waterMask) {
+                    pass.setUniform("WaterMaskSampler", slot.waterMask.getColorTextureView(),
+                            RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+                }
+                // the blocks fogged the classic way (no sky blended in, as 26.4's improved fog has it), no wireframe
+                chunks.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, null, false, waterMask);
+                frame.executeSolid(pass);
+                chunks.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, sampler, atlas, null, false, waterMask);
+                frame.executeTranslucent(pass);
+                frame.executeTranslucentAfterTerrain(pass);
+            }
         } finally {
             MirrorLight.use(null);
             modelView.popMatrix();
@@ -626,6 +654,10 @@ public final class MirrorReflections {
         final Picture picture = new Picture();
         @Nullable Glass glass;
         @Nullable TextureTarget target;
+        /** How the target's picture and depth are laid out, for the passes drawing into it. */
+        @Nullable RenderPassLayout layout;
+        /** Where boats keep the water out, as deep as their insides are (the target's size; 26.4's water mask). */
+        @Nullable TextureTarget waterMask;
         @Nullable SkyRenderer sky;
         /** Under a shader pack: the pack's light as measured at this slot's glass. */
         MirrorLight.@Nullable Table light;
@@ -635,10 +667,11 @@ public final class MirrorReflections {
             this.id = Nookworks.id("mirror/" + index);
             this.projection = new ProjectionMatrixBuffer("Nookworks mirror sky " + index);
             this.skyless = new ProjectionMatrixBuffer("Nookworks mirror " + index);
-            this.type = RenderType.create("nookworks_mirror_glass_" + index, RenderSetup.builder(GLASS)
+            this.type = RenderType.create("nookworks_mirror_glass_" + index, RenderSetup.nonOitBuilder(GLASS)
                     .withTexture("Sampler0", this.id, () -> RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
                     .createRenderSetup());
-            Minecraft.getInstance().getTextureManager().register(this.id, this.picture);
+            // lent to the texture manager, which never closes it (and has nothing of it to dump)
+            Minecraft.getInstance().getTextureManager().registerProvider(this.id, new ExternalTextureProvider(this.picture, (id, dir) -> {}));
         }
 
         /** As big as the screen: made again if it is not. */
@@ -650,19 +683,25 @@ public final class MirrorReflections {
             if (this.target == null) {
                 GpuFormat depthFormat = mc.gameRenderer.mainRenderTarget().getDepthTexture().getFormat();
                 this.target = new TextureTarget("Nookworks mirror", width, height, GpuFormat.RGBA8_UNORM, depthFormat);
-                this.sky = new SkyRenderer(mc.getTextureManager(), mc.getAtlasManager(), this.target);
+                this.layout = RenderPassLayout.simple("Nookworks mirror", GpuFormat.RGBA8_UNORM, depthFormat);
+                this.waterMask = new TextureTarget("Nookworks mirror water mask", width, height, GpuFormat.R32_FLOAT, null);
+                this.sky = new SkyRenderer(mc.getTextureManager(), mc.getAtlasManager());
             } else {
                 this.target.resize(width, height);
+                this.waterMask.resize(width, height);
             }
-            this.picture.show(this.target.getColorTexture(), this.target.getColorTextureView());
+            this.picture.show(this.target.getColorTextureView());
         }
 
         /** Its picture and sky let go; made again the next time a mirror is drawn into it. */
         void release() {
             if (this.target != null) {
-                this.picture.releaseTextures();
+                this.picture.show(null);
                 this.target.destroyBuffers();
                 this.target = null;
+                this.layout = null;
+                this.waterMask.destroyBuffers();
+                this.waterMask = null;
             }
             if (this.sky != null) {
                 this.sky.close();
@@ -676,16 +715,27 @@ public final class MirrorReflections {
     }
 
     /** A slot's picture as the texture manager has it: the slot owns it, and nothing else closes it. */
-    private static final class Picture extends AbstractTexture {
-        void show(GpuTexture texture, GpuTextureView view) {
-            this.texture = texture;
-            this.textureView = view;
+    private static final class Picture implements TextureHandle {
+        /** 26.3's AbstractTexture's own sampler, which this picture had there. */
+        private static final GpuSampler SAMPLER = RenderSystem.getSamplerCache()
+                .getSampler(AddressMode.REPEAT, AddressMode.REPEAT, FilterMode.NEAREST, FilterMode.LINEAR, false);
+        private @Nullable GpuTextureView view;
+
+        void show(@Nullable GpuTextureView view) {
+            this.view = view;
         }
 
         @Override
-        protected void releaseTextures() {
-            this.texture = null;
-            this.textureView = null;
+        public GpuTextureView textureView() {
+            if (this.view == null) {
+                throw new IllegalStateException("Texture view does not exist, can't get it before something initializes it");
+            }
+            return this.view;
+        }
+
+        @Override
+        public GpuSampler sampler() {
+            return SAMPLER;
         }
     }
 }

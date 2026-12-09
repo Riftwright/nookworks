@@ -22,10 +22,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.WoodType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,6 +34,7 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * Lubricant from the Oil Can: a door, trapdoor, fence gate or piston given a drop of it opens, shuts and pushes
@@ -79,20 +78,21 @@ public final class Lubrication {
 
     /** The sounds oil stops: every door, trapdoor and fence gate opening and shutting, and a piston moving. */
     private static @Nullable Set<SoundEvent> hinges;
+    private static final java.util.regex.Pattern HINGE =
+            java.util.regex.Pattern.compile("block[.][a-z0-9_.]*(door|trapdoor|fence_gate)[.](open|close)");
 
     private static Set<SoundEvent> hinges() {
         if (hinges == null) {
             Set<SoundEvent> sounds = new HashSet<>();
-            BlockSetType.values().forEach(type -> {
-                sounds.add(type.doorOpen());
-                sounds.add(type.doorClose());
-                sounds.add(type.trapdoorOpen());
-                sounds.add(type.trapdoorClose());
-            });
-            WoodType.values().forEach(type -> {
-                sounds.add(type.fenceGateOpen());
-                sounds.add(type.fenceGateClose());
-            });
+            // 26.4 keeps no list of block set and wood types: the hinges are found by their sounds' names, as vanilla's
+            // are (block.wooden_door.open, block.iron_trapdoor.close, block.cherry_wood_fence_gate.open...) and other mods'
+            // that follow them
+            for (var entry : BuiltInRegistries.SOUND_EVENT.entrySet()) {
+                String path = entry.getKey().identifier().getPath();
+                if (HINGE.matcher(path).matches()) {
+                    sounds.add(entry.getValue());
+                }
+            }
             sounds.add(SoundEvents.PISTON_EXTEND);
             sounds.add(SoundEvents.PISTON_CONTRACT);
             hinges = sounds;

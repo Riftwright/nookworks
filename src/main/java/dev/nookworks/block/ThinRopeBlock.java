@@ -114,7 +114,7 @@ public class ThinRopeBlock extends RopeBlock {
                 return Clicks.REFUSED;
             }
             level.setBlock(target, bulb, Block.UPDATE_ALL);
-            level.playSound(null, target, bulb.getSoundType(level, target, player).getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            BlockSounds.play(level, null, target, bulb.getSounds(level, target, player).placeSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_PLACE, target);
             stack.consume(1, player);
         }

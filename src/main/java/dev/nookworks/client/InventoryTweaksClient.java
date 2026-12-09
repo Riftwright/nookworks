@@ -50,8 +50,8 @@ public final class InventoryTweaksClient {
     @SubscribeEvent
     static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
         dragged.clear();
-        if (event.getScreen() instanceof AbstractContainerScreen<?> screen && screen.getHoveredSlot() != null) {
-            dragged.add(screen.getHoveredSlot().index); // vanilla handles the first slot itself
+        if (event.getScreen() instanceof AbstractContainerScreen<?> screen && screen.getRawHoveredSlot() != null) {
+            dragged.add(screen.getRawHoveredSlot().index); // vanilla handles the first slot itself
         }
     }
 
@@ -66,7 +66,7 @@ public final class InventoryTweaksClient {
             return;
         }
         AbstractContainerMenu menu = screen.getMenu();
-        Slot slot = screen.getHoveredSlot();
+        Slot slot = screen.getRawHoveredSlot();
         if (slot == null || !slot.hasItem() || !menu.getCarried().isEmpty() || waitingForRow(screen) || !dragged.add(slot.index)) {
             return;
         }
@@ -85,7 +85,7 @@ public final class InventoryTweaksClient {
                 || !ours(screen)) {
             return; // another mod's screen may use the wheel itself
         }
-        Slot slot = screen.getHoveredSlot();
+        Slot slot = screen.getRawHoveredSlot();
         if (screen instanceof StorageScreen
                 && (slot == null || !(slot.container instanceof Inventory))) {
             return; // over the barrel's own rows the wheel scrolls them; over your own inventory it moves things, as anywhere

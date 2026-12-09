@@ -27,7 +27,6 @@ import net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner;
 import net.minecraft.world.level.CustomSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.TicketStorage;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -71,8 +70,7 @@ public final class IfLevel {
         List<CustomSpawner> spawners = List.of(new PhantomSpawner(), new PatrolSpawner(), new CatSpawner(), new VillageSiege(),
                 new TraderSpawner());
         ServerLevel level = new ServerLevel(server, access.nookworks$getExecutor(), access.nookworks$getStorageSource(),
-                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), IfWorld.KEY, stem, false,
-                BiomeManager.obfuscateSeed(seed), spawners, false);
+                new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), IfWorld.KEY, stem, spawners, false);
         access.nookworks$getLevels().put(IfWorld.KEY, level);
         level.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
         server.getPlayerList().addWorldborderListener(level);

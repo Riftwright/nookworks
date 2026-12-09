@@ -18,7 +18,6 @@ import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.WeatheringCopperCollection;
 import net.minecraft.world.level.block.WeatheringCopperFullBlock;
@@ -28,6 +27,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * Recycling (DECISIONS, "Recycling", 2026-10-18): the Compressor, the Recycler and the Baler it is made with; Scrap, and
@@ -46,7 +46,7 @@ public final class ModRecycling {
     public static final DeferredItem<BlockItem> BALER = ModItems.ITEMS.registerSimpleBlockItem(BALER_BLOCK);
 
     public static final DeferredBlock<CompressorBlock> COMPRESSOR = ModBlocks.BLOCKS.registerBlock("compressor",
-            CompressorBlock::new, p -> machine(p).noOcclusion());
+            CompressorBlock::new, p -> dev.nookworks.block.BodyShapes.solid(machine(p).noOcclusion()));
     public static final DeferredItem<BlockItem> COMPRESSOR_ITEM = ModItems.ITEMS.registerSimpleBlockItem(COMPRESSOR);
     public static final DeferredBlock<RecyclerBlock> RECYCLER = ModBlocks.BLOCKS.registerBlock("recycler",
             RecyclerBlock::new, p -> machine(p).noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
@@ -73,11 +73,11 @@ public final class ModRecycling {
     public static final Map<String, DeferredItem<BlockItem>> BUILDING_ITEMS = buildingItems();
 
     private static BlockBehaviour.Properties machine(BlockBehaviour.Properties p) {
-        return p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL);
+        return p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.METAL);
     }
 
     private static BlockBehaviour.Properties metal(BlockBehaviour.Properties p) {
-        return p.strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL);
+        return p.strength(3.0F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.METAL);
     }
 
     private static MapColor rust(WeatheringCopper.WeatherState age) {
@@ -113,7 +113,7 @@ public final class ModRecycling {
         Map<DyeColor, DeferredBlock<Block>> blocks = new LinkedHashMap<>();
         for (DyeColor colour : PAINTS) {
             blocks.put(colour, ModBlocks.BLOCKS.registerBlock(colour.getName() + "_corrugated_sheet", CorrugatedSheetBlock::new,
-                    p -> metal(p).strength(1.5F, 6.0F).noOcclusion().mapColor(colour.getMapColor())));
+                    p -> metal(p).strength(1.5F, 6.0F).noOcclusion().mapColor(MapColor.DYE_TO_DEFAULT_COLOR.pick(colour))));
         }
         return blocks;
     }

@@ -532,8 +532,12 @@ final class MiningTests {
                 structures.addReferenceForStructure(village, startChunk.pack(), level.getChunk(cx, cz));
             }
         }
-        return () -> structures.setStartForStructure(village,
-                StructureStart.INVALID_START, level.getChunk(startChunk.x(), startChunk.z()));
+        return () -> { // the village's start taken away again (26.4 has no invalid start to put in its place)
+            var chunk = level.getChunk(startChunk.x(), startChunk.z());
+            var starts = new java.util.HashMap<>(chunk.getAllStarts());
+            starts.remove(village);
+            chunk.setAllStarts(starts);
+        };
     }
 
     /**

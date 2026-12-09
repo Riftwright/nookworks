@@ -53,10 +53,11 @@ public class TradingCounterMenu extends AbstractContainerMenu {
         this.inventory = inventory;
         this.counter = counter;
         for (int i = 0; i < TradingCounterBlockEntity.PAYMENT; i++) {
-            this.addSlot(new Slot(container, i, PAY_X + (i % 3) * 18, GRID_Y + (i / 3) * 18));
+            this.addSlot(new Slot(container, i, PAY_X + (i % 3) * 18, GRID_Y + (i / 3) * 18, Slot.Section.CONTAINER));
         }
         for (int i = 0; i < TradingCounterBlockEntity.GOODS; i++) {
-            this.addSlot(new Slot(container, TradingCounterBlockEntity.FIRST_GOODS + i, GOODS_X + (i % 3) * 18, GRID_Y + (i / 3) * 18) {
+            this.addSlot(new Slot(container, TradingCounterBlockEntity.FIRST_GOODS + i, GOODS_X + (i % 3) * 18, GRID_Y + (i / 3) * 18,
+                    Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

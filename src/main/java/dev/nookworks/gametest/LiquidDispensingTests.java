@@ -17,7 +17,6 @@ import dev.nookworks.registry.ModOil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -29,6 +28,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.DispenseBehavior;
 
 /**
  * Our liquids in a dispenser (1.5; the user, 2026-11-10: 「ディスペンサーに液体入りバケツ入れたら、レッドストーンで水みたいに
@@ -153,11 +154,10 @@ final class LiquidDispensingTests {
         for (int slot = 0; slot < dispenser.getContainerSize(); slot++) {
             ItemStack stack = dispenser.getItem(slot);
             if (!stack.isEmpty()) {
-                var behaviour = DispenserBlock.DISPENSER_REGISTRY.get(stack.getItem());
-                if (behaviour == null) {
-                    behaviour = new DefaultDispenseItemBehavior();
-                }
-                dispenser.setItem(slot, behaviour.dispense(new BlockSource(level, at, level.getBlockState(at), dispenser), stack));
+                // as DispenserBlock#dispenseFrom does: the item's list of behaviours, tried in order (26.4)
+                var behaviours = stack.get(DataComponents.DISPENSE_BEHAVIOR);
+                dispenser.setItem(slot, DispenseBehavior.dispense(behaviours != null ? behaviours.value() : List.of(),
+                        new BlockSource(level, at, level.getBlockState(at), dispenser), stack));
                 return;
             }
         }

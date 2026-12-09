@@ -9,7 +9,7 @@ import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -530,7 +530,7 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
             return stack.getCount() - onto.getCount(); // landing on a rail: into a cart there, else wait for the next
         }
         Vec3 face = Vec3.atCenterOf(pos).add(side.getStepX() * 0.7, 0.0, side.getStepZ() * 0.7);
-        DefaultDispenseItemBehavior.spawnItem(level, stack, 6, side, face);
+        DropItemDispenseBehavior.spawnItem(level, stack, 6, side, face);
         return stack.getCount();
     }
 

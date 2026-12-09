@@ -9,13 +9,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import dev.nookworks.Clamp;
 
 /**
  * Squinting into the distance (the user, 2026-10-10: OptiFine's zoom on C, a hand raised to the brow with what it holds
@@ -58,7 +58,7 @@ public final class Squinting {
 
     /** Smoothly in and out: {@code t} from 0 to 1, slow at both ends. */
     public static double ease(double t) {
-        t = Mth.clamp(t, 0.0, 1.0);
+        t = Clamp.clamp(t, 0.0, 1.0);
         return t * t * (3.0 - 2.0 * t);
     }
 

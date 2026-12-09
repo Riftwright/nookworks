@@ -1,0 +1,6 @@
+[
+  {
+    "type": "nookworks:liquid_dispensing",
+    "otherwise": "minecraft:filled_bucket"
+  }
+]

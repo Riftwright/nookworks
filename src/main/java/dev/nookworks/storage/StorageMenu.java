@@ -423,7 +423,7 @@ public class StorageMenu extends AbstractContainerMenu {
         }
 
         StorageSlot(int base, int x, int y) {
-            super(base, x, y);
+            super(base, x, y, Slot.Section.CONTAINER);
             this.base = base;
         }
 

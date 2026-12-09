@@ -17,6 +17,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -136,15 +137,15 @@ public final class TagPickerView {
                 }
 
                 @Override
-                protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+                protected void extractContents(GuiGraphicsExtractor g) {
                     if (d.sign() == null) {
-                        super.extractContents(g, mouseX, mouseY, a);
+                        super.extractContents(g);
                         return;
                     }
                     // the steel without its words, then the sign and the label as one, in the middle
                     Component label = this.getMessage();
                     this.setMessage(Component.empty());
-                    super.extractContents(g, mouseX, mouseY, a);
+                    super.extractContents(g);
                     this.setMessage(label);
                     int w = d.sign().width() + 4 + font().width(label);
                     int x = this.getX() + (this.getWidth() - w) / 2;
@@ -207,7 +208,7 @@ public final class TagPickerView {
             button.setX(x);
             button.setY(this.top + BUTTONS_Y + place.row() * BUTTON_PITCH);
             button.setWidth(place.column() == TagPicker.Place.WHOLE ? LIST_W : HALF_W);
-            button.visible = open;
+            button.setVisible(open);
         }
         for (int i = 0; i < this.registers.size(); i++) {
             SteelButton button = this.registers.get(i);
@@ -299,10 +300,11 @@ public final class TagPickerView {
         int row = this.rowAt(event.x(), event.y());
         if (row >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             this.press(row == 0 ? this.picker.modButton() : this.picker.tickButton(row - 1));
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.2F, 0.25F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2F, 0.25F));
             return true;
         }
-        this.pressTaken = this.screen.getChildAt(event.x(), event.y()).isPresent();
+        // a widget's, not a slot's: since 26.4 the screen's slots are among its children too, in groups
+        this.pressTaken = this.screen.children().stream().anyMatch(child -> !(child instanceof SlotGroup) && child.isMouseOver(event.x(), event.y()));
         return false;
     }
 
@@ -462,7 +464,7 @@ public final class TagPickerView {
         }
         for (int i = 0; i < this.registers.size(); i++) {
             SteelButton button = this.registers.get(i);
-            if (!button.visible || !button.isHovered()) {
+            if (!button.isVisible() || !button.isHovered()) {
                 continue;
             }
             Destination d = this.destinations.get(i);

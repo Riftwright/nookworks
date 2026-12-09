@@ -1,0 +1,8 @@
+[
+  {
+    "type": "nookworks:liquid_dispensing"
+  },
+  {
+    "type": "minecraft:drop_item"
+  }
+]

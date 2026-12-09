@@ -125,7 +125,8 @@ final class R8AutoBugsTests {
     private static void dispenserFertilizes(GameTestHelper helper) {
         List<Item> fertilizers = List.of(ModOil.OIL_CAKE.get(), ModCrops.RICE_BRAN.get());
         for (Item item : fertilizers) {
-            check(helper, DispenserBlock.DISPENSER_REGISTRY.get(item) == DispenserBlock.DISPENSER_REGISTRY.get(Items.BONE_MEAL),
+            check(helper, java.util.Objects.equals(item.components().get(net.minecraft.core.component.DataComponents.DISPENSE_BEHAVIOR),
+                    Items.BONE_MEAL.components().get(net.minecraft.core.component.DataComponents.DISPENSE_BEHAVIOR)),
                     item + " has bone meal's dispenser behaviour");
         }
         for (int i = 0; i < fertilizers.size(); i++) {

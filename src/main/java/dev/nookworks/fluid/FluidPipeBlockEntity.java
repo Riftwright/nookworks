@@ -13,7 +13,6 @@ import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.Readout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -38,6 +37,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.minecraft.core.HolderGetter;
 
 /**
  * A pipe that carries fluid a step at a time (the Experience Pipe, the Copper Pipe), one kind at a time.
@@ -639,7 +639,7 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
      * (a Sight Glass, a Valve) has no sides to set and sends nothing.
      */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (PipeSides.isPipe(this.getBlockState())) {
             tag.putByte(PULLING, (byte) this.pulling);

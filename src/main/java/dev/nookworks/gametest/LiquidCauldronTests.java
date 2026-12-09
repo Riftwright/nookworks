@@ -93,7 +93,7 @@ final class LiquidCauldronTests {
             use(helper, player, pos, new ItemStack(Items.GLASS_BOTTLE));
             check(helper, helper.getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL) == 3,
                     "a glass bottle draws nothing (a level is a third of a bucket, a bottle a quarter)");
-            check(helper, Block.getDrops(helper.getBlockState(pos), helper.getLevel(), helper.absolutePos(pos), null).stream()
+            check(helper, Block.getDrops(helper.getBlockState(pos), helper.getLevel(), helper.absolutePos(pos), null, null, ItemStack.EMPTY).stream()
                     .anyMatch(s -> s.is(Items.CAULDRON)), "broken, it drops a cauldron");
         }
         helper.succeed();

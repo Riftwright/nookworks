@@ -156,9 +156,9 @@ public final class Squint {
         var skin = player.getSkin().body().texturePath();
         SubmitNodeCollector collector = event.getSubmitNodeCollector();
         if (arm == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(pose, collector, event.getPackedLight(), skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+            renderer.submitRightHand(pose, collector, event.getPackedLight(), skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
         } else {
-            renderer.renderLeftHand(pose, collector, event.getPackedLight(), skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+            renderer.submitLeftHand(pose, collector, event.getPackedLight(), skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
         }
         ItemStack held = event.getItemStack();
         if (!held.isEmpty()) {

@@ -16,7 +16,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
@@ -32,6 +31,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import dev.nookworks.Clamp;
 
 /**
  * Elevator blocks: stand on one and jump to go to the next elevator straight above, sneak to go to the
@@ -118,8 +118,8 @@ public final class Elevators {
      */
     public static Vec3 arrival(Player player, BlockPos to) {
         double half = player.getBbWidth() / 2;
-        return new Vec3(Mth.clamp(player.getX(), to.getX() + half, to.getX() + 1 - half), to.getY() + 1.0 + cover(player.level(), to),
-                Mth.clamp(player.getZ(), to.getZ() + half, to.getZ() + 1 - half));
+        return new Vec3(Clamp.clamp(player.getX(), to.getX() + half, to.getX() + 1 - half), to.getY() + 1.0 + cover(player.level(), to),
+                Clamp.clamp(player.getZ(), to.getZ() + half, to.getZ() + 1 - half));
     }
 
     /** As high as a carpet or two layers of snow may lie on an elevator and still be stood on over it. */

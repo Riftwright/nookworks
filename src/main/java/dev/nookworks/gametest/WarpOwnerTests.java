@@ -261,7 +261,7 @@ final class WarpOwnerTests {
         check(helper, fromItemEntity.takesFrom(level, at, sender.stamp(), owner), "a paired item set down now keeps its pairing");
         check(helper, !fromItemEntity.takesFrom(level, at, sender.stamp() + 1, owner) && fromItemEntity.takesFrom(level, at.north(9), 7L, stranger),
                 "and otherwise takes from its own owner's senders");
-        var drops = Block.getDrops(helper.getBlockState(pairedPos), level, helper.absolutePos(pairedPos), pairedEntity);
+        var drops = Block.getDrops(helper.getBlockState(pairedPos), level, helper.absolutePos(pairedPos), pairedEntity, null, ItemStack.EMPTY);
         check(helper, drops.size() == 1 && drops.get(0).has(ModDataComponents.WARP_LINK.get()), "broken, a paired receiver keeps its pairing in its item");
         helper.setBlock(pairedPos.east(), Blocks.CHEST);
         sender.setItem(0, new ItemStack(Items.IRON_INGOT, 5));

@@ -442,7 +442,7 @@ final class ReviewFourTests {
             check(helper, energy != null, name + " stores power");
             int amount = (int) Math.min(1_234, energy.getCapacityAsLong());
             energy.set(amount);
-            ItemStack item = Block.getDrops(level.getBlockState(at), level, at, entity).stream()
+            ItemStack item = Block.getDrops(level.getBlockState(at), level, at, entity, null, ItemStack.EMPTY).stream()
                     .filter(stack -> stack.is(block.asItem())).findFirst().orElse(ItemStack.EMPTY);
             check(helper, Integer.valueOf(amount).equals(item.get(ModDataComponents.HELD_ENERGY.get())),
                     name + ": its item keeps " + amount + " FE: " + item.getComponentsPatch());

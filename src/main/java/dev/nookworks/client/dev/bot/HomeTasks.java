@@ -431,7 +431,7 @@ final class HomeTasks {
                     BlockState below = level.getBlockState(p.below());
                     if (!(s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty() && !s.is(BlockTags.CROPS))
                             || !BotRules.standable(level, p) || !below.isFaceSturdy(level, p.below(), Direction.UP)
-                            || below.is(BlockTags.LEAVES) || below.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)) {
+                            || below.is(BlockTags.LEAVES) || below.is(net.neoforged.neoforge.common.Tags.BlockItems.GLASS_BLOCKS.block())) {
                         continue;
                     }
                     out.put(p.immutable(), level.getBrightness(LightLayer.BLOCK, p));

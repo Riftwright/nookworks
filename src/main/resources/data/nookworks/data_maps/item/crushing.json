@@ -166,6 +166,10 @@
       "result": "minecraft:snowball",
       "count": 4
     },
+    "minecraft:snow_bricks": {
+      "result": "minecraft:snowball",
+      "count": 4
+    },
     "#c:storage_blocks/iron": {
       "result": "#c:dusts/iron",
       "count": 9
@@ -179,6 +183,18 @@
       "count": 9
     },
     "minecraft:calcite": {
+      "result": "minecraft:bone_meal",
+      "count": 4
+    },
+    "minecraft:calcite_pillar": {
+      "result": "minecraft:bone_meal",
+      "count": 4
+    },
+    "minecraft:polished_calcite": {
+      "result": "minecraft:bone_meal",
+      "count": 4
+    },
+    "minecraft:polished_calcite_bricks": {
       "result": "minecraft:bone_meal",
       "count": 4
     },

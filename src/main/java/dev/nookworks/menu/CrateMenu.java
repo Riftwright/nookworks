@@ -35,7 +35,7 @@ public class CrateMenu extends AbstractContainerMenu {
         crate.startOpen(inventory.player);
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
-                this.addSlot(new Slot(crate, x + y * 3, GRID_X + x * 18, GRID_Y + y * 18) {
+                this.addSlot(new Slot(crate, x + y * 3, GRID_X + x * 18, GRID_Y + y * 18, Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return CrateBlockEntity.canStore(stack);

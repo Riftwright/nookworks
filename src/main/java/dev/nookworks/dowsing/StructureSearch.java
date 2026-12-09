@@ -135,7 +135,7 @@ final class StructureSearch implements DowsingSearch.Stepper {
             }
             ChunkAccess made = this.level.getChunk(chunk.x(), chunk.z(), ChunkStatus.STRUCTURE_STARTS);
             StructureStart start = this.manager.getStartForStructure(structure.value(), made);
-            if (start != null && start.isValid()) {
+            if (start != null) { // 26.4: no structure is null, not an invalid start
                 return placing.placement().getLocatePos(start.getChunkPos());
             }
         }

@@ -50,7 +50,7 @@ public final class DiceOutline {
             poseStack.translate(pos.getX() - camera.x + pose[0], pos.getY() - camera.y + pose[1], pos.getZ() - camera.z + pose[2]);
             poseStack.rotate(turn);
             if (state.highContrast()) {
-                collector.submitShapeOutline(poseStack, DIE, RenderTypes.secondaryBlockOutline(), 0xFF000000, 7.0F, state.isTranslucent());
+                collector.submitShapeOutline(poseStack, DIE, RenderTypes.lines(), 0xFF000000, 7.0F, state.isTranslucent());
             }
             int colour = state.highContrast() ? HIGH_CONTRAST : ARGB.black(102); // vanilla's outline colours
             collector.submitShapeOutline(poseStack, DIE, RenderTypes.lines(), colour, width, state.isTranslucent());

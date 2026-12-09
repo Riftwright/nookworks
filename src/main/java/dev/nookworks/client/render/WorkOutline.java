@@ -20,13 +20,19 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import dev.nookworks.Nookworks;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -64,9 +70,20 @@ public final class WorkOutline {
     private static final float BAR = 0.05F;
     private static final float REACH = 0.25F;
 
-    /** The frame drawn over a shader pack's picture: vanilla's debug quads, under a name of ours that Iris leaves be. */
-    static final RenderPipeline OVER_SHADERS = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+    /**
+     * The frame drawn over a shader pack's picture: vanilla's debug quads, under a name of ours that Iris leaves be (as
+     * 26.3's DEBUG_FILLED_SNIPPET built them; 26.4 builds its debug quads per transparency stage and has no snippet).
+     */
+    static final RenderPipeline OVER_SHADERS = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Nookworks.id("pipeline/work_outline_over_shaders"))
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withVertexShader("core/position_color")
+            .withFragmentShader("core/position_color")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build();
 
@@ -81,7 +98,7 @@ public final class WorkOutline {
 
     @SubscribeEvent
     static void registerPipelines(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(OVER_SHADERS);
+        event.registerStaticPipeline(OVER_SHADERS, RenderPassLayouts.COLOR_DEPTH);
     }
 
     /** A skin colour, faint and see-through, and its edge's (ARGB). */
@@ -202,9 +219,9 @@ public final class WorkOutline {
         GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(MirrorReflections.bob(camera).mul(camera.viewRotationMatrix));
         var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks work outline over shaders",
-                main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
+                RenderPassLayouts.COLOR_DEPTH, main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
             RenderSystem.bindDefaultUniforms(pass);
-            pass.setPipeline(RenderSystem.getCompiledPipeline(OVER_SHADERS));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(OVER_SHADERS, pass.activeSubpass()));
             pass.setUniform("DynamicTransforms", transform);
             pass.setVertexBuffer(0, vertices.slice());
             pass.setIndexBuffer(indices, sequential.type());

@@ -49,6 +49,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * Sifter: turns junk blocks into random resources.
@@ -209,9 +210,10 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
         // heard now and then as it works, as by hand: what it sifts giving way, softer (a block a second, every one of
         // them, ran into a patter)
         if (serverLevel.getRandom().nextInt(3) == 0) {
-            SoundEvent sound = one.getItem() instanceof BlockItem block
-                    ? block.getBlock().defaultBlockState().getSoundType().getBreakSound() : SoundEvents.SAND_BREAK;
-            level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.35F, 1.1F + serverLevel.getRandom().nextFloat() * 0.15F);
+            BlockState heard = one.getItem() instanceof BlockItem block
+                    ? block.getBlock().defaultBlockState() : net.minecraft.world.level.block.Blocks.SAND.defaultBlockState();
+            BlockSounds.play(level, null, pos, heard.getSounds(level).breakSound(), SoundSource.BLOCKS, 0.35F,
+                    1.1F + serverLevel.getRandom().nextFloat() * 0.15F);
         }
         sifter.placePending();
         sifter.flushOutputs(serverLevel, pos);

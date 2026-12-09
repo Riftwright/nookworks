@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.Clamp;
 
 /**
  * A printed label, carrying the picture of one item ({@link ModDataComponents#LABEL}) or a few letters
@@ -162,7 +162,7 @@ public class LabelItem extends Item {
         int y = fit(wantY, (bounds.minY - 0.5) * 16 + halfH, (bounds.maxY - 0.5) * 16 - halfH);
         // How far back from the edge of the square the face that was pressed on stands.
         double out = local.dot(facing.getUnitVec3());
-        int sunk = Mth.clamp((int) Math.round((0.5 - out) * 16), 0, 15);
+        int sunk = Clamp.clamp((int) Math.round((0.5 - out) * 16), 0, 15);
         LabelEntity label = new LabelEntity(level, onto, facing, shows, x, y, sunk);
         return label.survives() ? label : null;
     }
@@ -182,6 +182,6 @@ public class LabelItem extends Item {
         if (from > to) {
             return (int) Math.round((min + max) / 2);
         }
-        return Mth.clamp((int) Math.round(at), from, to);
+        return Clamp.clamp((int) Math.round(at), from, to);
     }
 }

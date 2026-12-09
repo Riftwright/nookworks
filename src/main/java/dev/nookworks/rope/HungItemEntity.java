@@ -67,6 +67,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import dev.nookworks.Clamp;
 
 /**
  * Something hung up by a bit of string: from a rope strung between posts, at some point along it, or from the end of
@@ -233,6 +234,22 @@ public class HungItemEntity extends Entity {
         // no block is set down where it hangs, as none is where a minecart stands (the user, 2026-10-07)
         this.blocksBuilding = true;
         this.vineAge = this.random.nextInt(GrowingPlantHeadBlock.MAX_AGE);
+    }
+
+    /**
+     * A hung Wind Chime brushed past rings as a set-down one does (WindChimeBlock#brushes): one moving through where it
+     * hangs, now and then while they move, heard by everyone near.
+     */
+    private void ringWhenBrushed(ServerLevel level) {
+        if (!this.item().is(ModRope.WIND_CHIME.get())) {
+            return;
+        }
+        for (Entity near : level.getEntities(this, this.getBoundingBox(), dev.nookworks.block.WindChimeBlock::brushes)) {
+            if (this.random.nextFloat() < dev.nookworks.block.WindChimeBlock.BRUSHED) {
+                dev.nookworks.block.WindChimeBlock.ring(level, this.getBoundingBox().getCenter());
+            }
+            return;
+        }
     }
 
     /** A Wind Chime touched by the wind now and then ({@link #windChime}), heard where it hangs: each player's own. */
@@ -576,6 +593,7 @@ public class HungItemEntity extends Entity {
             }
             return;
         }
+        this.ringWhenBrushed(level);
         if (this.warming > 0 && --this.warming == 0 && this.glow() > 0) {
             this.light(level); // switched on a second ago: the filament has warmed
         }
@@ -844,7 +862,7 @@ public class HungItemEntity extends Entity {
         // bone meal on a bare piece; not shears on a growing tip: the vine's age is the server's alone, and the client
         // and the server would part ways over it
         int length = this.vineLength();
-        int piece = Mth.clamp(Mth.floor(this.vineTop() - (this.getY() + location.y)), 0, length - 1);
+        int piece = Clamp.clamp(Mth.floor(this.vineTop() - (this.getY() + location.y)), 0, length - 1);
         return off.is(Items.BONE_MEAL) && !this.vineBerries(piece);
     }
 
@@ -967,11 +985,11 @@ public class HungItemEntity extends Entity {
     }
 
     public void setVineAge(int age) {
-        this.vineAge = Mth.clamp(age, 0, GrowingPlantHeadBlock.MAX_AGE);
+        this.vineAge = Clamp.clamp(age, 0, GrowingPlantHeadBlock.MAX_AGE);
     }
 
     private void setVine(int length, int berries) {
-        int pieces = Mth.clamp(length, 1, VINE_MAX);
+        int pieces = Clamp.clamp(length, 1, VINE_MAX);
         this.entityData.set(DATA_VINE, pieces | (berries & (1 << pieces) - 1) << 3);
     }
 
@@ -1158,7 +1176,7 @@ public class HungItemEntity extends Entity {
             return null;
         }
         int length = this.vineLength();
-        int piece = Mth.clamp(Mth.floor(this.vineTop() - (this.getY() + location.y)), 0, length - 1);
+        int piece = Clamp.clamp(Mth.floor(this.vineTop() - (this.getY() + location.y)), 0, length - 1);
         boolean pick = held.isEmpty() && hand == InteractionHand.MAIN_HAND && this.vineBerries(piece);
         boolean feed = held.is(Items.BONE_MEAL) && !this.vineBerries(piece);
         boolean cut = held.canPerformAction(ItemAbilities.SHEARS_TRIM) && piece == length - 1

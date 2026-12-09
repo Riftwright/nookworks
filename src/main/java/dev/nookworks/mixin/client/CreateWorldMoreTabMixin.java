@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.nookworks.client.WorldFeaturesClient;
 import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-import net.minecraft.network.chat.Component;
 
 /**
  * The Create World screen's More tab gets a Nookworks button under vanilla's Game Rules, Experiments and Data Packs,
@@ -16,8 +15,8 @@ import net.minecraft.network.chat.Component;
  */
 @Mixin(targets = "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen$MoreTab")
 abstract class CreateWorldMoreTabMixin extends GridLayoutTab {
-    CreateWorldMoreTabMixin(Component title) {
-        super(title);
+    CreateWorldMoreTabMixin() {
+        super();
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))

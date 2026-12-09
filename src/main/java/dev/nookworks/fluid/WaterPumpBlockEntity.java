@@ -130,7 +130,7 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
             }
             BlockState state = level.getBlockState(next);
             if (state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource()
-                    && EventHooks.canCreateFluidSource(level, next, state)) {
+                    && EventHooks.canCreateFluidSource(Fluids.WATER, level, next, state)) {
                 sources++;
             }
         }

@@ -17,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -30,7 +29,9 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.DynamicGpuData;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -74,6 +75,12 @@ public final class MirrorScenes {
     private static @Nullable ClientLevel level;
     /** What the meshes were made with: the block models and the options that change them. */
     private static @Nullable Object looks;
+    /**
+     * The sections' places as the terrain's shader reads them, in buffers of the mirrors' own: the game's own are laid
+     * out for its many-at-once draws where the device has them (26.4), and the one-by-one kind written there had it
+     * make them anew twice a frame, the world's own taken away before it was drawn from.
+     */
+    private static @Nullable DynamicGpuDataStorageMapped<DynamicGpuData.ChunkSectionInfo> sectionInfos;
 
     private MirrorScenes() {}
 
@@ -102,7 +109,11 @@ public final class MirrorScenes {
         }
     }
 
-    private record Mesh(GpuBuffer vertices, @Nullable GpuBuffer indices, @Nullable IndexType indexType, int indexCount) {
+    /**
+     * A layer's mesh on the GPU: its faces and then their baked faces in one buffer, read by the terrain's shader as a
+     * texel buffer (26.4), {@code bakedStart} texels in where the baked faces begin.
+     */
+    private record Mesh(GpuBuffer vertices, @Nullable GpuBuffer indices, @Nullable IndexType indexType, int indexCount, int bakedStart) {
         void close() {
             this.vertices.close();
             if (this.indices != null) {
@@ -192,6 +203,9 @@ public final class MirrorScenes {
     /** The frame drawn. */
     static void frameDone() {
         frame++;
+        if (sectionInfos != null) {
+            sectionInfos.endFrame();
+        }
     }
 
     /** Every tick, mirrors drawn or not: what the workers finished taken in, and sections no mirror wants let go. */
@@ -243,7 +257,7 @@ public final class MirrorScenes {
                 GpuBuffer indices = RenderSystem.getDevice().createBuffer(() -> "Nookworks mirror translucent index",
                         GpuBuffer.USAGE_INDEX, sorted.byteBuffer());
                 mesh.indices.close();
-                section.meshes.put(ChunkSectionLayer.TRANSLUCENT, new Mesh(mesh.vertices, indices, mesh.indexType, mesh.indexCount));
+                section.meshes.put(ChunkSectionLayer.TRANSLUCENT, new Mesh(mesh.vertices, indices, mesh.indexType, mesh.indexCount, mesh.bakedStart));
             }
             section.sortedX = eye.x();
             section.sortedY = eye.y();
@@ -287,17 +301,18 @@ public final class MirrorScenes {
                 section.sortedX = compiled.eye.x();
                 section.sortedY = compiled.eye.y();
                 section.sortedZ = compiled.eye.z();
+                int texel = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
                 for (var entry : results.renderedLayers.entrySet()) {
                     MeshData mesh = entry.getValue();
                     MeshData.DrawState state = mesh.drawState();
-                    if (!state.format().equals(DefaultVertexFormat.BLOCK)) {
-                        continue; // built in another mod's format: not drawable with the game's terrain
-                    }
                     String label = "Nookworks mirror " + entry.getKey().label();
-                    GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
+                    // as the game's own section buffers are: the faces (six indices each), then their baked faces
+                    GpuBuffer vertices = RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, mesh.vertexBuffer());
                     GpuBuffer indices = mesh.indexBuffer() == null ? null
                             : RenderSystem.getDevice().createBuffer(() -> label + " index", GpuBuffer.USAGE_INDEX, mesh.indexBuffer());
-                    section.meshes.put(entry.getKey(), new Mesh(vertices, indices, indices == null ? null : state.indexType(), state.indexCount()));
+                    int bakedStart = (int) ((long) (state.indexCount() / 6) * entry.getKey().vertexBufferFaceSize() / texel);
+                    section.meshes.put(entry.getKey(), new Mesh(vertices, indices, indices == null ? null : state.indexType(), state.indexCount(),
+                            bakedStart));
                 }
                 section.compiled = true;
             } else if (section != null) {
@@ -314,33 +329,39 @@ public final class MirrorScenes {
         }
     }
 
-    /** The sections' meshes as the terrain's draws: each layer's, each with its section's place. */
+    /**
+     * The sections' meshes as the terrain's draws: each layer's, each with its section's place and where in its buffer
+     * its baked faces begin (one entry of the sections' table a mesh, as the game's own draws have it since 26.4).
+     */
     private static ChunkSectionsToRender draws(List<Section> drawn, Matrix4fc modelView) {
-        Map<ChunkSectionLayer, List<RenderPass.Draw<GpuBufferSlice[]>>> layers = new EnumMap<>(ChunkSectionLayer.class);
+        Map<ChunkSectionLayer, List<ChunkSectionsToRender.DrawSeparateDrawGroup>> layers = new EnumMap<>(ChunkSectionLayer.class);
         for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
             layers.put(layer, new ArrayList<>());
         }
         List<DynamicGpuData.ChunkSectionInfo> infos = new ArrayList<>();
         int largest = 0;
         for (Section section : drawn) {
-            if (section.meshes.isEmpty()) {
-                continue;
-            }
-            int index = infos.size();
             BlockPos origin = SectionPos.of(section.node).origin();
-            infos.add(new DynamicGpuData.ChunkSectionInfo(origin.getX(), origin.getY(), origin.getZ(), 1.0F));
             for (var entry : section.meshes.entrySet()) {
                 Mesh mesh = entry.getValue();
                 if (mesh.indices == null) {
                     largest = Math.max(largest, mesh.indexCount);
                 }
-                layers.get(entry.getKey()).add(new RenderPass.Draw<>(0, mesh.vertices, mesh.indices, mesh.indexType, 0, mesh.indexCount, 0,
-                        (sectionInfos, uploader) -> uploader.setUniform("ChunkSection", sectionInfos[index])));
+                int index = infos.size();
+                infos.add(new DynamicGpuData.ChunkSectionInfo(origin.getX(), origin.getY(), origin.getZ(), 1.0F, 0, mesh.bakedStart));
+                RenderPass.Draw<GpuBufferSlice[]> draw = new RenderPass.Draw<>(0, mesh.indexCount, 0,
+                        (sectionInfos, uploader) -> uploader.setUniform("ChunkSection", sectionInfos[index]));
+                layers.get(entry.getKey()).add(new ChunkSectionsToRender.DrawSeparateDrawGroup(mesh.vertices.slice(),
+                        mesh.indices == null ? null : mesh.indices.slice(), mesh.indexType, List.of(draw)));
             }
         }
-        GpuTextureView atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        GpuTextureView atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
         GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTerrainTransform(modelView, atlas.getWidth(0), atlas.getHeight(0));
-        GpuBufferSlice[] sectionInfos = RenderSystem.getDynamicUniforms().writeChunkSections(infos.toArray(new DynamicGpuData.ChunkSectionInfo[0]));
+        if (MirrorScenes.sectionInfos == null) {
+            MirrorScenes.sectionInfos = new DynamicGpuDataStorageMapped<>("Nookworks mirror chunk sections", DynamicGpuData.CHUNK_SECTION_UBO_SIZE,
+                    GpuBuffer.USAGE_UNIFORM, 512);
+        }
+        GpuBufferSlice[] sectionInfos = MirrorScenes.sectionInfos.writeData(infos.toArray(new DynamicGpuData.ChunkSectionInfo[0]));
         if (largest != 0) {
             RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(largest);
         }
@@ -360,5 +381,9 @@ public final class MirrorScenes {
         upload(); // what is done is let go now; what is still going, when it is done, by the next tick
         level = null;
         looks = null;
+        if (sectionInfos != null) {
+            sectionInfos.close();
+            sectionInfos = null;
+        }
     }
 }

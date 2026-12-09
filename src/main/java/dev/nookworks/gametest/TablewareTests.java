@@ -71,11 +71,11 @@ final class TablewareTests {
         for (var block : new TablewareBlock[] {ModBlocks.WINE_GLASS.get(), ModBlocks.MUG.get()}) {
             helper.setBlock(at, block.defaultBlockState().setValue(TablewareBlock.COUNT, 4));
             var abs = helper.absolutePos(at);
-            var drops = Block.getDrops(helper.getBlockState(at), helper.getLevel(), abs, null);
+            var drops = Block.getDrops(helper.getBlockState(at), helper.getLevel(), abs, null, null, ItemStack.EMPTY);
             check(helper, drops.size() == 1 && drops.getFirst().getCount() == 4 && drops.getFirst().is(block.asItem()),
                     block + ": four drop from four: " + drops);
             helper.setBlock(at, block.defaultBlockState());
-            drops = Block.getDrops(helper.getBlockState(at), helper.getLevel(), abs, null);
+            drops = Block.getDrops(helper.getBlockState(at), helper.getLevel(), abs, null, null, ItemStack.EMPTY);
             check(helper, drops.size() == 1 && drops.getFirst().getCount() == 1, block + ": one from one: " + drops);
         }
         check(helper, ModItems.WINE_GLASS.get() != ModItems.MUG.get(), "two kinds");

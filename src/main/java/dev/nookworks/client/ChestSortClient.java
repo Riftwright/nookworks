@@ -14,6 +14,7 @@ import dev.nookworks.storage.SortOrder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -23,7 +24,6 @@ import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -108,9 +108,12 @@ public final class ChestSortClient {
         int room = titleRoom(screen);
         int x = screen.getLeftPos() + TITLE_X;
         int y = screen.getTopPos() + TITLE_Y;
-        if (mc.font.width(screen.getTitle()) > room && event.getMouseX() >= x && event.getMouseX() < x + room
-                && event.getMouseY() >= y - 1 && event.getMouseY() < y + mc.font.lineHeight) {
-            event.getGuiGraphics().setTooltipForNextFrame(mc.font, screen.getTitle(), event.getMouseX(), event.getMouseY());
+        GuiGraphicsExtractor graphics = event.getGuiGraphics();
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        if (mc.font.width(screen.getTitle()) > room && mouseX >= x && mouseX < x + room
+                && mouseY >= y - 1 && mouseY < y + mc.font.lineHeight) {
+            graphics.setTooltipForNextFrame(mc.font, screen.getTitle(), mouseX, mouseY);
         }
     }
 
@@ -166,9 +169,11 @@ public final class ChestSortClient {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             this.extractDefaultSprite(graphics);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ORDER_ICONS, this.getX() + 3, this.getY() + 3, order().ordinal() * 8, 0, 8, 8, 32, 8);
+            graphics.blit(GuiPipeline.TEXTURED, ORDER_ICONS, this.getX() + 3, this.getY() + 3, order().ordinal() * 8, 0, 8, 8, 32, 8);
             if (this.isHovered()) {
                 Minecraft mc = Minecraft.getInstance();
                 graphics.setTooltipForNextFrame(mc.font, List.of(this.getMessage().getVisualOrderText(),

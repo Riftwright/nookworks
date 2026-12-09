@@ -1369,7 +1369,7 @@ final class EarlyReviewTests {
         check(helper, !silent.test(new BlockPos(5, 2, 1)), "a mark on anything else silences nothing");
         var breaking = new PlayLevelSoundEvent.AtPosition(level,
                 Vec3.atCenterOf(helper.absolutePos(door)),
-                Holder.direct(SoundEvents.WOOD_BREAK), SoundSource.BLOCKS, 1.0F, 1.0F);
+                SoundEvents.WOOD.breakSound().orElseThrow(), SoundSource.BLOCKS, 1.0F, 1.0F);
         check(helper, !NeoForge.EVENT_BUS.post(breaking).isCanceled(), "oil quiets the hinge, not the wood: it still breaks with a crack");
         helper.succeed();
     }

@@ -335,7 +335,7 @@ public class BuildingWandItem extends Item {
             // never a double slab, as by hand: one set down in water kept a source hidden in it
             boolean doubleSlab = placing.hasProperty(BlockStateProperties.SLAB_TYPE)
                     && placing.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE;
-            placing = placing.setValue(BlockStateProperties.WATERLOGGED, !doubleSlab && level.getFluidState(target).is(Fluids.WATER));
+            placing = placing.setValue(BlockStateProperties.WATERLOGGED, !doubleSlab && level.getFluidState(target).isSourceOfType(Fluids.WATER));
         }
         return Block.updateFromNeighbourShapes(placing, level, target);
     }

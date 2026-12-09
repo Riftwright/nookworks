@@ -19,13 +19,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 
 /**
  * The search a Nook Dowsing Rod makes for the nearest biome it is after, as /locate biome makes it - columns 32 blocks
@@ -77,8 +77,8 @@ public final class DowsingSearch {
     private static Stepper biomes(ServerLevel level, BlockPos origin, Set<Holder<Biome>> wanted, int radius) {
         BlockPos from = origin.immutable();
         BiomeSource source = level.getChunkSource().getGenerator().getBiomeSource();
-        // as BiomeSource#findClosestBiome3d samples (26.3 reads the climate through a resolver)
-        BiomeResolver resolver = source.createCachingResolver(level.getChunkSource().randomState());
+        // as BiomeSource#findClosestBiome3d samples (it reads the climate through a resolver)
+        NoiseBiomeResolver resolver = source.createCachingResolver(level.getChunkSource().randomState());
         Iterator<BlockPos.MutableBlockPos> columns = BlockPos.spiralAround(BlockPos.ZERO, Math.floorDiv(radius, STEP_HORIZONTAL),
                 Direction.EAST, Direction.SOUTH).iterator();
         int[] heights = Mth.outFromOrigin(from.getY(), level.getMinY() + 1, level.getMaxY() + 1, STEP_VERTICAL).toArray();

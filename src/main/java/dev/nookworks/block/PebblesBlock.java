@@ -57,7 +57,7 @@ public class PebblesBlock extends Block implements SimpleWaterloggedBlock {
         if (there.is(this)) {
             return there.setValue(PEBBLES, Math.min(MAX, there.getValue(PEBBLES) + 1));
         }
-        return this.defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
+        return this.defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER));
     }
 
     /** Another pebble in hand adds one to those lying here, unless sneaking, as with sea pickles and candles. */
@@ -88,7 +88,7 @@ public class PebblesBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

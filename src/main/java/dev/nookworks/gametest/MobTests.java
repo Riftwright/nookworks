@@ -481,7 +481,7 @@ final class MobTests {
         int left = SpawnEggBrewerBlockEntity.BREWS_PER_FUEL - 1;
         check(helper, brewer.fuel() == left, "one brew used of the powder's " + SpawnEggBrewerBlockEntity.BREWS_PER_FUEL);
         var drops = net.minecraft.world.level.block.Block.getDrops(helper.getBlockState(pos), helper.getLevel(),
-                helper.absolutePos(pos), brewer);
+                helper.absolutePos(pos), brewer, null, ItemStack.EMPTY);
         check(helper, drops.size() == 1 && Integer.valueOf(left).equals(drops.get(0).get(dev.nookworks.registry.ModDataComponents.BREWS_LEFT.get())),
                 "its item keeps the brews left: " + drops);
         BlockPos other = new BlockPos(5, 1, 3);

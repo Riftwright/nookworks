@@ -164,16 +164,81 @@ final class Crafting {
                 }
             }
             if (from[s] < 0) {
-                missing.add(choices.get(0).getItem());
+                missing.add(pick(mc, choices));
+            }
+        }
+        return new Allotment(from, missing);
+    }
+
+    /**
+     * Which of a slot's choices to craft first, the bag holding none: one it can make from what it carries, a level of
+     * crafting deep (sticks from poplar logs: poplar planks - the first that could be crafted at all was oak planks, then
+     * oak wood, and it had no oak, 2026-11-22), else the first that can be crafted, else the first.
+     */
+    static Item pick(Minecraft mc, List<ItemStack> choices) {
+        for (ItemStack choice : choices) {
+            if (fromBag(mc, choice.getItem(), 1)) {
+                return choice.getItem();
+            }
+        }
+        for (ItemStack choice : choices) {
+            if (!ways(mc, choice.getItem()).isEmpty()) {
+                return choice.getItem();
+            }
+        }
+        return choices.get(0).getItem();
+    }
+
+    /** Whether the item can be crafted from what is in the bag, crafting up to {@code depth} levels of what it lacks. */
+    static boolean fromBag(Minecraft mc, Item item, int depth) {
+        for (Way way : ways(mc, item)) {
+            if (covered(mc, way, depth)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean covered(Minecraft mc, Way way, int depth) {
+        Inventory inv = mc.player.getInventory();
+        int[] left = new int[36];
+        for (int i = 0; i < 36; i++) {
+            left[i] = inv.getItem(i).getCount();
+        }
+        ContextMap ctx = context(mc);
+        for (SlotDisplay slot : way.slots()) {
+            List<ItemStack> choices = slot.resolveForStacks(ctx);
+            if (choices.isEmpty()) {
+                continue;
+            }
+            boolean got = false;
+            for (int i = 0; i < 36 && !got; i++) {
                 for (ItemStack choice : choices) {
-                    if (!ways(mc, choice.getItem()).isEmpty()) {
-                        missing.set(missing.size() - 1, choice.getItem());
+                    if (left[i] > 0 && inv.getItem(i).is(choice.getItem())) {
+                        left[i]--;
+                        got = true;
                         break;
                     }
                 }
             }
+            if (got) {
+                continue;
+            }
+            if (depth <= 0) {
+                return false;
+            }
+            boolean makes = false;
+            for (ItemStack choice : choices) {
+                if (fromBag(mc, choice.getItem(), depth - 1)) {
+                    makes = true;
+                    break;
+                }
+            }
+            if (!makes) {
+                return false;
+            }
         }
-        return new Allotment(from, missing);
+        return true;
     }
 
     /** Crafts {@code count} of an item (see the class note); to a crafting table when the recipe wants one. */

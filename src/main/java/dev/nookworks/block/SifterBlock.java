@@ -93,7 +93,7 @@ public class SifterBlock extends BaseEntityBlock {
         } else { // coarse salt and the like: a rustle of grains, and a few of them
             serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, one.getItem()),
                     pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 8, 0.2, 0.05, 0.2, 0.02);
-            level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, 0.6F, 1.3F);
+            BlockSounds.play(level, null, pos, SoundEvents.SAND.breakSound(), SoundSource.BLOCKS, 0.6F, 1.3F);
         }
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         stack.consume(1, player);

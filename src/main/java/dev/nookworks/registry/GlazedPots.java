@@ -17,13 +17,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EyeblossomBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import java.util.function.Supplier;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * Glazed Flower Pot: the flower pot in cream glaze. It holds everything a vanilla pot holds, and our Dawnwood
@@ -34,8 +38,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
  * pot is swapped for the glazed one.
  */
 public final class GlazedPots {
-    public static final DeferredBlock<FlowerPotBlock> EMPTY = ModBlocks.BLOCKS.registerBlock("glazed_flower_pot",
-            FlowerPotBlock::new, GlazedPots::properties);
+    public static final DeferredBlock<FlowerPotBlock> EMPTY = ModBlocks.BLOCKS.<FlowerPotBlock>registerBlock("glazed_flower_pot",
+            GlazedPot::new, GlazedPots::properties);
     public static final DeferredItem<BlockItem> ITEM = ModItems.ITEMS.registerSimpleBlockItem(EMPTY);
 
     /** The strands each hanging planter grows down below itself. */
@@ -56,7 +60,7 @@ public final class GlazedPots {
     private static DeferredBlock<TrailingPlantBlock> trail(String name) {
         return ModBlocks.BLOCKS.registerBlock(name, TrailingPlantBlock::new,
                 p -> p.mapColor(MapColor.PLANT).noCollision().instabreak().replaceable()
-                        .noLootTable().sound(SoundType.VINE).pushReaction(PushReaction.POPPED).ignitedByLava());
+                        .noLootTable().sound(BlockSoundSets.VINE).pushReaction(PushReaction.POPPED).ignitedByLava());
     }
 
     /** The strands the given hanging planter grows. */
@@ -76,20 +80,46 @@ public final class GlazedPots {
                 Block plant = pot.getPotted();
                 boolean eyeblossom = plant == Blocks.OPEN_EYEBLOSSOM || plant == Blocks.CLOSED_EYEBLOSSOM;
                 FULL.add(ModBlocks.BLOCKS.registerBlock("glazed_" + path,
-                        p -> eyeblossom ? new EyeblossomPot(plant, plant == Blocks.OPEN_EYEBLOSSOM, p) : new FlowerPotBlock(EMPTY, () -> plant, p),
+                        p -> eyeblossom ? new EyeblossomPot(plant, plant == Blocks.OPEN_EYEBLOSSOM, p) : new GlazedPot(EMPTY, () -> plant, p),
                         p -> properties(p).overrideDescription(block.getDescriptionId())));
             }
         }
         FULL.add(ModBlocks.BLOCKS.registerBlock("glazed_potted_dawnwood_sapling",
-                p -> new FlowerPotBlock(EMPTY, ModWoods.DAWNWOOD_SAPLING, p),
+                p -> new GlazedPot(EMPTY, ModWoods.DAWNWOOD_SAPLING, p),
                 p -> properties(p).overrideDescription("block.nookworks.potted_dawnwood_sapling")));
+    }
+
+    /**
+     * A glazed pot, empty or planted: vanilla's pot but for its shape, its own taller and wider (BodyShapes#GLAZED_FLOWER_POT),
+     * so one stood on it stands on its rim rather than a pixel down in it. It holds up what vanilla's does.
+     */
+    static class GlazedPot extends FlowerPotBlock {
+        private static final VoxelShape VANILLA = Block.column(6.0, 0.0, 6.0);
+
+        GlazedPot(BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        GlazedPot(Supplier<FlowerPotBlock> empty, Supplier<? extends Block> plant, BlockBehaviour.Properties properties) {
+            super(empty, plant, properties);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return dev.nookworks.block.BodyShapes.GLAZED_FLOWER_POT;
+        }
+
+        @Override
+        protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+            return VANILLA;
+        }
     }
 
     /**
      * A glazed pot with an eyeblossom in it opens at dusk and closes at dawn, as one in a clay pot does: vanilla's own
      * pot turns only its own blocks, by name, and a glazed one stayed as it was planted.
      */
-    static final class EyeblossomPot extends FlowerPotBlock {
+    static final class EyeblossomPot extends GlazedPot {
         private final boolean open;
 
         EyeblossomPot(Block plant, boolean open, BlockBehaviour.Properties properties) {
@@ -118,7 +148,7 @@ public final class GlazedPots {
     }
 
     private static BlockBehaviour.Properties properties(BlockBehaviour.Properties p) {
-        return p.instabreak().noOcclusion().pushReaction(PushReaction.POPPED).sound(SoundType.DECORATED_POT);
+        return p.instabreak().noOcclusion().pushReaction(PushReaction.POPPED).sound(BlockSoundSets.DECORATED_POT);
     }
 
     /** Loads this class, so its blocks are registered with the rest. */

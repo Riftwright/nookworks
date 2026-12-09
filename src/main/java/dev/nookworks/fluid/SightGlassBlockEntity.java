@@ -6,7 +6,6 @@ import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.SightGlass;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -18,6 +17,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.core.HolderGetter;
 
 /**
  * The Sight Glass's chamber: a length of copper line (see {@link CopperPipeBlockEntity}) that shows what goes through
@@ -95,7 +95,7 @@ public class SightGlassBlockEntity extends CopperPipeBlockEntity implements Read
 
     /** A fitting's pipe tells nothing (FluidPipeBlockEntity); the glass's client is told which liquid is in the window (WindowFluid), with every change of the block's state. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return WindowFluid.tag(this.shownAmount > 0 ? this.shownFluid : Fluids.EMPTY);
     }
 

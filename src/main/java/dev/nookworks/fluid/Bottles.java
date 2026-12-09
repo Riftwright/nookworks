@@ -85,11 +85,11 @@ public final class Bottles {
      * liquid in #c:experience fills a Liquid Experience Bottle.
      */
     public static ItemStack filled(Fluid fluid) {
-        if (fluid.isSame(Fluids.WATER)) {
+        if (fluid == Fluids.WATER) {
             return PotionContents.createItemStack(Items.POTION, Potions.WATER);
         }
         for (Pair pair : OURS) {
-            if (fluid.isSame(pair.fluid().get())) {
+            if (fluid == pair.fluid().get()) {
                 return enabled(new ItemStack(pair.bottle().get()));
             }
         }
@@ -97,7 +97,7 @@ public final class Bottles {
             return enabled(new ItemStack(ModItems.LIQUID_EXPERIENCE_BOTTLE.get()));
         }
         for (var entry : BOTTLE_OF.entrySet()) {
-            if (fluid.isSame(entry.getKey())) {
+            if (fluid == entry.getKey()) {
                 return new ItemStack(entry.getValue());
             }
         }

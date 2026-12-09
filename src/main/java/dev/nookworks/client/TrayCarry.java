@@ -122,9 +122,9 @@ public final class TrayCarry {
                 pose.pushPose();
                 hand(pose, side);
                 if (arm == HumanoidArm.RIGHT) {
-                    renderer.renderRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+                    renderer.submitRightHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
                 } else {
-                    renderer.renderLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+                    renderer.submitLeftHand(pose, collector, light, skin, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
                 }
                 pose.popPose();
             }

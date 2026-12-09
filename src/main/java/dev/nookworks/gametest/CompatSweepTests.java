@@ -147,15 +147,15 @@ final class CompatSweepTests {
     }
 
     private static void tags(GameTestHelper helper) {
-        check(helper, new ItemStack(ModWoods.DAWNWOOD_FENCE_GATE.get()).is(Tags.Items.FENCE_GATES_WOODEN)
-                && Blocks.OAK_FENCE_GATE.defaultBlockState().is(Tags.Blocks.FENCE_GATES_WOODEN)
-                && ModWoods.DAWNWOOD_FENCE_GATE.get().defaultBlockState().is(Tags.Blocks.FENCE_GATES_WOODEN), "Dawnwood's fence gate");
-        check(helper, new ItemStack(ModWoods.STRIPPED_DAWNWOOD_LOG.get()).is(Tags.Items.STRIPPED_LOGS)
-                && new ItemStack(ModWoods.STRIPPED_DAWNWOOD_WOOD.get()).is(Tags.Items.STRIPPED_WOODS), "its stripped log and wood");
+        check(helper, new ItemStack(ModWoods.DAWNWOOD_FENCE_GATE.get()).is(Tags.BlockItems.FENCE_GATES_WOODEN.item())
+                && Blocks.OAK_FENCE_GATE.defaultBlockState().is(Tags.BlockItems.FENCE_GATES_WOODEN.block())
+                && ModWoods.DAWNWOOD_FENCE_GATE.get().defaultBlockState().is(Tags.BlockItems.FENCE_GATES_WOODEN.block()), "Dawnwood's fence gate");
+        check(helper, new ItemStack(ModWoods.STRIPPED_DAWNWOOD_LOG.get()).is(Tags.BlockItems.STRIPPED_LOGS.item())
+                && new ItemStack(ModWoods.STRIPPED_DAWNWOOD_WOOD.get()).is(Tags.BlockItems.STRIPPED_WOODS.item()), "its stripped log and wood");
         check(helper, ModEntities.DAWNWOOD_CHEST_BOAT.get().builtInRegistryHolder().is(Tags.EntityTypes.BOATS)
                 && ModEntities.DAWNWOOD_BOAT.get().builtInRegistryHolder().is(Tags.EntityTypes.BOATS),
                 "its boats");
-        check(helper, new ItemStack(ModBlocks.ROPE.get()).is(Tags.Items.ROPES), "the Rope");
+        check(helper, new ItemStack(ModBlocks.ROPE.get()).is(Tags.BlockItems.ROPES.item()), "the Rope");
         try (var reader = helper.getLevel().getServer().getResourceManager()
                 .getResourceOrThrow(net.minecraft.resources.Identifier.parse("nookworks:tags/item/drive_belt_ropes.json")).openAsReader()) {
             check(helper, com.google.gson.JsonParser.parseReader(reader).toString().contains("supplementaries:rope"),

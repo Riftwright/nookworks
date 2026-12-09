@@ -1,0 +1,8 @@
+[
+  {
+    "type": "nookworks:throw_dice"
+  },
+  {
+    "type": "minecraft:drop_item"
+  }
+]

@@ -643,6 +643,21 @@ public final class AssetAudit {
         }
     }
 
+    /** A JSON asset of ours or the game's (a blockstate, a model), or null where there is none: for {@link ShapeAudit}. */
+    static @Nullable JsonObject asset(String path) {
+        try (InputStream stream = open(path)) {
+            return stream == null ? null
+                    : JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The asset path of a model id, as a blockstate names it. */
+    static String modelAsset(String modelId) {
+        return modelPath(modelId);
+    }
+
     /** Sanity check: without vanilla assets the audit would pass by seeing nothing. */
     public static boolean vanillaAssetsVisible() {
         return has("assets/minecraft/textures/block/stone.png") && has("assets/minecraft/models/block/cube.json");

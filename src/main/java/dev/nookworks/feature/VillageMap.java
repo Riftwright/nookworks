@@ -154,7 +154,7 @@ public final class VillageMap {
      * ({@code #minecraft:village}), marked with that kind's house and named for it - vanilla's explorer maps take one
      * kind of place and one mark. Anything but an empty map, or no village in reach, is left as it was.
      */
-    public static final class Function extends LootItemConditionalFunction {
+    public static final class Function extends LootItemConditionalFunction.ContextUser {
         public static final MapCodec<Function> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i)
                 .and(i.group(
                         Codec.intRange(1, 200).optionalFieldOf("search_radius", 100).forGetter(f -> f.searchRadius),
@@ -176,7 +176,7 @@ public final class VillageMap {
         }
 
         @Override
-        public Set<ContextKey<?>> getReferencedContextParams() {
+        public Set<ContextKey<?>> getRequiredParams() {
             return Set.of(LootContextParams.ORIGIN);
         }
 

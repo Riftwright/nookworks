@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -42,10 +41,11 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.IShearable;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 
 /**
  * Fine Shears (上質なハサミ; the id stays wool_shears): spring shears with brass handles, vanilla's shears made better
@@ -192,30 +192,35 @@ public class WoolShearsItem extends ShearsItem {
                 || target instanceof IShearable shearable && shearable.isShearable(player, shears, level, target.blockPosition());
     }
 
-    @SubscribeEvent
-    static void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> DispenserBlock.registerBehavior(ModItems.WOOL_SHEARS.get(), new Dispense()));
-    }
-
     /**
      * From a dispenser, what vanilla's shears do from one, leads left on: a block's harvest by shears (another mod's,
      * through NeoForge), a full beehive's honeycomb, a cut flower from a planted one (dev.nookworks.decor.CutFlowers),
      * then the first entity in front that can be shorn - a sheep with the wool more, a mooshroom, a tied load - where
      * vanilla's cut the first lead they find instead.
      */
-    static final class Dispense extends OptionalDispenseItemBehavior {
+    public static final class Dispense implements DispenseBehavior {
+        public static final Dispense INSTANCE = new Dispense();
+        public static final MapCodec<Dispense> MAP_CODEC = MapCodec.unit(INSTANCE);
+
+        private Dispense() {}
+
         @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack) {
+        public MapCodec<Dispense> codec() {
+            return MAP_CODEC;
+        }
+
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack) {
             ServerLevel level = source.level();
             Direction facing = source.state().getValue(DispenserBlock.FACING);
             BlockPos pos = source.pos().relative(facing);
             boolean done = CommonHooks.tryDispenseShearsHarvestBlock(source, stack, level, pos) || shearBeehive(level, stack, pos)
                     || dev.nookworks.decor.CutFlowers.cut(level, pos, null, facing.getOpposite()) || shearEntity(level, pos, stack);
-            this.setSuccess(done);
-            if (done) {
-                stack.hurtAndBreak(1, level, null, item -> {});
+            if (!done) {
+                return DispenseResult.failure();
             }
-            return stack;
+            stack.hurtAndBreak(1, level, null, item -> {});
+            return DispenseResult.success(stack);
         }
 
         private static boolean shearBeehive(ServerLevel level, ItemStack stack, BlockPos pos) {

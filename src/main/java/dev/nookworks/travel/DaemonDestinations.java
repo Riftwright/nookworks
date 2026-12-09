@@ -27,6 +27,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.DimensionType;
+import dev.nookworks.Clamp;
 
 /**
  * The dimensions a Dock-a-Daemon Door can open onto, as the panel lists them, names them and colours them. A dimension
@@ -172,10 +173,10 @@ public final class DaemonDestinations {
             hued = mostColourful(sent.water());
         }
         float[] hsv = hsv(hued);
-        float saturation = chroma(hued) < 6 ? 0.0F : Mth.clamp(hsv[1], 0.35F, 0.8F); // a grey place stays grey
-        float deep = Mth.clamp(air.stream().mapToInt(DaemonDestinations::luma).min().orElse(40) / 255.0F, 0.14F, 0.35F);
+        float saturation = chroma(hued) < 6 ? 0.0F : Clamp.clamp(hsv[1], 0.35F, 0.8F); // a grey place stays grey
+        float deep = Clamp.clamp(air.stream().mapToInt(DaemonDestinations::luma).min().orElse(40) / 255.0F, 0.14F, 0.35F);
         float lightest = air.stream().mapToInt(DaemonDestinations::luma).max().orElse(160) / 255.0F;
-        float light = Mth.clamp(Math.max(lightest, deep + 0.35F), 0.55F, 0.9F);
+        float light = Clamp.clamp(Math.max(lightest, deep + 0.35F), 0.55F, 0.9F);
         return new Look(Mth.hsvToRgb(hsv[0], Math.min(1.0F, saturation * 1.1F), deep),
                 Mth.hsvToRgb((hsv[0] + 0.02F) % 1.0F, saturation * 0.8F, light), Kind.SKY, NONE, NONE, seed);
     }

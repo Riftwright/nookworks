@@ -191,6 +191,7 @@ public final class NookworksGameTests {
         CopperTankColumnTests.register();
         R27FixTests.register();
         SettingsScreenTests.register();
+        NeoForgeStopgapTests.register();
     }
 
     public static void register(IEventBus modEventBus) {

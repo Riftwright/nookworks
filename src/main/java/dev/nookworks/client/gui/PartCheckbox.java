@@ -1,11 +1,11 @@
 package dev.nookworks.client.gui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -67,10 +67,10 @@ public final class PartCheckbox extends AbstractButton {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractContents(GuiGraphicsExtractor graphics) {
         boolean lit = this.isFocused() || this.isHovered();
         Identifier sprite = this.selected ? lit ? SELECTED_HIGHLIGHTED : SELECTED : lit ? HIGHLIGHTED : BOX;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, this.getX(), this.getY(), SIZE, SIZE,
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, this.getX(), this.getY(), SIZE, SIZE,
                 ARGB.white(this.active ? this.alpha : this.alpha * 0.5F));
         if (!this.selected && this.some) {
             int colour = ARGB.color(Math.round((this.active ? 1.0F : 0.5F) * 255), 0xE0E0E0);

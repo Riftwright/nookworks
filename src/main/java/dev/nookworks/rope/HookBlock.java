@@ -78,9 +78,9 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
 
     /** What hangs on a hook, besides a rope tied to it. */
     public enum Sprig implements StringRepresentable {
-        NONE("none", Items.AIR, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        SWEET_BERRIES("sweet_berries", Items.SWEET_BERRIES, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        GLOW_BERRIES("glow_berries", Items.GLOW_BERRIES, SoundEvents.CAVE_VINES_PLACE, SoundEvents.CAVE_VINES_PICK_BERRIES);
+        NONE("none", Items.AIR, SoundEvents.SWEET_BERRY_BUSH.placeSound().orElseThrow().value(), SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
+        SWEET_BERRIES("sweet_berries", Items.SWEET_BERRIES, SoundEvents.SWEET_BERRY_BUSH.placeSound().orElseThrow().value(), SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
+        GLOW_BERRIES("glow_berries", Items.GLOW_BERRIES, SoundEvents.CAVE_VINES.placeSound().orElseThrow().value(), SoundEvents.CAVE_VINES_PICK_BERRIES);
 
         private final String name;
         private final Item item;
@@ -154,7 +154,7 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
     /** On a wall or under a ceiling: a hook stood on the floor would only trip someone. */
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        boolean water = context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER);
+        boolean water = context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER);
         for (Direction direction : context.getNearestLookingDirections()) {
             if (direction == Direction.DOWN) {
                 continue;
@@ -180,7 +180,7 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

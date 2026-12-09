@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -25,6 +26,7 @@ import dev.nookworks.mercury.StirringTankBlockEntity;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -163,6 +165,12 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         this.leftPos -= this.tabs.fit(this.children()); // an open tab kept inside a small window
     }
 
+    /** Slots drawn as ours: an empty one that takes one particular thing shows it, faded ({@link #drawSlot}). */
+    @Override
+    protected void updateSlotWidgets() {
+        this.setSlotWidgets(DrawnSlot.all(this, this::drawSlot));
+    }
+
     @Override
     public ScreenTabs tabs() {
         return this.tabs;
@@ -175,8 +183,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
 
     /** A click on a tab is no click outside the screen: it throws nothing. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !this.tabs.inside(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !this.tabs.inside(mouseX, mouseY);
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 
     /** Where the Laser's beam ends: the screen's edge, or short of a tank (its hover area as long as it is drawn). */
@@ -191,9 +205,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
     // ---- drawing ----
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         this.leftPos -= this.tabs.fit(this.children()); // first: all that follows is drawn from the left edge
-        super.extractBackground(g, mouseX, mouseY, a);
+        super.extractBackground(g);
         int x = this.leftPos;
         int y = this.topPos;
         MachineLayout layout = this.layout();
@@ -278,8 +294,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
     }
 
     /** Empty slots that take one thing show that thing, faded: the Sifter's mesh, the Stirring Tank's caustic soda. */
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY) {
+    private void drawSlot(GuiGraphicsExtractor g, DrawnSlot drawn) {
+        Slot slot = drawn.slot();
         if (slot instanceof TabSlot && !slot.hasItem()) {
             ItemStack hint = this.tabs.hint(slot);
             if (hint.isEmpty() && this.layout() == MachineLayout.STONE_MAKER && slot.getContainerSlot() == dev.nookworks.machine.StoneMakerBlockEntity.SOUL_SOIL
@@ -298,11 +314,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
                 return;
             }
         }
-        super.extractSlot(g, slot, mouseX, mouseY);
+        drawn.drawItem(g);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor g) {
         int titleRoom = this.titleEnd() - 4 - this.titleLabelX;
         this.titleCut = MachineStyle.fitText(g, this.font, this.title, this.titleLabelX, this.titleLabelY, titleRoom, MachineStyle.TITLE, true);
         g.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
@@ -400,14 +416,19 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
 
     // ---- tooltips ----
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor g) {
+        this.extractTooltip(g, g.mouseX(), g.mouseY());
+        super.extractSlots(g);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         List<Component> lines = this.tooltipAt(mouseX, mouseY);
         if (!lines.isEmpty() && this.menu.getCarried().isEmpty()) {
             g.setTooltipForNextFrame(MachineStyle.wrap(this.font, lines), mouseX, mouseY);
             return;
         }
-        super.extractTooltip(g, mouseX, mouseY);
     }
 
     private List<Component> tooltipAt(int mouseX, int mouseY) {
@@ -502,8 +523,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
             lines.add(this.title);
             return lines;
         }
-        if (this.hoveredSlot != null && this.hoveredSlot.index < layout.slotCount() && !this.hoveredSlot.hasItem()) {
-            ItemStack hint = MachineHints.hint(layout, this.hoveredSlot.index, this.menu);
+        Slot hovered = this.getRawHoveredSlot();
+        if (hovered != null && hovered.index < layout.slotCount() && !hovered.hasItem()) {
+            ItemStack hint = MachineHints.hint(layout, hovered.index, this.menu);
             if (!hint.isEmpty()) {
                 lines.add(Component.translatable(k + "slot_takes", hint.getHoverName()).withStyle(ChatFormatting.GRAY));
             }

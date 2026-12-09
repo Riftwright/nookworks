@@ -13,6 +13,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import dev.nookworks.Clamp;
 
 /**
  * A Thin Chain swinging after something went through it - a player or a mob walking into it, a cart, an arrow - and
@@ -67,7 +68,7 @@ public final class ChainSway {
         if (seen != null && now - seen <= FORGET) {
             return Felt.NOTHING; // still the same touch: it has rattled for it already
         }
-        this.speed = Mth.clamp(this.speed + kick * push, -MAX_SPEED, MAX_SPEED);
+        this.speed = Clamp.clamp(this.speed + kick * push, -MAX_SPEED, MAX_SPEED);
         if (now - this.lastRattle < COOLDOWN) {
             return Felt.SWAYED;
         }
@@ -79,7 +80,7 @@ public final class ChainSway {
     public void tick(int now) {
         this.angleO = this.angle;
         this.speed += -STIFFNESS * this.angle - DAMPING * this.speed;
-        this.angle = Mth.clamp(this.angle + this.speed, -MAX_ANGLE, MAX_ANGLE);
+        this.angle = Clamp.clamp(this.angle + this.speed, -MAX_ANGLE, MAX_ANGLE);
         for (Iterator<Map.Entry<Integer, Integer>> it = this.touching.entrySet().iterator(); it.hasNext();) {
             if (now - it.next().getValue() > FORGET) {
                 it.remove();
@@ -177,23 +178,23 @@ public final class ChainSway {
         }
         if (a < 1.0E-12) {
             s = 0;
-            t = Mth.clamp(f / e, 0, 1);
+            t = Clamp.clamp(f / e, 0, 1);
         } else {
             double c = d1.dot(r);
             if (e < 1.0E-12) {
                 t = 0;
-                s = Mth.clamp(-c / a, 0, 1);
+                s = Clamp.clamp(-c / a, 0, 1);
             } else {
                 double b = d1.dot(d2);
                 double denom = a * e - b * b;
-                s = denom > 1.0E-12 ? Mth.clamp((b * f - c * e) / denom, 0, 1) : 0;
+                s = denom > 1.0E-12 ? Clamp.clamp((b * f - c * e) / denom, 0, 1) : 0;
                 t = (b * s + f) / e;
                 if (t < 0) {
                     t = 0;
-                    s = Mth.clamp(-c / a, 0, 1);
+                    s = Clamp.clamp(-c / a, 0, 1);
                 } else if (t > 1) {
                     t = 1;
-                    s = Mth.clamp((b - c) / a, 0, 1);
+                    s = Clamp.clamp((b - c) / a, 0, 1);
                 }
             }
         }
@@ -221,7 +222,7 @@ public final class ChainSway {
         }
         double across = motion.dot(side) / 0.2; // 0.2 a tick: a walk
         double sign = across < 0 ? -1 : 1;
-        return sign * Mth.clamp(Math.abs(across), 1.0 / 3, 1.0);
+        return sign * Clamp.clamp(Math.abs(across), 1.0 / 3, 1.0);
     }
 
     /**

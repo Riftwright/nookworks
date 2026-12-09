@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunct
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 
 /**
  * {@code nookworks:pick_one}: turns the stack into one of {@code choices}, picked at random, each with its own count
@@ -62,6 +63,11 @@ public class PickOneFunction extends LootItemConditionalFunction {
     @Override
     public MapCodec<PickOneFunction> codec() {
         return MAP_CODEC;
+    }
+
+    @Override
+    protected void validateCustom(ValidationContext context) {
+        // reads nothing from the context: nothing to check
     }
 
     @Override

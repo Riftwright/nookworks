@@ -29,6 +29,7 @@ import dev.nookworks.block.SorterBlock;
 import dev.nookworks.block.entity.CrateBlockEntity;
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.feature.Fireproofing;
+import dev.nookworks.furniture.ChairBlock;
 import dev.nookworks.furniture.DeskBlock;
 import dev.nookworks.furniture.SeatEntity;
 import dev.nookworks.furniture.StoolBlock;
@@ -57,6 +58,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -121,6 +123,11 @@ final class BlockTests {
         test("chair_ignores_sneaking_players", BlockTests::chairIgnoresSneakingPlayers);
         test("chair_keeps_one_rider_after_a_relog", BlockTests::chairKeepsOneRiderAfterARelog);
         test("stool_seats_lower_than_a_chair", BlockTests::stoolSeatsLowerThanAChair);
+        test("chair_rider_rests_on_its_seat", BlockTests::chairRiderRestsOnItsSeat);
+        test("blocks_are_stood_on_where_they_are_drawn", BlockTests::blocksStoodOnWhereDrawn);
+        test("reshaped_machines_keep_what_they_were", BlockTests::reshapedMachinesKeepWhatTheyWere);
+        test("small_things_bumped_into", BlockTests::smallThingsBumpedInto);
+        test("wind_chime_rings_when_brushed", BlockTests::windChimeRingsWhenBrushed);
         test("wall_shelf_hangs_joins_and_holds", BlockTests::wallShelfHangsJoinsAndHolds);
         test("sorter_mirrored_keeps_its_outlets_by_their_chests", BlockTests::sorterMirroredKeepsItsOutlets);
         test("pipe_sides_switched_off_turn_with_a_structure", BlockTests::pipeSidesTurnWithAStructure);
@@ -163,7 +170,7 @@ final class BlockTests {
         BlockPos at = new BlockPos(2, 3, 2);
         helper.setBlock(at, state);
         BlockPos abs = helper.absolutePos(at);
-        var drops = Block.getDrops(level.getBlockState(abs), level, abs, null);
+        var drops = Block.getDrops(level.getBlockState(abs), level, abs, null, null, ItemStack.EMPTY);
         check(helper, drops.size() == 1 && drops.get(0).is(ModItems.STONY_DIRT.get()), "it gives itself back: " + drops);
         helper.runAfterDelay(5, () -> {
             check(helper, level.getBlockState(abs).is(ModBlocks.STONY_DIRT.get()), "it does not fall, as gravel would");
@@ -511,7 +518,7 @@ final class BlockTests {
      */
     static void elevatorSoundsOfSteel(GameTestHelper helper) {
         var state = ModBlocks.ELEVATOR.get().defaultBlockState();
-        check(helper, state.getSoundType() == net.minecraft.world.level.block.SoundType.METAL, "the Elevator sounds of metal");
+        check(helper, state.getSounds().equals(java.util.Optional.of(net.minecraft.world.level.block.sounds.BlockSoundSets.METAL)), "the Elevator sounds of metal");
         check(helper, state.getBlock().defaultDestroyTime() == net.minecraft.world.level.block.Blocks.STONE.defaultDestroyTime(),
                 "and is as hard as it was");
         helper.succeed();
@@ -741,6 +748,140 @@ final class BlockTests {
             check(helper, !player.isPassenger(), "breaking the chair should stand the player up");
             check(helper, seat.isRemoved(), "and the seat should not linger");
         });
+    }
+
+    /**
+     * The machines that were whole blocks before their shapes followed their looks (1.12) are still what a whole block is to
+     * everything else: they conduct redstone, hold up a torch on any face, suffocate one caught inside, and are carried.
+     * The game reads all of that off the shape unless told, and a machine that stopped a signal or dropped a torch would
+     * break what players built.
+     */
+    static void reshapedMachinesKeepWhatTheyWere(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (Block block : List.of(ModBlocks.DIESEL_GENERATOR.get(), ModBlocks.PRINTING_PRESS.get(), ModBlocks.CRUSHER.get(),
+                dev.nookworks.registry.ModRecycling.COMPRESSOR.get(), ModBlocks.WATER_PUMP.get(), ModBlocks.STIRRING_TANK.get(),
+                ModBlocks.DISTILLER.get(), ModBlocks.CONDENSER.get(), ModBlocks.DISTILLATION_COLUMN.get(),
+                ModBlocks.SPAWNER_CONTROLLER.get())) {
+            var state = block.defaultBlockState();
+            check(helper, !state.isCollisionShapeFullBlock(level, at), block + " has a shape of its own");
+            check(helper, state.isRedstoneConductor(level, at), block + " conducts redstone");
+            check(helper, state.isSuffocating(level, at), block + " suffocates one caught inside");
+            for (Direction face : Direction.values()) {
+                check(helper, state.isFaceSturdy(level, at, face), block + " holds things up on its " + face + " face");
+            }
+            check(helper, dev.nookworks.carry.Carrying.couldCarry(state), block + " is carried");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The Sconce, standing and on a wall, the Kitchen Tap and the Wind Chime are bumped into as they are drawn (the user,
+     * 2026-12-06: they were walked through, as nothing there): each one's collision is its outline, whichever way it faces.
+     */
+    static void smallThingsBumpedInto(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        List<BlockState> states = new ArrayList<>(List.of(ModBlocks.SCONCE.get().defaultBlockState(),
+                dev.nookworks.registry.ModRope.WIND_CHIME_BLOCK.get().defaultBlockState()));
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            states.add(ModBlocks.WALL_SCONCE.get().defaultBlockState().setValue(facing, way));
+            states.add(dev.nookworks.registry.ModCooking.KITCHEN_TAP.get().defaultBlockState().setValue(facing, way));
+        }
+        for (BlockState state : states) {
+            var collision = state.getCollisionShape(level, at);
+            check(helper, !collision.isEmpty(), state + " is bumped into");
+            check(helper, !Shapes.joinIsNotEmpty(collision, state.getShape(level, at), BooleanOp.NOT_SAME),
+                    state + ": bumped into as it is outlined");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A Wind Chime rings when one brushes past it or hits it (the user, 2026-12-06: 「当たったら（触ったら）音が鳴るように
+     * しないと、不自然だしアイテムの存在意義が…」): a player moving in its block, now and then while they move; an arrow, at once;
+     * a player standing still in it, never. Counted as the chime sounds the player is sent.
+     */
+    static void windChimeRingsWhenBrushed(GameTestHelper helper) {
+        BlockPos chime = new BlockPos(2, 3, 2);
+        helper.setBlock(chime.above(), Blocks.OAK_PLANKS);
+        helper.setBlock(chime, dev.nookworks.registry.ModRope.WIND_CHIME_BLOCK.get());
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(chime);
+        BlockState state = helper.getBlockState(chime);
+        var level = helper.getLevel();
+        Vec3 by = Vec3.atBottomCenterOf(at).add(0.4, -1.0, 0.0);
+        player.setPos(by);
+        player.setOldPosAndRot();
+        chimesHeard(player);
+        for (int i = 0; i < 60; i++) {
+            state.entityInside(level, at, player, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+        }
+        check(helper, chimesHeard(player) == 0, "a player standing still in it does not ring it");
+        for (int i = 0; i < 60; i++) {
+            player.setOldPosAndRot();
+            player.setPos(by.add(0.0, 0.0, 0.02 * (i % 10)));
+            state.entityInside(level, at, player, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+        }
+        int brushed = chimesHeard(player);
+        check(helper, brushed >= 5 && brushed <= 40, "brushed past for three seconds it rings now and then: " + brushed);
+        var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(net.minecraft.world.entity.EntityTypes.ARROW, level);
+        arrow.setPos(Vec3.atCenterOf(at));
+        state.onProjectileHit(level, state, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false), arrow);
+        check(helper, chimesHeard(player) == 1, "an arrow rings it at once");
+        helper.succeed();
+    }
+
+    /** How many chimes of a Wind Chime {@code player} has been sent since last asked. */
+    private static int chimesHeard(ServerPlayer player) {
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        channel.runPendingTasks();
+        channel.flushOutbound();
+        int heard = 0;
+        for (Object sent = channel.readOutbound(); sent != null; sent = channel.readOutbound()) {
+            if (sent instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound
+                    && sound.getSound().value() == dev.nookworks.registry.ModSounds.WIND_CHIME_CHIME.get()) {
+                heard++;
+            }
+        }
+        return heard;
+    }
+
+    /** Every block of ours is stood on where it is drawn, and no shape of ours is many boxes: see {@link ShapeAudit}. */
+    static void blocksStoodOnWhereDrawn(GameTestHelper helper) {
+        check(helper, AssetAudit.vanillaAssetsVisible(), "vanilla assets are not on the test classpath, so this would pass by seeing nothing");
+        List<String> problems = ShapeAudit.run();
+        check(helper, problems.isEmpty(), problems.size() + " shape problem(s):\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * A sitting player's thighs rest on the seat, neither down in it nor over it by more than a pixel (the user,
+     * 2026-12-06: 「椅子に座ったらめり込む気がする」 - at 0.42 they were two or three pixels down in a chair's plate). Measured
+     * as the game draws a rider: its feet the game's vehicle attachment under the seat, the model at 15/16 scale, the
+     * legs pivoting 12 px over the feet, 4 px thick, swung forward to vanilla's riding angle so they dip toward the knee;
+     * at the hip and at the seat's front edge (a chair's 6 px ahead of the middle, a stool's 5), where they touch.
+     */
+    static void chairRiderRestsOnItsSeat(GameTestHelper helper) {
+        double feet = -Avatar.DEFAULT_VEHICLE_ATTACHMENT.y;
+        double scale = 0.9375 / 16.0; // a model pixel, in blocks
+        double angle = 1.4137167; // HumanoidModel's legs when riding: forward, a little under level
+        java.util.function.DoubleUnaryOperator underHip = ahead -> {
+            double along = ahead / scale / Math.sin(angle); // model pixels along the thigh to reach that far forward
+            return (along * Math.cos(angle) + 2 * Math.sin(angle)) * scale; // the thigh's underside, under the hip
+        };
+        double[][] seats = { // seat height, seat top, how far ahead of the middle its front edge is
+                {SeatEntity.SEAT_HEIGHT, ChairBlock.CHAIR_SEAT_TOP / 16.0, 6 / 16.0},
+                {StoolBlock.SEAT_HEIGHT, StoolBlock.SEAT_TOP / 16.0, 5 / 16.0}};
+        for (double[] seat : seats) {
+            double hip = seat[0] + feet + 12 * scale;
+            double atHip = hip - underHip.applyAsDouble(0) - seat[1];
+            double atFront = hip - underHip.applyAsDouble(seat[2]) - seat[1];
+            check(helper, atHip >= 0 && atHip <= 1 / 16.0, "at the hip, on the seat within a pixel: " + atHip);
+            check(helper, atFront >= -1 / 16.0 && atFront <= 1 / 16.0, "at the seat's front edge, within a pixel: " + atFront);
+        }
+        helper.succeed();
     }
 
     /**

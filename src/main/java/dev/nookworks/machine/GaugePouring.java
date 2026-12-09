@@ -279,13 +279,13 @@ public final class GaugePouring {
     /** Whether a gauge of {@code kind} holds {@code fluid}: what may go in by it, and come out. */
     public static boolean holds(GuiTank.Kind kind, Fluid fluid) {
         return switch (kind) {
-            case WATER -> fluid.isSame(Fluids.WATER);
-            case VEGETABLE_OIL -> fluid.isSame(OilFluids.SOURCE.get());
-            case BIODIESEL -> fluid.isSame(OilFluids.BIODIESEL.get());
-            case METHANOL -> fluid.isSame(OilFluids.METHANOL.get());
-            case WOOD_VINEGAR -> fluid.isSame(OilFluids.WOOD_VINEGAR.get());
-            case LIQUID_FUEL -> fluid.isSame(OilFluids.SOURCE.get()) || fluid.isSame(OilFluids.BIODIESEL.get());
-            case EXPERIENCE -> fluid.is(ExperienceFluids.EXPERIENCE);
+            case WATER -> fluid == Fluids.WATER;
+            case VEGETABLE_OIL -> fluid == OilFluids.SOURCE.get();
+            case BIODIESEL -> fluid == OilFluids.BIODIESEL.get();
+            case METHANOL -> fluid == OilFluids.METHANOL.get();
+            case WOOD_VINEGAR -> fluid == OilFluids.WOOD_VINEGAR.get();
+            case LIQUID_FUEL -> fluid == OilFluids.SOURCE.get() || fluid == OilFluids.BIODIESEL.get();
+            case EXPERIENCE -> fluid.defaultFluidState().is(ExperienceFluids.EXPERIENCE);
             case MERCURY, NETHER_AIR -> false;
         };
     }

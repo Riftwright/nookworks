@@ -144,7 +144,7 @@ public class SupportBlock extends HorizontalDirectionalBlock implements SimpleWa
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction face = context.getClickedFace();
         BlockState placed = this.defaultBlockState()
-                .setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
+                .setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).isSourceOfType(Fluids.WATER));
         if (face.getAxis().isHorizontal()) {
             return placed.setValue(FACING, face).setValue(SHAPE, Shape.BRACKET);
         }
@@ -163,7 +163,7 @@ public class SupportBlock extends HorizontalDirectionalBlock implements SimpleWa
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

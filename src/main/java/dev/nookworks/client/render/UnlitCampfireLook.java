@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.UnlitCampfires;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.resources.Identifier;
@@ -13,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * A campfire item looks unlit while campfires are set down unlit ({@link UnlitCampfires#unlit(ItemStack)}): the
@@ -38,7 +39,7 @@ public final class UnlitCampfireLook {
     }
 
     public static void register(IEventBus modEventBus) {
-        modEventBus.addListener((RegisterConditionalItemModelPropertyEvent event) -> event.register(TYPE, Unlit.MAP_CODEC));
+        modEventBus.addListener((RegisterEvent event) -> event.register(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, TYPE, () -> Unlit.MAP_CODEC));
     }
 
     private UnlitCampfireLook() {}

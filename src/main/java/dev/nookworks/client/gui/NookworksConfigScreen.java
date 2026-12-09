@@ -205,7 +205,7 @@ public final class NookworksConfigScreen extends Screen {
             if (line.widget() != null) {
                 int y = this.listTop() + line.top() - this.scroll;
                 line.widget().setY(y + 1);
-                line.widget().visible = y >= this.listTop() - 1 && y + line.height() <= this.listBottom() + 1;
+                line.widget().setVisible(y >= this.listTop() - 1 && y + line.height() <= this.listBottom() + 1);
             }
         }
     }
@@ -428,7 +428,9 @@ public final class NookworksConfigScreen extends Screen {
     // ---- drawing
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
         g.centeredText(this.font, this.title, this.width / 2, 10, TEXT);
         int left = this.listLeft();
         int right = this.listRight();
@@ -454,7 +456,7 @@ public final class NookworksConfigScreen extends Screen {
             }
             Opt opt = (Opt) line.entry();
             AbstractWidget w = line.widget();
-            boolean over = w != null && w.visible && mouseX >= left - 4 && mouseX < right && mouseY >= Math.max(y, top) && mouseY < Math.min(y + ROW, bottom);
+            boolean over = w != null && w.isVisible() && mouseX >= left - 4 && mouseX < right && mouseY >= Math.max(y, top) && mouseY < Math.min(y + ROW, bottom);
             if (over || w != null && w.isFocused()) {
                 hovered = opt;
                 g.fill(left - 4, y, right + 2, y + ROW, 0x30FFFFFF);
@@ -484,7 +486,7 @@ public final class NookworksConfigScreen extends Screen {
         if (hovered != null) {
             this.shown = hovered;
         }
-        super.extractRenderState(g, mouseX, mouseY, a);
+        super.extractRenderState(g);
         this.drawDescription(g, mouseX, mouseY);
     }
 
@@ -609,7 +611,7 @@ public final class NookworksConfigScreen extends Screen {
 
     /** A vanilla button's face with its words, as the game draws one. */
     private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active) {
-        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, active ? BUTTON : BUTTON_OFF, x, y, w, h);
+        g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, active ? BUTTON : BUTTON_OFF, x, y, w, h);
         g.centeredText(this.font, text, x + w / 2, y + (h - 8) / 2, active ? TEXT : 0xFFA0A0A0);
     }
 
@@ -642,11 +644,11 @@ public final class NookworksConfigScreen extends Screen {
         int by = y + 3;
         this.button(g, sx, by, sw, 13, sort, true);
         int turnX = sx - SortDirectionButton.WIDTH - 2;
-        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BUTTON, turnX, by, SortDirectionButton.WIDTH, 13);
+        g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, BUTTON, turnX, by, SortDirectionButton.WIDTH, 13);
         g.centeredText(this.font, "↓", turnX + SortDirectionButton.WIDTH / 2 + 1, by + 3, TEXT);
         int orderX = turnX - 13 - 2;
-        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BUTTON, orderX, by, 13, 13);
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ORDER_ICONS, orderX + 3, by + 3, 0, 0, 8, 8, 32, 8);
+        g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, BUTTON, orderX, by, 13, 13);
+        g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ORDER_ICONS, orderX + 3, by + 3, 0, 0, 8, 8, 32, 8);
         // the three pointed out
         g.outline(orderX - 2, by - 2, sx + sw - orderX + 4, 17, POINT);
         g.outline(orderX - 3, by - 3, sx + sw - orderX + 6, 19, POINT);
@@ -716,7 +718,7 @@ public final class NookworksConfigScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+        protected void extractContents(GuiGraphicsExtractor g) {
             this.extractDefaultSprite(g);
             g.fakeItem(this.icon, this.getX() + 2, this.getY() + (this.getHeight() - 16) / 2);
             var font = Minecraft.getInstance().font;

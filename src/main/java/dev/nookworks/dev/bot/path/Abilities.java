@@ -43,6 +43,9 @@ public final class Abilities {
     /** Cells to take for rock, whatever is there (null: none): the edge of a hall's section already dug out, which it
      *  walked off again and again (2026-11-22). */
     public java.util.function.@Nullable Predicate<BlockPos> wall;
+    /** Cells the planner takes for solid rock whatever is there (null: none) - a test of the eyes only: the wrong rule of
+     *  #3 (unknown and wall cells as bedrock, a floor where there was none) made on purpose ({@code bot set ghost}). */
+    public java.util.function.@Nullable Predicate<BlockPos> ghost;
     /** Places to keep clear of: a hostile mob, a creeper about to go off. */
     public final List<Avoid> avoid = new ArrayList<>();
 

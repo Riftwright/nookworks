@@ -47,6 +47,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import dev.nookworks.block.BodyShapes;
 
 /**
  * Copper Tank (see {@link CopperTankBlockEntity}): a banded copper vessel on a frame plinth, its sight glasses
@@ -54,8 +55,11 @@ import net.minecraft.world.item.context.BlockPlaceContext;
  * draws out - at a tank of a column ({@link CopperTankColumn}), into and out of the column, as a pipe there does.
  */
 public class CopperTankBlock extends BaseEntityBlock {
-    /** The plinth, and the vessel on it (tools/gen_machine_models.py). */
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(1, 3, 1, 15, 16, 15));
+    /**
+     * What the tank supports, as its shape was until 1.12: the plinth and a square vessel on it. Its shape now follows the
+     * round vessel ({@link BodyShapes#COPPER_TANK}).
+     */
+    private static final VoxelShape SUPPORT = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(1, 3, 1, 15, 16, 15));
 
     public CopperTankBlock(Properties properties) {
         super(properties);
@@ -105,7 +109,12 @@ public class CopperTankBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return BodyShapes.COPPER_TANK;
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return SUPPORT;
     }
 
     @Override
@@ -174,7 +183,7 @@ public class CopperTankBlock extends BaseEntityBlock {
             // holds (lava): says so by name - it said "something else is in it, or it is full" of an empty tank (the
             // user, 2026-11-14); else it holds another liquid or is full
             player.sendOverlayMessage(empty ? Component.translatable("message.nookworks.copper_tank.too_little")
-                    : other != null ? Component.translatable("message.nookworks.copper_tank.cannot_hold", other.getFluidType().getDescription())
+                    : other != null ? Component.translatable("message.nookworks.copper_tank.cannot_hold", other.getDescription())
                     : Component.translatable("message.nookworks.copper_tank.will_not_take"));
             return Clicks.REFUSED; // it moved nothing: the bucket is not poured out in front of the tank either
         }

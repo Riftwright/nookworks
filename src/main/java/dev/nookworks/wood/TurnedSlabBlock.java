@@ -16,11 +16,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import dev.nookworks.block.BlockSounds;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 /**
  * A wooden slab with its boards turned to run across ({@link TurnedPlanks}): the slab in every way but the look. It
@@ -66,8 +67,8 @@ public class TurnedSlabBlock extends SlabBlock {
                 return InteractionResult.FAIL;
             }
             level.setBlock(pos, doubled, Block.UPDATE_ALL);
-            SoundType sound = doubled.getSoundType(level, pos, player);
-            level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+            BlockSoundSet sound = doubled.getSounds(level, pos, player);
+            BlockSounds.play(level, null, pos, sound.placeSound(), SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F);
             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, doubled));
             player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
             stack.consume(1, player);

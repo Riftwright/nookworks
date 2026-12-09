@@ -5,12 +5,12 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.fml.common.asm.enumextension.EnumProxy;
 import net.neoforged.neoforge.client.IArmPoseTransformer;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import dev.nookworks.Clamp;
 
 /**
  * The hand raised to the brow while squinting ({@link Squint}): an arm pose of our own for third person (an extension
@@ -34,7 +34,7 @@ public final class SquintPose {
     static void shade(HumanoidModel<?> model, HumanoidRenderState state, HumanoidArm arm) {
         boolean right = arm == HumanoidArm.RIGHT;
         ModelPart part = right ? model.rightArm : model.leftArm;
-        part.xRot = Mth.clamp(model.head.xRot - 2.45F - (state.isCrouching ? (float) (Math.PI / 12) : 0.0F), -3.1F, 3.3F);
+        part.xRot = Clamp.clamp(model.head.xRot - 2.45F - (state.isCrouching ? (float) (Math.PI / 12) : 0.0F), -3.1F, 3.3F);
         part.yRot = model.head.yRot + (right ? -0.6F : 0.6F);
         part.zRot = 0.0F;
     }

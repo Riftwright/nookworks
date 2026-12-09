@@ -26,6 +26,7 @@ import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -148,7 +149,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         this.syncing = true;
         this.letters.setValue(this.menu.labelText());
         this.syncing = false;
-        this.letters.visible = this.page == Page.LABELS;
+        this.letters.setVisible(this.page == Page.LABELS);
         this.addRenderableWidget(this.letters);
         this.tabs = new ScreenTabs(this, this.menu.tabs());
         // the redstone mode lives in the Settings tab since 1.5 (the user's design, 2026-11-08), its mode named beside it
@@ -185,7 +186,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (!event.isEscape() && this.letters.visible && (this.letters.keyPressed(event) || this.letters.canConsumeInput())) {
+        if (!event.isEscape() && this.letters.isVisible() && (this.letters.keyPressed(event) || this.letters.canConsumeInput())) {
             return true; // typing in the box: E is a letter, not "close the inventory"
         }
         return super.keyPressed(event);
@@ -212,7 +213,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             this.page = pageOf(selected);
         }
         this.menu.labelPage = this.page == Page.LABELS;
-        this.letters.visible = this.page == Page.LABELS;
+        this.letters.setVisible(this.page == Page.LABELS);
         if (!this.letters.isFocused() && !this.text().equals(this.menu.labelText())) {
             this.syncing = true; // someone else typed, or the screen has just opened
             this.letters.setValue(this.menu.labelText());
@@ -395,9 +396,11 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         this.leftPos -= this.tabs.fit(this.children()); // first: all that follows is drawn from the left edge
-        super.extractBackground(graphics, mouseX, mouseY, a);
+        super.extractBackground(graphics);
         this.tabs.extractBackground(graphics, mouseX, mouseY); // under the panel, which covers their inner edge
         MachineStyle.panel(graphics, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
         MachineStyle.bay(graphics, this.leftPos + 5, this.topPos + 16, this.imageWidth - 10, BAY_BOTTOM - 16);
@@ -653,12 +656,12 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
 
     /** The sound of a pick in the press's own lists, as the loom's pattern list makes. */
     private void pickSound() {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_LOOM_SELECT_PATTERN, 1.0F));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_LOOM_SELECT_PATTERN));
     }
 
     /** The sound of one of its own buttons, as any button makes. */
     private void clickSound() {
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     /** Whether what is in the output is in the way of a copy of {@code id}. */
@@ -758,11 +761,14 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         graphics.blit(design.texture(), x0, y0, x0 + drawW, y0 + drawH, 0.0F, 1.0F, 0.0F, 1.0F);
     }
 
+    /** Slots drawn as ours: the press's own, empty, show what goes in them, faded ({@link #drawSlot}). */
     @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        if (!slot.isActive()) {
-            return; // the sample slot, on the posters page
-        }
+    protected void updateSlotWidgets() {
+        this.setSlotWidgets(DrawnSlot.all(this, this::drawSlot));
+    }
+
+    private void drawSlot(GuiGraphicsExtractor graphics, DrawnSlot drawn) {
+        Slot slot = drawn.slot(); // (the sample slot is not drawn at all on the posters page: it is not active there)
         if (slot.index < PrintingPressBlockEntity.SLOTS && !slot.hasItem()) {
             ItemStack ghost = PrintingPressBlockEntity.ghost(slot.index);
             if (!ghost.isEmpty()) {
@@ -770,11 +776,11 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 return;
             }
         }
-        super.extractSlot(graphics, slot, mouseX, mouseY);
+        drawn.drawItem(graphics);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         int textX = DISPLAY_X + (this.missingNow() != null ? 29 : 11);
@@ -853,8 +859,14 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         return Component.translatable("gui.nookworks.printing_press.ready");
     }
 
+    /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+        super.extractSlots(graphics);
+    }
+
+    private void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.getCarried().isEmpty()) {
             List<Component> tabbed = this.tabs.tooltip(mouseX, mouseY);
             if (!tabbed.isEmpty()) {
@@ -910,9 +922,10 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 return;
             }
         }
-        if (this.hoveredSlot != null && this.hoveredSlot.index < PrintingPressBlockEntity.SLOTS && !this.hoveredSlot.hasItem()) {
-            ItemStack ghost = PrintingPressBlockEntity.ghost(this.hoveredSlot.index);
-            if (this.hoveredSlot.index == PrintingPressBlockEntity.SAMPLE) {
+        Slot hovered = this.getRawHoveredSlot();
+        if (hovered != null && hovered.index < PrintingPressBlockEntity.SLOTS && !hovered.hasItem()) {
+            ItemStack ghost = PrintingPressBlockEntity.ghost(hovered.index);
+            if (hovered.index == PrintingPressBlockEntity.SAMPLE) {
                 // as components, so the tooltip wraps them: the hint in one line ran off the screen in English
                 graphics.setTooltipForNextFrame(this.font, List.of(Component.translatable("gui.nookworks.printing_press.sample"),
                         Component.translatable("gui.nookworks.printing_press.sample.hint").withStyle(ChatFormatting.GRAY)),
@@ -924,7 +937,6 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 return;
             }
         }
-        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
     private List<Component> tooltipFor(Identifier id, PosterVariant design) {
@@ -989,7 +1001,13 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
 
     /** A click on a tab is no click outside the screen: it throws nothing. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && !this.tabs.inside(mouseX, mouseY);
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !this.tabs.inside(mouseX, mouseY);
+    }
+
+    /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
+    @Override
+    public Optional<GuiEventListener> getChildAt(double x, double y) {
+        return DrawnSlot.widgetFirst(this.children(), x, y);
     }
 }

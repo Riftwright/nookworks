@@ -71,6 +71,8 @@ final class FightTasks {
         private @Nullable BlockPos heading;
         private int ticks;
         private int hits;
+        /** With the human hands: ticks in reach since the model's last strike (two seconds and the walker's hands strike). */
+        private int handsWait;
 
         Attack(UUID target, double giveUp) {
             this.target = target;
@@ -114,6 +116,15 @@ final class FightTasks {
             }
             double reach = me.entityInteractionRange();
             Vec3 aim = e.getBoundingBox().getCenter().add(0, e.getBbHeight() * 0.2, 0);
+            // in the hall's places it fights from where it is: no chase out of them, no stepping in or jumping for the
+            // falling strike by the dug-out edges (it fought its way 4 out into the cave beside the hall, 2026-11-22)
+            var walk = HallTasks.walkBounds(mc);
+            boolean hall = walk != null && walk.isInside(Walker.feetCell(me));
+            if (hall && d > reach - 0.4 && !walk.isInside(e.blockPosition())) {
+                Bot.walker.stop(mc);
+                Bot.fail("outside the hall");
+                return Result.FAILED;
+            }
             if (d > reach - 0.4 && HomeTasks.leashed(mc) && !HomeTasks.inside(mc, e.blockPosition())) {
                 Bot.walker.stop(mc);
                 return Result.DONE; // in for the night, the mob outside and out of reach: left (going after it was going out)
@@ -129,7 +140,7 @@ final class FightTasks {
                 if (d < 6) {
                     c.lookAt(me, aim);
                 }
-                c.sprint = true;
+                c.sprint = !hall;
                 return Result.RUNNING;
             }
             if (this.heading != null) {
@@ -137,21 +148,42 @@ final class FightTasks {
                 this.heading = null;
             }
             int weapon = Inv.bestWeapon(me);
-            if (weapon >= 0) {
-                Inv.hold(mc, weapon);
+            // with the human hands the model aims, changes to the weapon and presses; its press strikes only this mob,
+            // with the crosshair on it (stage D). Two seconds in reach without a press and the walker's own hands strike.
+            com.google.gson.JsonObject act = null;
+            if (HumanHands.on() && this.handsWait <= 40) {
+                act = HumanHands.aim(mc, me, c, aim, true, false, weapon >= 0 ? Inv.toHotbar(mc, weapon) : -1, false);
+                if (act != null) {
+                    HumanHands.aimTicks++;
+                }
+                if (++this.handsWait > 40) {
+                    HumanHands.forced++;
+                }
             }
-            c.lookAt(me, aim);
+            if (act == null) {
+                if (weapon >= 0) {
+                    Inv.hold(mc, weapon);
+                }
+                c.lookAt(me, aim);
+            }
             // step in a little if it backs off; keep facing it
-            c.forward = d > reach - 0.9;
+            c.forward = d > reach - 0.9 && !hall;
             float strength = me.getAttackStrengthScale(0.5F);
             boolean critReady = !me.onGround() && me.getDeltaMovement().y < -0.08 && !me.isInWater() && !me.onClimbable();
-            if (me.onGround() && strength > 0.7F && !(e instanceof Player) && !me.isInWater()) {
+            if (me.onGround() && strength > 0.7F && !(e instanceof Player) && !me.isInWater() && !hall) {
                 c.jump = true; // for the falling strike
             }
-            if (Controls.looking(me, aim, 18.0F) && strength >= 0.95F && (critReady || me.onGround() && strength >= 1.0F && this.ticks % 4 == 0
+            boolean on = act == null ? Controls.looking(me, aim, 18.0F)
+                    : HumanHands.pressed(act, 0) && Controls.looking(me, aim, (float) Math.max(6.0, Math.toDegrees(Math.atan2(e.getBbWidth() * 0.6, d))));
+            if (on && strength >= 0.95F && (critReady || me.onGround() && strength >= 1.0F && (act != null || this.ticks % 4 == 0)
                     || me.isInWater())) {
                 Acts.attack(mc, e);
                 this.hits++;
+                if (act != null) {
+                    HumanHands.clicks++;
+                    HumanHands.swungAt = me.tickCount;
+                    this.handsWait = 0;
+                }
             }
             return Result.RUNNING;
         }

@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import dev.nookworks.block.BlockSounds;
 
 /**
  * What a drive belt is made of: Rope, for a wooden workshop, or Thin Chain, longer, for an iron one (the user,
@@ -56,11 +57,11 @@ public enum BeltKind implements StringRepresentable {
     }
 
     public SoundEvent sound() {
-        return this == CHAIN ? SoundEvents.CHAIN_PLACE : SoundEvents.WOOL_PLACE;
+        return this == CHAIN ? BlockSounds.event(SoundEvents.CHAIN.placeSound()) : BlockSounds.event(SoundEvents.WOOL.placeSound());
     }
 
     public SoundEvent snapSound() {
-        return this == CHAIN ? SoundEvents.CHAIN_BREAK : SoundEvents.WOOL_BREAK;
+        return this == CHAIN ? BlockSounds.event(SoundEvents.CHAIN.breakSound()) : BlockSounds.event(SoundEvents.WOOL.breakSound());
     }
 
     @Override

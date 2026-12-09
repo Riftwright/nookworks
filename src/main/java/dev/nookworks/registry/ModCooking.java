@@ -13,12 +13,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 
 /**
  * The Grill, the Iron Pot and the Nukadoko and what comes out of them: rice, soup and stir-fries in bowls, the rice
@@ -30,11 +30,11 @@ public final class ModCooking {
     public static final int MINUTE = 20 * 60;
 
     public static final DeferredBlock<GrillBlock> GRILL = ModBlocks.BLOCKS.registerBlock("grill",
-            GrillBlock::new, p -> p.mapColor(MapColor.METAL).strength(1.0F).sound(SoundType.CHAIN).noOcclusion()
+            GrillBlock::new, p -> p.mapColor(MapColor.METAL).strength(1.0F).sound(BlockSoundSets.CHAIN).noOcclusion()
                     .pushReaction(PushReaction.POPPED));
     public static final DeferredItem<BlockItem> GRILL_ITEM = ModItems.ITEMS.registerSimpleBlockItem(GRILL);
     public static final DeferredBlock<IronPotBlock> IRON_POT = ModBlocks.BLOCKS.registerBlock("iron_pot",
-            IronPotBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(SoundType.LANTERN).noOcclusion()
+            IronPotBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2.0F).sound(BlockSoundSets.LANTERN).noOcclusion()
                     .forceSolidOn());
     public static final DeferredItem<BlockItem> IRON_POT_ITEM = ModItems.ITEMS.registerSimpleBlockItem(IRON_POT);
     /**
@@ -42,23 +42,23 @@ public final class ModCooking {
      * tamagoyaki, pancakes, fried rice, stir-fried vegetables. The pot keeps boiling and deep-frying.
      */
     public static final DeferredBlock<dev.nookworks.cooking.FryingPanBlock> FRYING_PAN = ModBlocks.BLOCKS.registerBlock("frying_pan",
-            dev.nookworks.cooking.FryingPanBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(SoundType.LANTERN)
+            dev.nookworks.cooking.FryingPanBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).sound(BlockSoundSets.LANTERN)
                     .noOcclusion().forceSolidOn());
     public static final DeferredItem<BlockItem> FRYING_PAN_ITEM = ModItems.ITEMS.registerSimpleBlockItem(FRYING_PAN);
     /** Trial (2026-11-14): a kitchen range with no fire in it - a pot or pan on it cooks while it has power. */
     public static final DeferredBlock<dev.nookworks.cooking.ElectricStoveBlock> ELECTRIC_STOVE = ModBlocks.BLOCKS.registerBlock("electric_stove",
-            dev.nookworks.cooking.ElectricStoveBlock::new, p -> p.mapColor(MapColor.METAL).strength(3.0F).sound(SoundType.METAL)
+            dev.nookworks.cooking.ElectricStoveBlock::new, p -> p.mapColor(MapColor.METAL).strength(3.0F).sound(BlockSoundSets.METAL)
                     .requiresCorrectToolForDrops()
                     .lightLevel(state -> state.getValue(dev.nookworks.cooking.ElectricStoveBlock.LIT) ? dev.nookworks.cooking.ElectricStoveBlock.LIGHT_LEVEL : 0));
     public static final DeferredItem<BlockItem> ELECTRIC_STOVE_ITEM = ModItems.ITEMS.registerSimpleBlockItem(ELECTRIC_STOVE);
     /** A brass tap on a wall or a Copper Pipe, pouring what the pipe brings into the pot under it (the user, 2026-11-15). */
     public static final DeferredBlock<dev.nookworks.cooking.KitchenTapBlock> KITCHEN_TAP = ModBlocks.BLOCKS.registerBlock("kitchen_tap",
-            dev.nookworks.cooking.KitchenTapBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5F).sound(SoundType.COPPER)
+            dev.nookworks.cooking.KitchenTapBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5F).sound(BlockSoundSets.COPPER)
                     .noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
     public static final DeferredItem<dev.nookworks.cooking.KitchenTapItem> KITCHEN_TAP_ITEM = ModItems.ITEMS.registerItem("kitchen_tap",
             p -> new dev.nookworks.cooking.KitchenTapItem(KITCHEN_TAP.get(), p), p -> p.useBlockDescriptionPrefix());
     public static final DeferredBlock<NukadokoBlock> NUKADOKO = ModBlocks.BLOCKS.registerBlock("nukadoko",
-            NukadokoBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(SoundType.WOOD).noOcclusion());
+            NukadokoBlock::new, p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(BlockSoundSets.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> NUKADOKO_ITEM = ModItems.ITEMS.registerSimpleBlockItem(NUKADOKO);
 
     public static final DeferredItem<Item> COOKED_RICE = bowlFood("cooked_rice", 6, 0.6F);
