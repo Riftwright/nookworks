@@ -129,8 +129,10 @@ final class R15Tests {
         var corals = generator.featuresOf(warm).stream()
                 .filter(h -> h.unwrapKey().map(k -> k.identifier().getPath().equals("warm_ocean_vegetation")).orElse(false))
                 .findFirst().orElseThrow(() -> new IllegalStateException("no warm ocean vegetation in the If's warm ocean"));
-        for (int x = 0; x <= 8; x++) {
-            for (int z = 0; z <= 8; z++) {
+        // the sea fills the arena (7 by 7) and no more, the reef grown in its middle: a coral grows only into water, so all
+        // of it stays inside (the sea was 9 by 9: its last two rows, and the coral grown into them, lay in the gap beside it)
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 6; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.SAND);
                 for (int y = 2; y <= 7; y++) {
                     helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
@@ -140,15 +142,15 @@ final class R15Tests {
         for (int i = 0; i < 30; i++) { // a reef's worth of tries, every coral feature among them
             // the feature itself, under its placement (whose biome check is for a chunk being made)
             corals.value().feature().value().place(helper.getLevel(), generator, net.minecraft.util.RandomSource.create(i),
-                    helper.absolutePos(new BlockPos(4, 2, 4)));
+                    helper.absolutePos(new BlockPos(3, 2, 3)));
         }
         // and the reason: the code's own copy of it cannot be grown
         var codeBuilt = net.minecraft.data.registries.VanillaRegistries.createWorldLookup()
                 .lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getOrThrow(corals.unwrapKey().orElseThrow());
         boolean threw = false;
         for (int i = 0; i < 30 && !threw; i++) {
-            for (int x = 0; x <= 8; x++) { // fresh sea for each try: the reef above grew over this one
-                for (int z = 0; z <= 8; z++) {
+            for (int x = 0; x <= 6; x++) { // fresh sea for each try: the reef above grew over this one
+                for (int z = 0; z <= 6; z++) {
                     for (int y = 2; y <= 7; y++) {
                         helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
                     }
@@ -156,7 +158,7 @@ final class R15Tests {
             }
             try {
                 codeBuilt.value().feature().value().place(helper.getLevel(), generator, net.minecraft.util.RandomSource.create(i),
-                        helper.absolutePos(new BlockPos(4, 2, 4)));
+                        helper.absolutePos(new BlockPos(3, 2, 3)));
             } catch (UnsupportedOperationException e) {
                 threw = true;
             }

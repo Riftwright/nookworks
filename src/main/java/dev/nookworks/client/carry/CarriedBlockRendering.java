@@ -44,6 +44,7 @@ import net.minecraft.world.level.storage.TagValueInput;
  * bottom middle, translate by -0.5, 0, -0.5 first); interpolation is the entity's own. The block entities are made once
  * a look and kept while it is (a new look, a new one).
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = Nookworks.MODID, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class CarriedBlockRendering {
     private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
     /** Client block entities by look, weakly and by identity: a look is a value sent once and held by its entity. */
@@ -52,6 +53,18 @@ public final class CarriedBlockRendering {
     private static final int NOWHERE = -30_000;
 
     private CarriedBlockRendering() {}
+
+    /**
+     * A world the client leaves (another dimension, the title screen) takes the block entities made in it along: each
+     * holds its level, and kept here they held the world left in memory - and a load carried through a portal was drawn
+     * by a block entity still of the world before. Made again, in the world that is, when next drawn.
+     */
+    @net.neoforged.bus.api.SubscribeEvent
+    static void onUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            ENTITIES.invalidateAll();
+        }
+    }
 
     public static void submit(CarriedLook look, PoseStack pose, SubmitNodeCollector collector, int light, float partialTick,
             CameraRenderState camera) {
@@ -84,7 +97,14 @@ public final class CarriedBlockRendering {
             boolean plain = renderer == null || mc.getModelManager().getBlockModelSet().get(state) instanceof BlockStateModelWrapper;
             if (plain && at != null && state.getRenderShape() == RenderShape.MODEL) {
                 BlockPos cell = at.offset(part.offset());
-                MovingBlockRenderState moving = new MovingBlockRenderState();
+                // the block's own entity where the model asks for it: a tint read off it (the liquid in a Copper Tank's
+                // window) found none in the world there, and the tank was drawn with the plain grey of a liquid unknown
+                MovingBlockRenderState moving = new MovingBlockRenderState() {
+                    @Override
+                    public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
+                        return pos.equals(cell) ? entity : null;
+                    }
+                };
                 moving.randomSeedPos = cell;
                 moving.blockPos = cell;
                 moving.blockState = state;

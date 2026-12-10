@@ -101,19 +101,20 @@ final class PolicyTask implements Task {
      * holds its crouch from one).
      */
     static boolean floorVeto(LocalPlayer p, Controls c, String who) {
-        return floorVeto(p, c, who, null, true);
+        return floorVeto(p, c, who, java.util.List.of(), true);
     }
 
     /**
-     * As {@link #floorVeto(LocalPlayer, Controls, String)}; {@code down}, a step down of the way being taken, is not
-     * checked here: the walker looked at its column with the eyes before taking it (checked at the player's level, the
-     * planned step down was refused and the human hands stood crouched before it until the walker gave up, stage C). Nor
-     * is a wall: walked into, the eyes have no floor under it to see, and there is no drop. Without {@code crouch} a veto
+     * As {@link #floorVeto(LocalPlayer, Controls, String)}; {@code down}, the cells below the feet the way goes to in its
+     * next few steps, are not checked here: the walker looked at their columns with the eyes before taking them (checked
+     * at the player's level, the planned step down was refused and the human hands stood crouched before it until the
+     * walker gave up, stage C; with the one next step down only, a stair's second step was held back again and again in
+     * solo trial 1). Nor is a floor whose top is not whole (a stair block, a slab: the eyes read its lower half as no
+     * floor), nor a wall: walked into, the eyes have no floor under it to see, and there is no drop. Without {@code crouch} a veto
      * only stops the walking keys: the walker's edge rule crouches, held (the human hands, crouching at each veto for a
      * moment, flickered: 4-6 times a run, stage C).
      */
-    static boolean floorVeto(LocalPlayer p, Controls c, String who, net.minecraft.core.@org.jspecify.annotations.Nullable BlockPos down,
-            boolean crouch) {
+    static boolean floorVeto(LocalPlayer p, Controls c, String who, java.util.List<net.minecraft.core.BlockPos> down, boolean crouch) {
         if (c.forward || c.left || c.right) {
             double yawRad = Math.toRadians(p.getYRot());
             double fx = -Math.sin(yawRad);
@@ -139,8 +140,12 @@ final class PolicyTask implements Task {
             var lv = p.level();
             var probe = new net.minecraft.core.BlockPos(cx, cy, cz);
             boolean wall = !lv.getBlockState(probe).getCollisionShape(lv, probe).isEmpty();
-            boolean planned = down != null && cx == down.getX() && cz == down.getZ();
-            if (!wall && !planned && dev.nookworks.dev.bot.VisionRules.vetoStep(VisionSignal.floor(), cx, cy, cz, System.currentTimeMillis())) {
+            boolean planned = false;
+            for (var d : down) {
+                planned |= cx == d.getX() && cz == d.getZ() && d.getY() <= cy;
+            }
+            if (!wall && dev.nookworks.dev.bot.VisionRules.vetoStep(VisionSignal.floor(), cx, cy, cz, System.currentTimeMillis(),
+                    Walker.partialFloor(lv, probe), planned)) {
                 c.forward = false;
                 c.left = false;
                 c.right = false;

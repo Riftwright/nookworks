@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_0_1"); // 1_12_0_1: 26.4 only (port-26.4), saved by 26.4, unreadable by 26.3 // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_0_1", "1_12_1"); // 1_12_0_1: 26.4 only (port-26.4), saved by 26.4, unreadable by 26.3 // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -395,6 +395,12 @@ final class SaveCompat {
             // loads - and with no owner, every sender of no owner sends to it as before
             now.addProperty("entity", Nookworks.MODID + ":item_warp_receiver");
         }
+        if (state.matches(Nookworks.MODID + ":(standing_mirror|if_mirror|daemon_door|recycler)\\[.*half=upper.*") && !now.has("entity")) {
+            // after 1.12.0.1 (2026-12-09): the upper half of these two-block blocks has an empty block entity
+            // (block/entity/UpperHalfBlockEntity), so world generation's placeholder there finds one; one from before had
+            // none, and is given it as it loads - holding nothing, it changes nothing else
+            now.addProperty("entity", Nookworks.MODID + ":upper_half");
+        }
         String furniture = now.get("state").getAsString();
         String[] apart = furniture.matches(Nookworks.MODID + ":[a-z_]+_desk\\[.*") ? new String[] {"east_apart", "north_apart", "south_apart", "west_apart"}
                 : furniture.matches(Nookworks.MODID + ":[a-z_]+_(bench|wall_shelf)\\[.*") ? new String[] {"left_apart", "right_apart"} : new String[0];
@@ -576,6 +582,9 @@ final class SaveCompat {
             return out;
         }
         out.addProperty("entity", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType()).toString());
+        if (entity instanceof dev.nookworks.block.entity.UpperHalfBlockEntity) {
+            return out; // it holds nothing: what its block's handlers show is the lower half's, described there
+        }
         TreeMap<String, Long> items = new TreeMap<>();
         if (entity instanceof dev.nookworks.decor.PlacedBooksBlockEntity pile) {
             for (int i = 0; i < pile.count(); i++) {
@@ -1112,8 +1121,8 @@ final class SaveCompat {
     /** Things put in what takes them: a few kinds of item, a fluid, energy - each by the block's own rules. */
     private static void fill(ServerLevel level, BlockPos pos) {
         BlockEntity entity = level.getBlockEntity(pos);
-        if (entity == null) {
-            return;
+        if (entity == null || entity instanceof dev.nookworks.block.entity.UpperHalfBlockEntity) {
+            return; // an upper half's handlers are the lower half's, filled there
         }
         List<Item> samples = samples();
         // books laid down or stood in a Bookend are no container: two books each, one of them named (1.1)

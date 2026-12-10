@@ -39,6 +39,14 @@ final class IrisHooks {
             Object instance = api.getMethod("getInstance").invoke(null);
             inUse = lookup.findVirtual(api, "isShaderPackInUse", MethodType.methodType(boolean.class)).bindTo(instance);
             shadowPass = lookup.findVirtual(api, "isRenderingShadowPass", MethodType.methodType(boolean.class)).bindTo(instance);
+        } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
+            inUse = null; // no Iris
+            return;
+        }
+        // Iris's own switches, which are no part of its API: an Iris without them is still Iris, its pack still in use -
+        // mirrorsDrawable() then says no (forgetting Iris here, as this did, drew the mirror the broken way instead)
+        try {
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             Class<?> state = Class.forName("net.irisshaders.iris.vertices.ImmediateState");
             getBypass = lookup.findStaticGetter(state, "bypass", boolean.class);
             setBypass = lookup.findStaticSetter(state, "bypass", boolean.class);
@@ -46,7 +54,8 @@ final class IrisHooks {
             setLevel = lookup.findStaticSetter(state, "isRenderingLevel", boolean.class);
             skipExtension = (ThreadLocal<Boolean>) state.getField("skipExtension").get(null);
         } catch (ReflectiveOperationException | LinkageError | ClassCastException e) {
-            inUse = null;
+            getBypass = setBypass = getLevel = setLevel = null;
+            skipExtension = null;
         }
     }
 

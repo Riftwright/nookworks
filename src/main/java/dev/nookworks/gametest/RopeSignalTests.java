@@ -99,12 +99,12 @@ final class RopeSignalTests {
     private static void hook(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = RopeTests.player(helper, 20);
-        BlockPos wall = new BlockPos(0, 3, 3);
+        BlockPos wall = new BlockPos(1, 3, 3); // a block in, so the redstone behind it is inside the arena too, not at x -1
         BlockPos hook = wall.east();
         helper.setBlock(wall, Blocks.STONE);
         helper.setBlock(hook, ModRope.HOOK.get().defaultBlockState().setValue(HookBlock.FACE, AttachFace.WALL)
                 .setValue(HookBlock.FACING, Direction.EAST));
-        BlockPos fence = new BlockPos(5, 3, 3);
+        BlockPos fence = new BlockPos(6, 3, 3);
         helper.setBlock(fence, Blocks.OAK_FENCE);
         BlockPos a = helper.absolutePos(hook);
         BlockPos b = helper.absolutePos(fence);

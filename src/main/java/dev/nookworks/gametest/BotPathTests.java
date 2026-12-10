@@ -46,6 +46,7 @@ final class BotPathTests {
             h.succeed();
         });
         test("bot_path_climbs_a_ladder", BotPathTests::ladder);
+        test("bot_path_steps_up_diagonally", BotPathTests::diagonalUp);
         test("bot_path_swims_across_deep_water", BotPathTests::swim);
         test("bot_path_jumps_up_block_steps", BotPathTests::steps);
         test("bot_path_walks_slabs_without_jumping", BotPathTests::slabs);
@@ -61,6 +62,43 @@ final class BotPathTests {
         test("bot_path_any_height_means_the_surface", BotPathTests::surface);
         test("bot_path_stopped_search_gives_a_leg", BotPathTests::stoppedLeg);
         test("bot_path_no_long_swim_without_air", BotPathTests::floodedTunnel);
+        test("bot_path_failure_says_what_shut_it", BotPathTests::whyNot);
+    }
+
+    /**
+     * A search that finds no way says what shut the ways off: blocks not its to break, the bounds it keeps to (the hall's
+     * grounds). In solo trial 2 (2026-12-10) a goto to the surface failed with "no way there (4473 places tried)" alone:
+     * the hall's grounds held it below y 63, long after the room was done - they hold now only for the hall's work.
+     */
+    private static void whyNot(GameTestHelper helper) {
+        // a shaft walled and capped with planks: none of them its to break
+        fill(helper, 0, 1, 0, 6, 4, 6, Blocks.STONE.defaultBlockState());
+        fill(helper, 2, 1, 2, 4, 4, 4, Blocks.OAK_PLANKS.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 3, 3, Blocks.AIR.defaultBlockState());
+        Pathfinder walled = search(helper, naturalDigger(), new BlockPos(3, 1, 3), new BlockPos(5, 5, 5));
+        check(helper, walled.runToEnd() == Pathfinder.Status.FAILED && walled.whyNot().contains("not its to break - oak_planks"),
+                "walled in by planks: says so (" + walled.whyNot() + ")");
+        // control: the same shaft in stone is dug out of
+        fill(helper, 2, 1, 2, 4, 4, 4, Blocks.STONE.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 3, 3, Blocks.AIR.defaultBlockState());
+        Pathfinder stone = search(helper, naturalDigger(), new BlockPos(3, 1, 3), new BlockPos(5, 5, 5));
+        check(helper, stone.runToEnd() == Pathfinder.Status.FOUND, "in stone: dug out of, " + show(helper, stone.path()));
+        // a dug stair up, open all the way, past the top of the grounds it keeps to
+        fill(helper, 0, 1, 0, 6, 4, 6, Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < 4; i++) {
+            fill(helper, 1 + i, 1, 3, 1 + i, 1 + i, 3, Blocks.STONE.defaultBlockState());
+        }
+        Abilities kept = Abilities.walkOnly();
+        kept.bounds = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(0, 0, 0)), helper.absolutePos(new BlockPos(6, 3, 6)));
+        kept.boundsWhat = "the hall's grounds";
+        Pathfinder low = new Pathfinder(new PathWorld(helper.getLevel(), kept), helper.absolutePos(new BlockPos(0, 1, 3)),
+                Goal.at(helper.absolutePos(new BlockPos(4, 5, 3))));
+        check(helper, low.runToEnd() != Pathfinder.Status.FOUND && low.whyNot().contains("outside the hall's grounds"),
+                "kept below the top: says it was the hall's grounds (" + low.whyNot() + ")");
+        expect(helper, Abilities.walkOnly(), new BlockPos(0, 1, 3), new BlockPos(4, 5, 3), true); // control: up the stair
+        check(helper, dev.nookworks.dev.bot.BotRules.keepToHall(true) && !dev.nookworks.dev.bot.BotRules.keepToHall(false),
+                "the hall's grounds held only for its own dig or resume");
+        helper.succeed();
     }
 
     // ---- courses
@@ -256,6 +294,28 @@ final class BotPathTests {
         List<Step> path = expect(helper, ab, new BlockPos(3, 6, 1), new BlockPos(3, 6, 5), true);
         check(helper, path.stream().filter(s -> s.placesBlock() && s.move() == Move.WALK).count() == 3, "bridged: " + show(helper, path));
         check(helper, path.stream().allMatch(s -> rel(helper, s.to()).getY() == 6), "never down in the gap: " + show(helper, path));
+        helper.succeed();
+    }
+
+    /** A hillside rising across the grid: with diagonalUp the steps up go across the corners, as a person goes up it;
+     *  never past a corner with no room at the step's height (a wall two high beside it). */
+    private static void diagonalUp(GameTestHelper helper) {
+        fill(helper, 2, 1, 2, 2, 1, 2, Blocks.STONE.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 2, 3, Blocks.STONE.defaultBlockState());
+        Abilities plain = Abilities.walkOnly();
+        Pathfinder zig = search(helper, plain, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3));
+        check(helper, zig.runToEnd() != Pathfinder.Status.FOUND, "steps only corner to corner: no way up without diagonals");
+        Abilities ab = Abilities.walkOnly();
+        ab.diagonalUp = true;
+        List<Step> path = expect(helper, ab, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3), true);
+        check(helper, path.size() == 2 && path.stream().allMatch(s -> s.move() == Move.ASCEND), "two steps up across the corners: "
+                + show(helper, path));
+        // a wall two high beside the first corner: that step up is taken straight
+        fill(helper, 2, 1, 1, 2, 3, 1, Blocks.STONE.defaultBlockState());
+        List<Step> round = expect(helper, ab, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3), true);
+        BlockPos first = round.stream().filter(s -> s.move() == Move.ASCEND).map(s -> rel(helper, s.to())).findFirst().orElse(null);
+        check(helper, new BlockPos(2, 2, 2).equals(first) && round.stream().anyMatch(s -> rel(helper, s.to()).equals(new BlockPos(1, 1, 2))),
+                "past the wall's corner straight, from beside it: " + show(helper, round));
         helper.succeed();
     }
 

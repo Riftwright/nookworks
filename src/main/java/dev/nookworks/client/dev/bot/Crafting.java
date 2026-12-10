@@ -246,6 +246,9 @@ final class Crafting {
         private final Item item;
         private final int count;
         private final int depth;
+        /** How far a crafting table is walked to: past it one is made and set down (food made before a job: the table 25
+         *  blocks off down a stair was a 60 m walk, round F). */
+        private final int reach;
         private int startCount = -1;
         private @Nullable Task sub;
         private @Nullable BlockPos table;
@@ -256,18 +259,37 @@ final class Crafting {
         private final List<int[]> clicks = new ArrayList<>();
         private int stalls;
         private int lastMade = -1;
+        /** Where a crafting table is being set down; setDown's size when it began (-1 not yet); what it ended with while
+         *  it takes back what was set down (only the outermost craft does: the inner ones' tables serve it too). */
+        private @Nullable BlockPos placing;
+        /** Places a table would not go down in (another is tried, as for the furnace). */
+        private final Set<BlockPos> badSpots = new java.util.HashSet<>();
+        private int mark = -1;
+        private int airWait;
+        private @Nullable Task takingBack;
+        private Result ending = Result.DONE;
 
         Craft(Item item, int count) {
             this(item, count, 0);
         }
 
         Craft(Item item, int count, int depth) {
+            this(item, count, depth, 24);
+        }
+
+        Craft(Item item, int count, int depth, int reach) {
             this.item = item;
             this.count = count;
             this.depth = depth;
+            this.reach = reach;
         }
 
         private int takeTries;
+
+        /** How far a crafting table is looked for and walked to. */
+        int reach() {
+            return this.reach;
+        }
 
         private int made(LocalPlayer player) {
             return Inv.count(player, s -> s.is(this.item)) - this.startCount;
@@ -280,6 +302,31 @@ final class Crafting {
 
         @Override
         public Result tick(Minecraft mc, Controls c) {
+            if (this.mark < 0) {
+                this.mark = this.depth == 0 ? ItemTasks.markFor(this) : ItemTasks.setDown.size();
+            }
+            if (this.takingBack != null) {
+                if (this.takingBack.tick(mc, c) == Result.RUNNING) {
+                    return Result.RUNNING;
+                }
+                this.takingBack.cancel(mc);
+                this.takingBack = null;
+                return this.ending;
+            }
+            Result r = this.work(mc, c);
+            if (r != Result.RUNNING && this.depth == 0) {
+                ItemTasks.closeScreen(mc);
+                Task back = ItemTasks.endOf(mc, this, this.mark, r);
+                if (back != null) {
+                    this.takingBack = back;
+                    this.ending = r;
+                    return Result.RUNNING;
+                }
+            }
+            return r;
+        }
+
+        private Result work(Minecraft mc, Controls c) {
             LocalPlayer player = mc.player;
             if (this.startCount < 0) {
                 this.startCount = Inv.count(player, s -> s.is(this.item));
@@ -291,6 +338,17 @@ final class Crafting {
                 }
                 this.sub.cancel(mc);
                 this.sub = null;
+                BlockPos was = this.placing;
+                this.placing = null;
+                if (r == Result.DONE && was != null && mc.level.getBlockState(was).is(Blocks.CRAFTING_TABLE)) {
+                    ItemTasks.setDown.add(was);
+                }
+                if (r == Result.FAILED && was != null && this.badSpots.size() < 3) {
+                    // (a table that would not go down failed the meal, and the cooking waited two minutes to try again)
+                    this.badSpots.add(was);
+                    Bot.event("skip", "the crafting table would not go down at " + was.toShortString() + ": another place");
+                    return Result.RUNNING;
+                }
                 if (r == Result.FAILED) {
                     return Result.FAILED;
                 }
@@ -357,7 +415,7 @@ final class Crafting {
                         int n = (int) first.missing().stream().filter(x -> x == m).count();
                         // enough for the rest of what is wanted
                         int crafts = (int) Math.ceil((this.count - made) / (double) resultCount(mc, ways.get(0).display()));
-                        this.sub = new Craft(m, n * crafts, this.depth + 1);
+                        this.sub = new Craft(m, n * crafts, this.depth + 1, this.reach);
                         return Result.RUNNING;
                     }
                 }
@@ -416,20 +474,24 @@ final class Crafting {
         private Result toTable(Minecraft mc, Controls c) {
             LocalPlayer player = mc.player;
             if (this.table == null || !mc.level.getBlockState(this.table).is(Blocks.CRAFTING_TABLE)) {
-                this.table = Scan.nearest(mc, s -> s.is(Blocks.CRAFTING_TABLE), 24, Set.of());
+                this.table = Scan.nearest(mc, s -> s.is(Blocks.CRAFTING_TABLE), this.reach, Set.of());
                 this.goal = null;
                 if (this.table == null) {
                     if (Inv.find(player, s -> s.is(Items.CRAFTING_TABLE)) >= 0 || player.getAbilities().instabuild) {
-                        BlockPos spot = ItemTasks.freeSpot(mc);
+                        if (!player.onGround() && this.airWait++ < 20) {
+                            return Result.RUNNING; // landed first: chosen mid-fall, nothing was near enough (solo trial 2)
+                        }
+                        BlockPos spot = ItemTasks.freeSpot(mc, this.badSpots);
                         if (spot == null) {
                             Bot.fail("nowhere to set a crafting table down");
                             return Result.FAILED;
                         }
+                        this.placing = spot;
                         this.sub = new WorkTasks.Build(List.of(new WorkTasks.Target(spot, Blocks.CRAFTING_TABLE.defaultBlockState())),
                                 "set a crafting table down");
                         return Result.RUNNING;
                     }
-                    this.sub = new Craft(Items.CRAFTING_TABLE, 1, this.depth + 1);
+                    this.sub = new Craft(Items.CRAFTING_TABLE, 1, this.depth + 1, this.reach);
                     return Result.RUNNING;
                 }
             }
@@ -454,6 +516,9 @@ final class Crafting {
             Bot.walker.stop(mc);
             if (this.sub != null) {
                 this.sub.cancel(mc);
+            }
+            if (this.takingBack != null) {
+                this.takingBack.cancel(mc);
             }
         }
     }

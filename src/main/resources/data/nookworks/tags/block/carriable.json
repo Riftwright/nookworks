@@ -20,7 +20,6 @@
     "nookworks:stirring_tank",
     "nookworks:distiller",
     "nookworks:condenser",
-    "nookworks:distillation_column",
-    "nookworks:spawner_controller"
+    "nookworks:distillation_column"
   ]
 }

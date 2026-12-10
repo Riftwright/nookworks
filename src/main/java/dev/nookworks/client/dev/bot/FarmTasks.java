@@ -385,7 +385,9 @@ final class FarmTasks {
                     }
                     return Result.RUNNING;
                 }
-                this.breaker = new Acts.Breaker(this.pos);
+                // a plant (a mushroom picked) is broken whole: out of the way, it would count as gone before a swing
+                this.breaker = new Acts.Breaker(this.pos,
+                        dev.nookworks.dev.bot.BotRules.breakWhole(mc.level, this.pos, mc.level.getBlockState(this.pos)));
             }
             if (!this.breaker.tick(mc, c)) {
                 return Result.RUNNING;

@@ -234,8 +234,10 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
                 this.outlet.push(level, pos, this, this.liquid);
             }
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     /** Whether the liquid tank has room for what a charge of {@code recipe} gives off (and holds nothing else). */
@@ -283,8 +285,10 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
     }
 
     private static List<Charge> sorted(List<Charge> found) {
-        found.sort(Comparator.comparing((Charge c) -> !c.complete())
-                .thenComparingInt(c -> c.complete() ? -c.size() : c.missing().size()));
+        if (found.size() > 1) { // (none or one, as most ticks find: no order to build)
+            found.sort(Comparator.comparing((Charge c) -> !c.complete())
+                    .thenComparingInt(c -> c.complete() ? -c.size() : c.missing().size()));
+        }
         return found;
     }
 
@@ -347,8 +351,11 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
      */
     private static List<Charge> named(List<ItemStack> held) {
         List<Charge> found = charges(held);
+        if (!found.isEmpty()) {
+            return found;
+        }
         List<ItemStack> in = held.stream().filter(stack -> !stack.isEmpty() && isReagent(stack)).toList();
-        if (!found.isEmpty() || in.isEmpty()) {
+        if (in.isEmpty()) {
             return found;
         }
         for (var key : BuiltInRegistries.ITEM.getDataMap(MercuryRecipes.RETORTING).keySet().stream()

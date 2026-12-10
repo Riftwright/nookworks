@@ -165,6 +165,8 @@ final class DigTasks {
         private @Nullable String way;
         private Stairs.@Nullable Step step;
         private int steps;
+        /** Ticks since the last new step (BotRules.noHeadway). */
+        private long idleTicks;
         private long startTime;
         private @Nullable Task sub;
         private boolean subMayFail;
@@ -180,6 +182,8 @@ final class DigTasks {
         private int stepTries;
         private int floorTries;
         private int hammerTriedAt = -1000;
+        /** Walks down off a knoll before the stair begins (at most two). */
+        private int footTries;
         private boolean toldOneBlock;
         private @Nullable String failWhy;
         private final Set<BlockPos> skipOres = new HashSet<>();
@@ -224,6 +228,18 @@ final class DigTasks {
             if (mc.gui.screen() != null && !(this.sub instanceof Bot.ScreenTask)) {
                 player.closeContainer(); // a stray one (a chest clicked in passing): nothing of the dig's
                 return Result.RUNNING;
+            }
+            // no headway: no new step for two minutes (making a hammer and mining a vein not counted) - solo trial 2's stair
+            // went round the same step for 27 minutes
+            if ((this.sub == null || this.sub instanceof MoveTasks.Goto) && this.phase != Phase.START
+                    && dev.nookworks.dev.bot.BotRules.noHeadway(++this.idleTicks, dev.nookworks.dev.bot.BotRules.NO_HEADWAY_DIG)) {
+                if (this.sub != null) {
+                    this.sub.cancel(mc);
+                    this.sub = null;
+                }
+                String why = Bot.walker.failure();
+                return this.fail("no headway for two minutes" + (this.step == null ? "" : " at the step to " + this.step.to().toShortString())
+                        + (why == null ? "" : " (" + why + ")"));
             }
             if (this.sub != null) {
                 Result r = this.sub.tick(mc, c);
@@ -279,6 +295,25 @@ final class DigTasks {
                     Bot.fail("already at y=" + feet.getY() + ", not above y=" + this.targetY);
                     return Result.FAILED;
                 }
+            }
+            // begun where the stair would come out of the ground within a few steps (a knoll's top, a steep bank): down off
+            // it first, to a place within 12, no higher, from which the same stair stays in the ground (solo trial 3)
+            int out = this.kind == Stairs.Kind.STAIR ? Stairs.firstOut(mc.level, this.kind, feet, this.dir, Stairs.KNOLL_LOOK) : 0;
+            if (out > 0 && this.footTries < 2) {
+                this.footTries++;
+                var level = mc.level;
+                Direction d = this.dir;
+                int top = feet.getY();
+                int floorY = this.targetY;
+                Bot.event("dig", "the ground drops away " + out + " step" + (out == 1 ? "" : "s") + " " + d.getName() + " of "
+                        + feet.toShortString() + ": down off it first, to where the stair stays in the ground");
+                this.run(new MoveTasks.Goto(Goal.columnNear(feet.getX(), feet.getZ(), 12.0, (x, y, z) -> y <= top && y > floorY
+                        && Stairs.firstOut(level, Stairs.Kind.STAIR, new BlockPos(x, y, z), d, Stairs.KNOLL_LOOK) == 0),
+                        "down off the knoll"), true);
+                return Result.RUNNING;
+            }
+            if (out > 0) {
+                Bot.event("dig", "the ground drops away " + out + " steps " + this.dir.getName() + " here too: begun as it is");
             }
             this.stand = feet;
             this.startTime = mc.level.getGameTime();
@@ -358,6 +393,9 @@ final class DigTasks {
         /** What keeps a step from being dug ({@link Stairs#hazard}), or a deep drop under its floor. */
         private Stairs.@Nullable Hazard trouble(Minecraft mc, Stairs.Step s) {
             Stairs.Hazard h = Stairs.hazard(mc.level, s, (state, pos) -> mayDig(mc, state, pos));
+            if (h != null && Bot.regrowing(h.pos()) != null) {
+                h = new Stairs.Hazard("a block that " + Bot.regrowing(h.pos()), h.pos());
+            }
             if (h == null && Stairs.needsFloor(mc.level, s) && Stairs.dropUnder(mc.level, s, 4) >= 4) {
                 return new Stairs.Hazard("a drop", s.floor());
             }
@@ -462,7 +500,7 @@ final class DigTasks {
                     if (++this.clears > 60) {
                         return this.fail("could not clear the step at " + p.toShortString());
                     }
-                    this.breaker = new Acts.Breaker(p);
+                    this.breaker = new Acts.Breaker(p).way();
                     return Result.RUNNING;
                 }
             }
@@ -500,6 +538,8 @@ final class DigTasks {
                     this.stepGoal = null;
                     this.stand = s.to();
                     this.steps++;
+                    this.idleTicks = 0;
+                    Bot.markPause();
                     WayBook.ways(mc).append(this.way, this.stand);
                     WayBook.save(mc);
                     if (this.steps % 8 == 0) {
@@ -583,7 +623,8 @@ final class DigTasks {
 
         /** Whether a block in the way may be dug: what the walker may break on its way, ores, and the deep's rock. */
         private static boolean mayDig(Minecraft mc, BlockState state, BlockPos pos) {
-            if (state.hasBlockEntity() || state.getDestroySpeed(mc.level, pos) < 0 || state.is(net.minecraft.tags.BlockTags.BEDS)) {
+            if (state.hasBlockEntity() || state.getDestroySpeed(mc.level, pos) < 0 || state.is(net.minecraft.tags.BlockTags.BEDS)
+                    || Bot.regrowing(pos) != null) {
                 return false;
             }
             if (Bot.mayBreak(mc, state, pos)) {

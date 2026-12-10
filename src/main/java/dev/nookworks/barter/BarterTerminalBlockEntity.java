@@ -400,7 +400,8 @@ public class BarterTerminalBlockEntity extends MachineBlockEntity implements Mac
      * ({@link OutputRetry}). Whether there is a free output slot after.
      */
     private boolean flush(ServerLevel level, BlockPos pos) {
-        if (!this.holdsOutput() && this.outputRetry.due(level)) {
+        // nothing in the outputs: nothing to do, whatever the redstone says (a try that found nothing leaves it as due)
+        if (!this.allEmpty(OUT_SLOTS) && !this.holdsOutput() && this.outputRetry.due(level)) {
             boolean waiting = false;
             boolean moved = false;
             for (int slot : OUT_SLOTS) {

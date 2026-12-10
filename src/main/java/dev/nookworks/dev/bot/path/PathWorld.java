@@ -52,9 +52,27 @@ public final class PathWorld {
         return this.ab;
     }
 
+    /** What shut the ways off, each reason with the cells it shut (each counted once): what a failed search says. In solo
+     *  trial 2 (2026-12-10) a goto up to the surface failed with "no way there (4473 places tried)" and no more, and nobody
+     *  could tell it was kept below y 63 by the hall's grounds. */
+    private final java.util.Map<String, it.unimi.dsi.fastutil.longs.LongOpenHashSet> shut = new java.util.LinkedHashMap<>();
+
+    private void shut(String why, int x, int y, int z) {
+        this.shut.computeIfAbsent(why, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(BlockPos.asLong(x, y, z));
+    }
+
+    /** The reasons ways were shut off, most cells first, three at most ("outside the hall's grounds: 812 cells; not its to
+     *  break - someone's build over it: 4 cells"), or "" with none. */
+    public String whyNot() {
+        return this.shut.entrySet().stream().sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size())).limit(3)
+                .map(e -> e.getKey() + ": " + e.getValue().size() + (e.getValue().size() == 1 ? " cell" : " cells"))
+                .collect(java.util.stream.Collectors.joining("; "));
+    }
+
     /** Whether the planner may look at this cell at all: loaded, in the build height, in the bounds. */
     public boolean known(int x, int y, int z) {
         if (this.ab.bounds != null && !this.ab.bounds.isInside(x, y, z)) {
+            this.shut("outside " + this.ab.boundsWhat, x, y, z);
             return false;
         }
         if (this.level instanceof LevelReader reader) {
@@ -279,10 +297,16 @@ public final class PathWorld {
         }
         BlockState state = this.state(x, y, z);
         BlockPos pos = new BlockPos(x, y, z);
+        if (this.ab.wall != null && this.ab.wall.test(pos)) {
+            this.shut("walled off (the hall's end wall, or a place seen empty)", x, y, z);
+            return Double.POSITIVE_INFINITY;
+        }
         if (state.isAir() || !state.getFluidState().isEmpty() && this.shape(state, x, y, z).isEmpty() || climbable(state)) {
             return Double.POSITIVE_INFINITY;
         }
         if (!this.ab.mayBreak.test(state, pos)) {
+            this.shut("not its to break - " + (this.ab.whyNotBreak != null ? this.ab.whyNotBreak.apply(state, pos)
+                    : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()), x, y, z);
             return Double.POSITIVE_INFINITY;
         }
         double ticks = this.ab.breakTicks.applyAsDouble(state, pos);
@@ -293,6 +317,9 @@ public final class PathWorld {
         for (Direction d : Direction.values()) {
             BlockState next = this.state(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ());
             if (lava(next)) {
+                if (this.ab.wall == null || !this.ab.wall.test(new BlockPos(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ()))) {
+                    this.shut("lava behind it", x, y, z);
+                }
                 return Double.POSITIVE_INFINITY;
             }
             if (water(next) && d != Direction.DOWN) {
@@ -313,6 +340,7 @@ public final class PathWorld {
             double more = this.ab.mayBreak.test(above, pos.above(up)) ? this.ab.breakTicks.applyAsDouble(above, pos.above(up))
                     : Double.POSITIVE_INFINITY;
             if (!Double.isFinite(more)) {
+                this.shut("sand or gravel over it, not its to break", x, y, z);
                 return Double.POSITIVE_INFINITY;
             }
             extra += more + 4.0;

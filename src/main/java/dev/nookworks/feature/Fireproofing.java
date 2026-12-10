@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,7 +28,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * and tells the fire code they do not burn. The hooks are the mixins in {@code dev.nookworks.mixin}:
  * FireBlock burn-out, fire spread odds and fire placement, and lava ignition.
  * A coating is kept by position (see {@link PositionMarks}): it goes when the block is broken or blown up, moves
- * with the block when a piston pushes it, and never carries over to a block put down on the same square.
+ * with the block when a piston pushes it, and never carries over to a block put down on the same square. A coated log
+ * stripped with an axe is the same block, and keeps it ({@link PositionMarks#changedInPlace}).
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class Fireproofing {
@@ -69,12 +71,23 @@ public final class Fireproofing {
             if (event instanceof BlockEvent.EntityMultiPlaceEvent several) {
                 // a door's or a bed's other half too: each square it took is new
                 for (var snapshot : several.getReplacedBlockSnapshots()) {
-                    uncoat(level, snapshot.getPos());
+                    if (!sameBlockStill(event, level, snapshot.getPos(), snapshot.getState(), level.getBlockState(snapshot.getPos()))) {
+                        uncoat(level, snapshot.getPos());
+                    }
                 }
-            } else {
+            } else if (!sameBlockStill(event, level, event.getPos(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) {
                 uncoat(level, event.getPos());
             }
         }
+    }
+
+    /**
+     * Whether the "placing" at {@code pos} is the coated block itself changed where it stands - a log stripped with an
+     * axe ({@link PositionMarks#changedInPlace}) - and what it now is can still burn: it keeps its coat.
+     */
+    private static boolean sameBlockStill(BlockEvent.EntityPlaceEvent event, Level level, BlockPos pos, BlockState before, BlockState now) {
+        return PositionMarks.changedInPlace(event.getEntity(), before, now)
+                && dev.nookworks.item.FireproofCoatingItem.isFlammable(level, pos, now);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

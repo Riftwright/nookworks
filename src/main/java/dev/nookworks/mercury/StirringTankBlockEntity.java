@@ -253,8 +253,10 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
             this.mercury.drain(recipe.mercury(), false);
             this.addOutput(recipe.output());
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
 
@@ -310,8 +312,10 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
                 this.addOutput(new ItemStack(Items.GLASS_BOTTLE)); // the methanol's bottle
             }
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     private void stirMud(ServerLevel level, BlockPos pos) {
@@ -338,8 +342,10 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
             Tanks.set(this.water, Fluids.WATER, this.waterStored() - WATER_PER_MUD);
             this.addOutput(new ItemStack(Items.MUD));
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     /** Out of the top, into a pipe or tank that takes biodiesel. */

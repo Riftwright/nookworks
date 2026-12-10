@@ -99,7 +99,7 @@ final class OilPressPortTests {
     private static void machines(GameTestHelper helper) {
         BlockPos copper = new BlockPos(1, 2, 1);
         BlockPos experience = new BlockPos(4, 2, 1);
-        BlockPos mercury = new BlockPos(7, 2, 1);
+        BlockPos mercury = new BlockPos(6, 2, 1); // inside the arena (7 by 7): x 7 was in the gap beside it
         helper.setBlock(copper, ModBlocks.COPPER_TANK.get());
         helper.setBlock(experience, ModBlocks.EXPERIENCE_TANK.get());
         helper.setBlock(mercury, ModBlocks.MERCURY_TANK.get());

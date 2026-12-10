@@ -293,8 +293,7 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             TURNED_BY.put(machine, new Turning(pos.immutable(), now));
         }
         if (served.isEmpty()) {
-            this.payWork(IDLE_FE_PER_TICK);
-            savePower(this);
+            this.payWork(IDLE_FE_PER_TICK); // (saved by onEnergyChanged when it takes any: nothing else to save)
             return; // the turn counts only the ticks it turns a machine on
         }
         this.payWork(FE_PER_TICK, served.size());

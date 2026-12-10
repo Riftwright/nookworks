@@ -770,7 +770,9 @@ final class BlockTests {
             for (Direction face : Direction.values()) {
                 check(helper, state.isFaceSturdy(level, at, face), block + " holds things up on its " + face + " face");
             }
-            check(helper, dev.nookworks.carry.Carrying.couldCarry(state), block + " is carried");
+            // but the Spawner Controller, which never was: it is its place (#c:relocation_not_supported), as its links are
+            check(helper, dev.nookworks.carry.Carrying.couldCarry(state) == (block != ModBlocks.SPAWNER_CONTROLLER.get()),
+                    block + (block == ModBlocks.SPAWNER_CONTROLLER.get() ? " stays where it stands" : " is carried"));
         }
         helper.succeed();
     }

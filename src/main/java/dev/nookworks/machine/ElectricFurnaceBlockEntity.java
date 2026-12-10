@@ -136,8 +136,12 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
             }
             this.keepExperience(holder.get().value().experience());
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            // only its progress to keep: what it holds, all a comparator reads, did not change, so the neighbours are not
+            // told of it every tick (as the Stone Maker)
+            savePower(this);
         }
-        this.setChanged();
         return true;
     }
 
@@ -153,7 +157,8 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
      * hopper's beat later ({@link OutputRetry}).
      */
     private void flush(ServerLevel level, BlockPos pos) {
-        if (this.holdsOutput() || !this.outputRetry.due(level)) {
+        // nothing made: nothing to do, whatever the redstone says (and a try that found nothing leaves the retry as due)
+        if (this.allEmpty(OUTPUT_SLOTS) || this.holdsOutput() || !this.outputRetry.due(level)) {
             return;
         }
         boolean waiting = false;

@@ -181,10 +181,35 @@ public class LabelEntity extends HangingEntity {
     public void tick() {
         super.tick();
         if (this.level() instanceof ServerLevel level && !this.isRemoved() && (this.tickCount + this.getId()) % 4 == 0
-                && !this.backed(level)) {
+                && !this.backed(level) && !this.resink()) {
             this.discard();
             this.dropItem(level, null);
         }
+    }
+
+    /** How many pixels further in a label looks for the face it was stuck to, once that face is not where it was. */
+    private static final int RESINK = 3;
+
+    /**
+     * Its block still there but with no face behind the card: the block has a slimmer shape than when the label was stuck
+     * on (the machines given shapes of their own in 1.12.0 - a round vessel stands a pixel or more in from the block's
+     * square - dropped every label stuck on them before, as the world loaded). It goes back onto the face that is there
+     * now, up to {@link #RESINK} pixels further in, if there is one behind it and the card is clear there; true if it did.
+     * A door swung open leaves nothing behind the card that near, and the label comes off as before.
+     */
+    private boolean resink() {
+        int was = this.entityData.get(DATA_PLACE);
+        int sunk = this.sunk();
+        for (int more = 1; more <= RESINK && sunk + more <= 15; more++) {
+            this.entityData.set(DATA_PLACE, pack(this.across(), this.up(), sunk + more));
+            this.recalculateBoundingBox();
+            if (this.survives()) {
+                return true;
+            }
+        }
+        this.entityData.set(DATA_PLACE, was);
+        this.recalculateBoundingBox();
+        return false;
     }
 
     @Override

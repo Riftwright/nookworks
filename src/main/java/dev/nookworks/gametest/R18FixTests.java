@@ -207,7 +207,7 @@ final class R18FixTests {
         check(helper, near(lie[0], net.minecraft.util.Mth.wrapDegrees(yaw - 90)) && near(lie[1], -dz) && near(lie[2], dx),
                 "turned a quarter: " + yaw + "/" + dx + "/" + dz + " -> " + lie[0] + "/" + lie[1] + "/" + lie[2]);
 
-        BlockPos mirroredAt = helper.absolutePos(new BlockPos(7, 1, 1));
+        BlockPos mirroredAt = helper.absolutePos(new BlockPos(4, 1, 1)); // inside the arena (7 by 7): x 7 was in the gap beside it
         template.placeInWorld(level, mirroredAt, mirroredAt, new StructurePlaceSettings().setMirror(Mirror.FRONT_BACK).setKnownShape(true),
                 level.getRandom(), Block.UPDATE_ALL);
         BlockState mirrored = level.getBlockState(mirroredAt.above());

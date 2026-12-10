@@ -68,11 +68,43 @@ public final class TooltipRoom {
         double mouseX = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
         int room = mouseX >= screen.getLeftPos() && mouseX < screen.getLeftPos() + screen.getImageWidth()
                 ? minecraft.getWindow().getGuiScaledWidth() - Mth.floor(mouseX) - MARGIN : VANILLA_WIDTH;
-        List<Component> broken = forRoom(event.getToolTip(), room, minecraft.font.getSplitter());
+        List<Component> broken = forItem(event.getToolTip(), room, minecraft.font.getSplitter());
         if (broken != null) {
             event.getToolTip().clear();
             event.getToolTip().addAll(broken);
         }
+    }
+
+    /**
+     * {@link #forRoom} for an item's own tooltip lines, the name kept one line: its pieces are joined by line breaks,
+     * which the game's splitter keeps. The creative screen puts the tab's name (and in a search, tags) at the list's
+     * second place, and the game draws the first as the title: a name broken into list lines had the tab's name drawn
+     * between its pieces (V2, 2026-12-10). Null when nothing changes.
+     */
+    public static @org.jspecify.annotations.Nullable List<Component> forItem(List<Component> lines, int room, StringSplitter splitter) {
+        if (lines.isEmpty()) {
+            return null;
+        }
+        List<Component> name = forRoom(lines.subList(0, 1), room, splitter);
+        List<Component> rest = forRoom(lines.subList(1, lines.size()), room, splitter);
+        if (name == null && rest == null) {
+            return null;
+        }
+        List<Component> out = new ArrayList<>();
+        if (name == null) {
+            out.add(lines.getFirst());
+        } else {
+            net.minecraft.network.chat.MutableComponent whole = Component.empty();
+            for (int i = 0; i < name.size(); i++) {
+                if (i > 0) {
+                    whole.append("\n");
+                }
+                whole.append(name.get(i));
+            }
+            out.add(whole);
+        }
+        out.addAll(rest == null ? lines.subList(1, lines.size()) : rest);
+        return out;
     }
 
     /**

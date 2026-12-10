@@ -10,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -192,6 +193,25 @@ public class WallShelfBlock extends HorizontalDirectionalBlock implements Simple
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    /**
+     * Turned where it hangs (the Wrench, onto the next wall of a corner): it is kept apart from none of the shelves now
+     * beside it; turned right round, its left is its right. As a bench's ({@link BenchBlock#rotate(BlockState,
+     * LevelAccessor, BlockPos, Rotation)}).
+     */
+    @Override
+    public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, Rotation direction) {
+        BlockState turned = super.rotate(state, level, pos, direction);
+        if (!(turned.getBlock() instanceof WallShelfBlock)) {
+            return turned;
+        }
+        return switch (direction) {
+            case NONE -> turned;
+            case CLOCKWISE_180 -> turned.setValue(LEFT, state.getValue(RIGHT)).setValue(RIGHT, state.getValue(LEFT))
+                    .setValue(LEFT_APART, state.getValue(RIGHT_APART)).setValue(RIGHT_APART, state.getValue(LEFT_APART));
+            default -> turned.setValue(LEFT_APART, false).setValue(RIGHT_APART, false);
+        };
     }
 
     /** Mirrored, its left is its right. */

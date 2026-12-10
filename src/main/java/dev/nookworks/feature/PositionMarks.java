@@ -10,6 +10,10 @@ import dev.nookworks.Nookworks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
@@ -69,6 +73,30 @@ public final class PositionMarks {
             next.remove(pos.asLong());
         }
         chunk.setData(this.type, next); // marks the chunk dirty, and re-syncs it if the type syncs
+        return true;
+    }
+
+    // ---- a block changed where it stands is not a block put down ----
+
+    /**
+     * Whether a placing NeoForge reports is no block put down, but the block there changed where it stands by something
+     * used on it: an axe stripping a log or scraping copper, honeycomb waxing it. NeoForge reports any block an item's
+     * use sets as placed, and what is kept for the block on a square - its coat, its oil, the sides set by hand - is that
+     * block's still: a coated log stripped lost its coat without a word, as if a new log had been set there.
+     * <p>
+     * So {@code by} used something, what stood there ({@code before}) was no gap a block goes into (air, grass, water),
+     * and they hold no block of the kind now there ({@code now}) - one who does has put that block down (a second slab
+     * on a slab, the Building Wand's Replace from the other hand), and it is new.
+     */
+    public static boolean changedInPlace(@org.jspecify.annotations.Nullable Entity by, BlockState before, BlockState now) {
+        if (!(by instanceof LivingEntity user) || before.isAir() || now.isAir() || before.canBeReplaced()) {
+            return false;
+        }
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (user.getItemInHand(hand).getItem() instanceof BlockItem item && item.getBlock() == now.getBlock()) {
+                return false;
+            }
+        }
         return true;
     }
 

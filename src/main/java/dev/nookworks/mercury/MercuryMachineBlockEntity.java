@@ -99,6 +99,9 @@ public abstract class MercuryMachineBlockEntity extends MachineBlockEntity imple
      * ({@link OutputRetry}). Returns true when every output slot is free.
      */
     protected boolean flush(ServerLevel level, BlockPos pos) {
+        if (this.allEmpty(this.outputSlots)) {
+            return true; // nothing made: every slot free, whatever the redstone says
+        }
         if (this.holdsOutput()) { // stopped by redstone: what it made waits in it
             for (int slot : this.outputSlots) {
                 if (!this.items.get(slot).isEmpty()) {

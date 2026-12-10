@@ -99,7 +99,8 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements EntityBlock {
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new IfMirrorBlockEntity(pos, state) : null;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new IfMirrorBlockEntity(pos, state)
+                : new dev.nookworks.block.entity.UpperHalfBlockEntity(pos, state); // the mirror's is the lower half's
     }
 
     /** A Die thrown at it, while the If is not rolled: one more face. */

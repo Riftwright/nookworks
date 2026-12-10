@@ -147,6 +147,15 @@ final class Acts {
         private net.minecraft.world.item.@Nullable Item tool;
         private @Nullable String failure;
         private String what = "";
+        private net.minecraft.world.level.block.@Nullable Block block;
+        /** Broken to clear a way (a walk's, a stair's or tunnel's), not as the job's own: counted for cells that come
+         *  back (Bot.noteBroken) - a cobblestone maker mined on purpose is mined on. */
+        private boolean way;
+
+        Breaker way() {
+            this.way = true;
+            return this;
+        }
         /** The block itself is wanted (mining), not just the way cleared: a plant with nothing to bump into counts as
          *  gone only once broken (mining short grass for seeds broke nothing, 2026-10-22). */
         private final boolean whole;
@@ -191,10 +200,14 @@ final class Acts {
                     mc.gameMode.stopDestroyBlock();
                     Bot.event("broke", this.what + " at " + this.pos.toShortString() + " (aimed " + this.aimed + " ticks"
                             + (HumanHands.on() ? this.ownHands ? ", the walker's hands)" : ", the model's hands)" : ")"));
+                    if (this.way && this.block != null) {
+                        Bot.noteBroken(mc, this.pos, this.block);
+                    }
                 }
                 return true;
             }
             this.what = Bot.id(state.getBlock());
+            this.block = state.getBlock();
             if (this.toolChosen && this.tool != null && this.ticks > 5 && !player.getMainHandItem().is(this.tool)) {
                 this.toolChosen = false; // the tool broke in the hand: another, and the time it takes worked out again
                 this.ticks = 0;
@@ -333,25 +346,11 @@ final class Acts {
 
         /** Whether the cell is clear for walking: nothing left of the block in the way. Gravel that fell in again counts. */
         boolean gone(LocalPlayer player, BlockState state) {
-            if (this.whole) {
-                if (this.was == null) {
-                    this.was = state.getBlock();
-                }
-                if (state.isAir() || !state.is(this.was) && !(state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock)) {
-                    return true;
-                }
-                if (!state.getFluidState().isEmpty() && state.getCollisionShape(player.level(), this.pos).isEmpty() && state.canBeReplaced()) {
-                    return true; // water came in where it was
-                }
+            if (this.whole && this.was == null) {
+                this.was = state.getBlock();
             }
-            if (this.whole && !state.isAir() && state.getCollisionShape(player.level(), this.pos).isEmpty()) {
-                return false; // a plant: broken, not walked through
-            }
-            if (state.isAir() || state.getCollisionShape(player.level(), this.pos).isEmpty() && !state.canBeReplaced() && state.getFluidState().isEmpty()) {
+            if (dev.nookworks.dev.bot.BotRules.breakDone(player.level(), this.pos, state, this.whole, this.was)) {
                 return true;
-            }
-            if (state.canBeReplaced() && state.getCollisionShape(player.level(), this.pos).isEmpty()) {
-                return true; // grass, snow layers: nothing in the way
             }
             if (this.ticks > 0 && this.refills < 8 && state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) {
                 this.refills++;

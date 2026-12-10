@@ -35,7 +35,9 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
     private final SimpleEnergyHandler energy = new SimpleEnergyHandler(CAPACITY, 500, 0) {
         @Override
         protected void onEnergyChanged(int previousAmount) {
-            ElectricStoveBlockEntity.this.setChanged();
+            // power coming in and burnt only has to be saved, as a machine's (MachineBlockEntity.savePower): the stove gives
+            // comparators no reading, and a full setChanged told the six blocks round it, every tick it heated
+            dev.nookworks.machine.MachineBlockEntity.savePower(ElectricStoveBlockEntity.this);
         }
     };
     private boolean ranDry;
@@ -128,6 +130,15 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
             // no more than that - the pot on it is what is heard)
             level.playSound(null, pos, ModSounds.SWITCH_CLICK.get(), SoundSource.BLOCKS, 0.35F, hot ? 1.0F : 0.9F);
         }
+    }
+
+    /**
+     * Whether it would heat a vessel that had something to cook: it holds the power to light, or to light again after
+     * it ran dry. Dark with nothing to cook on it, it is still heat to the pot, which then says why it cooks nothing.
+     */
+    public boolean ready() {
+        int cost = MachineTuning.energy(FE_PER_TICK);
+        return this.energy.getAmountAsLong() >= (this.ranDry ? (long) cost * RELIGHT_TICKS : cost);
     }
 
     /** Whether a pot or pan stands on it (or on a hopper on it: the heat goes up through one) with something to cook. */

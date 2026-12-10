@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import dev.nookworks.Clamp;
+import net.minecraft.util.Mth;
 
 /**
  * Takes the walker along a path: plans it (a slice of the search each tick), then turns each step into keys and clicks -
@@ -53,6 +54,13 @@ final class Walker {
     private int planTicks;
     private @Nullable String failure;
     private boolean mayBreak = true;
+    private boolean mayPlace = true;
+    private boolean ownHands;
+
+    /** Whether this walk's plain steps are the human hands' (bot set hands human, and not a walk on its own hands). */
+    private boolean human() {
+        return HumanHands.on() && !this.ownHands;
+    }
     /** A door or gate it opened, to close again once through (a person shuts the door behind them). */
     private @Nullable BlockPos openedDoor;
     private int closeTicks;
@@ -92,7 +100,21 @@ final class Walker {
     /** {@code mayBreak}: whether blocks may be broken on the way at all (never, to pick up an item: no digging after
      *  every drop that rolls into a hole). */
     void go(Goal goal, boolean mayBreak) {
+        this.go(goal, mayBreak, true);
+    }
+
+    /** {@code mayPlace}: whether blocks may be set down on the way (a run from a creeper does neither: a block broken or
+     *  set down is a standstill with it lit beside it). */
+    void go(Goal goal, boolean mayBreak, boolean mayPlace) {
+        this.go(goal, mayBreak, mayPlace, false);
+    }
+
+    /** A walk; {@code ownHands}: on the walker's own hands even with the human hands on - a run from a creeper, where the
+     *  model's slow start (sprint alone while it turned, ten ticks) let one light beside it (round J). */
+    void go(Goal goal, boolean mayBreak, boolean mayPlace, boolean ownHands) {
         this.mayBreak = mayBreak;
+        this.mayPlace = mayPlace;
+        this.ownHands = ownHands;
         this.goal = goal;
         // (an edge crouch held over from the walk before is not this one's)
         this.edgeHold = 0;
@@ -100,10 +122,19 @@ final class Walker {
         this.replans = 0;
         this.legs = 0;
         this.failure = null;
+        this.goalBest = Double.MAX_VALUE;
+        this.goalBestAt = 0;
+        this.walkTicks = 0;
         this.plan();
     }
 
     private int legs;
+    /** The nearest it has got to the goal (the goal's estimate), and when: no block nearer in three minutes and the walk
+     *  gives up (BotRules.noHeadway) - not one leg after another round the same cell. */
+    private double goalBest = Double.MAX_VALUE;
+    private long goalBestAt;
+    /** Ticks walked or planned since go (not while paused or put aside). */
+    private long walkTicks;
 
     void stop(Minecraft mc) {
         if (this.breaker != null && mc.gameMode != null) {
@@ -121,6 +152,9 @@ final class Walker {
         LocalPlayer player = mc.player;
         var ab = Bot.abilities(mc);
         ab.canBreak &= this.mayBreak;
+        if (!this.mayPlace) {
+            ab.placeBlocks = 0;
+        }
         PathWorld world = new PathWorld(player.level(), ab);
         this.search = new Pathfinder(world, feetCell(player), this.goal);
         this.state = State.PLANNING;
@@ -144,10 +178,30 @@ final class Walker {
             case IDLE, DONE, FAILED -> {
                 return;
             }
+            default -> {
+            }
+        }
+        // no headway: three minutes without getting a block nearer the goal and the walk ends, whatever the legs and
+        // replans say (a goal with no measure of nearness, an estimate of nought, is not watched)
+        BlockPos feet = feetCell(player);
+        double est = this.goal.estimate(feet.getX(), feet.getY(), feet.getZ());
+        this.walkTicks++;
+        if (est <= 0.0 || est < this.goalBest - Goal.PER_BLOCK) {
+            this.goalBest = Math.min(this.goalBest, est);
+            this.goalBestAt = this.walkTicks;
+        } else if (dev.nookworks.dev.bot.BotRules.noHeadway(this.walkTicks - this.goalBestAt, dev.nookworks.dev.bot.BotRules.NO_HEADWAY_WALK)) {
+            c.stopMoving();
+            if (this.breaker != null && mc.gameMode != null) {
+                mc.gameMode.stopDestroyBlock();
+            }
+            this.fail("no headway for three minutes: no nearer than " + Math.round(this.goalBest / Goal.PER_BLOCK) + " blocks off");
+            return;
+        }
+        switch (this.state) {
             case PLANNING -> {
                 c.stopMoving();
                 this.planTicks++;
-                if (HumanHands.on()) {
+                if (this.human()) {
                     this.waitLook(player, c);
                 }
                 Pathfinder.Status status = this.search.run(PLAN_NANOS);
@@ -167,7 +221,8 @@ final class Walker {
                     if (this.goal.reached(feetCell(player).getX(), feetCell(player).getY(), feetCell(player).getZ())) {
                         this.state = State.DONE;
                     } else {
-                        this.fail("no way there (" + this.search.expanded() + " places tried)");
+                        String why = this.search.whyNot();
+                        this.fail("no way there (" + this.search.expanded() + " places tried)" + (why.isEmpty() ? "" : "; shut off by " + why));
                     }
                     return;
                 }
@@ -183,6 +238,8 @@ final class Walker {
                 this.state = State.MOVING;
             }
             case MOVING -> this.move(mc, c);
+            default -> {
+            }
         }
     }
 
@@ -229,6 +286,9 @@ final class Walker {
             }
             return;
         }
+        if (stepLine && stepFace) {
+            this.catchUp(player);
+        }
         Step step = this.path.get(this.index);
         this.phaseTicks++;
 
@@ -247,7 +307,7 @@ final class Walker {
         // 1. blocks to break first
         while (this.breakIndex < step.breaks().size()) {
             if (this.breaker == null) {
-                this.breaker = new Acts.Breaker(step.breaks().get(this.breakIndex));
+                this.breaker = new Acts.Breaker(step.breaks().get(this.breakIndex)).way();
             }
             if (!this.breaker.tick(mc, c)) {
                 return;
@@ -274,10 +334,13 @@ final class Walker {
         // the eyes, fresh, saw that column empty at the step's floor - rays went down through it and landed lower: the
         // step is refused and the cell walled off for two minutes, whatever the planner's rules said (in #3 a rule took
         // wall cells for bedrock, the numbers agreed with the rule, and it walked off edges the user saw at a glance)
+        // (not a floor whose top is not whole - a stair block, a slab - nor a step of a stair it follows down: in solo trial
+        // 1 every step down an oak stair was refused, and it wandered off the stair's side, 2026-12-09)
         if ((step.move() == Move.WALK || step.move() == Move.ASCEND || step.move() == Move.DESCEND) && !step.placesBlock()
                 && step.standY() == step.to().getY() && horizontal > 0.3
                 && dev.nookworks.dev.bot.VisionRules.vetoStep(dev.nookworks.client.dev.vision.VisionSignal.floor(),
-                        step.to().getX(), step.to().getY(), step.to().getZ(), System.currentTimeMillis())) {
+                        step.to().getX(), step.to().getY(), step.to().getZ(), System.currentTimeMillis(),
+                        partialFloor(player.level(), step.to()), this.stairDown(this.index))) {
             BlockPos cell = step.to().immutable();
             seenEmpty.put(cell, Minecraft.getInstance().level.getGameTime());
             vetoes++;
@@ -316,7 +379,10 @@ final class Walker {
                 return;
             }
             case CLIMB -> this.climb(player, c, step, target, horizontal);
-            case SWIM -> this.swim(player, c, target, horizontal);
+            // (from the first step not yet passed: drifted past a cell's middle, a point from it lay behind, and it turned
+            // round in the water - a whirl by the shore, round F)
+            case SWIM -> this.swim(player, c, target, horizontal,
+                    this.pointAhead(player, this.passed(player, this.index) ? this.index + 1 : this.index, 2.5));
             case PARKOUR -> this.parkour(player, c, step, target);
             default -> {
                 if (step.placesBlock() && !this.bridge(mc, c, step)) {
@@ -333,6 +399,45 @@ final class Walker {
             c.jump = true;
         }
         if (this.arrived(player, step, target, horizontal)) {
+            this.advance(player);
+        }
+    }
+
+    /**
+     * With the human hands (A6c): the cells of the level walk the body has gone by without coming to their middles, taken
+     * as walked - the step becomes the cell further on that the body is by (within 1.2 of its middle, and nearer it than
+     * the step's own by 0.3), up to four on and not past a step up or down. The model's walk cuts corners: up to three
+     * cells behind the body, the step's index kept the cell before a hillside's first step from being steered to (A6b).
+     */
+    private void catchUp(LocalPlayer player) {
+        if (player.tickCount - this.handsTick > 20 || !player.onGround() || this.breaker != null || this.breakIndex != 0) {
+            return;
+        }
+        Step step = this.path.get(this.index);
+        if (step.move() != Move.WALK || !step.breaks().isEmpty() || step.placesBlock()) {
+            return;
+        }
+        double best = Math.hypot(step.to().getX() + 0.5 - player.getX(), step.to().getZ() + 0.5 - player.getZ()) - 0.3;
+        int to = -1;
+        for (int j = this.index + 1; j < Math.min(this.path.size(), this.index + 5); j++) {
+            Step s = this.path.get(j);
+            double dy = player.getY() - s.standY();
+            if (s.move() != Move.WALK || !s.breaks().isEmpty() || s.placesBlock() || dy <= -0.5 || dy >= 0.6) {
+                break;
+            }
+            double d = Math.hypot(s.to().getX() + 0.5 - player.getX(), s.to().getZ() + 0.5 - player.getZ());
+            if (j + 1 < this.path.size() && this.path.get(j + 1).move() == Move.ASCEND && d < 2.0) {
+                // the cell a step up is taken from, within beforeStepUp's reach: steered to from here (the body went by a
+                // block and a half aside of the way, and was by the step's face before the index came to that cell)
+                to = j;
+                break;
+            }
+            if (d < 1.2 && d < best) {
+                best = d;
+                to = j;
+            }
+        }
+        while (to > this.index) {
             this.advance(player);
         }
     }
@@ -366,6 +471,17 @@ final class Walker {
     private boolean arrived(LocalPlayer player, Step step, Vec3 target, double horizontal) {
         double dy = player.getY() - step.standY();
         boolean settled = player.onGround() || player.isInWater() || player.onClimbable();
+        // the cell before a step up, with the human hands (A6c): reached once the body is in line with the step, so the
+        // step is come at square on - taken as passed from beside the step's face, it went at it along the face
+        // (not while the line lies past the keys' reach: then as before, and the step's own turn takes it; and with the
+        // hands the model's though a tick was the walker's own - its answer late, about one tick in six - or the cell was
+        // taken by the walker's rule then, off the line and moving across it, A6c run 4)
+        if (stepLine && stepFace && player.tickCount - this.handsTick <= 20 && step.move() == Move.WALK
+                && this.index + 1 < this.path.size() && this.path.get(this.index + 1).move() == Move.ASCEND
+                && step.breaks().isEmpty() && !step.placesBlock() && this.approachMissed != player.tickCount) {
+            double[] a = this.acrossStep(player, step, this.path.get(this.index + 1));
+            return settled && dy > -0.5 && dy < 0.6 && dev.nookworks.dev.bot.BotRules.squareOn(a[0], a[2]) && a[1] > -1.0;
+        }
         // the human hands do not walk to each cell's middle as the walker does: a step on the way is taken once passed (a
         // stair down was missed by a hand's width, and the view turned round to it - stage C's first run, 2026-12-07)
         if (player.tickCount - this.handsTick <= 2 && this.index + 1 < this.path.size()
@@ -434,7 +550,9 @@ final class Walker {
      * in stage C; the model's own hands while it waits swayed, so these are the walker's.
      */
     private void waitLook(LocalPlayer player, Controls c) {
-        if (this.planTicks < 8) {
+        // (a second's plan first, then the goal's way only when it lies well off the view: turned to the goal at every short
+        // plan, then to the way's start, it looked about before each walk - solo trial 1, 2026-12-09)
+        if (this.planTicks < WAIT_LOOK_AFTER) {
             return;
         }
         BlockPos g = this.goal != null ? this.goal.where() : null;
@@ -446,13 +564,16 @@ final class Walker {
                 goalYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
             }
         }
-        if (this.planTicks == 8) {
+        if (this.planTicks == WAIT_LOOK_AFTER) {
             this.glanceYaw = goalYaw;
-            this.nextGlance = 8 + 40 + this.glances.nextInt(40);
+            this.nextGlance = WAIT_LOOK_AFTER + 60 + this.glances.nextInt(40);
             this.glanceEnd = 0;
+            this.goalLook = Math.abs(Mth.wrapDegrees(goalYaw - player.getYRot())) > 35.0F;
+            // the way it faces while it plans: the glances go from it and come back to it (they walked on from each other)
+            this.anchorYaw = this.goalLook ? goalYaw : player.getYRot();
         }
         if (this.planTicks == this.nextGlance) {
-            float yaw = goalYaw + (this.glances.nextBoolean() ? 1 : -1) * (25 + this.glances.nextInt(35));
+            float yaw = this.anchorYaw + (this.glances.nextBoolean() ? 1 : -1) * (25 + this.glances.nextInt(25));
             float pitch = 5 + this.glances.nextInt(20);
             JsonObject seen = dev.nookworks.client.dev.vision.VisionSignal.latest(1500L);
             if (seen != null && seen.has("det") && seen.get("det").isJsonArray()) {
@@ -470,17 +591,24 @@ final class Walker {
                     }
                 }
             }
-            this.glanceYaw = yaw;
+            this.glanceYaw = dev.nookworks.dev.bot.BotRules.glance(this.anchorYaw, yaw);
             this.glancePitch = Clamp.clamp(pitch, -30.0F, 50.0F);
             this.glanceEnd = this.planTicks + 18 + this.glances.nextInt(14);
             this.nextGlance = this.glanceEnd + 50 + this.glances.nextInt(50);
         }
         if (this.planTicks < this.glanceEnd) {
             c.turnTo(this.glanceYaw, this.glancePitch);
-        } else {
-            c.turnTo(goalYaw, 10.0F);
+        } else if (this.goalLook || this.glanceEnd > 0) {
+            c.turnTo(this.anchorYaw, 10.0F); // back from a glance
         }
     }
+
+    private float anchorYaw;
+
+    /** Plan ticks before the view turns while it stands planning. */
+    private static final int WAIT_LOOK_AFTER = 20;
+    /** Whether the goal lay well off the view when the plan began: then the view turns to it while it plans. */
+    private boolean goalLook;
 
     /**
      * How far the way runs on from the player straight, level and clear (blocks): plain walking steps on its level, every
@@ -647,7 +775,7 @@ final class Walker {
         if (step.move() == Move.DESCEND) {
             this.edgeHold = 0;
         } else if (edge) {
-            this.edgeHold = HumanHands.on() ? 60 : 20;
+            this.edgeHold = this.human() ? 60 : 20;
         } else if (this.edgeHold > 0) {
             this.edgeHold--;
             edge = true;
@@ -677,7 +805,7 @@ final class Walker {
         // at walking pace until the way's end is near. The last block and a half to the way's end is the walker's: the
         // model does not stop on a cell (it walked round a last step down for a minute, stage C)
         boolean last = this.index + 1 >= this.path.size();
-        if (HumanHands.on() && step.breaks().isEmpty() && !step.placesBlock() && !player.isInWater()
+        if (this.human() && step.breaks().isEmpty() && !step.placesBlock() && !player.isInWater()
                 && (step.move() == Move.WALK || step.move() == Move.ASCEND || step.move() == Move.DESCEND) && !(last && horizontal < 1.5)) {
             int from = this.passed(player, this.index) ? this.index + 1 : this.index;
             Step next = last ? null : this.path.get(this.index + 1);
@@ -702,7 +830,8 @@ final class Walker {
                 dueSlot = tool >= 0 ? Inv.toHotbar(mc, tool) : Inv.emptyHandSlot(player);
             }
             if (HumanHands.drive(mc, player, c, step, this.pointAhead(player, from, HumanHands.LOOK_ON), toward,
-                    this.wayLeft(player, from), edge, horizontal, stair, down, this.sprinting, dueAttack, dueSlot)) {
+                    this.wayLeft(player, from), edge, horizontal, stair, down, this.plannedDown(player),
+                    this.stepLook(player, step, from), this.sprinting, dueAttack, dueSlot)) {
                 this.handsTick = player.tickCount;
                 return;
             }
@@ -717,6 +846,20 @@ final class Walker {
                 c.sneak = edge || held;
                 return;
             }
+        }
+        // with human hands, a tick the model did not answer in time: up or down a step the walker's hands keep the view
+        // where the model left it (or on a step far round, stepLook) and press the step's keys (turned to its own aim and
+        // strafing, it jerked the view and went up sideways)
+        if (this.human() && stepFace && (step.move() == Move.ASCEND || step.move() == Move.DESCEND) && step.breaks().isEmpty()
+                && !step.placesBlock() && !player.isInWater()) {
+            Vec3 stepAt = this.stepLook(player, step, this.passed(player, this.index) ? this.index + 1 : this.index);
+            if (stepAt != null) {
+                c.headFor(player, stepAt.x, stepAt.z);
+            }
+            stepKeys(player, c, step, horizontal);
+            c.jump = step.move() == Move.ASCEND && c.forward && stepInLine(player, step)
+                    && (player.onGround() || player.onClimbable()) && horizontal < 1.35 && player.getY() < step.standY() - 0.4;
+            return;
         }
         c.headFor(player, aim.x, aim.z);
         walkToward(player, c, target.x, target.z, horizontal > 0.12);
@@ -745,6 +888,212 @@ final class Walker {
             c.sneak = true; // (not stepping down: sneaking, it would not go off the step's edge)
             c.sprint = false;
         }
+    }
+
+    /** Whether the floor of feet in this cell has no whole top for the eyes to read: a stair block or a slab under it, or
+     *  one in the cell itself. */
+    static boolean partialFloor(net.minecraft.world.level.BlockGetter level, BlockPos cell) {
+        return !dev.nookworks.dev.bot.VisionRules.wholeTop(level, cell.below()) || !level.getBlockState(cell).getCollisionShape(level, cell).isEmpty();
+    }
+
+    /**
+     * The point the view holds on a step up or down (A6, the user, 2026-12-09: 「階段や普通の道は、まっすぐ登ってほしい。1段段差
+     * があるだけでも、前向いたまま一回ジャンプすれば済むはず…」). As a rule none of its own: the view stays the way's - the
+     * model's look ahead along it, on a stair the way three blocks on - and the keys go toward the step's middle within
+     * the forward key's reach (stepKeys), never a side key alone or the back key. Only a step further round from the view
+     * than BotRules.STEP_TURN_IN is faced, for the rest of that step: its middle, from where the body is, and on two blocks
+     * past it (BotRules.stepLook), held once over the riser. (Facing every step, tried first, swung the view at each step
+     * of a hillside's zigzag: 21-50 deg/m on steps up against 17 with the way's view, and more turning round each rise.)
+     */
+    private @Nullable Vec3 stepLook(LocalPlayer player, Step step, int from) {
+        // up a stair the way's line; down one the way three blocks on, as in A6 (the line, seeing round a bend at a hill's
+        // foot early, turned the view on the steps down: 16 deg/m on them against A6's 9)
+        Vec3 way = this.stairRun(this.index) ? stepFace && stepLine && step.move() == Move.ASCEND ? this.lineAhead(player, from)
+                : this.pointAhead(player, from, 3.0) : null;
+        if (!stepFace || step.move() != Move.ASCEND && step.move() != Move.DESCEND) {
+            stepFaced = false;
+            return way;
+        }
+        double mx = step.to().getX() + 0.5;
+        double mz = step.to().getZ() + 0.5;
+        double d = Math.hypot(mx - player.getX(), mz - player.getZ());
+        if (!step.to().equals(this.stepAimFor)) {
+            // decided as the step begins, against the way's view; once begun, only a step the keys no longer reach
+            // (BotRules.stepTurnIn: judged at every tick, a jog's step came round past 60 as the body went at it)
+            boolean begins = !stepLine || !step.to().equals(this.stepSeenFor);
+            this.stepSeenFor = step.to();
+            float base = begins && way != null ? (float) Math.toDegrees(Math.atan2(-(way.x - player.getX()), way.z - player.getZ())) : player.getYRot();
+            float toStep = (float) Math.toDegrees(Math.atan2(-(mx - player.getX()), mz - player.getZ()));
+            float off = Mth.wrapDegrees(toStep - base);
+            boolean turnIn = d >= 0.6 && (stepLine ? dev.nookworks.dev.bot.BotRules.stepTurnIn(off, begins) : dev.nookworks.dev.bot.BotRules.stepTurnIn(off));
+            // a step up whose keys go off it toward a block beside it: the view turned so far as brings them straight at it
+            // (A6c: the forward and side keys 18 degrees off a hillside's first step took the shoulder onto the next
+            // step's block in the jump, and it fell back)
+            // (measured from the step's own way across the grid and the view as it is: from the body's bearing to the
+            // middle, 5 degrees off, it was let be, went 10 off and slid along the face, A6c run 5)
+            float gridYaw = this.gridYaw(player, step);
+            boolean square = false;
+            float squareYaw = Float.NaN;
+            if (!turnIn && stepLine && begins && step.move() == Move.ASCEND && d >= 0.6 && !Float.isNaN(gridYaw)) {
+                float offGrid = Mth.wrapDegrees(gridYaw - player.getYRot());
+                float keysOff = offGrid - dev.nookworks.dev.bot.BotRules.keyAngle(offGrid);
+                square = Math.abs(keysOff) > dev.nookworks.dev.bot.BotRules.STEP_KEYS_OFF && this.shoulderBlocked(player, step, gridYaw - keysOff);
+                squareYaw = gridYaw - dev.nookworks.dev.bot.BotRules.keyAngle(offGrid);
+            }
+            if (!turnIn && !square) {
+                stepFaced = false;
+                return way;
+            }
+            this.stepAimFor = step.to();
+            this.stepAim = null;
+            float aim = !stepLine ? Float.NaN : square ? squareYaw : dev.nookworks.dev.bot.BotRules.stepTurnTo(toStep, off);
+            this.stepAimHold = false;
+            int blocked = stepLine && step.move() == Move.ASCEND && !Float.isNaN(gridYaw) ? this.blockedSides(step, player) : 0;
+            if (blocked != 0) {
+                // a block beside the step up: the keys' way along the step's own, leaning a little to an open side (none in
+                // a notch), and they wait for the turn there. (A6c: the view coming round over 0.4 s while forward and a
+                // side key took the body 20 degrees off, run 6, or 8 off at the turn's end, run 8, the shoulder came
+                // onto the next step's block in the jump and it fell back.)
+                float ka = dev.nookworks.dev.bot.BotRules.keyAngle(Mth.wrapDegrees(gridYaw - aim));
+                aim = gridYaw + this.leanAway(step, player, gridYaw, blocked) - ka;
+                this.stepAimHold = true;
+            }
+            this.stepAimYaw = aim;
+        }
+        if (stepLine && !Float.isNaN(this.stepAimYaw)) {
+            // turned only so far as the keys reach the step, held there; again if it goes out of their reach
+            stepFaced = false;
+            float toStep = (float) Math.toDegrees(Math.atan2(-(mx - player.getX()), mz - player.getZ()));
+            float offView = Mth.wrapDegrees(toStep - player.getYRot());
+            if (d >= 0.6 && dev.nookworks.dev.bot.BotRules.stepTurnIn(offView, false)) {
+                this.stepAimYaw = dev.nookworks.dev.bot.BotRules.stepTurnTo(toStep, Mth.wrapDegrees(toStep - this.stepAimYaw));
+            }
+            double rad = Math.toRadians(this.stepAimYaw);
+            return new Vec3(player.getX() - Math.sin(rad) * 3.0, step.standY(), player.getZ() + Math.cos(rad) * 3.0);
+        }
+        stepFaced = true;
+        if (this.stepAim == null || d > 0.6) {
+            // (with a hand's width or a block aside, the line through the middle brings the body back onto it: along the
+            // step's own way, it pressed on the wall beside a step in a one-wide gap and jumped there again and again)
+            double[] xz = dev.nookworks.dev.bot.BotRules.stepLook(player.getX(), player.getZ(), step.to().getX(), step.to().getZ(), 2.0);
+            if (xz != null) {
+                this.stepAim = new Vec3(xz[0], step.standY(), xz[1]);
+            }
+        }
+        return this.stepAim;
+    }
+
+    /** Whether steps up and down go by A6's rules (stepLook, stepKeys, stepInLine; bot set stepface on|off): off, the
+     *  keys go at the step's middle from whatever way the view faces, as before - kept to measure the two on one walk. */
+    static boolean stepFace = true;
+
+    /** The step whose middle the view holds, and the point it holds (stepLook). */
+    private @Nullable BlockPos stepAimFor;
+    private @Nullable Vec3 stepAim;
+    /** The step whose turn was last judged (as it began), and whether the view faces the step it is on (the keys' reach). */
+    private @Nullable BlockPos stepSeenFor;
+    /** With stepline: the bearing the view was turned to for the step it is on (BotRules.stepTurnTo), NaN none. */
+    private float stepAimYaw = Float.NaN;
+    /** Whether the keys wait for that turn (a block beside the step on the side they would go). */
+    private boolean stepAimHold;
+
+    /** Whether the keys at {@code step} wait for the view's turn to it: within STEP_TURN_WAIT of it, they go. */
+    boolean holdForTurn(LocalPlayer player, Step step) {
+        return stepLine && this.stepAimHold && step.to().equals(this.stepAimFor) && !Float.isNaN(this.stepAimYaw) && player.onGround()
+                && Math.abs(Mth.wrapDegrees(this.stepAimYaw - player.getYRot())) > dev.nookworks.dev.bot.BotRules.STEP_TURN_WAIT;
+    }
+    static boolean stepFaced;
+    /** On steps: the view on the way's line (lineAhead), the turn to a step judged as it begins, and the keys' wider reach
+     *  at a step not turned to (bot set stepline on|off; off, A6's first rules, to measure the two on one walk). */
+    static boolean stepLine = true;
+    /** Steps up planned diagonally across a hillside's corner (Abilities.diagonalUp; bot set diagup on|off). */
+    static boolean diagUp = true;
+
+    /**
+     * On a stair: a point three blocks on along the way's general line (BotRules.wayLine), at the height of the way
+     * three blocks on. The way three blocks on itself swung with every zig of a hillside's zigzag and every one-block jog,
+     * and the view with it: up steps turned 26-32 degrees each in A6's walks.
+     */
+    private Vec3 lineAhead(LocalPlayer player, int from) {
+        Vec3 near = this.pointAhead(player, from, 3.0);
+        if (this.linePath != this.path) {
+            this.linePath = this.path;
+            this.lineYaw = Float.NaN;
+            this.lineRunStart = -1;
+        }
+        int runStart = this.index;
+        while (runStart > 0 && this.path.get(runStart - 1).move() == this.path.get(this.index).move()) {
+            runStart--;
+        }
+        if (runStart != this.lineRunStart) {
+            // a stair begins: the view as it is if near the line (BotRules.startLine), then held (holdLine) - turned from
+            // the walk's look onto the line's each time, it turned at the foot of each stair (and a point held still in
+            // the world, seven on, turned it all the way up: 20 deg/m on steps up)
+            this.lineRunStart = runStart;
+            this.lineYaw = Float.NaN;
+        }
+        float now = Float.NaN;
+        int n = Math.min(this.path.size() - from, 12);
+        if (n > 0) {
+            double[] xs = new double[n];
+            double[] zs = new double[n];
+            for (int i = 0; i < n; i++) {
+                BlockPos p = this.path.get(from + i).to();
+                xs[i] = p.getX() + 0.5;
+                zs[i] = p.getZ() + 0.5;
+            }
+            int k = dev.nookworks.dev.bot.BotRules.wayLine(player.getX(), player.getZ(), xs, zs, dev.nookworks.dev.bot.BotRules.WAY_LINE_REACH,
+                    dev.nookworks.dev.bot.BotRules.WAY_LINE_WIDTH);
+            if (k >= 0 && Math.hypot(xs[k] - player.getX(), zs[k] - player.getZ()) >= 1.0) {
+                now = (float) Math.toDegrees(Math.atan2(-(xs[k] - player.getX()), zs[k] - player.getZ()));
+            }
+        }
+        this.lineYaw = Float.isNaN(this.lineYaw) ? dev.nookworks.dev.bot.BotRules.startLine(Mth.wrapDegrees(player.getYRot()), now)
+                : dev.nookworks.dev.bot.BotRules.holdLine(this.lineYaw, now);
+        if (Float.isNaN(this.lineYaw)) {
+            return near;
+        }
+        double rad = Math.toRadians(this.lineYaw);
+        return new Vec3(player.getX() - Math.sin(rad) * 3.0, near.y, player.getZ() + Math.cos(rad) * 3.0);
+    }
+
+    /** The bearing the view keeps on steps (BotRules.holdLine), and the way it was drawn on. */
+    private float lineYaw = Float.NaN;
+    private @Nullable List<Step> linePath;
+    private int lineRunStart = -1;
+
+    /** Whether step {@code i} is on a stair: a step up or down with another of the same before or after it (not a lone step
+     *  up a hill's block: holding the view there swung it between the stair's look and the walk's, round F's forest walk). */
+    private boolean stairRun(int i) {
+        if (i < 0 || i >= this.path.size()) {
+            return false;
+        }
+        Move m = this.path.get(i).move();
+        if (m != Move.ASCEND && m != Move.DESCEND) {
+            return false;
+        }
+        return i > 0 && this.path.get(i - 1).move() == m || i + 1 < this.path.size() && this.path.get(i + 1).move() == m;
+    }
+
+    /** Whether step {@code i} is a step of a stair being followed down: a step down with another step down before or after it. */
+    private boolean stairDown(int i) {
+        if (i < 0 || i >= this.path.size() || this.path.get(i).move() != Move.DESCEND) {
+            return false;
+        }
+        return i > 0 && this.path.get(i - 1).move() == Move.DESCEND || i + 1 < this.path.size() && this.path.get(i + 1).move() == Move.DESCEND;
+    }
+
+    /** The cells of the way below the feet in the next few steps: where a floor seen missing ahead is the way down itself. */
+    private List<BlockPos> plannedDown(LocalPlayer player) {
+        List<BlockPos> out = new ArrayList<>();
+        int feet = feetCell(player).getY();
+        for (int i = this.index; i < Math.min(this.path.size(), this.index + 4); i++) {
+            Step s = this.path.get(i);
+            if (s.move() == Move.DESCEND || s.to().getY() < feet) {
+                out.add(s.to());
+            }
+        }
+        return out;
     }
 
     /** Whether a cell beside this one is open with no floor under it (a hole of a block or more). */
@@ -866,8 +1215,11 @@ final class Walker {
         return Math.hypot(p.getX() + 0.5 - player.getX(), p.getZ() + 0.5 - player.getZ());
     }
 
-    private void swim(LocalPlayer player, Controls c, Vec3 target, double horizontal) {
-        c.headFor(player, target.x, target.z);
+    /** A swim step: headed for a point two and a half blocks on along the way, not the step's own cell - a body in water
+     *  drifts past each cell's middle, and turned after every one it swung round 2107 degrees over 51 m of sea in solo
+     *  trial 1 (2026-12-09). */
+    private void swim(LocalPlayer player, Controls c, Vec3 target, double horizontal, Vec3 ahead) {
+        c.headFor(player, ahead.x, ahead.z);
         c.forward = horizontal > 0.25;
         double feet = player.getY();
         double want = target.y; // the cell's floor; a swimmer floats a little above
@@ -931,11 +1283,11 @@ final class Walker {
             c.headFor(player, fx + dir.getStepX() * 2.0, fz + dir.getStepZ() * 2.0);
             c.forward = true;
             if (along > 0.4) {
-                c.lookAt(player, hit);
+                lookDownAt(player, c, dir, hit);
             }
             return false;
         }
-        c.lookAt(player, hit);
+        lookDownAt(player, c, dir, hit);
         if (Controls.looking(player, hit, 25.0F) && this.phaseTicks % 3 == 0 && holdsThrowaway(player)) {
             Acts.useOn(mc, step.against(), dir, hit);
         }
@@ -943,6 +1295,25 @@ final class Walker {
             this.replan("could not set the bridge's block down");
         }
         return false;
+    }
+
+    /**
+     * Looks down at the edge's face it sets the bridge's block against, still facing the way it goes. The face is a
+     * hand's breadth behind the feet and two blocks down: looked at straight, the bearing to it is backward, and the view
+     * swung round half a turn and back at every block - edging forward faced ahead, the look faced back (solo trial 2,
+     * 2026-12-10: "the view whirls" five and six times a minute, by its stair's loop and by its walk among the trees after).
+     * Looking that steeply down, ahead or back is a few degrees apart: the pitch alone is turned (BotRules.keepHeading).
+     */
+    static void lookDownAt(LocalPlayer player, Controls c, Direction dir, Vec3 hit) {
+        Vec3 eye = player.getEyePosition();
+        double dx = hit.x - eye.x;
+        double dz = hit.z - eye.z;
+        float pitch = (float) -Math.toDegrees(Math.atan2(hit.y - eye.y, Math.sqrt(dx * dx + dz * dz)));
+        if (dev.nookworks.dev.bot.BotRules.keepHeading(pitch, dx * dir.getStepX() + dz * dir.getStepZ())) {
+            c.face(dir.toYRot(), pitch);
+        } else {
+            c.lookAt(player, hit);
+        }
     }
 
     /** A pillar's block: look down, jump, set it down under the feet at the top of the jump. True once stood on it. */
@@ -1030,6 +1401,222 @@ final class Walker {
             c.right = r > 0.38;
             c.left = r < -0.38;
         }
+    }
+
+    /**
+     * The keys up or down a step (A6): toward the middle of the step's cell, by BotRules.stepKeys - the forward key, a
+     * side key with it while the step lies off the view's straight line, nothing while it lies further round than the
+     * forward key reaches (the view turns to it, stepLook), never a side key alone or the back key.
+     */
+    static void stepKeys(LocalPlayer player, Controls c, Step step, double horizontal) {
+        double dx = step.to().getX() + 0.5 - player.getX();
+        double dz = step.to().getZ() + 0.5 - player.getZ();
+        if (stepLine && !player.onGround() && !player.isInWater() && airKeys >= 0) {
+            // in the air (a jump up, a drop down): the keys held as they were on the ground, as people hold them through
+            // a jump. Let go mid-jump (the step come round past the keys' reach as the body slid along its face), it never
+            // pushed onto the step, drifted past it and dropped into a hole (the way's line, run 4)
+            c.forward = (airKeys & dev.nookworks.dev.bot.BotRules.KEY_FORWARD) != 0;
+            c.left = (airKeys & dev.nookworks.dev.bot.BotRules.KEY_LEFT) != 0;
+            c.right = (airKeys & dev.nookworks.dev.bot.BotRules.KEY_RIGHT) != 0;
+            c.back = false;
+            c.sprint = false;
+            return;
+        }
+        if (step.move() == Move.ASCEND && Bot.walker != null && Bot.walker.holdForTurn(player, step)) {
+            c.forward = false;
+            c.left = false;
+            c.right = false;
+            c.back = false;
+            c.sprint = false;
+            airKeys = 0;
+            return;
+        }
+        int keys = horizontal > 0.12 ? dev.nookworks.dev.bot.BotRules.stepKeys(dx, dz, player.getYRot(), stepLine && !stepFaced
+                ? dev.nookworks.dev.bot.BotRules.STEP_KEYS_REACH_ON_WAY : dev.nookworks.dev.bot.BotRules.STEP_KEYS_REACH) : 0;
+        if (Math.hypot(dx, dz) < 0.6) {
+            // on the last hand's width to the middle the bearing to it swings at every move: the forward key or nothing
+            // (a side key there came on 11 of 12 steps)
+            keys &= dev.nookworks.dev.bot.BotRules.KEY_FORWARD;
+            boolean notThere = step.move() == Move.DESCEND ? player.getY() > step.standY() + 0.5 : player.getY() < step.standY() - 0.4;
+            if (keys == 0 && stepLine && notThere && horizontal > 0.12) {
+                // still on the ledge over a step down (or below a step up), the middle round past the forward key: the
+                // forward key with the side key toward it while it lies within 135 degrees. With nothing it stood 4 s on
+                // a ledge over a drop of two, its middle 0.4 off and 99 degrees round (the way's line, run 6)
+                keys = dev.nookworks.dev.bot.BotRules.stepKeys(dx, dz, player.getYRot(), -0.7);
+            }
+        }
+        c.forward = (keys & dev.nookworks.dev.bot.BotRules.KEY_FORWARD) != 0;
+        c.left = (keys & dev.nookworks.dev.bot.BotRules.KEY_LEFT) != 0;
+        c.right = (keys & dev.nookworks.dev.bot.BotRules.KEY_RIGHT) != 0;
+        c.back = false;
+        c.sprint = false;
+        if (player.onGround() || player.isInWater()) {
+            airKeys = keys;
+        }
+    }
+
+    /** The forward key with the side key toward a step's middle (while it lies within the keys' reach): true if set. */
+    static boolean stepSideKeys(LocalPlayer player, Controls c, Step step) {
+        double dx = step.to().getX() + 0.5 - player.getX();
+        double dz = step.to().getZ() + 0.5 - player.getZ();
+        double d = Math.hypot(dx, dz);
+        double rad = Math.toRadians(player.getYRot());
+        double fx = -Math.sin(rad);
+        double fz = Math.cos(rad);
+        if (d < 1e-3 || (dx * fx + dz * fz) / d <= dev.nookworks.dev.bot.BotRules.STEP_KEYS_REACH_ON_WAY) {
+            return false;
+        }
+        double r = (dx * -fz + dz * fx) / d;
+        c.forward = true;
+        c.right = r > 0.0;
+        c.left = r <= 0.0;
+        c.back = false;
+        return true;
+    }
+
+    /**
+     * Whether a straight step up has a block beside it, at the height the body goes up to, on the side the keys' bearing
+     * {@code moveYaw} takes the body off the step's own way.
+     */
+    /** The bearing of a straight step's own way across the grid (from the cell before it), NaN for a diagonal one. */
+    private float gridYaw(LocalPlayer player, Step step) {
+        BlockPos from = this.before(step, player);
+        int dx = Integer.signum(step.to().getX() - from.getX());
+        int dz = Integer.signum(step.to().getZ() - from.getZ());
+        if (dx != 0 && dz != 0 || dx == 0 && dz == 0) {
+            return Float.NaN;
+        }
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    private boolean shoulderBlocked(LocalPlayer player, Step step, float moveYaw) {
+        int blocked = this.blockedSides(step, player);
+        return blocked != 0 && (blocked & (this.plusSide(step, player, moveYaw) ? 1 : 2)) != 0;
+    }
+
+    /** Which sides of a straight step up have a block at the height the body goes up to: 1 the side toward +z (a step
+     *  along x) or +x (along z), 2 the other; 0 for a diagonal step (its corners have room: the planner saw to that). */
+    private int blockedSides(Step step, LocalPlayer player) {
+        BlockPos from = this.before(step, player);
+        int dx = Integer.signum(step.to().getX() - from.getX());
+        int dz = Integer.signum(step.to().getZ() - from.getZ());
+        if (dx != 0 && dz != 0 || dx == 0 && dz == 0) {
+            return 0;
+        }
+        BlockPos plus = dx != 0 ? step.to().offset(0, 0, 1) : step.to().offset(1, 0, 0);
+        BlockPos minus = dx != 0 ? step.to().offset(0, 0, -1) : step.to().offset(-1, 0, 0);
+        var level = player.level();
+        return (level.getBlockState(plus).getCollisionShape(level, plus).isEmpty() ? 0 : 1)
+                | (level.getBlockState(minus).getCollisionShape(level, minus).isEmpty() ? 0 : 2);
+    }
+
+    /** Whether a way at {@code yaw} goes off a straight step's own toward its "1" side (blockedSides). */
+    private boolean plusSide(Step step, LocalPlayer player, float yaw) {
+        BlockPos from = this.before(step, player);
+        double rad = Math.toRadians(yaw);
+        return step.to().getX() != from.getX() ? Math.cos(rad) > 0.0 : -Math.sin(rad) > 0.0;
+    }
+
+    /** How far round from a straight step's own way the keys' way leans (degrees): STEP_LEAN toward the open side when one
+     *  side has a block, none when both have (a notch). */
+    private float leanAway(Step step, LocalPlayer player, float gridYaw, int blocked) {
+        if (blocked == 3) {
+            return 0.0F;
+        }
+        float lean = dev.nookworks.dev.bot.BotRules.STEP_LEAN;
+        boolean wantPlus = (blocked & 1) == 0;
+        return this.plusSide(step, player, gridYaw + lean) == wantPlus ? lean : -lean;
+    }
+
+    /** The body against the step up after {@code walk} (BotRules.acrossStep): {across, along, its speed across}. */
+    private double[] acrossStep(LocalPlayer player, Step walk, Step up) {
+        double ax = walk.to().getX() + 0.5;
+        double az = walk.to().getZ() + 0.5;
+        double bx = up.to().getX() + 0.5;
+        double bz = up.to().getZ() + 0.5;
+        double[] a = dev.nookworks.dev.bot.BotRules.acrossStep(player.getX(), player.getZ(), ax, az, bx, bz);
+        Vec3 v = player.getDeltaMovement();
+        double[] w = dev.nookworks.dev.bot.BotRules.acrossStep(ax + v.x, az + v.z, ax, az, bx, bz);
+        return new double[] {a[0], a[1], w[0]};
+    }
+
+    /**
+     * On the cell before a step up (A6c): the keys toward the point on the step's line just short of the cell's middle
+     * (BotRules.approachPoint) - the forward key, with a side key while it lies off to one side, or within 135 degrees
+     * with a side key: true if set. False if it lies further round, or the body is in line already (the keys toward the
+     * cell's middle then, as before).
+     */
+    boolean approachKeys(LocalPlayer player, Controls c, Step walk) {
+        int i = this.path.indexOf(walk);
+        if (i < 0 || i + 1 >= this.path.size()) {
+            return false;
+        }
+        Step up = this.path.get(i + 1);
+        double[] a = this.acrossStep(player, walk, up);
+        if (dev.nookworks.dev.bot.BotRules.squareOn(a[0], a[2])) {
+            return false;
+        }
+        if (dev.nookworks.dev.bot.BotRules.coastOnto(a[0], a[2])) {
+            // coming onto the line and carried there by its speed: the keys let go, so it stops on the line rather than
+            // past it (pressed on to the point, it went a third of a block past and stood there, the point behind it)
+            c.forward = false;
+            c.left = false;
+            c.right = false;
+            c.back = false;
+            c.sprint = false;
+            return true;
+        }
+        double[] q = dev.nookworks.dev.bot.BotRules.approachPoint(walk.to().getX() + 0.5, walk.to().getZ() + 0.5,
+                up.to().getX() + 0.5, up.to().getZ() + 0.5);
+        double dx = q[0] - player.getX();
+        double dz = q[1] - player.getZ();
+        int keys = dev.nookworks.dev.bot.BotRules.stepKeys(dx, dz, player.getYRot(), dev.nookworks.dev.bot.BotRules.STEP_KEYS_REACH_ON_WAY);
+        if (keys == 0) {
+            keys = dev.nookworks.dev.bot.BotRules.stepKeys(dx, dz, player.getYRot(), -0.7);
+        }
+        if (keys == 0) {
+            this.approachMissed = player.tickCount;
+            return false;
+        }
+        c.forward = (keys & dev.nookworks.dev.bot.BotRules.KEY_FORWARD) != 0;
+        c.left = (keys & dev.nookworks.dev.bot.BotRules.KEY_LEFT) != 0;
+        c.right = (keys & dev.nookworks.dev.bot.BotRules.KEY_RIGHT) != 0;
+        c.back = false;
+        c.sprint = false;
+        return true;
+    }
+
+    /** The tick the point on a step's line lay past the keys' reach (approachKeys): the cell is then reached as before. */
+    private int approachMissed = -1000;
+
+    /** Whether {@code step} is a cell on the level just before a step up, the body within two blocks of its middle. */
+    boolean beforeStepUp(LocalPlayer player, Step step) {
+        int i = this.path.indexOf(step);
+        if (i < 0 || i + 1 >= this.path.size() || this.path.get(i + 1).move() != Move.ASCEND || step.move() != Move.WALK) {
+            return false;
+        }
+        return Math.hypot(step.to().getX() + 0.5 - player.getX(), step.to().getZ() + 0.5 - player.getZ()) < 2.0;
+    }
+
+    /** The step keys on the last tick on the ground (-1 none yet): held in the air. */
+    private static int airKeys = -1;
+
+    /** The cell the way comes to a step from: the step before it on the way, or where the feet are at the way's start. */
+    BlockPos before(Step step, LocalPlayer player) {
+        int i = this.path.indexOf(step);
+        return i > 0 ? this.path.get(i - 1).to() : feetCell(player);
+    }
+
+    /** Whether the body is in line with a step up's cell, for the jump (BotRules.stepInLine). */
+    static boolean stepInLine(LocalPlayer player, Step step) {
+        if (stepLine) {
+            Vec3 v = player.getDeltaMovement();
+            BlockPos before = Bot.walker.before(step, player);
+            int dx = Integer.signum(step.to().getX() - before.getX());
+            int dz = Integer.signum(step.to().getZ() - before.getZ());
+            return dev.nookworks.dev.bot.BotRules.stepInLine(step.to().getX(), step.to().getZ(), player.getX(), player.getZ(), v.x, v.z, dx, dz);
+        }
+        return dev.nookworks.dev.bot.BotRules.stepInLine(step.to().getX(), step.to().getZ(), player.getX(), player.getZ());
     }
 
     /** Presses whichever of the movement keys moves the body toward a point, the view left where it is. */

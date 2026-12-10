@@ -91,6 +91,7 @@ final class DataTests {
 
     static void register() {
         NookworksGameTests.test("every_data_file_loads", DataTests::everyDataFileLoads);
+        NookworksGameTests.test("every_block_entity_block_has_one_in_every_state", DataTests::everyBlockEntityBlockHasOneInEveryState);
         NookworksGameTests.test("startup_logs_nothing_about_us", DataTests::startupLogsNothingAboutUs);
         NookworksGameTests.test("every_language_names_everything", DataTests::everyLanguageNamesEverything);
         NookworksGameTests.test("no_lang_file_names_a_key_twice", DataTests::noLangKeyTwice);
@@ -611,6 +612,35 @@ final class DataTests {
     }
 
     /**
+     * Every block of ours that has block entities gives one in each of its states. World generation (a structure's
+     * template, as Nook of the Dead's towns set our blocks) puts a placeholder at every such block, and the chunk, once
+     * loaded, asks the block for its entity there: a state with none (the Standing Mirror's upper half, until
+     * 2026-12-09) left "Tried to load a block entity ... but failed" in the server's log, once for every one placed.
+     */
+    private static void everyBlockEntityBlockHasOneInEveryState(GameTestHelper helper) {
+        List<String> missing = new ArrayList<>();
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            if (!Nookworks.MODID.equals(id.getNamespace()) || !(block instanceof net.minecraft.world.level.block.EntityBlock entityBlock)) {
+                continue;
+            }
+            for (net.minecraft.world.level.block.state.BlockState state : block.getStateDefinition().getPossibleStates()) {
+                try {
+                    if (entityBlock.newBlockEntity(net.minecraft.core.BlockPos.ZERO, state) == null) {
+                        missing.add(state.toString());
+                        break; // one state is enough to name the block
+                    }
+                } catch (RuntimeException e) {
+                    missing.add(state + " (" + e + ")");
+                    break;
+                }
+            }
+        }
+        NookworksGameTests.check(helper, missing.isEmpty(), "no block entity for " + missing);
+        helper.succeed();
+    }
+
+    /**
      * A tooltip of ours with too little room right of the pointer is broken to that room, so it stays on the right (the
      * user, 2026-11-26: it jumped from side to side over the creative tab): a long Japanese line between words in its
      * own style, a long English one at spaces with its styles, a picture and a short line as they were; one that fits,
@@ -707,6 +737,23 @@ final class DataTests {
         if (dev.nookworks.client.TooltipRoom.forRoom(lines, 400, splitter) != null
                 || dev.nookworks.client.TooltipRoom.forRoom(lines, dev.nookworks.client.TooltipRoom.LEAST - 1, splitter) != null) {
             problems.add("forRoom: a tooltip with room enough, or with too little, was changed");
+        }
+        // an item's name broken to the room stays the first line, its pieces joined by line breaks the game's own split
+        // keeps: the creative screen puts the tab's name second, which fell between the pieces (V2, 2026-12-10)
+        var named = List.<net.minecraft.network.chat.Component>of(net.minecraft.network.chat.Component.literal(japanese), english);
+        var forItem = dev.nookworks.client.TooltipRoom.forItem(named, room, splitter);
+        if (forItem == null || forItem.size() != 2 - 1 + (dev.nookworks.client.TooltipRoom.forRoom(List.of(english), room, splitter) == null ? 1
+                : dev.nookworks.client.TooltipRoom.forRoom(List.of(english), room, splitter).size())) {
+            problems.add("forItem: the name not kept one line: " + forItem);
+        } else {
+            String name = forItem.getFirst().getString(Integer.MAX_VALUE);
+            int pieces = name.split("\n", -1).length;
+            if (pieces < 2 || !name.replace("\n", "").equals(japanese)) {
+                problems.add("forItem: the name's pieces: " + name);
+            }
+            if (splitter.splitLines(forItem.getFirst(), dev.nookworks.client.TooltipRoom.VANILLA_WIDTH, net.minecraft.network.chat.Style.EMPTY).size() != pieces) {
+                problems.add("forItem: the game's split does not break the name where it was joined");
+            }
         }
         NookworksGameTests.check(helper, problems.isEmpty(), String.join(" | ", problems));
         helper.succeed();

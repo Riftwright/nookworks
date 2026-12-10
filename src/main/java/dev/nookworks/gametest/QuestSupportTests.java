@@ -252,6 +252,7 @@ final class QuestSupportTests {
         List<Block> blocks = List.of(ModBlocks.SIFTER.get(), ModBlocks.ITEM_SORTER.get(), ModBlocks.PRECISION_SORTER.get(),
                 ModBlocks.MAGNET_CHEST.get(), ModBlocks.SPAWNER_CONTROLLER.get(), ModCooking.ELECTRIC_STOVE.get(), ModBlocks.SPAWN_EGG_BREWER.get());
         var registries = helper.getLevel().registryAccess();
+        BlockPos aside = new BlockPos(5, 1, 6); // clear of the clicked ones, inside the arena (7 by 7): not at x 7 or 8, in the gap
         for (int i = 0; i < blocks.size(); i++) {
             Block block = blocks.get(i);
             BlockPos floor = new BlockPos(i % 4 + 1, 0, i / 4 * 2 + 1);
@@ -262,12 +263,12 @@ final class QuestSupportTests {
             check(helper, owned instanceof DrawRights.Owned o && player.getUUID().equals(o.owner()), block + " is the player's");
             CompoundTag saved = owned.saveWithoutMetadata(registries);
             check(helper, saved.contains("owner") && !saved.contains("Owner"), block + " saves its owner under \"owner\": " + saved.keySet());
-            helper.setBlock(at.east(4), block); // far off, set down by no one
-            var copy = helper.getLevel().getBlockEntity(helper.absolutePos(at.east(4)));
+            helper.setBlock(aside, block); // set down by no one
+            var copy = helper.getLevel().getBlockEntity(helper.absolutePos(aside));
             check(helper, copy instanceof DrawRights.Owned o && o.owner() == null, block + " set down by no player has no owner");
             copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, saved));
             check(helper, ((DrawRights.Owned) copy).owner().equals(player.getUUID()), block + " reads its owner back");
-            helper.setBlock(at.east(4), Blocks.AIR);
+            helper.setBlock(aside, Blocks.AIR);
         }
         done(helper, player);
     }

@@ -831,12 +831,12 @@ final class PlayTests {
         var menu = (PrintingPressMenu) press.createMenu(1, player.getInventory(), player);
         int hotbar0 = PrintingPressBlockEntity.SLOTS + 27; // not the menu's end: an add-on's fitting may follow
         List<Identifier> designs = menu.designs();
-        int poster = designs.indexOf(designs.get(2)) + 1; // labels and a photo come first
+        int poster = PrintingPressMenu.designButton(2); // labels and a photo come first
         menu.clickMenuButton(player, poster);
         menu.quickMoveStack(player, hotbar0);
         check(helper, press.getItem(PrintingPressBlockEntity.SAMPLE).isEmpty(), "set to a poster, it takes no sample");
         check(helper, player.getInventory().getItem(9).getCount() == 5, "but moves the cobblestone up from the hotbar");
-        menu.clickMenuButton(player, designs.indexOf(PrintingPressBlockEntity.LABEL) + 1);
+        menu.clickMenuButton(player, PrintingPressMenu.designButton(designs.indexOf(PrintingPressBlockEntity.LABEL)));
         check(helper, menu.printingLabels(), "labels chosen");
         menu.quickMoveStack(player, PrintingPressBlockEntity.SLOTS); // the inventory's slot 9
         check(helper, press.getItem(PrintingPressBlockEntity.SAMPLE).is(Items.COBBLESTONE)

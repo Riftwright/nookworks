@@ -80,10 +80,40 @@ public final class QuestTriggers {
             return List.copyOf(out);
         }
 
-        /** Whether it is the same job as {@code other} but for how many: the same machine, recipe and things in and out. */
+        /**
+         * Whether it is the same job as {@code other} but for what came out: the same machine, the same recipe and the same
+         * things used up (how many of each not asked). What came out is not asked: a Sifter's finds differ from one block
+         * of gravel to the next, and each list of them was a job of its own ({@link #withMade}).
+         */
         public boolean sameAs(Job other) {
-            return this.block.equals(other.block) && this.recipe.equals(other.recipe) && sameItems(this.consumed, other.consumed)
-                    && sameItems(this.made, other.made);
+            return this.block.equals(other.block) && this.recipe.equals(other.recipe) && sameItems(this.consumed, other.consumed);
+        }
+
+        /**
+         * This job with what {@code other} made beside its own: each kind of thing either made, once, the most of it that
+         * came out of one job. A condition on {@code made} holds if any one of them matches, so it holds of this as it held
+         * of one of the two - for two jobs that are the {@link #sameAs same}. This job itself when {@code other} adds nothing.
+         */
+        public Job withMade(Job other) {
+            List<ItemStack> all = new ArrayList<>(this.made);
+            boolean more = false;
+            for (ItemStack stack : other.made) {
+                boolean known = false;
+                for (int i = 0; i < all.size() && !known; i++) {
+                    if (ItemStack.isSameItemSameComponents(all.get(i), stack)) {
+                        known = true;
+                        if (stack.getCount() > all.get(i).getCount()) {
+                            all.set(i, stack.copy());
+                            more = true;
+                        }
+                    }
+                }
+                if (!known) {
+                    all.add(stack.copy());
+                    more = true;
+                }
+            }
+            return more ? new Job(this.block, this.recipe, this.consumed, List.copyOf(all)) : this;
         }
 
         private static boolean sameItems(List<ItemStack> a, List<ItemStack> b) {

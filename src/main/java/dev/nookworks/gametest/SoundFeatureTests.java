@@ -314,7 +314,7 @@ final class SoundFeatureTests {
                 "under a Generator: a pixel up into its underside: " + fitted);
         // a Motor stood on end: its sides are set back two pixels round its shaft whichever way it faces (the survey tips a
         // multipart model by its x since the Motor's cable sockets; it had read one facing up as one facing north)
-        BlockPos motor = new BlockPos(7, 2, 4);
+        BlockPos motor = new BlockPos(1, 2, 6); // inside the arena (7 by 7): x 7 was in the gap beside it
         helper.setBlock(motor, dev.nookworks.registry.ModOil.MOTOR.get().defaultBlockState()
                 .setValue(dev.nookworks.block.MotorBlock.FACING, Direction.UP));
         fitted = MachineBellBlock.fitted(wall, level, helper.absolutePos(motor.east()));

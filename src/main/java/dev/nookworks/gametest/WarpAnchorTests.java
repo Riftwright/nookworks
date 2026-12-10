@@ -58,12 +58,13 @@ final class WarpAnchorTests {
         BlockPos anchor = new BlockPos(5, 3, 5);
         helper.setBlock(anchor, ModBlocks.WARP_ANCHOR.get().defaultBlockState());
         Enderman inside = helper.spawn(EntityTypes.ENDERMAN, new BlockPos(6, 2, 6));
-        Enderman outside = helper.spawn(EntityTypes.ENDERMAN, new BlockPos(13, 2, 13));
+        // outside the hold (four across) but inside the arena (7 by 7): at 13, 13 it stood in another test's arena
+        Enderman outside = helper.spawn(EntityTypes.ENDERMAN, new BlockPos(0, 2, 0));
         inside.setNoAi(true);
         outside.setNoAi(true);
         helper.runAfterDelay(2, () -> {
             Vec3 in = helper.absoluteVec(new Vec3(4.5, 2, 4.5));
-            Vec3 far = helper.absoluteVec(new Vec3(14.5, 2, 14.5));
+            Vec3 far = helper.absoluteVec(new Vec3(0.5, 2, 0.5));
             check(helper, EventHooks.onEnderTeleport(inside, far.x, far.y, far.z).isCanceled(), "an enderman cannot teleport out of the hold");
             check(helper, EventHooks.onEnderTeleport(outside, in.x, in.y, in.z).isCanceled(), "nor into it");
             check(helper, !EventHooks.onEnderTeleport(outside, far.x, far.y, far.z + 1).isCanceled(), "but may far from it");

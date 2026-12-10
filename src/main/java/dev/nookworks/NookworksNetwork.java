@@ -430,8 +430,10 @@ public final class NookworksNetwork {
         // Sorter's menu holds five slots, where a 1.8 client's holds one. "8" since 1.9.1: Supports can be waterlogged, a
         // new block-state property, so block-state ids differ between 1.9.0 and 1.9.1. "9" after 1.10.0: Hanging
         // Planters can be trimmed with shears, set-down bottles show which has a flower in it, and Wine Glasses and
-        // Mugs hold water - new block-state properties all.
-        var registrar = event.registrar("9");
+        // Mugs hold water - new block-state properties all. "10" since 1.12.1: the Printing Press's design buttons
+        // are numbered from 1000 (two posters were the tabs' buttons): a 1.12.0 client on a 1.12.1 server could not
+        // choose its posters.
+        var registrar = event.registrar("10");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {

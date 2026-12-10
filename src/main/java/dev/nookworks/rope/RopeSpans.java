@@ -176,6 +176,7 @@ public final class RopeSpans {
             material = SpanMaterial.ROPE;
         }
         RopeKnotEntity held = RopeKnotEntity.heldBy(server, player);
+        boolean none = held == null;
         if (held != null && held.heldMaterial() != material) {
             if (heldByAnother(server, player, post)) {
                 return InteractionResult.FAIL; // refused here: the line in hand is not let go for nothing
@@ -184,16 +185,23 @@ public final class RopeSpans {
             held = null;
         }
         if (held == null) {
+            if (none && HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the button held on from tying a line off: no new one is begun
+            }
             if (heldByAnother(server, player, post)) {
                 return InteractionResult.FAIL;
             }
             RopeKnotEntity knot = RopeKnotEntity.getOrCreate(server, post);
             knot.holdBy(player, material);
+            HeldClick.mark(player); // the same click on this post would let it go
             level.playSound(null, post, material.tied(), SoundSource.BLOCKS, 0.8F, 1.3F);
             return InteractionResult.SUCCESS;
         }
         BlockPos from = held.getPos();
         if (from.equals(post)) {
+            if (HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the button held on from tying it here: not let go
+            }
             held.letGo();
             level.playSound(null, post, material.untied(), SoundSource.BLOCKS, 0.8F, 1.3F);
             return InteractionResult.SUCCESS;
@@ -221,6 +229,7 @@ public final class RopeSpans {
         RopeKnotEntity.getOrCreate(server, post).endsHere(material);
         held.addSpan(post, material);
         held.letGo();
+        HeldClick.mark(player); // the same click on this post would begin a new line
         if (!player.hasInfiniteMaterials()) {
             take(player, line, material.item(), ropes);
         }

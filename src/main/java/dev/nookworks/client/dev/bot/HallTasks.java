@@ -200,6 +200,13 @@ final class HallTasks {
         return new WorkTasks.Build(targets, what).only(p -> h.box.contains(p) || h.doorway(p));
     }
 
+    /** Work of the hall whose grounds the walker keeps to (walkBounds): its dig, or its resume - not a new hall queued (its
+     *  grounds are not laid out yet: a stair down queued before one was held above y 51 by the last hall's, and placed and
+     *  broke a block in its last step's cell for minutes, 2026-12-10). */
+    static boolean holdsToGrounds(@Nullable Task t) {
+        return t instanceof Excavate || t instanceof Bot.Later l && l.describe().startsWith("excavate resume");
+    }
+
     static boolean digging(@Nullable Task t) {
         return t instanceof Excavate || t instanceof Bot.Later l && l.describe().startsWith("excavate");
     }
@@ -217,6 +224,12 @@ final class HallTasks {
             return e;
         }
         if (a[1].equals("wet")) {
+            if (a.length == 3 && a[2].equals("clear")) {
+                // bot excavate wet clear: the water it left be (where it swam up, flows that kept coming back) tried again
+                Bot.event("hall", wetZones.size() + " places of water left be: cleared");
+                wetZones.clear();
+                return null;
+            }
             // a place to leave the water be round (where it drowned): bot excavate wet X Y Z
             BlockPos w = a.length >= 5 ? Bot.pos(a, 2) : Walker.feetCell(mc.player);
             wetZones.add(w);
@@ -378,6 +391,12 @@ final class HallTasks {
             if (!kv.getOrDefault("door", "").isEmpty()) {
                 String[] d = kv.get("door").split(" ");
                 e.door = new BlockPos(Integer.parseInt(d[0]), Integer.parseInt(d[1]), Integer.parseInt(d[2]));
+            }
+            for (String pm : kv.getOrDefault("passed", "").split(";")) {
+                int c = pm.indexOf(':');
+                if (c > 0) {
+                    e.passed.put(Integer.parseInt(pm.substring(0, c).trim()), pm.substring(c + 1).trim());
+                }
             }
             String ores = kv.getOrDefault("ores", "");
             for (String o : ores.split(",")) {
@@ -593,6 +612,17 @@ final class HallTasks {
         private boolean toldOneBlock;
         private final Set<BlockPos> left = new HashSet<>();
         private final Set<BlockPos> unsealable = new HashSet<>();
+        /** The moves passed over and why ("water", "out of reach", "no headway", "trouble"): tried once more at the end,
+         *  and what is left then said plainly - in solo trial 1 (2026-12-09) the dig said "done" with 18 of 396 blocks dug. */
+        final Map<Integer, String> passed = new TreeMap<>();
+        private final java.util.ArrayDeque<Integer> retry = new java.util.ArrayDeque<>();
+        private boolean retryPass;
+        private boolean retried;
+        /** Over the whole dig: how often water was shut in each cell, and how often a block could not be set in one. The same
+         *  flows came back again and again in solo trial 1 (shut 3, 2, 3, 2, 3 by one spot in 230 ticks), and one cell was
+         *  tried eight times ("no way to set it down facing right"). */
+        private final Map<BlockPos, Integer> shutAt = new HashMap<>();
+        private final Map<BlockPos, Integer> notSetAt = new HashMap<>();
         private final Map<Block, Integer> before = new LinkedHashMap<>();
         private final Map<BlockPos, String> oresBefore = new HashMap<>();
         private int solidBefore;
@@ -658,6 +688,7 @@ final class HallTasks {
                     "lava=" + this.lava, "holes=" + this.holes, "torches=" + this.torches, "hammers=" + this.hammers, "worked=" + this.worked,
                     "swept=" + this.swept, "entry=" + this.hall.entry().toShortString().replace(",", ""),
                     "door=" + (this.door == null ? "" : this.door.toShortString().replace(",", "")),
+                    "passed=" + String.join(";", this.passed.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue()).toList()),
                     "stonechests=" + String.join(";", this.stoneChests.stream().map(p -> p.toShortString().replace(",", "")).toList()));
             Path f = file(mc);
             try {
@@ -698,16 +729,19 @@ final class HallTasks {
                 return Result.RUNNING;
             }
             // nothing done for three minutes (a loop no one foresaw): said, and the move passed over - the night goes on
-            if (this.lastProgress < 0 || this.sub instanceof SupplyTrip || this.index != this.progressIndex || this.phase == Phase.SWEEP && this.sweepList != null
+            int at = this.move != null ? this.move.index() : this.index;
+            if (this.lastProgress < 0 || this.sub instanceof SupplyTrip || at != this.progressIndex || this.phase == Phase.SWEEP && this.sweepList != null
                     && this.sweepList.size() != this.progressSweep || this.progressPos == null
                     || this.progressPos.distSqr(player.blockPosition()) > 16) {
                 this.lastProgress = this.worked;
-                this.progressIndex = this.index;
+                this.progressIndex = at;
                 this.progressSweep = this.sweepList == null ? -1 : this.sweepList.size();
                 this.progressPos = player.blockPosition(); // (a long walk back is headway too)
-            } else if (this.worked - this.lastProgress > 3600) {
+            } else if (this.worked - this.lastProgress > (this.retryPass ? 1200 : 3600)) {
+                // (a minute in the last try at the moves passed over: they were tried once already - round F's check
+                // walked back and forth by the water three minutes for one)
                 this.lastProgress = this.worked;
-                Bot.event("hall", "no headway for 3 minutes at move " + this.index + " (" + this.phase + ", at "
+                Bot.event("hall", "no headway for " + (this.retryPass ? "a minute" : "3 minutes") + " at move " + this.index + " (" + this.phase + ", at "
                         + player.blockPosition().toShortString() + "): passed over");
                 if (this.breaker != null) {
                     mc.gameMode.stopDestroyBlock();
@@ -718,12 +752,14 @@ final class HallTasks {
                     this.sweepList = new ArrayList<>();
                     this.sweepTorches = 99;
                 } else if (this.move == null) {
-                    this.index++; // stuck between moves (upkeep): on to the next all the same
+                    if (!this.retryPass) {
+                        this.index++; // stuck between moves (upkeep): on to the next all the same
+                    }
                     this.hammerTriedAt = now;
                     this.torchTriedAt = now;
                     this.phase = Phase.NEXT;
                 } else {
-                    this.doneMove(mc, true);
+                    this.doneMove(mc, "no headway");
                 }
                 if (this.sub != null) {
                     this.sub.cancel(mc);
@@ -766,7 +802,7 @@ final class HallTasks {
             } catch (RuntimeException e) {
                 Nookworks.LOGGER.warn("[bot] excavate", e);
                 Bot.event("hall", "trouble at move " + this.index + " (" + e + "): skipped");
-                this.doneMove(mc, true);
+                this.doneMove(mc, "trouble");
                 return Result.RUNNING;
             }
         }
@@ -790,8 +826,44 @@ final class HallTasks {
                 if (this.swept < lastSeg) {
                     return this.startSweep(lastSeg);
                 }
-                Bot.event("hall", "done: " + this.hall.box + " dug out; " + this.numbers());
-                return this.stop(mc, Result.DONE);
+                // the moves passed over (water, out of reach, no headway): one more try at each, then a plain word - and
+                // any move whose cells still stand, passed or not (a dig saved by an older build knew no passed moves: the
+                // trial's room, 18 of 396 dug, came back "done", then "not finished" with nothing tried)
+                if (!this.retried) {
+                    for (Hall.Move mv : this.hall.moves) {
+                        if (!this.passed.containsKey(mv.index()) && !this.clearAlready(mc, mv)) {
+                            this.passed.put(mv.index(), "still standing");
+                        }
+                    }
+                }
+                if (!this.passed.isEmpty() && !this.retried) {
+                    this.retried = true;
+                    this.retryPass = true;
+                    this.retry.clear();
+                    this.retry.addAll(this.passed.keySet());
+                    Bot.event("hall", this.passed.size() + " moves passed over (" + this.whyPassed() + "): one more try at each");
+                }
+                while (this.retryPass && !this.retry.isEmpty()) {
+                    Hall.Move r = this.hall.moves.get(this.retry.peekFirst());
+                    if (this.clearAlready(mc, r)) {
+                        this.retry.pollFirst();
+                        this.passed.remove(r.index());
+                        continue;
+                    }
+                    // passed for water and wet still: not swum into again (it tried, and the water won) - in round F's
+                    // check, the trial's room (an aquifer from y 47 to 51) took it under eight times and to 2 hearts
+                    if ("water".equals(this.passed.get(r.index())) && (Hall.wet(mc.level, r.step()) || Hall.wetBy(mc.level, r.stand())
+                            || Hall.wetBy(mc.level, r.stand().above()) || nearWetZone(r.stand()))) {
+                        this.retry.pollFirst();
+                        continue;
+                    }
+                    if (this.upkeep(mc, player, r)) {
+                        return Result.RUNNING;
+                    }
+                    this.retry.pollFirst();
+                    return this.begin(r);
+                }
+                return this.finish(mc);
             }
             Hall.Move m = this.hall.moves.get(this.index);
             if (this.index > 0) {
@@ -833,6 +905,67 @@ final class HallTasks {
                 Bot.event("hall", this.where(m.segment()) + " begins" + (m.part() == Hall.Part.IN ? " (in, and up the stair across it)" : "")
                         + "; " + this.numbers());
             }
+            return this.begin(m);
+        }
+
+        /** Why the moves passed over were: "water 12, out of reach 3". */
+        private String whyPassed() {
+            Map<String, Integer> n = new TreeMap<>();
+            for (String why : this.passed.values()) {
+                n.merge(why, 1, Integer::sum);
+            }
+            StringBuilder b = new StringBuilder();
+            for (var e : n.entrySet()) {
+                b.append(b.isEmpty() ? "" : ", ").append(e.getKey()).append(' ').append(e.getValue());
+            }
+            return b.toString();
+        }
+
+        /**
+         * The end of the dig: "done" only when the box is dug out - but for blocks it chose to leave (no tool that gets them,
+         * a few that would not clear). Else it fails and says what is left and why, and {@code bot excavate resume} tries the
+         * moves passed over once more.
+         */
+        private Result finish(Minecraft mc) {
+            this.retryPass = false;
+            int total = 0;
+            int standing = 0;
+            int leftStanding = 0;
+            int unloaded = 0;
+            Hall.Box b = this.hall.box;
+            for (BlockPos p : BlockPos.betweenClosed(b.x1(), b.y1(), b.z1(), b.x2(), b.y2(), b.z2())) {
+                total++;
+                if (!mc.level.hasChunkAt(p)) {
+                    unloaded++;
+                } else if (clearable(mc, p)) {
+                    if (this.left.contains(p)) {
+                        leftStanding++;
+                    } else {
+                        standing++;
+                    }
+                }
+            }
+            // (all that stands is counted: the cells it left be, by water or with no tool, are said apart - not "0 of 396
+            // standing" for a room of water, as round F's first word had it)
+            String leftBe = leftStanding == 0 ? "" : " (" + leftStanding + " of them left be: water by them, no tool for them, or they filled again)";
+            if (this.passed.isEmpty() && standing <= Math.max(2, total / 100)) {
+                Bot.event("hall", "done: " + this.hall.box + " dug out" + (leftStanding == 0 ? "" : " but " + leftStanding
+                        + " blocks left be (no tool for them, or they filled again)") + "; " + this.numbers());
+                return this.stop(mc, Result.DONE);
+            }
+            standing += leftStanding;
+            String why = this.passed.isEmpty() ? "missed by the moves" : "moves passed over: " + this.whyPassed();
+            Bot.event("hall", "not finished: " + standing + " of " + total + " blocks still standing" + leftBe + (unloaded > 0 ? " (" + unloaded + " not loaded)" : "")
+                    + "; " + why + "; " + this.numbers());
+            boolean wet = this.passed.containsValue("water");
+            say(mc, wet ? "部屋、全部は掘れなかった…水が止まらないところが残ってる" : "部屋、全部は掘れなかった…届かないところが残ってる");
+            Bot.fail("excavate not finished: " + standing + " of " + total + " blocks still standing (" + why + ")"
+                    + (this.passed.isEmpty() ? ": off the moves' reach" : ": bot excavate resume tries them again"));
+            return this.stop(mc, Result.FAILED);
+        }
+
+        /** A move begun: walked to, struck, cleared, sealed, floored and lit. */
+        private Result begin(Hall.Move m) {
             this.move = m;
             this.stairTried = false;
             this.unsealable.clear();
@@ -1161,12 +1294,12 @@ final class HallTasks {
                     Bot.event("hall", "water by move " + m.index() + " at " + m.step().to().toShortString() + ": left be (" + this.wetSkipped
                             + " moves left so far)");
                 }
-                this.doneMove(mc, true);
+                this.doneMove(mc, "water");
                 return Result.RUNNING;
             }
             if (this.goFails >= 3) {
                 Bot.event("hall", "could not get to " + m.stand().toShortString() + " for move " + m.index() + " (" + m.part() + "): passed over");
-                this.doneMove(mc, true);
+                this.doneMove(mc, "out of reach");
                 return Result.RUNNING;
             }
             // nothing to stand on there (a lane over the stair up, a cave): a floor set down first, from the floor beside
@@ -1385,11 +1518,42 @@ final class HallTasks {
                 }
             }
             List<BlockPos> want = new ArrayList<>();
-            for (BlockPos p : this.hall.toSeal(mc.level, opened)) {
-                if (!this.unsealable.contains(p) && mc.level.hasChunkAt(p)) {
+            // never on its own way out (the stair it came down by): in solo trial 1 its seals shut it in (2026-12-09)
+            var ways = WayBook.ways(mc);
+            for (BlockPos p : this.hall.toSeal(mc.level, opened, ways::onWay)) {
+                if (!this.unsealable.contains(p) && mc.level.hasChunkAt(p) && this.notSetAt.getOrDefault(p, 0) < 2) {
                     want.add(p);
                 }
             }
+            // water shut by here again and again (its source out of reach, a lake behind the wall): left be round it, the
+            // moves near it passed over, said once - not shut every move until it drowns (solo trial 1)
+            for (BlockPos p : want) {
+                if (Hall.sealKind(mc.level, p) != Hall.Seal.WATER || nearWetZone(p)) {
+                    continue;
+                }
+                int near = 0;
+                for (var e : this.shutAt.entrySet()) {
+                    if (e.getKey().closerThan(p, 2.5)) {
+                        near += e.getValue();
+                    }
+                }
+                if (dev.nookworks.dev.bot.BotRules.waterKeepsComing(near)) {
+                    wetZones.add(p.immutable());
+                    Bot.event("hall", "water keeps coming back by " + p.toShortString() + " (shut " + near + " times round it): its source is"
+                            + " out of reach - the dig leaves round it be");
+                    break;
+                }
+            }
+            // a move by such water is passed over at once (but the way in and up): in round F's check it shut the same
+            // flow by its feet forty times more, a minute of blocks set into running water, after it had said it would leave it
+            boolean wayMove = m.part() == Hall.Part.IN || m.part() == Hall.Part.UP || m.part() == Hall.Part.ENTRY;
+            if (!wayMove && nearWetZone(m.stand())) {
+                this.left.addAll(m.open());
+                this.wetSkipped++;
+                this.doneMove(mc, "water");
+                return Result.RUNNING;
+            }
+            want.removeIf(p -> Hall.sealKind(mc.level, p) == Hall.Seal.WATER && nearWetZone(p) && !m.stand().closerThan(p, 1.5));
             if (want.isEmpty() || this.sealRounds >= 4) {
                 this.unsealable.addAll(want);
                 boolean refill = false;
@@ -1430,9 +1594,15 @@ final class HallTasks {
                     if (now.getFluidState().isEmpty() && !Stairs.passable(mc.level, e.getKey(), now)) {
                         switch (e.getValue()) {
                             case LAVA -> this.lava++;
-                            case WATER -> this.water++;
+                            case WATER -> {
+                                this.water++;
+                                this.shutAt.merge(e.getKey().immutable(), 1, Integer::sum);
+                            }
                             case HOLE -> this.holes++;
                         }
+                    } else {
+                        // not set (no face to set it against from where it may stand): tried twice over the dig, then left
+                        this.notSetAt.merge(e.getKey().immutable(), 1, Integer::sum);
                     }
                 }
                 long lavaN = kinds.values().stream().filter(k -> k == Hall.Seal.LAVA).count();
@@ -1474,7 +1644,7 @@ final class HallTasks {
 
         private Result torch(Minecraft mc, LocalPlayer player) {
             BlockPos t = this.hall.torchAt(this.move);
-            this.doneMove(mc, false);
+            this.doneMove(mc, null);
             if (t != null && mc.level.getBlockState(t).isAir() && mc.level.getBlockState(t.below()).isFaceSturdy(mc.level, t.below(), Direction.UP)
                     && (Inv.find(player, st -> st.is(Items.TORCH)) >= 0 || player.getAbilities().instabuild)) {
                 Bot.torchSetAt(t);
@@ -1488,9 +1658,18 @@ final class HallTasks {
             return Result.RUNNING;
         }
 
-        /** The move done (or passed over): counted, and on to the next. */
-        private void doneMove(Minecraft mc, boolean skipped) {
+        /** The move done, or passed over ({@code passedFor} why): counted, and on to the next. */
+        private void doneMove(Minecraft mc, @Nullable String passedFor) {
+            boolean skipped = passedFor != null;
             Hall.Move m = this.move;
+            Bot.markPause(); // a moment to eat between moves (the user's food rules, 2026-12-09)
+            if (m != null) {
+                if (skipped) {
+                    this.passed.put(m.index(), passedFor);
+                } else {
+                    this.passed.remove(m.index());
+                }
+            }
             if (m != null && !skipped) {
                 int after = 0;
                 for (BlockPos p : m.open()) {
@@ -1509,7 +1688,7 @@ final class HallTasks {
                 this.skippedInARow++;
             }
             this.oresBefore.clear();
-            this.index = m == null ? this.index : m.index() + 1;
+            this.index = m == null || this.retryPass ? this.index : m.index() + 1;
             this.move = null;
             this.phase = Phase.NEXT;
             this.movesThisRun++;
@@ -1745,6 +1924,9 @@ final class HallTasks {
         }
         if (!near) {
             return false;
+        }
+        if (Minecraft.getInstance().level != null && WayBook.ways(Minecraft.getInstance()).onWay(p)) {
+            return false; // its own stair or tunnel: its way out, wet or not
         }
         Hall h = active != null ? active : lastHall;
         return h == null || !stairCells(h).contains(p);

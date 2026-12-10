@@ -164,6 +164,10 @@ public final class ModBlockEntities {
                     ModBlocks.BOOK_ROW.get()));
     public static final Supplier<BlockEntityType<dev.nookworks.decor.StandingMirrorBlockEntity>> STANDING_MIRROR = BLOCK_ENTITY_TYPES.register(
             "standing_mirror", () -> new BlockEntityType<>(dev.nookworks.decor.StandingMirrorBlockEntity::new, ModBlocks.STANDING_MIRROR.get()));
+    /** The empty one in the upper half of a two-block block whose own is the lower half's (dev.nookworks.block.entity.UpperHalfBlockEntity). */
+    public static final Supplier<BlockEntityType<dev.nookworks.block.entity.UpperHalfBlockEntity>> UPPER_HALF = BLOCK_ENTITY_TYPES.register(
+            "upper_half", () -> new BlockEntityType<>(dev.nookworks.block.entity.UpperHalfBlockEntity::new, ModBlocks.STANDING_MIRROR.get(),
+                    ModTravel.IF_MIRROR.get(), ModTravel.DAEMON_DOOR.get(), ModRecycling.RECYCLER.get()));
     public static final Supplier<BlockEntityType<PlacedBottlesBlockEntity>> PLACED_BOTTLES = BLOCK_ENTITY_TYPES.register(
             "placed_bottles", () -> new BlockEntityType<>(PlacedBottlesBlockEntity::new, ModBlocks.PLACED_BOTTLES.get()));
     /** The flowers standing in wine glasses and mugs (dev.nookworks.decor.TablewareBlockEntity). */

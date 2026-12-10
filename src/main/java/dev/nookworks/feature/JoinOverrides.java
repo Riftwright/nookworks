@@ -212,7 +212,9 @@ public final class JoinOverrides {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onPlaced(BlockEvent.EntityPlaceEvent event) {
         if (!Permission.asking() && event.getLevel() instanceof Level level && !level.isClientSide()) {
-            if (stored(level, event.getPos())) {
+            // (copper bars waxed or scraped where they stand are the same bars, and keep their sides)
+            if (stored(level, event.getPos())
+                    && !PositionMarks.changedInPlace(event.getEntity(), event.getBlockSnapshot().getState(), event.getPlacedBlock())) {
                 put(level, event.getPos(), 0);
             }
         }

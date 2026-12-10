@@ -598,9 +598,10 @@ final class DecorTests {
         check(helper, helper.getBlockState(old).getLightEmission() == 0, "its state as saved, unlit");
         oldBottles.onLoad();
 
-        // hung on a rope let down from a ceiling
+        // hung on a rope let down from a ceiling - inside the arena (7 wide): at x 8 it hung in the gap beside it, now
+        // and then in a chunk no arena kept ticking, where a hung thing never ticks and so lit nothing (2026-12-10)
         ServerPlayer roper = RopeTests.player(helper, 16);
-        BlockPos end = new BlockPos(8, 4, 5);
+        BlockPos end = new BlockPos(5, 4, 5);
         helper.setBlock(end.above(), Blocks.STONE);
         helper.setBlock(end, ModBlocks.THIN_ROPE.get());
         check(helper, dev.nookworks.rope.RopeHanging.underRope(level, roper, helper.absolutePos(end), new ItemStack(Items.EXPERIENCE_BOTTLE))
@@ -613,7 +614,8 @@ final class DecorTests {
             BlockPos lit = hung.get(0).litAt();
             check(helper, lit != null && level.getBlockState(lit).is(dev.nookworks.registry.ModRope.HUNG_LIGHT.get())
                     && level.getBlockState(lit).getValue(net.minecraft.world.level.block.LightBlock.LEVEL) == BottleLook.LIGHT,
-                    "and lights the air it hangs in: " + lit);
+                    "and lights the air it hangs in: " + lit + " (ticked " + hung.get(0).tickCount + ", its chunk ticking "
+                    + level.isPositionEntityTicking(hung.get(0).blockPosition()) + ")");
             check(helper, level.getBrightness(LightLayer.BLOCK, helper.absolutePos(at)) >= BottleLook.LIGHT - 1,
                     "the world is lit round the set-down bottle: " + level.getBrightness(LightLayer.BLOCK, helper.absolutePos(at)));
             level.getServer().getPlayerList().remove(roper);
@@ -664,7 +666,7 @@ final class DecorTests {
         use(helper, player, standing, Direction.UP, ItemStack.EMPTY);
         check(helper, !stood.isRandomlyTicking(), "nothing runs down in it");
 
-        BlockPos other = new BlockPos(8, 1, 2);
+        BlockPos other = new BlockPos(1, 1, 5); // inside the arena (7 by 7): x 8 was in the gap beside it
         helper.setBlock(other, Blocks.STONE);
         use(helper, player, other, Direction.UP, new ItemStack(ModItems.GAS_LAMP.get()));
         check(helper, helper.getBlockState(other.above()).is(lamp), "a second lamp set down");

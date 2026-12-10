@@ -326,7 +326,10 @@ public class MobBottleItem extends Item {
                 target.ejectPassengers();
                 target.stopRiding();
                 if (target instanceof Leashable leashed && leashed.isLeashed()) {
+                    // bottled as it is once the lead is off: on a lead a mob has a home by whatever holds it (vanilla
+                    // saves it), and let out elsewhere it kept to that place, or kept heading back to it, for good
                     leashed.dropLeash();
+                    filled = filled(target);
                 }
                 if (target instanceof LivingEntity sleeper && sleeper.isSleeping()) {
                     sleeper.stopSleeping(); // its bed comes free, as it does when one dies in it
@@ -444,6 +447,8 @@ public class MobBottleItem extends Item {
         if (player == null || !player.hasInfiniteMaterials()) {
             stack.remove(ModDataComponents.CAPTURED_ENTITY.get());
             stack.remove(ModDataComponents.CAPTURED_DATA.get());
+            // and where it was bottled, as emptied() leaves one: kept, the empty bottle stacked with no bottle never used
+            stack.remove(ModDataComponents.BOTTLED_IN.get());
             stack.set(DataComponents.MAX_STACK_SIZE, stack.getPrototype().getOrDefault(DataComponents.MAX_STACK_SIZE, 1));
         }
         return InteractionResult.SUCCESS;

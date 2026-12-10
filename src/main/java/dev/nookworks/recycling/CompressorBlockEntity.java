@@ -103,8 +103,10 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
             in.shrink(Compressing.TAKES);
             press.items.set(OUTPUT, result);
             press.flush(server, pos);
+            press.setChanged();
+        } else {
+            savePower(press); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        press.setChanged();
     }
 
     /** The input slot to press: the one being pressed if it still has nine, else the first that has. -1 for none. */

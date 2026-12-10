@@ -284,10 +284,11 @@ final class MachineTests {
         var blind = blindReader(level);
         var random = level.getRandom();
         record Case(net.minecraft.world.level.block.Block pipe, net.minecraft.world.level.block.Block other, int z) {}
-        for (Case c : List.of(new Case(ModBlocks.ENERGY_CABLE.get(), ModBlocks.GENERATOR.get(), 1),
-                new Case(ModBlocks.COPPER_PIPE.get(), ModBlocks.COPPER_TANK.get(), 3),
-                new Case(ModBlocks.EXPERIENCE_PIPE.get(), ModBlocks.EXPERIENCE_TANK.get(), 5),
-                new Case(ModBlocks.MERCURY_PIPE.get(), ModBlocks.MERCURY_TANK.get(), 7))) {
+        // every case inside the arena (7 by 7): the last stood at z 7, in the gap beside it
+        for (Case c : List.of(new Case(ModBlocks.ENERGY_CABLE.get(), ModBlocks.GENERATOR.get(), 0),
+                new Case(ModBlocks.COPPER_PIPE.get(), ModBlocks.COPPER_TANK.get(), 2),
+                new Case(ModBlocks.EXPERIENCE_PIPE.get(), ModBlocks.EXPERIENCE_TANK.get(), 4),
+                new Case(ModBlocks.MERCURY_PIPE.get(), ModBlocks.MERCURY_TANK.get(), 6))) {
             BlockPos pipe = helper.absolutePos(new BlockPos(2, 1, c.z()));
             BlockPos other = pipe.west();
             level.setBlock(other, c.other().defaultBlockState(), 3);
