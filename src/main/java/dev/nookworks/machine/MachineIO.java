@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -385,11 +384,10 @@ public final class MachineIO {
         BlockState state = chunk.getBlockState(receiver.pos());
         BlockEntity blockEntity = state.hasBlockEntity() ? chunk.getBlockEntity(receiver.pos()) : null;
         feed.handler = sidesHandler(level, receiver, state, blockEntity);
-        // a part answers as its body (r4: a Recycler's intake, having no block entity, was asked as nobody's - a
-        // stranger's intake touching a claimed cable was powered while the body was refused); the body stands in the
-        // same column, so in the same chunk
-        feed.owner = blockEntity == null && state.getBlock() instanceof Part part
-                ? chunk.getBlockEntity(part.body(state, receiver.pos())) : blockEntity;
+        // a part answers as its body (r4: a Recycler's intake, having no block entity of its own - an empty one since
+        // 2026-12-09, UpperHalfBlockEntity - was asked as nobody's: a stranger's intake touching a claimed cable was
+        // powered while the body was refused); the body stands in the same column, so in the same chunk
+        feed.owner = state.getBlock() instanceof Part part ? chunk.getBlockEntity(part.body(state, receiver.pos())) : blockEntity;
         return true;
     }
 
@@ -813,62 +811,113 @@ public final class MachineIO {
             return 0; // an empty store walks no cables
         }
         Reach reach = reach(level, origin);
-        List<Receiver> receivers = reach.receivers;
-        if (receivers.isEmpty()) {
+        if (reach.receivers.isEmpty()) {
             return 0;
         }
         LevelChunk here = loadedChunk(level, origin);
         BlockEntity giver = here == null ? null : here.getBlockEntity(origin);
-        List<EnergyHandler> targets = new ArrayList<>(receivers.size());
-        Set<EnergyHandler> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        int start = Math.floorMod(level.getGameTime() + origin.hashCode(), receivers.size());
-        for (int i = 0; i < receivers.size(); i++) {
-            int at = (start + i) % receivers.size();
-            EnergyHandler target = given(level, reach.feeds.get(at), receivers.get(at), origin, giver);
-            // one store reached through two blocks (a Recycler cabled at its body and its intake) takes one share
-            if (target != null && seen.add(target)) {
-                targets.add(target);
-            }
+        return share(source, new Takers(level, reach, origin, giver), (int) Math.min(max, source.getAmountAsLong()));
+    }
+
+    /**
+     * The receivers of one push that take power now, in the order they are offered it: those with room, from a place
+     * further along each tick (and a different one for each origin), then those that keep none (another mod's cable
+     * passing power straight on: asked too, after the rest, as handlerOf keeps it on purpose - it never counted as hungry
+     * and got nothing, r21, 2026-11-06). One store reached through two blocks (a Recycler cabled at its body and its
+     * intake) is come to once.
+     * <p>
+     * Each is looked up and weighed only when it is come to. The whole network was, for every generator every tick, though
+     * a budget is placed with the first few hungry machines: 64 Generators on a network of 64 Electric Furnaces looked up
+     * and weighed 4,096 receivers a tick to send to some 256 (the performance pass, 2026-12-10). The first ones a push
+     * shares among are weighed before anything is sent, as all of them were; one further on is weighed once those before
+     * it have been sent to, which only tells apart a store that the sending filled - and a transfer to that found it
+     * full, and moved nothing, all the same.
+     */
+    private static final class Takers {
+        private final ServerLevel level;
+        private final Reach reach;
+        private final BlockPos origin;
+        private final @Nullable BlockEntity giver;
+        private final int start;
+        /** How many receivers have been come to. */
+        private int passed;
+        /** Every target come to, hungry or not. */
+        private final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<EnergyHandler> seen = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+        private final List<EnergyHandler> found = new ArrayList<>();
+        private @Nullable List<EnergyHandler> through;
+        private int throughGiven;
+
+        Takers(ServerLevel level, Reach reach, BlockPos origin, @Nullable BlockEntity giver) {
+            this.level = level;
+            this.reach = reach;
+            this.origin = origin;
+            this.giver = giver;
+            this.start = Math.floorMod(level.getGameTime() + origin.hashCode(), reach.receivers.size());
         }
-        return share(source, targets, (int) Math.min(max, source.getAmountAsLong()));
+
+        /** The taker at {@code index} in the order, or null when there are not so many. */
+        @Nullable EnergyHandler get(int index) {
+            while (this.found.size() <= index) {
+                EnergyHandler next = this.next();
+                if (next == null) {
+                    return null;
+                }
+                this.found.add(next);
+            }
+            return this.found.get(index);
+        }
+
+        private @Nullable EnergyHandler next() {
+            List<Receiver> receivers = this.reach.receivers;
+            while (this.passed < receivers.size()) {
+                int at = (this.start + this.passed++) % receivers.size();
+                EnergyHandler target = given(this.level, this.reach.feeds.get(at), receivers.get(at), this.origin, this.giver);
+                if (target == null || !this.seen.add(target)) {
+                    continue;
+                }
+                if (target.getAmountAsLong() < target.getCapacityAsLong()) {
+                    return target;
+                }
+                if (target.getCapacityAsLong() == 0) {
+                    if (this.through == null) {
+                        this.through = new ArrayList<>(1);
+                    }
+                    this.through.add(target);
+                }
+            }
+            return this.through != null && this.throughGiven < this.through.size() ? this.through.get(this.throughGiven++) : null;
+        }
     }
 
     /** The least a machine is sent at once: a budget too small to give each that much goes round fewer a tick, in turn. */
     static final int MIN_SHARE = 50;
 
     /**
-     * Sends {@code budget} FE from {@code source} among {@code targets}, in their order: an even share, then the rest.
+     * Sends {@code budget} FE from {@code source} among {@code takers}, in their order: an even share, then the rest.
      * Only to as many as get {@link #MIN_SHARE} or more - the order turns each tick, so each has its turn - and never to
      * one that is full. Spread in crumbs over every machine, it cost a transaction for each, every tick: 40 Generators on
      * 40 Electric Furnaces opened 1,600 a tick, half the base's tick time (r7 load measurement).
      */
-    private static int share(EnergyHandler source, List<EnergyHandler> targets, int budget) {
-        if (targets.isEmpty() || budget <= 0) {
+    private static int share(EnergyHandler source, Takers takers, int budget) {
+        if (budget <= 0) {
             return 0;
         }
-        List<EnergyHandler> hungry = new ArrayList<>(targets.size());
-        List<EnergyHandler> through = new ArrayList<>(0);
-        for (EnergyHandler target : targets) {
-            if (target.getAmountAsLong() < target.getCapacityAsLong()) {
-                hungry.add(target);
-            } else if (target.getCapacityAsLong() == 0) {
-                through.add(target);
-            }
+        int most = Math.max(1, budget / MIN_SHARE);
+        int reach = 0;
+        while (reach < most && takers.get(reach) != null) {
+            reach++;
         }
-        // one that keeps nothing (another mod's cable passing power straight on) is asked too, after the rest, as
-        // handlerOf keeps it on purpose: it never counted as hungry and got nothing (r21, 2026-11-06)
-        hungry.addAll(through);
-        if (hungry.isEmpty()) {
+        if (reach == 0) {
             return 0;
         }
         int sent = 0;
-        int reach = Math.max(1, Math.min(hungry.size(), budget / MIN_SHARE));
         int share = budget / reach;
         for (int i = 0; i < reach && sent < budget; i++) {
-            sent += transfer(source, hungry.get(i), Math.min(share, budget - sent));
+            sent += transfer(source, takers.get(i), Math.min(share, budget - sent));
         }
-        for (EnergyHandler target : hungry) {
-            if (sent >= budget) {
+        for (int i = 0; sent < budget; i++) {
+            EnergyHandler target = takers.get(i);
+            if (target == null) {
                 break;
             }
             sent += transfer(source, target, budget - sent);

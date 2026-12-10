@@ -74,7 +74,26 @@ public final class MachineAlerts {
      * built on {@link MachineBlockEntity}. The Machine Bell gives such a block no signal.
      */
     public static boolean isMachine(@Nullable BlockEntity entity) {
+        entity = whole(entity);
         return entity instanceof MachineInfo || entity instanceof MachineBlockEntity || entity instanceof Alerting;
+    }
+
+    /**
+     * The machine {@code entity} is, or is a part of: for a block of a machine whose body stands at another place (a
+     * Recycler's intake, {@link MachineIO.Part}), the body's block entity. A Machine Bell set on a Recycler's intake - the
+     * half at eye level - watched a block that was no machine, and never rang (the bug hunt of 2026-12-10). A lone part
+     * (set by a command) is no machine, nor the one that happens to stand where its body would.
+     */
+    private static @Nullable BlockEntity whole(@Nullable BlockEntity entity) {
+        if (entity == null || entity.getLevel() == null || !(entity.getBlockState().getBlock() instanceof MachineIO.Part part)) {
+            return entity;
+        }
+        BlockPos body = part.body(entity.getBlockState(), entity.getBlockPos());
+        if (body.equals(entity.getBlockPos())) {
+            return entity;
+        }
+        Level level = entity.getLevel();
+        return level.isLoaded(body) && level.getBlockState(body).is(entity.getBlockState().getBlock()) ? level.getBlockEntity(body) : null;
     }
 
     /**
@@ -82,6 +101,7 @@ public final class MachineAlerts {
      * {@link MachineBlockEntity}'s (which an add-on's machine with its own screen overrides); null for anything else.
      */
     public static @Nullable MachineStatus statusOf(@Nullable BlockEntity entity) {
+        entity = whole(entity);
         if (entity instanceof MachineInfo info) {
             return info.guiStatus();
         }
@@ -96,6 +116,7 @@ public final class MachineAlerts {
      * ({@link MachineBlockEntity#alerts}, which a machine may narrow; else {@link MachineStatus#alerts}).
      */
     public static boolean stopped(@Nullable BlockEntity entity) {
+        entity = whole(entity);
         MachineStatus status = statusOf(entity);
         return status != null && alerts(entity, status);
     }

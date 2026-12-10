@@ -208,15 +208,16 @@ final class FeatureTests {
         var woods = List.of(ModWoods.DAWNWOOD_SIGN, ModWoods.DAWNWOOD_WALL_SIGN,
                 ModWoods.DAWNWOOD_HANGING_SIGN, ModWoods.DAWNWOOD_WALL_HANGING_SIGN,
                 ModWoods.DAWNWOOD_SHELF);
-        int x = 0;
+        int i = 0;
         for (var block : woods) {
-            BlockPos pos = new BlockPos(x, 2, 1);
+            // four to a row, two rows, inside the arena (7 by 7): in one row the fifth stood at x 8, in the gap beside it
+            BlockPos pos = new BlockPos(i % 4 * 2, 2, 1 + i / 4 * 3);
             helper.setBlock(pos.above(), Blocks.OAK_PLANKS); // for the hanging sign to hang from
             helper.setBlock(pos.north(), Blocks.OAK_PLANKS); // and the wall ones to stand against
             helper.setBlock(pos, block.get().defaultBlockState());
             var entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
             check(helper, entity != null && entity.getType().isValid(helper.getBlockState(pos)), block.getId() + " has its block entity");
-            x += 2;
+            i++;
         }
         var level = helper.getLevel();
         var boat = ModEntities.DAWNWOOD_BOAT.get().create(level, EntitySpawnReason.COMMAND);

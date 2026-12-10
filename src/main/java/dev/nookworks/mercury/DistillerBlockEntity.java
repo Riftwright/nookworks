@@ -324,8 +324,10 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
                 this.pushMethanol(level, pos);
             }
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     static List<ItemStack> products(ServerLevel level, BlockPos pos, MercuryRecipes.Distillation recipe) {

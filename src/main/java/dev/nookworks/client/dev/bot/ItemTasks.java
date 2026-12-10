@@ -32,16 +32,52 @@ final class ItemTasks {
 
     /** A cell beside the player to set a block down in: air, with a floor, not where it stands. */
     static @Nullable BlockPos freeSpot(Minecraft mc) {
-        BlockPos feet = mc.player.blockPosition();
-        for (int r = 1; r <= 3; r++) {
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    for (int dy = -1; dy <= 1; dy++) {
+        return freeSpot(mc, java.util.Set.of());
+    }
+
+    /**
+     * A place near to set a block down (a table, a furnace): on firm ground, in sight from the eyes, with room above to
+     * use it, not on its own ways (a stair or tunnel it dug) and not one of {@code skip}. Its level first. In round F a
+     * furnace went for a cell over a ledge it could not see nor get to, and the meat stayed raw.
+     */
+    static @Nullable BlockPos freeSpot(Minecraft mc, java.util.Set<BlockPos> skip) {
+        BlockPos p = freeSpot(mc, skip, false);
+        return p != null ? p : freeSpot(mc, skip, true);
+    }
+
+    /**
+     * One pass of freeSpot. Never a cell the body reaches into (BotRules.bodyOverlaps: the game refuses a block set down
+     * into the player). The second ({@code wider}) reaches 4 out and 2 up or down, lets a block stand over the cell (a
+     * table or a furnace opens from its side) and takes a cell on its own ways where what goes down will be taken back
+     * (away from home): in a pit or a stairwell it dug, where the first finds nothing (solo trial 2, 2026-12-10).
+     */
+    private static @Nullable BlockPos freeSpot(Minecraft mc, java.util.Set<BlockPos> skip, boolean wider) {
+        LocalPlayer player = mc.player;
+        BlockPos feet = player.blockPosition();
+        dev.nookworks.dev.bot.Ways ways = WayBook.ways(mc);
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        for (int r = 1; r <= (wider ? 4 : 3); r++) {
+            for (int dy : wider ? new int[] {0, -1, 1, -2, 2} : new int[] {0, -1, 1}) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                            continue;
+                        }
                         BlockPos p = feet.offset(dx, dy, dz);
                         BlockState s = mc.level.getBlockState(p);
                         BlockState below = mc.level.getBlockState(p.below());
-                        if (s.canBeReplaced() && s.getFluidState().isEmpty() && below.isFaceSturdy(mc.level, p.below(), net.minecraft.core.Direction.UP)
-                                && !p.equals(feet) && !p.equals(feet.above())) {
+                        if (!s.canBeReplaced() || !s.getFluidState().isEmpty() || !below.isFaceSturdy(mc.level, p.below(), net.minecraft.core.Direction.UP)
+                                || p.equals(feet) || p.equals(feet.above()) || skip.contains(p)
+                                || dev.nookworks.dev.bot.BotRules.bodyOverlaps(player.getX(), player.getY(), player.getZ(), player.getBbWidth() / 2.0,
+                                        player.getBbHeight(), p.getX(), p.getY(), p.getZ())
+                                || ways.onWay(p) && !(wider && dev.nookworks.dev.bot.BotRules.takeBack(fromHome(p)))
+                                || !wider && !mc.level.getBlockState(p.above()).getCollisionShape(mc.level, p.above()).isEmpty()) {
+                            continue;
+                        }
+                        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atCenterOf(p);
+                        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, at, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                                net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+                        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(p)) {
                             return p;
                         }
                     }
@@ -72,6 +108,203 @@ final class ItemTasks {
     static void closeScreen(Minecraft mc) {
         if (mc.gui.screen() instanceof AbstractContainerScreen<?>) {
             mc.player.closeContainer();
+        }
+    }
+
+    // ---- what a step set down for itself, taken back
+
+    /** Cells where a step set down a furnace or a crafting table of its own, in order: the step that began before them
+     *  takes them back when it ends (takeBack). */
+    static final List<BlockPos> setDown = new ArrayList<>();
+
+    /**
+     * The task that takes back what was set down since {@code mark} (setDown's size when the step began), or null if
+     * nothing is to be: a furnace or table still standing where it was put, and not by home (BotRules.takeBack). In round
+     * F's review: a furnace set down for each meal cooked in the field, and the table for a bowl, were left where they
+     * stood - litter in the user's world and on camera.
+     */
+    static @Nullable Task takeBack(Minecraft mc, int mark) {
+        return takeBack(mc, mark, Double.POSITIVE_INFINITY);
+    }
+
+    /** How far a cell is from home (infinite with none). */
+    static double fromHome(BlockPos p) {
+        return Bot.settings.home == null ? Double.POSITIVE_INFINITY : Math.sqrt(p.distSqr(Bot.settings.home));
+    }
+
+    /** The job what was set down since {@link #handMark} was left standing for (endOf), and that mark. */
+    private static @Nullable Task handTo;
+    private static int handMark;
+
+    /** Where a craft or smelt counts what it sets down from: setDown's size now, or the mark the job before it handed on. */
+    static int markFor(Task t) {
+        int mark = setDown.size();
+        if (handTo == t) {
+            mark = Math.min(handMark, mark);
+            handTo = null;
+        }
+        return mark;
+    }
+
+    /**
+     * At the end of a craft or smelt {@code t}: what it set down since {@code mark} (and what was handed to it) left
+     * standing for the job queued right after, if {@code t} is the job under way, it went well, and that job is a craft or
+     * a smelt with all of it within the reach it looks in (BotRules.keepForNext) - that job takes them back when it ends.
+     * Otherwise the task that takes them back now (null: nothing to).
+     */
+    static @Nullable Task endOf(Minecraft mc, Task t, int mark, Task.Result r) {
+        if (r == Task.Result.DONE && mark < setDown.size() && Bot.isCurrent(t)) {
+            Task next = Bot.queuedNext();
+            int reach = next instanceof Crafting.Craft cr ? cr.reach() : next instanceof Smelt sm ? sm.reach : -1;
+            boolean keep = true;
+            List<String> what = new ArrayList<>();
+            for (BlockPos p : setDown.subList(Math.max(0, mark), setDown.size())) {
+                keep &= dev.nookworks.dev.bot.BotRules.keepForNext(reach >= 0, Math.sqrt(mc.player.blockPosition().distSqr(p)), reach);
+                what.add(Bot.id(mc.level.getBlockState(p).getBlock()) + " at " + p.toShortString());
+            }
+            if (keep) {
+                handTo = next;
+                handMark = Math.max(0, mark);
+                Bot.event("keep", String.join(", ", what) + " left standing for the next job: " + next.describe());
+                return null;
+            }
+        }
+        return takeBack(mc, mark);
+    }
+
+    /** The same, letting go of those farther than {@code near} from it (left standing, said). */
+    static @Nullable Task takeBack(Minecraft mc, int mark, double near) {
+        if (mark >= setDown.size()) {
+            return null;
+        }
+        List<BlockPos> mine = new ArrayList<>(setDown.subList(Math.max(0, mark), setDown.size()));
+        setDown.subList(Math.max(0, mark), setDown.size()).clear();
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : mine) {
+            if (!mc.player.blockPosition().closerThan(p, near)) {
+                Bot.event("skip", "a block it set down at " + p.toShortString() + " is too far off to go back for: left");
+                continue;
+            }
+            BlockState s = mc.level.getBlockState(p);
+            if ((isFurnace(s) || s.is(Blocks.CRAFTING_TABLE)) && dev.nookworks.dev.bot.BotRules.takeBack(fromHome(p))) {
+                out.add(p);
+            }
+        }
+        return out.isEmpty() ? null : new TakeBack(out);
+    }
+
+    /** Takes back blocks it set down: a furnace emptied into the bag first, each broken with the tool for it and what
+     *  drops picked up. One it has no tool to get back (a furnace, the pickaxe gone) is left, and said. */
+    static final class TakeBack implements Task, Bot.ScreenTask {
+        private final List<BlockPos> cells;
+        private @Nullable BlockPos at;
+        private @Nullable Item item;
+        private boolean emptied;
+        private int opened;
+        private @Nullable Goal goal;
+        private Acts.@Nullable Breaker breaker;
+        private @Nullable Task sub;
+        private int ticks;
+
+        TakeBack(List<BlockPos> cells) {
+            this.cells = new ArrayList<>(cells);
+        }
+
+        @Override
+        public String describe() {
+            return "take back " + (this.item != null ? Bot.name(this.item) : "what it set down");
+        }
+
+        @Override
+        public Result tick(Minecraft mc, Controls c) {
+            LocalPlayer player = mc.player;
+            if (++this.ticks > 1200) {
+                closeScreen(mc);
+                return Result.DONE;
+            }
+            if (this.sub != null) {
+                if (this.sub.tick(mc, c) == Result.RUNNING) {
+                    return Result.RUNNING;
+                }
+                this.sub.cancel(mc);
+                this.sub = null;
+                return Result.RUNNING;
+            }
+            if (this.breaker != null) {
+                if (!this.breaker.tick(mc, c)) {
+                    return Result.RUNNING;
+                }
+                this.breaker = null;
+                this.sub = new MoveTasks.Collect(6.0, this.item);
+                return Result.RUNNING;
+            }
+            if (player.containerMenu instanceof AbstractFurnaceMenu menu) {
+                // what is left in it (fuel, an input not done, an output) into the bag, as a person empties it first
+                for (int i = 0; i < 3; i++) {
+                    if (!menu.getSlot(i).getItem().isEmpty()) {
+                        Inv.click(mc, menu, i, 0, ContainerInput.QUICK_MOVE);
+                    }
+                }
+                closeScreen(mc);
+                this.emptied = true;
+                return Result.RUNNING;
+            }
+            if (this.at == null) {
+                while (!this.cells.isEmpty()) {
+                    BlockPos p = this.cells.remove(0);
+                    BlockState s = mc.level.getBlockState(p);
+                    if (!isFurnace(s) && !s.is(Blocks.CRAFTING_TABLE)) {
+                        continue;
+                    }
+                    int tool = Inv.bestTool(player, s);
+                    if (s.requiresCorrectToolForDrops() && (tool < 0 || !player.getInventory().getItem(tool).isCorrectToolForDrops(s))) {
+                        Bot.event("skip", "no tool to take back the " + Bot.id(s.getBlock()) + " at " + p.toShortString() + ": left");
+                        continue;
+                    }
+                    this.at = p;
+                    this.item = s.getBlock().asItem();
+                    this.emptied = !isFurnace(s);
+                    this.opened = 0;
+                    this.goal = null;
+                    break;
+                }
+                if (this.at == null) {
+                    return Result.DONE;
+                }
+            }
+            if (this.goal == null || !Bot.walker.isFor(this.goal)) {
+                this.goal = new WorkTasks.ReachGoal(this.at);
+                Bot.walker.go(this.goal);
+            }
+            if (Bot.walker.state() != Walker.State.DONE) {
+                Bot.walker.tick(mc, c);
+                if (Bot.walker.state() == Walker.State.FAILED) {
+                    Bot.event("skip", "cannot get back to the " + Bot.name(this.item) + " at " + this.at.toShortString() + ": left");
+                    this.at = null;
+                }
+                return Result.RUNNING;
+            }
+            if (!this.emptied) {
+                if (!useBlock(mc, c, this.at, ++this.opened)) {
+                    this.emptied = true; // it would not open: broken as it is
+                }
+                return Result.RUNNING;
+            }
+            this.breaker = new Acts.Breaker(this.at);
+            this.at = null;
+            return Result.RUNNING;
+        }
+
+        @Override
+        public void cancel(Minecraft mc) {
+            closeScreen(mc);
+            Bot.walker.stop(mc);
+            if (this.breaker != null) {
+                mc.gameMode.stopDestroyBlock();
+            }
+            if (this.sub != null) {
+                this.sub.cancel(mc);
+            }
         }
     }
 
@@ -110,15 +343,31 @@ final class ItemTasks {
         private @Nullable BlockPos furnace;
         private @Nullable Goal goal;
         private @Nullable Task sub;
+        /** Where a furnace is being set down, and the places that did not take one. */
+        private @Nullable BlockPos placing;
+        private final java.util.Set<BlockPos> badSpots = new java.util.HashSet<>();
         private int opened;
         private int phase;
         private int waited;
         private int taken;
+        /** setDown's size when it began (-1 not yet), and what it ended with while it takes back what it set down. */
+        private int mark = -1;
+        private int airWait;
+        private @Nullable Task takingBack;
+        private Result ending = Result.DONE;
+
+        /** How far a furnace or a crafting table is walked to: past it one is set down here. */
+        private final int reach;
 
         Smelt(Item input, int count, @Nullable Item fuel) {
+            this(input, count, fuel, 24);
+        }
+
+        Smelt(Item input, int count, @Nullable Item fuel, int reach) {
             this.input = input;
             this.count = count;
             this.fuel = fuel;
+            this.reach = reach;
         }
 
         @Override
@@ -128,6 +377,31 @@ final class ItemTasks {
 
         @Override
         public Result tick(Minecraft mc, Controls c) {
+            if (this.mark < 0) {
+                this.mark = markFor(this);
+            }
+            if (this.takingBack != null) {
+                if (this.takingBack.tick(mc, c) == Result.RUNNING) {
+                    return Result.RUNNING;
+                }
+                this.takingBack.cancel(mc);
+                this.takingBack = null;
+                return this.ending;
+            }
+            Result r = this.work(mc, c);
+            if (r != Result.RUNNING) {
+                closeScreen(mc);
+                Task back = endOf(mc, this, this.mark, r);
+                if (back != null) {
+                    this.takingBack = back;
+                    this.ending = r;
+                    return Result.RUNNING;
+                }
+            }
+            return r;
+        }
+
+        private Result work(Minecraft mc, Controls c) {
             LocalPlayer player = mc.player;
             if (this.sub != null) {
                 Result r = this.sub.tick(mc, c);
@@ -136,25 +410,44 @@ final class ItemTasks {
                 }
                 this.sub.cancel(mc);
                 this.sub = null;
+                BlockPos was = this.placing;
+                this.placing = null;
+                if (r == Result.DONE && was != null && isFurnace(mc.level.getBlockState(was))) {
+                    setDown.add(was);
+                }
+                if (r == Result.FAILED && was != null && this.badSpots.size() < 3) {
+                    this.badSpots.add(was); // another place tried for the furnace
+                    Bot.event("skip", "the furnace would not go down at " + was.toShortString() + ": another place");
+                    return Result.RUNNING;
+                }
                 if (r == Result.FAILED) {
                     return r;
                 }
             }
             if (!(player.containerMenu instanceof AbstractFurnaceMenu menu)) {
                 if (this.furnace == null || !isFurnace(mc.level.getBlockState(this.furnace))) {
-                    this.furnace = Scan.nearest(mc, ItemTasks::isFurnace, 24, java.util.Set.of());
+                    this.furnace = Scan.nearest(mc, ItemTasks::isFurnace, this.reach, java.util.Set.of());
                     this.goal = null;
                     if (this.furnace == null) {
                         if (Inv.find(player, s -> s.is(Items.FURNACE)) >= 0 || player.getAbilities().instabuild) {
-                            BlockPos spot = freeSpot(mc);
+                            if (!player.onGround() && this.airWait++ < 20) {
+                                return Result.RUNNING; // landed first: chosen mid-fall, nothing was near enough
+                            }
+                            BlockPos spot = freeSpot(mc, this.badSpots);
                             if (spot == null) {
                                 Bot.fail("nowhere to set a furnace down");
                                 return Result.FAILED;
                             }
-                            this.sub = new WorkTasks.Build(List.of(new WorkTasks.Target(spot, Blocks.FURNACE.defaultBlockState())), "set a furnace down");
+                            this.placing = spot;
+                            // facing it as it stands, as a furnace a person sets down does: the default (north) could be set
+                            // down only from the south, and in a stairwell from nowhere it could stand (2026-12-10)
+                            net.minecraft.core.Direction toIt = net.minecraft.core.Direction.getApproximateNearest(
+                                    player.getX() - (spot.getX() + 0.5), 0.0, player.getZ() - (spot.getZ() + 0.5));
+                            this.sub = new WorkTasks.Build(List.of(new WorkTasks.Target(spot, Blocks.FURNACE.defaultBlockState()
+                                    .setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING, toIt))), "set a furnace down");
                             return Result.RUNNING;
                         }
-                        this.sub = new Crafting.Craft(Items.FURNACE, 1);
+                        this.sub = new Crafting.Craft(Items.FURNACE, 1, 0, this.reach);
                         return Result.RUNNING;
                     }
                 }
@@ -246,6 +539,12 @@ final class ItemTasks {
         public void cancel(Minecraft mc) {
             closeScreen(mc);
             Bot.walker.stop(mc);
+            if (this.sub != null) {
+                this.sub.cancel(mc);
+            }
+            if (this.takingBack != null) {
+                this.takingBack.cancel(mc);
+            }
         }
     }
 

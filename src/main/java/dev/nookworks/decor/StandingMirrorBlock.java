@@ -17,9 +17,10 @@ public class StandingMirrorBlock extends ChevalMirrorBlock implements EntityBloc
         super(properties);
     }
 
-    /** The lower half's, only for the client to know where to draw the glass. */
+    /** The lower half's, only for the client to know where to draw the glass; the upper's holds nothing. */
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new StandingMirrorBlockEntity(pos, state) : null;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new StandingMirrorBlockEntity(pos, state)
+                : new dev.nookworks.block.entity.UpperHalfBlockEntity(pos, state);
     }
 }

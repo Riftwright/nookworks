@@ -120,8 +120,10 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
             }
             this.addOutput(out);
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
         return true;
     }
 

@@ -196,6 +196,9 @@ public final class MirrorScenes {
 
     /** Every tick, mirrors drawn or not: what the workers finished taken in, and sections no mirror wants let go. */
     static void tick() {
+        if (level != null && level != Minecraft.getInstance().level) {
+            forget(); // another dimension, and no mirror drawn there yet: the world left was held, chunks and all
+        }
         if (sections.isEmpty() && done.isEmpty()) {
             return;
         }

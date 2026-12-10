@@ -54,6 +54,8 @@ public final class ScreenTabs {
     public static final int LABEL_ROOM = 76;
     public static final int LABEL_LINES = 2;
     /** The Liquid tab's choice buttons: their size, and how many to a row. */
+    /** How far under a tab's top what it holds begins (MenuTabs.contentY): an open tab's head is this high. */
+    private static final int HEAD = 22;
     private static final int CHOICE = 13;
     private static final int CHOICES_PER_ROW = 3;
 
@@ -171,7 +173,7 @@ public final class ScreenTabs {
             int width = MenuTabs.TAB;
             int height = MenuTabs.TAB;
             boolean open = this.tabs.isOpen(tab);
-            int cy = y + 22;
+            int cy = y + HEAD;
             int bottom = y + MenuTabs.TAB - 5;
             int right = 0;
             switch (tab) {
@@ -368,10 +370,13 @@ public final class ScreenTabs {
         return new int[] {x, y};
     }
 
+    /** A tab's head: the tab itself shut; open, the strip over what it holds, which begins {@link #HEAD} down. */
     private boolean overHead(Placed tab, double mouseX, double mouseY) {
         int x = this.left() + this.screen.getImageWidth();
         int y = this.top() + tab.top();
-        return mouseX >= x && mouseX < x + tab.width() && mouseY >= y && mouseY < y + MenuTabs.TAB;
+        // open, a row short of the contents: a slot set at their top answers the mouse one row above itself, as vanilla's do
+        int height = this.tabs.isOpen(tab.tab()) ? HEAD - 1 : MenuTabs.TAB;
+        return mouseX >= x && mouseX < x + tab.width() && mouseY >= y && mouseY < y + height;
     }
 
     // ---- input ----

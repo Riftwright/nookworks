@@ -280,6 +280,15 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
      */
     public record Line(java.util.Set<BlockPos> pipes, java.util.Map<BlockPos, java.util.Set<Direction>> ends, boolean whole) {}
 
+    /**
+     * How much {@code handler} takes now if it is this pipe's buffer, or its pulling side's view of it (as NeoForge's
+     * insert counts it: capacity less what it holds - none of another fluid, which this does not tell apart); otherwise
+     * {@link Integer#MAX_VALUE}, nothing known.
+     */
+    public int roomThrough(ResourceHandler<FluidResource> handler) {
+        return handler == this.fluid || handler == this.intake ? this.buffer - this.stored() : Integer.MAX_VALUE;
+    }
+
     /** How many pipes away the nearest taker of this pipe's fluid is, or {@link #NOWHERE}. */
     public int reach() {
         return this.reach;
@@ -321,8 +330,45 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
     }
 
     private boolean open(ServerLevel level, BlockPos pos, Direction side) {
-        // never load a chunk to look at it; and nothing leaves through a side that is not joined
-        return this.passes() && level.isLoaded(pos.relative(side)) && PipeSides.joined(this.getBlockState(), side);
+        // nothing leaves through a side that is not joined; and never load a chunk to look at it (asked after the side,
+        // read off the pipe's own state: asked first, every side of every pipe looked up a chunk several times a tick)
+        return this.passes() && (this.joinedSides() & 1 << side.ordinal()) != 0 && loadedBeside(level, pos, side);
+    }
+
+    /**
+     * {@code level.isLoaded(pos.relative(side))}, as vanilla's Level.isLoaded reads it - inside the build height and the
+     * world's chunk bounds, and the chunk there loaded - without making a BlockPos for it: asked of every joined side
+     * several times a tick, those were some 50 bytes a tick for each pipe (the performance pass, 2026-12-10).
+     */
+    private static boolean loadedBeside(ServerLevel level, BlockPos pos, Direction side) {
+        int chunkX = net.minecraft.core.SectionPos.blockToSectionCoord(pos.getX() + side.getStepX());
+        int chunkZ = net.minecraft.core.SectionPos.blockToSectionCoord(pos.getZ() + side.getStepZ());
+        return level.isInsideBuildHeight(pos.getY() + side.getStepY()) && net.minecraft.world.level.ChunkPos.isValid(chunkX, chunkZ)
+                && level.getChunkSource().hasChunk(chunkX, chunkZ);
+    }
+
+    /** The block state {@link #joinedSides} was read off. */
+    private @Nullable BlockState sidesOf;
+    private int joinedSides;
+
+    /**
+     * The sides joined, a bit for each {@link Direction#ordinal()}: {@link PipeSides#joined} for each, read again only
+     * when the block state is another. Asked of the state side by side, a pipe in a line looked up a property some
+     * twenty-five times a tick (the performance pass, 2026-12-10).
+     */
+    private int joinedSides() {
+        BlockState state = this.getBlockState();
+        if (state != this.sidesOf) {
+            int sides = 0;
+            for (Direction side : SIDES) {
+                if (PipeSides.joined(state, side)) {
+                    sides |= 1 << side.ordinal();
+                }
+            }
+            this.joinedSides = sides;
+            this.sidesOf = state;
+        }
+        return this.joinedSides;
     }
 
     /** Works out {@link #reach} from the neighbours: 0 beside a taker, else one more than the nearest pipe's. */
@@ -435,6 +481,18 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
                 }
                 ResourceHandler<FluidResource> target = this.handlerOn(level, pos, side);
                 if (target != null && this.mayGive(level, pos, side, other)) { // (not across a claim's edge where it may not go)
+                    if (other != null && (target == other.fluid || target == other.intake)) {
+                        // A pipe's own buffer (or its pulling side's view of it, which fills it alike): it takes no more
+                        // than its room, as NeoForge's insert counts it (capacity less what it holds). Asked for more,
+                        // Move.transfer took it all out, had it refused in part, rolled back and moved the room in a second
+                        // transaction - every move of a line standing full and drawn slowly; and into a full pipe it moved
+                        // nothing at all. The same room moved in one transaction, and none tried for nothing (the
+                        // performance pass, 2026-12-10).
+                        amount = Math.min(amount, other.buffer - other.stored());
+                        if (amount <= 0) {
+                            continue;
+                        }
+                    }
                     Move.transfer(this.fluid, target, this.resource(), amount);
                 }
             }

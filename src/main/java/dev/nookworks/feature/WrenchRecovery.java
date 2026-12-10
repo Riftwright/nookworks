@@ -45,6 +45,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * What it drops - its item, what was in its slots, belts let go, a torch it held up - is caught as it comes into the
  * world near the block, and goes into the inventory instead; what does not fit is left at the player's feet. Experience
  * a machine lets out comes as orbs, as when it is mined.
+ * <p>
+ * A machine of two blocks (the Recycler) is taken up by its body whichever of them is clicked ({@code MachineIO.Part}).
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class WrenchRecovery {
@@ -67,6 +69,16 @@ public final class WrenchRecovery {
      */
     public static InteractionResult recover(ServerLevel level, BlockPos pos, ServerPlayer player, InteractionHand hand) {
         BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof dev.nookworks.machine.MachineIO.Part part) {
+            // a part of a machine whose body stands at another place (a Recycler's intake, the half at eye level): the
+            // machine is taken up by its body. Broken at the part, its body went as a door's lower half does under a hand
+            // that cannot harvest it - the Wrench is no pickaxe - dropping nothing, and the part's own loot is nothing:
+            // the Recycler was gone for good, only what was in it handed over (the bug hunt of 2026-12-10)
+            BlockPos body = part.body(state, pos);
+            if (!body.equals(pos) && level.getBlockState(body).is(state.getBlock())) {
+                return recover(level, body, player, hand);
+            }
+        }
         if (!state.is(PICKUP) || !level.mayInteract(player, pos)) {
             return InteractionResult.FAIL;
         }

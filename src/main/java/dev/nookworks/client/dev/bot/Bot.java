@@ -100,7 +100,11 @@ import net.neoforged.neoforge.common.Tags;
  *                                onfail drop|go, dusk on|off, chores on|off, nightout on|off, food N, turn N,
  *                                hands auto|human|script (auto, the default: the model's hands while
  *                                tools/vision/motion_live.py answers, the walker's own otherwise), handsync on|off
- *                                (the human hands wait for the model's answer)
+ *                                (the human hands wait for the model's answer), stepface on|off (up and down a
+ *                                step with the keys toward it, no side key alone or back key, one jump in line;
+ *                                off: as before A6, to compare), stepline on|off (on steps the view on the way's
+ *                                line, a step turned to only as it begins; off: A6's first rules), diagup on|off
+ *                                (a step up taken diagonally across a hillside's corner)
  *   bot guard | bot farm | bot stock   the home's upkeep, the field and pen, the larder: now, as a job
  * </pre>
  */
@@ -267,6 +271,7 @@ public final class Bot {
             }
         }
         watchHealth(player);
+        watchPickaxe(player);
         comeBack(mc, player);
         watchCompanion(mc);
         if (tick % 20 == 0) {
@@ -279,7 +284,15 @@ public final class Bot {
             }
             if (tick % 100 == 0) {
                 watchChores(mc, player);
+            }
+            if (tick % 10 == 0) {
                 watchTools(mc, player);
+            }
+            if (tick % 20 == 7) {
+                watchFood(mc, player);
+            }
+            if (tick % 100 == 53) {
+                watchLeftovers(mc, player);
             }
         }
         visionTick(mc);
@@ -357,6 +370,7 @@ public final class Bot {
         }
         if (result != Task.Result.RUNNING && current == task) {
             current = null;
+            markPause();
             task.cancel(mc);
             controls.stopMoving();
             boolean reflex = reflexTasks.remove(task);
@@ -617,11 +631,16 @@ public final class Bot {
             int thrown = minute.get("throws").getAsInt();
             double stuckS = minute.get("stuck").getAsDouble();
             int deaths = minute.get("deaths").getAsInt();
-            int score = dev.nookworks.dev.bot.VisionRules.looksRight(spins, jerks, flickers, thrown, stuckS, deaths);
+            double turnPerM = minute.has("turnPerM") ? minute.get("turnPerM").getAsDouble() : -1.0;
+            double walked = minute.has("walked") ? minute.get("walked").getAsDouble() : 0.0;
+            double stepTurnPerM = minute.has("stepTurnPerM") ? minute.get("stepTurnPerM").getAsDouble() : -1.0;
+            int score = dev.nookworks.dev.bot.VisionRules.looksRight(spins, jerks, flickers, thrown, stuckS, deaths, turnPerM, stepTurnPerM);
             event("vision", String.format(java.util.Locale.ROOT,
-                    "looks right %d/100 this minute: whirls %d, jerks %d, crouch flickers %d, throws %d, stuck %.0f s, deaths %d (under water %.0f s, dark %.0f s, steps refused %d)",
-                    score, spins, jerks, flickers, thrown, stuckS, deaths, minute.get("uw").getAsDouble(), minute.get("dark").getAsDouble(),
-                    Walker.vetoes));
+                    "looks right %d/100 this minute: whirls %d, jerks %d, crouch flickers %d, throws %d, stuck %.0f s, deaths %d, turned %s,"
+                            + " at steps %s (under water %.0f s, dark %.0f s, steps refused %d, walked %.0f m)",
+                    score, spins, jerks, flickers, thrown, stuckS, deaths, turnPerM < 0 ? "-" : String.format(java.util.Locale.ROOT, "%.1f deg/m", turnPerM),
+                    stepTurnPerM < 0 ? "-" : String.format(java.util.Locale.ROOT, "%.1f deg/m", stepTurnPerM),
+                    minute.get("uw").getAsDouble(), minute.get("dark").getAsDouble(), Walker.vetoes, walked));
         }
     }
 
@@ -645,7 +664,8 @@ public final class Bot {
             return;
         }
         // the eyes seeing it under water with a third of its air gone count as much as its own rule
-        if (dev.nookworks.dev.bot.VisionRules.needsAir(BotRules.needsAir(player.getAirSupply(), player.isUnderWater()),
+        if (dev.nookworks.dev.bot.VisionRules.needsAir(BotRules.needsAir(player.getAirSupply(), player.isUnderWater(),
+                        player.isUnderWater() && !MoveTasks.Surface.openAbove(mc, player, 3)),
                 dev.nookworks.client.dev.vision.VisionSignal.seen("uw"), dev.nookworks.client.dev.vision.VisionSignal.ageMs(),
                 player.getAirSupply(), player.getMaxAirSupply())) {
             if (!(current instanceof MoveTasks.Surface)) {
@@ -657,6 +677,13 @@ public final class Bot {
             return;
         }
         ignoredMobs.values().removeIf(until -> until < tick);
+        // any hostile within 16 in its sight, not only the nearest of them (one nearer out of sight hid a creeper in the
+        // open: round I)
+        Entity seen16 = BotRules.nearestInSight(player, hostiles(player, 16.0), 16.0);
+        if (seen16 != null) {
+            hostileSeenAt = tick; // whatever the reflexes do next (FoodRules.chased)
+            chaser = seen16;
+        }
         Entity threat = nearestHostile(player, 7.0);
         if (threat != null && ignoredMobs.containsKey(threat.getUUID()) && player.distanceTo(threat) > 2.5) {
             threat = null; // a fight just given up on (it could not be reached)
@@ -685,6 +712,14 @@ public final class Bot {
         // first evening with the user, 2026-10-21): it stands and fights instead, and runs only from a creeper, or from a
         // crowd. A skeleton shooting from further off is gone after rather than ignored.
         boolean fighting = current instanceof FightTasks.Attack || running();
+        if (current instanceof MoveTasks.Flee) {
+            // a run the walker's way (from a crowd, to eat in peace) with a creeper coming: the creeper's own run instead
+            Creeper coming = creeperComing(player);
+            if (coming != null) {
+                interrupt(mc, new MoveTasks.CreeperFlight(coming));
+                return;
+            }
+        }
         if (!fighting) {
             int crowd = hostilesWithin(player, 8.0);
             Entity creeper = nearestOf(player, Creeper.class, 5.0);
@@ -701,8 +736,14 @@ public final class Bot {
                     return;
                 }
             }
-            if (creeper != null) {
-                interrupt(mc, new MoveTasks.Flee(creeper.position(), 10.0));
+            // from a creeper coming (BotRules.creeperFlees): a straight run over open ground until clear of it - not out of
+            // the house at night for one outside it (above)
+            Creeper coming = creeperComing(player);
+            if (coming != null && leashed && !HomeTasks.inside(mc, coming.blockPosition())) {
+                coming = null;
+            }
+            if (coming != null) {
+                interrupt(mc, new MoveTasks.CreeperFlight(coming));
                 return;
             }
             if (crowd >= 3 && player.getHealth() <= 10.0F && threat != null) {
@@ -739,10 +780,186 @@ public final class Bot {
         if (threat == null && (current != null || walker.state() == Walker.State.MOVING)) {
             watchDark(mc, player);
         }
+        // a top-up waits for a pause when it is safe; a real need (food 6, hurt under 18) does not (the user, 2026-12-09) -
+        // but not while chased either: a mob within 16 in sight in the last three seconds, or a flight under way
+        Entity near16 = nearestHostile(player, 16.0);
+        int food = player.getFoodData().getFoodLevel();
+        boolean chased = running() || dev.nookworks.dev.bot.FoodRules.chased(tick - hostileSeenAt);
+        boolean hasFood = Inv.bestFood(player, food <= 4) >= 0;
         if (settings.eat && !(current instanceof ItemTasks.Eat) && !breathless(player) && player.getFoodData().needsFood()
-                && BotRules.wantsToEat(player.getFoodData().getFoodLevel(), player.getHealth(), nearestHostile(player, 16.0) != null, threat != null)
-                && Inv.bestFood(player, player.getFoodData().getFoodLevel() <= 4) >= 0 && walker.state() != Walker.State.PLANNING) {
+                && dev.nookworks.dev.bot.FoodRules.wantsToEat(food, player.getHealth(), near16 != null, chased, threat != null, pause())
+                && hasFood && walker.state() != Walker.State.PLANNING && tick - eatFailedAt > 100) {
             interrupt(mc, new ItemTasks.Eat(false));
+        } else if (settings.eat && hasFood && chaser != null && chaser.isAlive() && !running() && !(current instanceof ItemTasks.Eat)
+                && tick - runClearAt > 40 && dev.nookworks.dev.bot.FoodRules.runClear(food, player.getHealth(), chased, threat != null)
+                && !(chaser instanceof Creeper cr && BotRules.creeperClear(player.distanceTo(cr), player.hasLineOfSight(cr), cr.getSwelling(1.0F), 0))) {
+            // hurt and hungry with a mob after it: away out of its reach first, then the meal (solo trial 2 lifted food and
+            // ran by turns, a creeper following)
+            runClearAt = tick;
+            event("food", "hurt, food " + food + ", " + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(chaser.getType()).getPath()
+                    + " " + Math.round(player.distanceTo(chaser)) + " off and after it: runs clear before eating");
+            // from a creeper, its own run (the walker's way let one catch it and blow up, round J)
+            interrupt(mc, chaser instanceof Creeper ? new MoveTasks.CreeperFlight(chaser)
+                    : new MoveTasks.Flee(chaser.position(), dev.nookworks.dev.bot.FoodRules.RUN_CLEAR));
+        }
+    }
+
+    /** Cells that came back after their third break (BotRules.regrows): left alone for ten minutes, and why. */
+    private static final java.util.Map<BlockPos, String> regrows = new java.util.HashMap<>();
+    private static final java.util.Map<BlockPos, Long> regrowsAt = new java.util.HashMap<>();
+    /** Each cell broken lately: how often, and when first in the window. */
+    private static final java.util.Map<BlockPos, long[]> brokenAt = new java.util.HashMap<>();
+
+    /** A block broken (Acts.Breaker): the third time the same cell in five minutes, it is left alone, and said. */
+    static void noteBroken(Minecraft mc, BlockPos pos, net.minecraft.world.level.block.Block block) {
+        if (brokenAt.size() > 4000) {
+            brokenAt.values().removeIf(b -> tick - b[1] > BotRules.REGROW_WINDOW);
+        }
+        long[] b = brokenAt.computeIfAbsent(pos.immutable(), k -> new long[] {0, tick});
+        if (tick - b[1] > BotRules.REGROW_WINDOW) {
+            b[0] = 0;
+            b[1] = tick;
+        }
+        b[0]++;
+        if (!BotRules.regrows((int) b[0], tick - b[1], block instanceof net.minecraft.world.level.block.FallingBlock) || regrowing(pos) != null) {
+            return;
+        }
+        HallTasks.Excavate dig = HallTasks.running;
+        if (dig != null && dig.hall.box.contains(pos.getX(), pos.getY(), pos.getZ(), 1)) {
+            return; // a hall's own cells are its to dig, bridged and dug again as it goes (it has its own watch)
+        }
+        boolean lava = false;
+        boolean water = false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            var fluid = mc.level.getFluidState(pos.relative(d));
+            lava |= fluid.is(net.minecraft.tags.FluidTags.LAVA);
+            water |= fluid.is(net.minecraft.tags.FluidTags.WATER);
+        }
+        boolean own = walker.scaffold.contains(pos) || ownBlocks.containsKey(pos) || Inv.throwaway(new ItemStack(block));
+        String why = BotRules.regrowWhy(lava, water, own);
+        regrows.put(pos.immutable(), why);
+        regrowsAt.put(pos.immutable(), tick);
+        event("regrows", id(block) + " at " + pos.toShortString() + " broken " + b[0] + " times and back each time: " + why + " - left alone");
+    }
+
+    /** Why the cell is left alone (it came back after its third break), or null. */
+    static @Nullable String regrowing(BlockPos pos) {
+        Long at = regrowsAt.get(pos);
+        if (at == null) {
+            return null;
+        }
+        if (tick - at > 12000) {
+            regrowsAt.remove(pos);
+            regrows.remove(pos);
+            brokenAt.remove(pos);
+            return null;
+        }
+        return regrows.get(pos);
+    }
+
+    /** When it last ran clear of a mob to eat (FoodRules.runClear). */
+    private static long runClearAt = -100000;
+    /** When a hostile within 16 was last in its sight (FoodRules.chased), and which. */
+    private static long hostileSeenAt = -100000;
+    private static @Nullable Entity chaser;
+
+    /** When a job, or a leg of one, last came to an end (a pause, Bot.markPause). */
+    private static long pauseAt = -1000;
+
+    /** A job or a leg of one done (a hall's move, a stair's step, a block mined): a moment to eat or cook in. */
+    static void markPause() {
+        pauseAt = tick;
+    }
+
+    /** Whether it is at a pause: nothing to do (or only keeping a friend company), or a job or leg just done. */
+    /** Whether {@code t} is the job under way: not one inside another job, nor a reflex's. */
+    static boolean isCurrent(Task t) {
+        return current == t && !reflexTasks.contains(t);
+    }
+
+    /** The job queued next (null: none). */
+    static @Nullable Task queuedNext() {
+        return queue.peekFirst();
+    }
+
+    static boolean pause() {
+        return current == null && queue.isEmpty() || current instanceof Companion || tick - pauseAt <= 10;
+    }
+
+    private static long foodWatchAt = -100000;
+
+    /**
+     * At a pause: a furnace or crafting table a step set down and never took back - the step broken off (a meal begun as
+     * a reflex is not taken up again once a mob puts it aside) - taken back if it is near; one far off is let go.
+     */
+    private static void watchLeftovers(Minecraft mc, LocalPlayer player) {
+        if (ItemTasks.setDown.isEmpty() || !pause() || mc.gui.screen() != null || player.isDeadOrDying() || reflexTasks.contains(current)
+                || HallTasks.digging(current) || nearestHostile(player, 16.0) != null) {
+            return;
+        }
+        boolean idle = current == null && queue.isEmpty() || current instanceof Companion;
+        if (!idle) {
+            return;
+        }
+        Task t = ItemTasks.takeBack(mc, 0, 24.0);
+        if (t == null) {
+            return;
+        }
+        event("tidy", t.describe() + ": left standing by a step broken off");
+        if (current == null) {
+            queue.addFirst(t);
+        } else {
+            interrupt(mc, t);
+        }
+    }
+
+    /**
+     * The food sense between jobs and at pauses (FoodTasks): mushrooms passed on a walk picked when it has few meals, the
+     * raw food in the bag cooked when it has nothing else to do (or is short), and, short with nothing to make a meal of,
+     * the chests near looked into. With chores off too: a habit, not a chore.
+     */
+    private static void watchFood(Minecraft mc, LocalPlayer player) {
+        if (!settings.eat || player.getAbilities().instabuild || player.isDeadOrDying() || mc.gui.screen() != null || breathless(player)
+                || reflexTasks.contains(current) || nearestHostile(player, 16.0) != null || HallTasks.digging(current)
+                || current instanceof FoodTasks.Prep || current instanceof FoodTasks.Stock || queue.stream().anyMatch(t -> t instanceof FoodTasks.Prep)) {
+            return;
+        }
+        boolean night = BotRules.night(mc.level.getDefaultClockTime());
+        // a mushroom by the way (a walk, a mine trip, keeping a friend company), by day
+        if (!night && (current instanceof MoveTasks.Goto || current instanceof MoveTasks.Via || current instanceof WorkTasks.Mine
+                || current instanceof Companion) && walker.state() == Walker.State.MOVING) {
+            Task pick = FoodTasks.mushroomNear(mc, player);
+            if (pick != null) {
+                event("food", pick.describe() + " (meals " + Inv.meals(player) + ")");
+                interrupt(mc, pick);
+                return;
+            }
+        }
+        if (tick - foodWatchAt < 1200 || !pause()) {
+            return;
+        }
+        boolean idle = current == null && queue.isEmpty() || current instanceof Companion;
+        int meals = Inv.meals(player);
+        int raw = FoodTasks.raw(player);
+        boolean cook = dev.nookworks.dev.bot.FoodRules.cookNow(idle, true, raw, meals, 3) && !FoodTasks.cookResting(mc)
+                && FoodTasks.canCook(mc, player);
+        boolean stew = meals < 3 && !FoodTasks.stewResting(mc) && FoodTasks.canStew(player); // short: B1
+        boolean shortOf = meals == 0 && player.getFoodData().getFoodLevel() <= 14;
+        if (!cook && !stew && !shortOf) {
+            return;
+        }
+        foodWatchAt = tick;
+        java.util.Set<String> skip = new java.util.HashSet<>();
+        if (!shortOf) {
+            skip.add("chests"); // the chests only when short with nothing to make a meal of
+        }
+        Task t = new FoodTasks.Stock(Math.max(3, meals + (cook ? raw : 0)), skip);
+        event("food", (cook ? "cook the raw food" : stew ? "make stew" : "short of food: the chests near") + " at a pause (meals " + meals
+                + ", raw " + raw + ")");
+        if (idle) {
+            queue.addFirst(t);
+        } else {
+            interrupt(mc, t);
         }
     }
 
@@ -777,7 +994,23 @@ public final class Bot {
 
     /** Whether it is running from something (away, or to shelter). */
     private static boolean running() {
-        return current instanceof MoveTasks.Flee || current instanceof MoveTasks.Shelter;
+        return current instanceof MoveTasks.Flee || current instanceof MoveTasks.Shelter || current instanceof MoveTasks.CreeperFlight;
+    }
+
+    /** The nearest creeper to run from now (BotRules.creeperFlees), or null. */
+    private static @Nullable Creeper creeperComing(LocalPlayer player) {
+        Creeper best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (e instanceof Creeper c && c.isAlive() && !c.isInvisible()) {
+                double d = c.distanceTo(player);
+                if (d < 8.0 && d < bestD && BotRules.creeperFlees(d, player.hasLineOfSight(c), c.getSwelling(1.0F))) {
+                    bestD = d;
+                    best = c;
+                }
+            }
+        }
+        return best;
     }
 
     /** Where to go, bare handed or hurt, from a mob: home, the companion, away over dry land - or null, to stay put
@@ -933,11 +1166,61 @@ public final class Bot {
     }
 
     private static long toolTriedAt = -100000;
+    /** Whether a usable pickaxe was in the bag at the last look, and whether the last one since broke or wore out (a death's
+     *  empty bag is no loss: nothing broke). */
+    private static boolean hadPickaxe;
+    static boolean pickaxeLost;
+    private static boolean pickaxeWornLeft;
+    /** The uses left in the most worn usable pickaxe at the last look (one gone with few left broke; with many, it was put
+     *  away, given or taken). */
+    private static int pickaxeUsesLeft;
+
+    /** Kept every tick: whether the last usable pickaxe has just gone - worn out (and kept), or broken - not put away. */
+    private static void watchPickaxe(LocalPlayer player) {
+        if (player.isDeadOrDying()) {
+            hadPickaxe = false;
+            pickaxeLost = false;
+            return;
+        }
+        int left = Integer.MAX_VALUE;
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(net.minecraft.tags.ItemTags.PICKAXES) && !Inv.wornOut(s)) {
+                left = Math.min(left, s.getMaxDamage() - s.getDamageValue());
+            }
+        }
+        boolean has = left != Integer.MAX_VALUE;
+        if (has) {
+            hadPickaxe = true;
+            pickaxeLost = false;
+            pickaxeUsesLeft = left;
+        } else if (hadPickaxe) {
+            hadPickaxe = false;
+            pickaxeWornLeft = Inv.find(player, s -> s.is(net.minecraft.tags.ItemTags.PICKAXES)) >= 0;
+            pickaxeLost = pickaxeWornLeft || pickaxeUsesLeft <= 8;
+            event("tools", pickaxeWornLeft ? "its last pickaxe is worn out" : pickaxeLost ? "its last pickaxe broke"
+                    : "its last pickaxe is gone from the bag (put away or given, not broken)");
+        }
+    }
+
+    /** Whether the job under way needs a pickaxe now: a mine of stone or ore (not logs), a build or a clean-up. */
+    static boolean needsPickaxe(@Nullable Task t) {
+        if (t instanceof WorkTasks.Mine m) {
+            return m.needsPickaxe();
+        }
+        return t instanceof WorkTasks.Build || t instanceof WorkTasks.Cleanup;
+    }
+
+    /** Whether a lost pickaxe is about to be made again (watchTools): a mine with no tool for its block waits for it. */
+    static boolean pickaxeComing(LocalPlayer player) {
+        return pickaxeLost && tick - toolTriedAt >= 2400 && tool(player, "pickaxe", 3) != null;
+    }
 
     /**
-     * A pickaxe worn out (or none) in the middle of a job that breaks blocks (a build, a mine, a clean-up): a new one
-     * made from what it carries, and the job taken up again (the user, 2026-11-22: 「ツルハシ壊れたら自分で作らせて。
-     * こいつすぐ止まるんだけど」 - it went on by hand, a block a minute).
+     * A pickaxe broken or worn out in the middle of a job that needs one (a mine of stone or ore, a build, a clean-up): a
+     * new one made from what it carries, and the job taken up again (the user, 2026-11-22: 「ツルハシ壊れたら自分で作らせて。
+     * こいつすぐ止まるんだけど」 - it went on by hand, a block a minute). Said only when one really went
+     * ({@link BotRules#pickaxeRemake}).
      */
     private static void watchTools(Minecraft mc, LocalPlayer player) {
         if (paused || player.getAbilities().instabuild || player.isDeadOrDying() || tick - toolTriedAt < 2400
@@ -945,7 +1228,8 @@ public final class Bot {
                 || mc.gui.screen() != null) {
             return;
         }
-        if (Inv.find(player, s -> s.is(net.minecraft.tags.ItemTags.PICKAXES) && !Inv.wornOut(s)) >= 0) {
+        String say = BotRules.pickaxeRemake(needsPickaxe(current), pickaxeLost, pickaxeWornLeft);
+        if (say == null || Inv.find(player, s -> s.is(net.minecraft.tags.ItemTags.PICKAXES) && !Inv.wornOut(s)) >= 0) {
             return;
         }
         Task make = tool(player, "pickaxe", 3);
@@ -953,8 +1237,8 @@ public final class Bot {
             return;
         }
         toolTriedAt = tick;
-        event("tools", "no pickaxe left in the middle of " + current.describe() + ": making one");
-        player.connection.sendChat("ツルハシがこわれちゃった、新しいの作るね！");
+        event("tools", "its pickaxe " + (pickaxeWornLeft ? "wore out" : "broke") + " in the middle of " + current.describe() + ": making one");
+        player.connection.sendChat(say);
         interrupt(mc, make);
     }
 
@@ -1317,11 +1601,27 @@ public final class Bot {
         return e instanceof net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
     }
 
+    /** A hostile mob to mind: alive, not invisible, not one that leaves you be ({@link #calm}). */
+    static boolean hostileMob(Entity e) {
+        return e instanceof Enemy && e instanceof LivingEntity living && living.isAlive() && !e.isInvisible() && !calm(e);
+    }
+
+    /** Every hostile mob ({@link #hostileMob}) within {@code radius}. */
+    static List<Entity> hostiles(Entity player, double radius) {
+        List<Entity> found = new ArrayList<>();
+        for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (hostileMob(e) && e.distanceToSqr(player) < radius * radius) {
+                found.add(e);
+            }
+        }
+        return found;
+    }
+
     static @Nullable Entity nearestHostile(Entity player, double radius) {
         Entity best = null;
         double bestD = radius * radius;
         for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
-            if (e instanceof Enemy && e instanceof LivingEntity living && living.isAlive() && !e.isInvisible() && !calm(e)) {
+            if (hostileMob(e)) {
                 double d = e.distanceToSqr(player);
                 if (d < bestD) {
                     bestD = d;
@@ -1340,10 +1640,15 @@ public final class Bot {
         boolean creative = player.getAbilities().instabuild;
         ab.canBreak = !settings.breaking.equals("none");
         ab.mayBreak = (state, pos) -> mayBreak(mc, state, pos);
+        ab.whyNotBreak = (state, pos) -> whyNotBreak(mc, state, pos);
         ab.breakTicks = (state, pos) -> Inv.breakTicks(player, state, pos);
-        ab.placeBlocks = settings.place && !HallTasks.inHall(mc) ? Inv.throwawayCount(player) : 0; // no pillars in the hall
+        // no pillars in the hall - but out of the water: in a flooded shaft of its own by the hall (round F, a fresh room in
+        // the trial's aquifer) it bobbed for minutes, the shore out of reach without a block or two under it
+        boolean outOfWater = current instanceof MoveTasks.Surface;
+        ab.placeBlocks = settings.place && (outOfWater || !HallTasks.inHall(mc)) ? Inv.throwawayCount(player) : 0;
         ab.parkour = settings.parkour;
-        if (current instanceof MoveTasks.Surface) {
+        ab.diagonalUp = Walker.diagUp && Walker.stepFace && Walker.stepLine;
+        if (outOfWater) {
             ab.maxUnderwater = 32; // swimming for air: the nearest air, however far under (no worse than staying)
         }
         ab.canSprint = settings.sprint && (creative || player.getFoodData().getFoodLevel() > 6);
@@ -1366,7 +1671,11 @@ public final class Bot {
                         ? hall.moves.get(dig.index).section() * hall.sectionLength - 1 : -1;
                 ab.wall = p -> (hall.along(p) == -1 || hall.along(p) == edge) && !hall.doorway(p) && p.getY() > hall.box.y1() + 2;
             }
-            var walk = HallTasks.walkBounds(mc);
+            // the hall's grounds only for the hall's own work: after the room, a goto to the surface from its way in
+            // was kept below y 63 - it dug 26 blocks along the grounds' floor and failed (solo trial 2, 2026-12-10)
+            var walk = BotRules.keepToHall(HallTasks.running != null || HallTasks.holdsToGrounds(current)
+                    || queue.stream().anyMatch(HallTasks::holdsToGrounds)) ? HallTasks.walkBounds(mc) : null;
+            ab.boundsWhat = "the hall's grounds";
             BlockPos at = Walker.feetCell(player);
             if (walk != null && walk.isInside(at)) {
                 ab.bounds = walk; // in the hall's own places, it keeps to them: no way through the caves beside it
@@ -1406,15 +1715,56 @@ public final class Bot {
         for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
             if (e instanceof Enemy && e.isAlive() && e.distanceToSqr(player) < 32 * 32) {
                 ab.avoid.add(new Abilities.Avoid(e.position(), e instanceof Creeper ? 7.0 : 4.5, e instanceof Creeper ? 80.0 : 25.0));
+                if (e instanceof Creeper) {
+                    ab.avoid.add(new Abilities.Avoid(e.position(), BotRules.CREEPER_KEEP_OFF, BotRules.CREEPER_KEEP_OFF_COST));
+                }
             }
         }
         return ab;
+    }
+
+    /** The blocks it set down itself (a build's, a seal, a floor), and which: what is still there may be taken up again. */
+    private static final java.util.LinkedHashMap<BlockPos, net.minecraft.world.level.block.Block> ownBlocks = new java.util.LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<BlockPos, net.minecraft.world.level.block.Block> eldest) {
+            return this.size() > 8192;
+        }
+    };
+
+    /** A block it has just set down (WorkTasks.Build). */
+    static void setDownOwn(BlockPos pos, BlockState state) {
+        ownBlocks.put(pos.immutable(), state.getBlock());
+    }
+
+    /** Whether the block there is one it set down itself and is still there. */
+    static boolean ownBlock(BlockPos pos, BlockState state) {
+        return ownBlocks.get(pos) == state.getBlock() && !state.isAir();
+    }
+
+    /** What may stand in its own way's room and be cleared out of it: ground, rock, gravel and sand fallen in, a block of
+     *  the kinds it fills with (cobblestone, dirt), one it set down itself - not a chest, a door, a bed or a build's block. */
+    private static boolean clearableFromWay(BlockState state, BlockPos pos) {
+        return natural(state) || ownBlock(pos, state) || state.getBlock().asItem() instanceof net.minecraft.world.item.BlockItem
+                && Inv.throwaway(new ItemStack(state.getBlock())) || state.is(Tags.Blocks.GRAVELS) || state.is(BlockTags.SAND);
     }
 
     /** Whether the walker may break this block on its way: natural ground and rock by default, never a build. */
     static boolean mayBreak(Minecraft mc, BlockState state, BlockPos pos) {
         if (state.hasBlockEntity() || state.is(BlockTags.BEDS) || state.getDestroySpeed(mc.level, pos) < 0) {
             return false;
+        }
+        if (regrowing(pos) != null) {
+            return false; // it came back after its third break: dug no more (solo trial 2's 27-minute loop)
+        }
+        // its own stair or tunnel: what stands in it now is in its way out, and is cleared whatever the hall's rules say -
+        // in solo trial 1 the hall's seals shut the stair it had dug down to it, and no order, not even "set break any",
+        // got it out (2026-12-09)
+        if (!settings.breaking.equals("none") && WayBook.ways(mc).onWay(pos) && clearableFromWay(state, pos)) {
+            return true;
+        }
+        // a block it set down itself may be taken up again - but not one holding water or lava back
+        if (!settings.breaking.equals("none") && ownBlock(pos, state) && !dev.nookworks.dev.bot.Hall.wetBy(mc.level, pos)) {
+            return true;
         }
         var hall = HallTasks.active;
         if (hall != null && (settings.dry || HallTasks.nearWetZone(pos)) && HallTasks.inHall(mc) && dev.nookworks.dev.bot.Hall.wetBy(mc.level, pos)) {
@@ -1432,6 +1782,34 @@ public final class Bot {
             case "any" -> true;
             case "natural" -> natural(state) && !BotRules.underBuild(mc.level, pos, Bot::natural);
             default -> false;
+        };
+    }
+
+    /** Why {@link #mayBreak} says no to a block, in a few words, for a failed search's message (its branches in turn). */
+    static String whyNotBreak(Minecraft mc, BlockState state, BlockPos pos) {
+        String name = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        if (state.hasBlockEntity() || state.is(BlockTags.BEDS)) {
+            return "someone's " + name;
+        }
+        if (state.getDestroySpeed(mc.level, pos) < 0) {
+            return name + ", unbreakable";
+        }
+        String back = regrowing(pos);
+        if (back != null) {
+            return name + " came back after three breaks: " + back;
+        }
+        var hall = HallTasks.active;
+        if (hall != null && (settings.dry || HallTasks.nearWetZone(pos)) && HallTasks.inHall(mc) && dev.nookworks.dev.bot.Hall.wetBy(mc.level, pos)) {
+            return "kept dry: water or lava beside " + name;
+        }
+        if (hall != null && !hall.mayDig(pos) && HallTasks.inHall(mc)) {
+            return "the hall's walls, ceiling and floor";
+        }
+        return switch (settings.breaking) {
+            case "natural" -> !natural(state) ? (state.is(Tags.Blocks.ORES) ? "an ore, " + name : "not natural ground, " + name)
+                    : "someone's build over " + name;
+            case "none" -> "breaking is off";
+            default -> name;
         };
     }
 
@@ -1667,8 +2045,49 @@ public final class Bot {
             default -> throw new IllegalArgumentException("unknown bot command " + a[0]);
         };
         if (task != null) {
+            int want = settings.eat ? mealsFor(mc, player, a) : 0;
+            if (want > 0) {
+                queue.addLast(new FoodTasks.Prep(want, a[0], player.blockPosition()));
+            }
             queue.addLast(task);
         }
+    }
+
+    /** Meals a job asked for wants in the bag before it starts (FoodRules.mealsFor): the job's kind and length read from
+     *  its line, dusk from the clock (away from home). */
+    private static int mealsFor(Minecraft mc, LocalPlayer player, String[] a) {
+        int size = 0;
+        int radius = 0;
+        try {
+            switch (a[0]) {
+                case "stairdown" -> size = a.length > 1 ? Math.max(0, player.getBlockY() - Integer.parseInt(a[1])) : 16;
+                case "tunnel" -> size = a.length > 2 ? Integer.parseInt(a[2]) : 16;
+                case "excavate" -> size = 400;
+                case "mine" -> radius = a.length > 3 ? Integer.parseInt(a[3]) : 32;
+                default -> {
+                }
+            }
+        } catch (NumberFormatException e) {
+            size = 16;
+        }
+        if (a[0].equals("excavate") && a.length > 1 && (a[1].equals("plan") || a[1].equals("wet") || a[1].equals("door"))) {
+            return 0;
+        }
+        long time = Math.floorMod(mc.level.getDefaultClockTime(), 24000L);
+        boolean dusk = time >= 11000 && time < 13000 && (settings.home == null || !settings.home.closerThan(player.blockPosition(), 32));
+        if (dusk && (a[0].equals("goto") || a[0].equals("follow"))) {
+            // a walk at dusk is "going out" only away from home: none with no home known, none on the way home
+            BlockPos to = null;
+            try {
+                to = a[0].equals("goto") && a.length >= 3 ? (a.length >= 4 ? pos(a, 1) : new BlockPos(Integer.parseInt(a[1]), player.getBlockY(),
+                        Integer.parseInt(a[2]))) : null;
+            } catch (RuntimeException e) {
+                to = null;
+            }
+            dusk = settings.home != null && to != null && !settings.home.closerThan(to, 32)
+                    && to.distSqr(settings.home) > player.blockPosition().distSqr(settings.home);
+        }
+        return dev.nookworks.dev.bot.FoodRules.mealsFor(a[0], size, radius, dusk);
     }
 
     /** A job made when its turn comes (a bad one fails then, saying why), from a line read now. */
@@ -1784,6 +2203,9 @@ public final class Bot {
             case "dry" -> settings.dry = on;
             case "uptrips" -> settings.upTrips = on;
             case "handsync" -> HumanHands.sync = on;
+            case "stepface" -> Walker.stepFace = on;
+            case "stepline" -> Walker.stepLine = on;
+            case "diagup" -> Walker.diagUp = on;
             case "hands" -> {
                 HandsWatch.Mode mode = HandsWatch.Mode.parse(value);
                 if (mode == null) {
@@ -1943,6 +2365,9 @@ public final class Bot {
                     .put("hostile", e instanceof Enemy);
             if (e instanceof LivingEntity living) {
                 ej.put("health", living.getHealth());
+            }
+            if (e instanceof Enemy) {
+                ej.put("inSight", player.hasLineOfSight(e)); // what it saw, kept in a trial's samples (round I)
             }
             if (e instanceof net.minecraft.world.entity.item.ItemEntity item) {
                 ej.put("item", BuiltInRegistries.ITEM.getKey(item.getItem().getItem()) + " x" + item.getItem().getCount());

@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -312,30 +314,57 @@ final class Inv {
         return apple >= 0 ? apple : find(player, s -> s.is(Items.ENCHANTED_GOLDEN_APPLE));
     }
 
-    /** The inventory index of the best food to eat now, -1 for none. */
+    /**
+     * The inventory index of the best food to eat now, -1 for none: the cheap first, the precious kept for when it is
+     * hurt (dev.nookworks.dev.bot.FoodRules#pick, the user's word after solo trial 1, 2026-12-09), then the least waste.
+     * Raw meat, fish and potatoes are cooked first: raw pork made it ill (the user, too: 「ジャガイモは焼いて食べたら
+     * いいのに…」, 2026-11-22) - eaten raw only starving with nothing else.
+     */
     static int bestFood(LocalPlayer player, boolean starving) {
+        return bestFood(player, starving, player.getHealth() <= dev.nookworks.dev.bot.FoodRules.HURT);
+    }
+
+    static int bestFood(LocalPlayer player, boolean starving, boolean spend) {
         Inventory inv = player.getInventory();
-        int need = 20 - player.getFoodData().getFoodLevel();
-        int best = -1;
-        double bestScore = -Double.MAX_VALUE;
+        java.util.List<dev.nookworks.dev.bot.FoodRules.Option> options = new java.util.ArrayList<>();
+        java.util.Map<Item, Integer> counts = new java.util.HashMap<>();
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = inv.getItem(i);
+            if (nutrition(stack) > 0) {
+                counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+        }
+        boolean stew = FoodTasks.canStew(player);
+        boolean rawLeft = false;
+        boolean partsLeft = false;
         for (int i = 0; i < 36; i++) {
             ItemStack stack = inv.getItem(i);
             int n = nutrition(stack);
-            if (n <= 0 || harmful(stack) && !starving || stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
+            if (n <= 0) {
                 continue;
             }
-            if (HomeTasks.isRaw(stack)) {
-                continue; // raw meat, fish and potatoes are cooked first: raw pork made it ill (the user, too: 「ジャガイモは焼いて
-                          // 食べたらいいのに…」, 2026-11-22)
-            }
-            // as close to what is missing as possible, without much waste
-            double score = Math.min(n, need) - Math.max(0, n - need) * 0.3;
-            if (score > bestScore) {
-                bestScore = score;
-                best = i;
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            boolean part = stew && dev.nookworks.dev.bot.FoodRules.stewPart(id);
+            rawLeft |= HomeTasks.isRaw(stack);
+            partsLeft |= part;
+            options.add(new dev.nookworks.dev.bot.FoodRules.Option(i, id, n, counts.get(stack.getItem()), HomeTasks.isRaw(stack) || part,
+                    harmful(stack)));
+        }
+        // (a meal can be made of the raw food: stew of the mushrooms, or the meat cooked - the furnace looked for seldom)
+        boolean makeable = partsLeft || rawLeft && starving && FoodTasks.canCookCached(Minecraft.getInstance(), player);
+        return dev.nookworks.dev.bot.FoodRules.pick(options, 20 - player.getFoodData().getFoodLevel(), spend, starving, makeable);
+    }
+
+    /** Meals in the bag: food of 4 or more that it eats as it is (not raw, not harmful, not a golden apple). */
+    static int meals(LocalPlayer player) {
+        int n = 0;
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (nutrition(s) >= 4 && !harmful(s) && !HomeTasks.isRaw(s) && !s.is(Items.GOLDEN_APPLE) && !s.is(Items.ENCHANTED_GOLDEN_APPLE)) {
+                n += s.getCount();
             }
         }
-        return best;
+        return n;
     }
 
     static double armor(ItemStack stack) {

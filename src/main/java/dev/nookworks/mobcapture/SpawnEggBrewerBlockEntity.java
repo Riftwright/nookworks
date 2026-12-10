@@ -255,7 +255,9 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
             return;
         }
         if (++brewer.progress < BREW_TIME) {
-            brewer.setChanged(); // so a save part way through keeps the progress
+            // so a save part way through keeps the progress - saved only: what it holds, all its comparator reading, did
+            // not change, so the blocks beside it are not told every tick of a brew (as the machines)
+            dev.nookworks.machine.MachineBlockEntity.savePower(brewer);
             return;
         }
         brewer.progress = 0;

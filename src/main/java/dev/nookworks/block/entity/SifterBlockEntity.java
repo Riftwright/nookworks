@@ -269,6 +269,13 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
      * ({@link OutputRetry}). Returns true when nothing is left waiting.
      */
     private boolean flushOutputs(ServerLevel level, BlockPos pos) {
+        boolean any = false;
+        for (int slot : OUTPUT_SLOTS) {
+            any |= !this.items.get(slot).isEmpty();
+        }
+        if (!any) {
+            return true; // nothing sifted: nothing to do, whatever the redstone says (a try that found nothing leaves it as due)
+        }
         // stopped by redstone, what it has sifted waits in it, as a machine's does (MachineBlockEntity.holdsOutput)
         boolean due = !this.holdsOutput(level, pos) && this.outputRetry.due(level);
         boolean clear = true;

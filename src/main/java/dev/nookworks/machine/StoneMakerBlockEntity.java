@@ -107,8 +107,9 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
         maker.flush(server, pos);
         Item product = maker.product();
         if (product == null) {
-            maker.status = maker.idleOrHeld(OUTPUT); // the lava, or what cools it, not in: the status line says which go in
-            savePower(maker);
+            // the lava, or what cools it, not in: the status line says which go in. Nothing else changed: power coming in
+            // is saved as it comes (MachineBlockEntity's onEnergyChanged), and the chunk was marked unsaved every idle tick
+            maker.status = maker.idleOrHeld(OUTPUT);
             return;
         }
         ItemStack held = maker.items.get(OUTPUT);

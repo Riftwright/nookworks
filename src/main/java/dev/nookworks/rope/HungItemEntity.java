@@ -832,9 +832,15 @@ public class HungItemEntity extends Entity {
             return InteractionResult.FAIL; // taking it down is breaking it, which a hit asks the same of (skipAttackInteraction)
         }
         if (this.level() instanceof ServerLevel level) {
+            if (HeldClick.repeats(player)) {
+                return dev.nookworks.block.Clicks.REFUSED; // the button held on from putting it out, or picking its berries
+            }
             ItemStack stack = this.drops();
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false, Prediction.PREDICTED);
+            } else {
+                // off the hand, as berries taken off a Hook: in it, the next click hung the thing up again
+                dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
             }
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.6F, 1.3F);
             this.discard();
@@ -888,6 +894,7 @@ public class HungItemEntity extends Entity {
         if (this.level() instanceof ServerLevel level) {
             if (putOut) {
                 this.lanternTo(level, unlit, false, SoundEvents.CANDLE_EXTINGUISH);
+                HeldClick.mark(player); // unlit, the same click would take it down
             } else {
                 this.lanternTo(level, lit, true, Lanterns.useLighter(held, player, hand));
             }
@@ -1197,6 +1204,7 @@ public class HungItemEntity extends Entity {
                         Mth.randomBetween(level.getRandom(), 0.8F, 1.2F));
                 this.setVine(length, this.berriesMask() & ~(1 << piece));
                 level.gameEvent(GameEvent.BLOCK_CHANGE, at, GameEvent.Context.of(player));
+                HeldClick.mark(player); // bare, the same click would take the vine down
             } else if (feed) {
                 this.setVine(length, this.berriesMask() | 1 << piece);
                 level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, at, 15);

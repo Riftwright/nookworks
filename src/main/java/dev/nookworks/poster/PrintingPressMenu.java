@@ -40,7 +40,7 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
     public static final int DATA_PHOTO = DATA_TEXT + LabelText.MAX / 2;
     public static final int DATA_COUNT = DATA_PHOTO + 3;
     public static final int BUTTON_PRINT = 0;
-    /** Negative, so it can never be mistaken for a design (those are 1 and up). */
+    /** Negative, so it can never be mistaken for a design (those are 1000 and up). */
     public static final int BUTTON_REDSTONE = -1;
     /** Starts the letter labels' text over; the letters follow, one button each: {@link #letterButton}. */
     public static final int BUTTON_TEXT_CLEAR = -2;
@@ -49,6 +49,11 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
     private static final int BUTTON_PHOTO_SIZE = -300;
     /** Chooses (or, chosen already, lets go of) a photo: this, less its number. */
     private static final int BUTTON_PHOTO = -1000;
+    /**
+     * Chooses (or, chosen already, lets go of) a design: this, plus its place in {@link #designs()}. Clear of the tabs'
+     * buttons (20-39) and nookTechnology's (100-119): counted from 1, the posters at 20 and 21 opened and shut tabs.
+     */
+    private static final int BUTTON_DESIGN = 1000;
 
     public static final int PAPER_X = 8;
     public static final int PAPER_Y = 20;
@@ -206,6 +211,11 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
         return BUTTON_PHOTO - number;
     }
 
+    /** The button that chooses the entry at {@code index} of {@link #designs()}. */
+    public static int designButton(int index) {
+        return BUTTON_DESIGN + index;
+    }
+
     /** The button that prints the photo at {@code size}. */
     public static int sizeButton(Photo.Size size) {
         return BUTTON_PHOTO_SIZE - Photo.SIZES.indexOf(size);
@@ -273,7 +283,7 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
             this.press.setRunning(!this.press.running(), player);
             return true;
         }
-        int index = id - 1;
+        int index = id - BUTTON_DESIGN;
         if (index < 0 || index >= this.designs.size()) {
             return false;
         }

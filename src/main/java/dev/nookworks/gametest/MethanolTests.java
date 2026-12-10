@@ -172,7 +172,10 @@ final class MethanolTests {
                 && helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK,
                         helper.absolutePos(byTank.above(3)), Direction.EAST) != null, "the Condenser shows it on its sides, not underneath");
 
-        BlockPos byPipe = new BlockPos(5, 2, 1);
+        // every tower inside the arena (7 by 7), where the test's chunks are kept ticking: the far tank stood at x 7 and the
+        // looped line at z 10, in the gap beside it, now and then in a chunk nothing kept ticking - where no pipe carries
+        // anything, and 'no methanol down a line that runs to the Distiller too' held without being tried (2026-12-10)
+        BlockPos byPipe = new BlockPos(4, 2, 1);
         helper.setBlock(byPipe.below(), Blocks.CHEST);
         tower(helper, byPipe);
         BlockPos far = byPipe.above(3).east(2);
@@ -205,7 +208,7 @@ final class MethanolTests {
                 "nothing beside it: in its tank, none bottled: " + fourth.methanolStored());
 
         // a line from the Condenser down to the Distiller, a tank at its foot: no methanol into it
-        BlockPos looped = new BlockPos(1, 2, 10);
+        BlockPos looped = new BlockPos(4, 2, 4);
         helper.setBlock(looped.below(), Blocks.CHEST);
         tower(helper, looped);
         for (int y = 0; y <= 3; y++) {

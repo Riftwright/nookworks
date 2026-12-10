@@ -196,10 +196,19 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
             tank.below = BlockCapabilityCache.create(
                     Capabilities.Fluid.BLOCK, server, pos.below(), Direction.UP);
         }
-        ResourceHandler<FluidResource> target = server.getBlockEntity(pos.below()) instanceof CopperTankBlockEntity under
-                ? under.fluidHandler() : tank.below.getCapability();
-        if (target != null && DrawRights.mayMove(server, pos, tank, pos.below(), server.getBlockEntity(pos.below()))) {
-            Move.transfer(tank.fluid, target, tank.resource(), Math.min(POUR, tank.amount()));
+        BlockEntity there = server.getBlockEntity(pos.below());
+        ResourceHandler<FluidResource> target = there instanceof CopperTankBlockEntity under ? under.fluidHandler() : tank.below.getCapability();
+        if (target != null && DrawRights.mayMove(server, pos, tank, pos.below(), there)) {
+            int amount = Math.min(POUR, tank.amount());
+            // Into a tank of ours or a pipe's buffer, the room is known as NeoForge's insert counts it (capacity less what
+            // it holds): poured no more than that, in one transaction - asked for more, Move.transfer had it refused in
+            // part, rolled back and poured the room in a second - and not at all into one that is full, as a tank over a
+            // full one, every tick, opened a transaction to move nothing (the performance pass, 2026-12-10).
+            int room = there instanceof CopperTankBlockEntity under ? CAPACITY - under.amount()
+                    : there instanceof FluidPipeBlockEntity pipe ? pipe.roomThrough(target) : amount;
+            if (Math.min(amount, room) > 0) {
+                Move.transfer(tank.fluid, target, tank.resource(), Math.min(amount, room));
+            }
         }
     }
 

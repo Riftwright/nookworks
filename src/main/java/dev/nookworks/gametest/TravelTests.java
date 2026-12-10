@@ -548,6 +548,16 @@ final class TravelTests {
         end.removeBlock(elsewhere.above(), false);
         end.removeBlock(elsewhere, false);
         end.removeBlock(chest, false);
+        // the End is the whole server's: the ledge, and the frames and floors of the doors set down elsewhere, are taken
+        // away again, so that the test can be run again (-PrepeatTests: frame bricks left in the ledge's room were
+        // "someone's build" to the next run, whose first door then went elsewhere, facing another way; 2026-12-10)
+        for (BlockPos stood : new BlockPos[] {door, besideIt, elsewhere}) {
+            for (BlockPos cell : BlockPos.betweenClosed(stood.offset(-5, -2, -5), stood.offset(5, 4, 5))) {
+                if (end.getBlockState(cell).is(Blocks.STONE_BRICKS)) {
+                    end.removeBlock(cell, false);
+                }
+            }
+        }
         forgetAllDoors(helper.getLevel());
         helper.succeed();
     }

@@ -58,6 +58,7 @@ final class ClickTests {
         NookworksGameTests.test("a_refused_click_sets_nothing_down", ClickTests::aRefusedClickSetsNothingDown);
         NookworksGameTests.test("machines_take_nothing_by_a_click", ClickTests::machinesTakeNothingByAClick);
         NookworksGameTests.test("hand_worked_blocks_take_by_a_click", ClickTests::handWorkedBlocksTakeByAClick);
+        NookworksGameTests.test("the_oil_press_says_which_seeds_it_will_not_press", ClickTests::theOilPressSaysWhichSeedsItWillNotPress);
         NookworksGameTests.test("toggles_switch_whatever_is_held", ClickTests::togglesSwitchWhateverIsHeld);
         NookworksGameTests.test("the_wrench_turns_an_empty_valve", ClickTests::theWrenchTurnsAnEmptyValve);
     }
@@ -124,7 +125,7 @@ final class ClickTests {
                 ModBarter.BARTER_TERMINAL.get());
         var held = List.of(Items.COAL, Items.RAW_IRON, Items.IRON_ORE, Items.GOLD_INGOT);
         for (int i = 0; i < machines.size(); i++) {
-            BlockPos pos = new BlockPos(1 + 2 * i, 2, 1);
+            BlockPos pos = new BlockPos(1 + 2 * (i % 3), 2, 1 + 3 * (i / 3)); // inside the arena (7 by 7): not at x 7, in the gap
             helper.setBlock(pos, machines.get(i));
             ItemStack stack = new ItemStack(held.get(i), 3);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -136,6 +137,42 @@ final class ClickTests {
             check(helper, result instanceof InteractionResult.TryEmptyHandInteraction,
                     machines.get(i).getName().getString() + ": the click goes on to its screen, got " + result);
         }
+        done(helper, player);
+    }
+
+    /**
+     * Wheat seeds held to an Oil Press: the click did nothing and said nothing, and the press looked broken (a review,
+     * 2026-12-10). It says these seeds do not press; they stay in the hand and the press is as it was. Only for seeds
+     * (c:seeds) it has no pressing for: pumpkin seeds still go in, a stick is said nothing, a block is still set against it.
+     */
+    private static void theOilPressSaysWhichSeedsItWillNotPress(GameTestHelper helper) {
+        List<net.minecraft.network.chat.Component> said = new java.util.ArrayList<>();
+        ServerPlayer player = MockPlayers.hearing(helper, GameType.SURVIVAL, said);
+        Vec3 aside = helper.absoluteVec(new Vec3(0.5, 8, 0.5));
+        player.snapTo(aside.x, aside.y, aside.z);
+        BlockPos pos = new BlockPos(1, 2, 1);
+        helper.setBlock(pos, ModOil.OIL_PRESS.get());
+        OilPressBlockEntity press = helper.getBlockEntity(pos, OilPressBlockEntity.class);
+
+        click(helper, player, new ItemStack(Items.STICK, 2), pos, Direction.UP);
+        check(helper, said.isEmpty() && player.getMainHandItem().getCount() == 2, "a stick: nothing said, nothing taken: " + said);
+
+        click(helper, player, new ItemStack(Items.WHEAT_SEEDS, 5), pos, Direction.UP);
+        check(helper, said.size() == 1 && said.getLast().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                && words.getKey().equals("nookworks.oil_press.seeds_do_not_press"), "wheat seeds: these do not press: " + said);
+        check(helper, player.getMainHandItem().is(Items.WHEAT_SEEDS) && player.getMainHandItem().getCount() == 5,
+                "and they stay in the hand: " + player.getMainHandItem());
+        check(helper, press.getItem(OilPressBlockEntity.INPUT).isEmpty() && press.getItem(OilPressBlockEntity.CAKE).isEmpty()
+                && press.stored() == 0, "the press as it was: " + press.getItem(OilPressBlockEntity.INPUT));
+
+        click(helper, player, new ItemStack(Items.PUMPKIN_SEEDS, 3), pos, Direction.UP);
+        check(helper, said.size() == 1, "pumpkin seeds: nothing more said: " + said);
+        check(helper, player.getMainHandItem().isEmpty() && press.getItem(OilPressBlockEntity.INPUT).is(Items.PUMPKIN_SEEDS)
+                && press.getItem(OilPressBlockEntity.INPUT).getCount() == 3, "and they went in: " + press.getItem(OilPressBlockEntity.INPUT));
+
+        click(helper, player, new ItemStack(Blocks.COBBLESTONE), pos, Direction.EAST);
+        check(helper, helper.getBlockState(pos.east()).is(Blocks.COBBLESTONE) && said.size() == 1,
+                "a block is set against the press as before: " + helper.getBlockState(pos.east()));
         done(helper, player);
     }
 

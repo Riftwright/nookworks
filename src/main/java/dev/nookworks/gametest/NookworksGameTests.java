@@ -80,6 +80,8 @@ public final class NookworksGameTests {
         BotRulesTests.register();
         BotDigTests.register();
         BotHallTests.register();
+        BotTrialTests.register();
+        BotFoodTests.register();
         LineTests.register();
         FeatureTests.register();
         PlayTests.register();
@@ -139,6 +141,7 @@ public final class NookworksGameTests {
         RecipeChoiceTests.register();
         CameraTests.register();
         FrameTests.register();
+        BugHunt3Tests.register();
         BiodieselTests.register();
         EndSeedTests.register();
         WarpAnchorTests.register();
@@ -190,7 +193,15 @@ public final class NookworksGameTests {
         QuestSupportTests.register();
         CopperTankColumnTests.register();
         R27FixTests.register();
+        Bug2KitchenTests.register();
+        MenuFuzzTests.register();
         SettingsScreenTests.register();
+        B1BugTests.register();
+        B4HuntTests.register();
+        B6HuntTests.register();
+        H1TwoBlockTests.register();
+        PerfTests.register(); // benchmarks: run only when -PonlyTests names them (perf_)
+        B7ClientTests.register();
     }
 
     public static void register(IEventBus modEventBus) {
@@ -203,6 +214,7 @@ public final class NookworksGameTests {
         ForeignBlockTests.listen(modEventBus); // stand-ins for another mod's blocks, in GameTest runs only
         CarryTests.listen(modEventBus); // a stand-in block entity that wants a word in being carried
         OtherModCableTests.listen(modEventBus); // stand-ins for another mod's cables and stores
+        PerfTests.listen(modEventBus); // the benchmarks' timers, in a run that names them only
         modEventBus.addListener(NookworksGameTests::onRegisterTests);
         NeoForge.EVENT_BUS.addListener(NookworksGameTests::watchdog);
     }
@@ -273,11 +285,15 @@ public final class NookworksGameTests {
         needs(() -> Features.enabled("kitchen"), TableSettingTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), KitchenTapTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), R27FixTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("kitchen"), Bug2KitchenTests.NEED_KITCHEN);
         needs(() -> Features.enabled("liquid_experience"), R27FixTests.NEED_LIQUID_EXPERIENCE);
+        needs(() -> Features.enabled("mob_bottle"), B4HuntTests.NEED_MOB_BOTTLE);
         needs(() -> Features.enabled("kitchen"), "an_egg_fries_in_a_furnace_smoker_or_the_frying_pan",
                 "the_iron_pot_boils_eggs_and_the_pan_rolls_tamagoyaki", "egg_dishes_fill_as_the_table_says");
         needs(() -> Features.enabled("dark_matter"), "cooked_food_chars_into_dark_matter");
         needs(() -> Features.enabled("recycling"), RecyclingTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("recycling"), B1BugTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("recycling"), H1TwoBlockTests.NEED_RECYCLING);
         // the Crusher grinds wheat and bread into the kitchen's flour and breadcrumbs only with the kitchen on
         needs(() -> Features.enabled("kitchen"), "sorting_tags_match_the_machines",
                 "compressor_takes_any_ninefold_recipe"); // brown rice packs into a Rice Bale, the kitchen's
@@ -355,6 +371,9 @@ public final class NookworksGameTests {
             if (!onlyPrefixes.isEmpty() && onlyPrefixes.stream().noneMatch(name::startsWith)) {
                 return;
             }
+            if (name.startsWith(PerfTests.PREFIX) && !PerfTests.wanted()) {
+                return; // a benchmark, not a check: only when named (-PonlyTests=perf_)
+            }
             if (repeats > 1) {
                 for (int i = 0; i < repeats; i++) {
                     String copy = name + "_again_" + i;
@@ -366,7 +385,7 @@ public final class NookworksGameTests {
             // Where the Dock-a-Daemon Doors stand, and the If, are the whole server's, as are the recipes the recipe choice's
             // test adds for a while: each of their tests runs alone, in a batch of its own.
             Holder<TestEnvironmentDefinition<?>> own = name.startsWith("daemon_door_") || name.startsWith("if_")
-                    || name.startsWith("recipe_choice_")
+                    || name.startsWith("recipe_choice_") || name.startsWith(PerfTests.PREFIX)
                     ? event.registerEnvironment(Nookworks.id(name)) : null;
             Holder<TestEnvironmentDefinition<?>> batch = own != null ? own
                     : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners

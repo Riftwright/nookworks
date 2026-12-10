@@ -121,12 +121,22 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     private EditBox letters;
     /** Set while the box is being filled in from the press, so that is not sent back. */
     private boolean syncing;
+    /**
+     * What was typed here is on its way to the press, which has yet to say it back: until it does, the press's older
+     * text is not put over the box being typed in.
+     */
+    private boolean awaiting;
+    /** Ticks the box has waited so; past {@link #AWAITS}, what the press says is someone else's, typed over ours. */
+    private int waited;
+    private static final int AWAITS = 40;
     /** Which page is open. Follows what the press is set to; a tab changes both. */
     private Page page = Page.POSTERS;
     /** Rows of photos scrolled past (more than nine with two cameras). */
     private int photoScroll;
     /** Ticks left before the page follows the press again after a tab was clicked (the server has yet to answer). */
     private int settling;
+    /** The screen has been laid out once: its page was taken from the press then. */
+    private boolean opened;
 
     public PrintingPressScreen(PrintingPressMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176, PrintingPressMenu.INVENTORY_Y + 82);
@@ -136,7 +146,10 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     @Override
     protected void init() {
         super.init();
-        this.page = pageOf(this.menu.selected());
+        if (!this.opened) { // not again when the window is resized: the page being looked at stays
+            this.page = pageOf(this.menu.selected());
+            this.opened = true;
+        }
         this.menu.labelPage = this.page == Page.LABELS;
         this.printButton = this.addRenderableWidget(new SteelButton(this.leftPos + 8, this.topPos + ROW_Y, 54, DISPLAY_H, this.printLabel(),
                 () -> this.press(PrintingPressMenu.BUTTON_PRINT)));
@@ -172,6 +185,8 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         if (this.syncing) {
             return;
         }
+        this.awaiting = true;
+        this.waited = 0;
         this.press(PrintingPressMenu.BUTTON_TEXT_CLEAR);
         for (char c : value.toCharArray()) {
             this.press(PrintingPressMenu.letterButton(c));
@@ -213,10 +228,16 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         }
         this.menu.labelPage = this.page == Page.LABELS;
         this.letters.visible = this.page == Page.LABELS;
-        if (!this.letters.isFocused() && !this.text().equals(this.menu.labelText())) {
-            this.syncing = true; // someone else typed, or the screen has just opened
+        if (this.text().equals(this.menu.labelText())) {
+            this.awaiting = false; // the press says what the box says
+        } else if (!this.letters.isFocused() || !this.awaiting || ++this.waited >= AWAITS) {
+            // someone else typed, or the screen has just opened. A box being typed in follows too, unless what it
+            // differs by is its own letters on their way: with two players at one press each kept their own text in
+            // the box, and the labels printed said the other's
+            this.syncing = true;
             this.letters.setValue(this.menu.labelText());
             this.syncing = false;
+            this.awaiting = false;
         }
         this.printButton.setMessage(this.printLabel());
         // off for a photo that cannot print, whatever is loaded: kept from this player, gone, or photos turned off
@@ -234,9 +255,9 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         return isLabels(selected) ? Page.LABELS : PrintingPressBlockEntity.PHOTO.equals(selected) ? Page.PHOTOS : Page.POSTERS;
     }
 
-    /** Selects (or, chosen already, unselects) the entry {@code id}: button ids are the menu's index, plus one. */
+    /** Selects (or, chosen already, unselects) the entry {@code id}: by the menu's button for its place in the list. */
     private void choose(Identifier id) {
-        this.press(this.menu.designs().indexOf(id) + 1);
+        this.press(PrintingPressMenu.designButton(this.menu.designs().indexOf(id)));
     }
 
     /** A page opened by a tab while a copy is being made: it stays shown, not the job's, until the job ends. */
@@ -789,7 +810,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 boolean camera = this.minecraft.player.getInventory().hasAnyMatching(stack -> stack.is(ModItems.CAMERA.get()));
                 Component why = Component.translatable(camera ? "gui.nookworks.printing_press.no_photos" : "gui.nookworks.printing_press.no_camera");
                 int y = GRID_Y + 6;
-                for (var line : this.font.split(why, COLUMNS * CELL + BAR_W)) {
+                for (var line : MachineStyle.wrap(this.font, why, COLUMNS * CELL + BAR_W)) { // between words: 、 began a line
                     graphics.text(this.font, line, GRID_X + 2, y, MachineStyle.DIM, false);
                     y += this.font.lineHeight + 1;
                 }

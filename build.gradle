@@ -185,6 +185,14 @@ neoForge {
             if (project.hasProperty('repeatTests')) {
                 systemProperty 'nookworks.repeatTests', project.property('repeatTests').toString()
             }
+            // -PmenuFuzzRounds=200 -PonlyTests=menu_fuzz_ clicks each screen at random for that many rounds (6 in the suite)
+            if (project.hasProperty('menuFuzzRounds')) {
+                systemProperty 'nookworks.menuFuzzRounds', project.property('menuFuzzRounds').toString()
+            }
+            // -PperfJfr (with -PonlyTests=perf_): a flight recording of the run, sampled every millisecond, into build/perf.jfr
+            if (project.hasProperty('perfJfr')) {
+                jvmArguments.add '-XX:StartFlightRecording:settings=profile,jdk.ExecutionSample#period=1ms,dumponexit=true,filename=' + project.file('build/perf.jfr').absolutePath
+            }
         }
 
         data {

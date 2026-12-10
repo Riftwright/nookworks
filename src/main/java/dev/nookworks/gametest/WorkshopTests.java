@@ -588,7 +588,7 @@ final class WorkshopTests {
         helper.setBlock(pot.above(3), ModVentilation.BRICK_FLUE.get());
         helper.setBlock(pot.above(4), ModVentilation.STONE_BRICK_CHIMNEY.get());
         helper.setBlock(pot.above(5), ModVentilation.STONE_BRICK_CHIMNEY.get());
-        BlockPos other = new BlockPos(6, 2, 2);
+        BlockPos other = new BlockPos(5, 2, 2); // the duct set beside its flue inside the arena (7 by 7), not at x 7 in the gap
         helper.setBlock(other, ModCooking.IRON_POT.get());
         helper.setBlock(other.above(2), ModVentilation.RANGE_HOOD.get());
         helper.setBlock(other.above(3), ModVentilation.DUCT.get());

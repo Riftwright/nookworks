@@ -387,8 +387,13 @@ public final class TiedLoads {
                     level.playSound(null, load.getX(), load.getY() + 0.5, load.getZ(), SoundEvents.SHEARS_SNIP, SoundSource.PLAYERS, 1.0F, 1.0F);
                     load.spawnAtLocation(level, rope, 0.5F); // cut: the rope falls off
                     stack.hurtAndBreak(1, player, hand);
-                } else if (!player.hasInfiniteMaterials() && !player.getInventory().add(rope)) {
-                    player.drop(rope, false, Prediction.PREDICTED);
+                } else if (!player.hasInfiniteMaterials()) {
+                    if (!player.getInventory().add(rope)) {
+                        player.drop(rope, false, Prediction.PREDICTED);
+                    } else {
+                        // off the hand, as berries taken off a Hook: in it, the next click tied the block up again
+                        dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
+                    }
                 }
             }
             return InteractionResult.SUCCESS;

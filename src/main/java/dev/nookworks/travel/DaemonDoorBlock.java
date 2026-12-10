@@ -199,7 +199,8 @@ public class DaemonDoorBlock extends DoorBlock implements EntityBlock {
 
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new DaemonDoorBlockEntity(pos, state) : null;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new DaemonDoorBlockEntity(pos, state)
+                : new dev.nookworks.block.entity.UpperHalfBlockEntity(pos, state); // the door's is the lower half's
     }
 
     /** Opened where it would lead somewhere but stands in no wall, it says it must be set into one. */

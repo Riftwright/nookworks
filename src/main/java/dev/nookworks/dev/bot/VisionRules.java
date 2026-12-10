@@ -51,6 +51,27 @@ public final class VisionRules {
     }
 
     /**
+     * As {@link #vetoStep(Floor, int, int, int, long)}, but never on a floor whose top is not whole ({@code partialFloor}:
+     * a stair block, a slab - the rays land on its lower half and read the step's height empty), nor on a column of the
+     * way being followed down ({@code planned}). In solo trial 1 (2026-12-09) every step down a stair was refused or
+     * held back: 13-15 s for seven steps, the view swinging, and off the stair's side. Lava seen is refused all the same.
+     */
+    public static boolean vetoStep(@Nullable Floor floor, int x, int y, int z, long nowMs, boolean partialFloor, boolean planned) {
+        if (floor == null || nowMs - floor.frameMs() > MAX_AGE_MS) {
+            return false;
+        }
+        char c = floor.at(x, y, z);
+        return c == 'L' || c == 'E' && !partialFloor && !planned;
+    }
+
+    /** Whether a block's top is whole (a full block's, a top slab's): a floor the eyes read right. Not a stair, a bottom
+     *  slab, a path or farmland's lower top, nor air. */
+    public static boolean wholeTop(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos p) {
+        var s = level.getBlockState(p);
+        return net.minecraft.world.level.block.Block.isFaceFull(s.getCollisionShape(level, p), net.minecraft.core.Direction.UP);
+    }
+
+    /**
      * Whether to make for air now: the bot's own rule (air low and under water), or the eyes seeing it under water with a
      * third of its air gone - the drownings of #3 came with two reflexes taking turns while it was plainly under water.
      */
@@ -68,7 +89,37 @@ public final class VisionRules {
      * (back-and-forth turns), crouch flickers, things thrown, seconds stuck (walking into a wall), deaths seen.
      */
     public static int looksRight(int spins, int jerks, int flickers, int thrown, double stuckSeconds, int deaths) {
-        double s = 100.0 - 10.0 * spins - 5.0 * jerks - 5.0 * flickers - 2.0 * thrown - stuckSeconds / 3.0 - 25.0 * deaths;
+        return looksRight(spins, jerks, flickers, thrown, stuckSeconds, deaths, -1.0);
+    }
+
+    /** Degrees of turning per metre walked that a walk may take (a winding way, a look at what is passed) unmarked. */
+    public static final double TURN_PER_M_OK = 10.0;
+
+    /**
+     * As {@link #looksRight(int, int, int, int, double, int)}, with the view's turning per metre walked in the minute
+     * ({@code turnPerMetre}, below 0 when it walked too little to count): two points off for each degree a metre over
+     * {@link #TURN_PER_M_OK}, at most 40. Whirls and jerks miss steady looking about - in solo trial 1 (2026-12-09) a walk
+     * turned 748 degrees over 54 m and a swim 2107 over 51 m, and both minutes scored 90-100.
+     */
+    public static int looksRight(int spins, int jerks, int flickers, int thrown, double stuckSeconds, int deaths, double turnPerMetre) {
+        return looksRight(spins, jerks, flickers, thrown, stuckSeconds, deaths, turnPerMetre, -1.0);
+    }
+
+    /** Degrees of turning per metre on steps up and down that pass unmarked: facing each step's middle on a hillside's
+     *  zigzag costs some (A6's walks: 13-26 deg/m), a turn round at a step far more (61 on a walk that jumped beside a
+     *  notch nine times). */
+    public static final double STEP_TURN_PER_M_OK = 25.0;
+
+    /**
+     * As above, with the view's turning per metre on steps up and down in the minute ({@code stepTurnPerMetre}, below 0
+     * when it went too little on steps to count): a point off for each degree a metre over {@link #STEP_TURN_PER_M_OK},
+     * at most 20 (A6: in solo trial 1, 27 of 41 rises turned more than 90 degrees, some on the spot).
+     */
+    public static int looksRight(int spins, int jerks, int flickers, int thrown, double stuckSeconds, int deaths, double turnPerMetre,
+            double stepTurnPerMetre) {
+        double s = 100.0 - 10.0 * spins - 5.0 * jerks - 5.0 * flickers - 2.0 * thrown - stuckSeconds / 3.0 - 25.0 * deaths
+                - Math.min(40.0, 2.0 * Math.max(0.0, turnPerMetre - TURN_PER_M_OK))
+                - Math.min(20.0, Math.max(0.0, stepTurnPerMetre - STEP_TURN_PER_M_OK));
         return (int) Math.round(Math.max(0.0, Math.min(100.0, s)));
     }
 }

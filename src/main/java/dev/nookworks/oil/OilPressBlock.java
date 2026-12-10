@@ -48,9 +48,11 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.neoforged.neoforge.common.Tags;
 
 /**
- * See {@link OilPressBlockEntity}. Right-click with seeds to load it, with a glass bottle or a bucket to pour oil off,
+ * See {@link OilPressBlockEntity}. Right-click with seeds to load it (seeds it does not press, it says so), with a glass
+ * bottle or a bucket to pour oil off,
  * and with an empty hand to turn the handle (sneak to take the oil cakes out, or just to look at how it is doing).
  */
 public class OilPressBlock extends MachineBlock {
@@ -128,6 +130,14 @@ public class OilPressBlock extends MachineBlock {
         ItemStack filled = stack.is(Items.GLASS_BOTTLE) ? new ItemStack(ModOil.VEGETABLE_OIL_BOTTLE.get())
                 : stack.is(Items.BUCKET) ? new ItemStack(ModOil.VEGETABLE_OIL_BUCKET.get()) : ItemStack.EMPTY;
         if (filled.isEmpty()) {
+            if (stack.is(Tags.Items.SEEDS) && !press.canPlaceItem(OilPressBlockEntity.INPUT, stack)) {
+                // seeds it presses no oil from (wheat, beetroot): said, where the click did nothing and said nothing and the
+                // press looked broken (a review, 2026-12-10). Seeds only: anything else held is none of the press's business.
+                if (!level.isClientSide()) {
+                    player.sendOverlayMessage(Component.translatable("nookworks.oil_press.seeds_do_not_press"));
+                }
+                return Clicks.REFUSED;
+            }
             // Seeds go in; anything else in hand is used as on any block, and the handle is left alone.
             InteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
             return result instanceof InteractionResult.TryEmptyHandInteraction && !stack.isEmpty() ? InteractionResult.PASS : result;

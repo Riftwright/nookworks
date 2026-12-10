@@ -282,11 +282,16 @@ final class MoveTasks {
                 Bot.walker.go(Goal.awayFrom(this.from.x, this.from.z, this.distance,
                         (x, y, z) -> dev.nookworks.dev.bot.BotRules.dry(level, x, y, z)));
             }
+            this.log.measure(mc);
             Bot.walker.tick(mc, c);
             c.sprint = true;
             return switch (Bot.walker.state()) {
-                case DONE -> Result.DONE;
+                case DONE -> {
+                    this.log.said("done", this.describe());
+                    yield Result.DONE;
+                }
                 case FAILED -> {
+                    this.log.said("failed", this.describe());
                     Bot.fail(Bot.walker.failure());
                     yield Result.FAILED;
                 }
@@ -296,7 +301,200 @@ final class MoveTasks {
 
         @Override
         public void cancel(Minecraft mc) {
+            this.log.said("put aside", this.describe());
             Bot.walker.stop(mc);
+        }
+
+        private final FlightLog log = new FlightLog();
+    }
+
+    /** How a flight looked (event "flight"): its length, how far it got, how much it turned and how long it stood - a
+     *  run that turns back and forth or stands looks wrong on camera, and the turning per metre is what shows it. */
+    static final class FlightLog {
+        private int ticks;
+        private int still;
+        private double walked;
+        private double turned;
+        private @org.jspecify.annotations.Nullable Vec3 last;
+        private float lastYaw;
+        private boolean reported;
+
+        void measure(Minecraft mc) {
+            var p = mc.player;
+            if (this.last != null) {
+                double dx = p.getX() - this.last.x;
+                double dz = p.getZ() - this.last.z;
+                double step = Math.sqrt(dx * dx + dz * dz);
+                this.walked += step;
+                this.still += step < 0.02 ? 1 : 0;
+                this.turned += Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - this.lastYaw));
+            }
+            this.last = p.position();
+            this.lastYaw = p.getYRot();
+            this.ticks++;
+        }
+
+        void said(String how, String what) {
+            if (this.reported) {
+                return;
+            }
+            this.reported = true;
+            Bot.event("flight", String.format(java.util.Locale.ROOT, "%s, %s: %d ticks, walked %.1f m, turned %.0f deg (%s), stood %d ticks",
+                    what, how, this.ticks, this.walked, this.turned,
+                    this.walked < 1.0 ? "-" : String.format(java.util.Locale.ROOT, "%.1f deg/m", this.turned / this.walked), this.still));
+        }
+    }
+
+    /**
+     * A run from a creeper (BotRules.creeperFlees): sprinting along a straight line of open ground away from it
+     * (BotRules.fleeLine), a leg of up to 12 blocks at a time, each picked from where the creeper is then and keeping
+     * to the way it ran if that is still open, until it is clear (BotRules.creeperClear). It runs it itself, as a
+     * person does - turned round quickly, on as it turns, heading for a point on along its line (BotRules.fleeAim), a
+     * jump at each step up (BotRules.fleeJump), a new line at a wall or when held, picked standing - not by the walker:
+     * the walker's way 10 off the creeper's first place took it down into a pit and up its far side, cell by cell, and
+     * its steps up and step ends held it up to 60 ticks with the creeper lit beside it; it blew up beside NookAI in three
+     * runs of three (round J, 2026-12-10). Nothing is broken or set down on the way. Walled in with no straight line, it
+     * takes the walker's way over any ground on its own side of the creeper, on the walker's own hands (quick to set off).
+     */
+    static final class CreeperFlight implements Task {
+        private static final int MAX_LEGS = 12;
+        private final int id;
+        private Vec3 at;
+        private float heading = Float.NaN;
+        private dev.nookworks.dev.bot.BotRules.@Nullable FleeLine line;
+        private boolean walkerLeg;
+        private int legs;
+        private int legTicks;
+        private Vec3 checkAt = Vec3.ZERO;
+        private int sinceCheck;
+        private int stalls;
+        private int unseen;
+        private int bumped;
+        private boolean wantLine = true;
+        private final FlightLog log = new FlightLog();
+
+        CreeperFlight(Entity creeper) {
+            this.id = creeper.getId();
+            this.at = creeper.position();
+        }
+
+        @Override
+        public String describe() {
+            return "run from a creeper at " + BlockPos.containing(this.at).toShortString();
+        }
+
+        @Override
+        public Result tick(Minecraft mc, Controls c) {
+            this.log.measure(mc);
+            LocalPlayer player = mc.player;
+            Entity e = mc.level.getEntity(this.id);
+            if (!(e instanceof net.minecraft.world.entity.monster.Creeper creeper) || !creeper.isAlive()) {
+                return this.end(mc, c, "done (it is gone)");
+            }
+            this.at = creeper.position();
+            double d = player.distanceTo(creeper);
+            boolean sight = player.hasLineOfSight(creeper);
+            this.unseen = sight ? 0 : this.unseen + 1;
+            if (dev.nookworks.dev.bot.BotRules.creeperClear(d, sight, creeper.getSwelling(1.0F), this.unseen)) {
+                return this.end(mc, c, String.format(java.util.Locale.ROOT, "done (%.0f off%s)", d, sight ? "" : ", out of sight"));
+            }
+            // held: a new line from where it is (not while it turns round at a leg's start)
+            this.legTicks++;
+            boolean stalled = false;
+            if (++this.sinceCheck >= dev.nookworks.dev.bot.BotRules.FLEE_STALL_TICKS) {
+                double moved = Math.hypot(player.getX() - this.checkAt.x, player.getZ() - this.checkAt.z);
+                stalled = this.legTicks > dev.nookworks.dev.bot.BotRules.FLEE_GRACE && dev.nookworks.dev.bot.BotRules.fleeStalled(moved, this.sinceCheck);
+                this.checkAt = player.position();
+                this.sinceCheck = 0;
+                if (stalled) {
+                    this.stalls++;
+                    Bot.event("flight", String.format(java.util.Locale.ROOT, "held at %s (the creeper %.0f off): a new line from here",
+                            player.blockPosition().toShortString(), d));
+                }
+            }
+            // against a wall on the ground (a two-high one, or a corner its body caught): a new line at once
+            this.bumped = player.horizontalCollision && player.onGround() ? this.bumped + 1 : 0;
+            if (!this.walkerLeg && this.line != null && dev.nookworks.dev.bot.BotRules.fleeBumped(this.bumped)) {
+                this.bumped = 0;
+                this.stalls++;
+                stalled = true;
+                this.heading = Float.NaN; // not the way it ran into
+                Bot.event("flight", String.format(java.util.Locale.ROOT, "ran into a wall at %s (the creeper %.0f off): a new line from here",
+                        player.blockPosition().toShortString(), d));
+            }
+            double[] aim = this.line == null ? null : dev.nookworks.dev.bot.BotRules.fleeAim(this.line, player.getX(), player.getZ());
+            boolean legDone = this.walkerLeg ? Bot.walker.state() != Walker.State.MOVING && Bot.walker.state() != Walker.State.PLANNING
+                    : this.line == null || aim[2] >= this.line.run() - 1.0;
+            this.wantLine |= legDone || stalled;
+            // a line is picked standing: picked in a jump, from the cell its feet were passing, it ran at a wall two high
+            // as if from its top (round J)
+            boolean standing = player.onGround() || player.isInWater() || player.onClimbable();
+            if (this.wantLine && standing) {
+                this.wantLine = false;
+                if (++this.legs > MAX_LEGS) {
+                    return this.end(mc, c, String.format(java.util.Locale.ROOT, "given up after %d legs (%.0f off)", MAX_LEGS, d));
+                }
+                this.legTicks = 0;
+                this.line = dev.nookworks.dev.bot.BotRules.fleeLine(mc.level, Walker.feetCell(player), creeper.getX(), creeper.getZ(),
+                        dev.nookworks.dev.bot.BotRules.FLEE_LEG, this.heading);
+                this.walkerLeg = this.line == null;
+                if (this.line != null) {
+                    Bot.walker.stop(mc);
+                    this.heading = this.line.yaw();
+                    aim = dev.nookworks.dev.bot.BotRules.fleeAim(this.line, player.getX(), player.getZ());
+                } else {
+                    var level = mc.level;
+                    double cx = creeper.getX();
+                    double cz = creeper.getZ();
+                    double mx = player.getX();
+                    double mz = player.getZ();
+                    Bot.event("flight", "no straight line off: away over any ground, on its own side of it");
+                    Bot.walker.go(Goal.awayFrom(cx, cz, 16.0, (x, y, z) -> dev.nookworks.dev.bot.BotRules.dry(level, x, y, z)
+                            && dev.nookworks.dev.bot.BotRules.awaySide(cx, cz, mx, mz, x, z)), false, false, true);
+                }
+            }
+            if (this.walkerLeg) {
+                Bot.walker.tick(mc, c);
+                c.sprint = true;
+                return Result.RUNNING;
+            }
+            if (this.line == null) {
+                return Result.RUNNING; // in the air at the start: a line once it lands
+            }
+            // run the line: toward a point on along it, set off as it turns, sprint once facing, a jump at a step up
+            double tx = aim[0];
+            double tz = aim[1];
+            float bearing = (float) Math.toDegrees(Math.atan2(-(tx - player.getX()), tz - player.getZ()));
+            float off = net.minecraft.util.Mth.wrapDegrees(bearing - player.getYRot());
+            if (dev.nookworks.dev.bot.BotRules.fleeQuickTurn(off)) {
+                c.face(bearing, c.walkPitch);
+            } else {
+                c.headFor(player, tx, tz);
+            }
+            c.forward = dev.nookworks.dev.bot.BotRules.fleeForward(off);
+            c.back = false;
+            c.left = false;
+            c.right = false;
+            c.sneak = false;
+            c.sprint = dev.nookworks.dev.bot.BotRules.fleeSprint(off);
+            c.jump = player.onGround() && c.forward
+                    && dev.nookworks.dev.bot.BotRules.fleeJump(mc.level, Walker.feetCell(player), player.getX(), player.getZ(), player.getYRot());
+            return Result.RUNNING;
+        }
+
+        private Result end(Minecraft mc, Controls c, String how) {
+            Bot.walker.stop(mc);
+            c.stopMoving();
+            this.log.said(how + ", " + this.legs + " leg" + (this.legs == 1 ? "" : "s") + (this.stalls == 0 ? "" : " (" + this.stalls + " held)"),
+                    this.describe());
+            return Result.DONE;
+        }
+
+        @Override
+        public void cancel(Minecraft mc) {
+            this.log.said("put aside", this.describe());
+            Bot.walker.stop(mc);
+            Bot.controls.stopMoving();
         }
     }
 
@@ -461,6 +659,85 @@ final class MoveTasks {
 
         private @Nullable Goal shore;
         private java.util.@Nullable List<BlockPos> route;
+        /** Ticks pressed against the way with no headway, and the ticks left of sinking to the bottom of a low way. */
+        private int stuck;
+        private int sinking;
+        private @Nullable Vec3 lastPos;
+        /** The walk to the shore: from where, how long; and whether it climbs out on a block of its own instead. */
+        private @Nullable BlockPos shoreFrom;
+        private int shoreTicks;
+        private boolean climbing;
+        private boolean climbSaid;
+        private int climbTicks;
+
+        /**
+         * Out of water it cannot walk out of (a flooded shaft or pocket, the shore's path along the bottom not followed): a
+         * block set into the top water cell under it from a jump against a wall, then stood on - as a person climbs out.
+         * In round F's check NookAI bobbed for minutes in a flooded hole of its own by a fresh room in the trial's aquifer,
+         * its head in the air of a hole over it. Null when there is no room over the water or nothing to set it against.
+         */
+        private @Nullable Result climbOut(Minecraft mc, Controls c, LocalPlayer player) {
+            var level = mc.level;
+            BlockPos col = player.blockPosition();
+            BlockPos top = null;
+            for (int dy = -1; dy <= 2 && top == null; dy++) {
+                BlockPos q = col.above(dy);
+                if (PathWorld.water(level.getBlockState(q)) && !PathWorld.water(level.getBlockState(q.above()))) {
+                    top = q;
+                }
+            }
+            if (top == null) {
+                // set already (no water at the top of the column now): landed on it, out
+                if (this.climbTicks == 0 || ++this.climbTicks > 200) {
+                    return null;
+                }
+                if (player.onGround() && !player.isInWater()) {
+                    return Result.DONE;
+                }
+                c.jump = false;
+                return Result.RUNNING;
+            }
+            BlockPos up1 = top.above();
+            BlockPos up2 = top.above(2);
+            if (!level.getBlockState(up1).getCollisionShape(level, up1).isEmpty() || !level.getBlockState(up2).getCollisionShape(level, up2).isEmpty()) {
+                return null; // no room to stand over it
+            }
+            net.minecraft.core.Direction face = null;
+            BlockPos against = null;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockPos n = top.relative(d);
+                if (level.getBlockState(n).isFaceSturdy(level, n, d.getOpposite())) {
+                    against = n;
+                    face = d.getOpposite();
+                    break;
+                }
+            }
+            if (against == null) {
+                return null;
+            }
+            if (++this.climbTicks > 200) {
+                return null;
+            }
+            if (!Inv.holdItem(mc, Inv::throwaway, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE))) {
+                return null;
+            }
+            // against the wall (the bump lifts a body out of water), jump held; with the feet over the cell's top, the
+            // block set against the wall's face
+            Vec3 wall = Vec3.atCenterOf(against);
+            c.lookAt(player, new Vec3(wall.x, top.getY() + 0.5, wall.z));
+            c.forward = true;
+            c.jump = true;
+            c.sneak = false;
+            if (player.getY() > top.getY() + 1.02 && Inv.throwaway(player.getMainHandItem())) {
+                Vec3 hit = Vec3.atCenterOf(against).add(face.getStepX() * 0.5, 0, face.getStepZ() * 0.5);
+                Acts.useOn(mc, against, face, hit);
+                if (!this.climbSaid) {
+                    this.climbSaid = true;
+                    Bot.event("reflex", "out of the water: a block set down at " + top.toShortString() + " to stand on");
+                }
+            }
+            return Result.RUNNING;
+        }
 
         /** Through the water, cell by cell, to the nearest cell with air over it (a breath): the cells to swim, or null. */
         private static java.util.@Nullable List<BlockPos> swimRoute(Minecraft mc, BlockPos from) {
@@ -495,14 +772,41 @@ final class MoveTasks {
         public Result tick(Minecraft mc, Controls c) {
             LocalPlayer player = mc.player;
             var level = mc.level;
+            if (this.climbing && player.getAirSupply() > 60) {
+                Result r = this.climbOut(mc, c, player);
+                if (r != null) {
+                    return r;
+                }
+                this.climbing = false;
+                if (!player.isUnderWater()) {
+                    Bot.fail("could not climb out of the water here");
+                    return Result.FAILED;
+                }
+            }
             if (!player.isUnderWater() && player.getAirSupply() >= player.getMaxAirSupply() / 2) {
                 // breathing again: out onto dry land, or the water takes it under again as soon as it stops
-                if (!player.isInWater() || this.shore != null && Bot.walker.state() == Walker.State.FAILED) {
+                if (!player.isInWater()) {
                     return Result.DONE;
                 }
                 if (this.shore == null) {
                     this.shore = Goal.near(player.blockPosition(), 16.0, (x, y, z) -> dev.nookworks.dev.bot.BotRules.dry(level, x, y, z));
                     Bot.walker.go(this.shore);
+                    this.shoreFrom = player.blockPosition();
+                    this.shoreTicks = 0;
+                }
+                // the shore's way failed, or five seconds of it with no headway: it climbs out where it is
+                if (Bot.walker.state() == Walker.State.FAILED || ++this.shoreTicks > 100 && this.shoreFrom != null
+                        && player.blockPosition().closerThan(this.shoreFrom, 2.5)) {
+                    Bot.walker.stop(mc);
+                    this.climbing = true;
+                    this.climbTicks = 0;
+                    Bot.event("reflex", "the shore is out of reach from the water: climbs out here");
+                    Result r = this.climbOut(mc, c, player);
+                    if (r != null) {
+                        return r;
+                    }
+                    this.climbing = false;
+                    return Result.DONE;
                 }
                 if (!Bot.walker.isFor(this.shore)) {
                     Bot.walker.go(this.shore);
@@ -528,6 +832,29 @@ final class MoveTasks {
                     this.route.remove(0);
                     next = Vec3.atCenterOf(this.route.get(0));
                 }
+                // pressed against the way's roof with no headway (its head against the rock of a way two high, the stroke
+                // stopped by the bump): it lets go, sinks to the bottom of the way and strokes in flat. In round F's check
+                // it hung against one cobblestone with air four cells on until it had 2 hearts left.
+                double moved = this.lastPos == null ? 1.0 : player.position().distanceTo(this.lastPos);
+                this.lastPos = player.position();
+                this.stuck = moved < 0.03 ? this.stuck + 1 : 0;
+                if (this.stuck >= 6 && this.sinking == 0) {
+                    this.sinking = 24;
+                    Bot.event("reflex", "no headway under water: sinks to the bottom of the way and swims in flat");
+                }
+                if (this.sinking > 0) {
+                    this.sinking--;
+                    BlockPos nc = this.route.get(0);
+                    c.lookAt(player, new Vec3(nc.getX() + 0.5, nc.getY() + 0.1, nc.getZ() + 0.5));
+                    c.sneak = true; // down in water
+                    c.jump = false;
+                    c.forward = this.sinking < 12;
+                    c.sprint = this.sinking < 12;
+                    if (this.sinking == 0) {
+                        this.stuck = 0;
+                    }
+                    return Result.RUNNING;
+                }
                 c.lookAt(player, next);
                 c.forward = true;
                 c.sprint = true; // the swimming stroke
@@ -547,8 +874,13 @@ final class MoveTasks {
 
         /** Water straight up to air within eight blocks (not rock over it). */
         private static boolean openAbove(Minecraft mc, LocalPlayer player) {
+            return openAbove(mc, player, 9);
+        }
+
+        /** Water straight up to air within {@code blocks} (not rock over it). */
+        static boolean openAbove(Minecraft mc, LocalPlayer player, int blocks) {
             BlockPos.MutableBlockPos p = player.blockPosition().mutable();
-            for (int i = 0; i < 9; i++) {
+            for (int i = 0; i < blocks; i++) {
                 p.move(0, 1, 0);
                 var s = mc.level.getBlockState(p);
                 if (!PathWorld.water(s)) {

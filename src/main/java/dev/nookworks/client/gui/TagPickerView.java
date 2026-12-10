@@ -93,8 +93,6 @@ public final class TagPickerView {
     private final Runnable changed;
     private final List<SteelButton> registers = new ArrayList<>();
     private @Nullable SteelButton back;
-    private int left;
-    private int top;
     private int scroll;
     private boolean draggingBar;
     /** The scrollbar is held this far below its thumb's top. */
@@ -117,14 +115,24 @@ public final class TagPickerView {
         this.changed = changed;
     }
 
+    /**
+     * The screen's corner as it stands now, not as it stood when the buttons were made: an open tab in a narrow window
+     * moves the panel left after that (ScreenTabs.fit), and the list, kept where the panel had been, stood off it.
+     */
+    private int left() {
+        return this.screen.getLeftPos();
+    }
+
+    private int top() {
+        return this.screen.getTopPos();
+    }
+
     private static Font font() {
         return Minecraft.getInstance().font;
     }
 
     /** Its buttons made again, for a screen at ({@code left}, {@code top}): each handed to {@code add} (addRenderableWidget). */
     public void init(int left, int top, Consumer<AbstractWidget> add) {
-        this.left = left;
-        this.top = top;
         this.registers.clear();
         for (int i = 0; i < this.destinations.size(); i++) {
             int destination = i;
@@ -203,9 +211,9 @@ public final class TagPickerView {
                 continue;
             }
             TagPicker.Place place = places.get(i);
-            int x = this.left + LIST_X + (place.column() == TagPicker.Place.RIGHT ? LIST_W - HALF_W : 0);
+            int x = this.left() + LIST_X + (place.column() == TagPicker.Place.RIGHT ? LIST_W - HALF_W : 0);
             button.setX(x);
-            button.setY(this.top + BUTTONS_Y + place.row() * BUTTON_PITCH);
+            button.setY(this.top() + BUTTONS_Y + place.row() * BUTTON_PITCH);
             button.setWidth(place.column() == TagPicker.Place.WHOLE ? LIST_W : HALF_W);
             button.visible = open;
         }
@@ -247,27 +255,27 @@ public final class TagPickerView {
 
     /** The thumb's top on the screen, for the lines shown. */
     private int thumbTop() {
-        return this.top + LIST_Y + (ROWS * ROW_H - this.thumbH()) * this.scroll / Math.max(1, this.maxScroll());
+        return this.top() + LIST_Y + (ROWS * ROW_H - this.thumbH()) * this.scroll / Math.max(1, this.maxScroll());
     }
 
     /** On the scrollbar, a pixel wider each side than it is drawn: it is thin. */
     private boolean onBar(double mouseX, double mouseY) {
-        double x = mouseX - this.left - LIST_X;
-        double y = mouseY - this.top - LIST_Y;
+        double x = mouseX - this.left() - LIST_X;
+        double y = mouseY - this.top() - LIST_Y;
         return this.picker.open() && this.maxScroll() > 0 && x >= LIST_W - BAR_W - 1 && x < LIST_W + 1 && y >= 0 && y < ROWS * ROW_H;
     }
 
     /** Puts the thumb's top {@link #barGrab} above the pointer, as near as a line allows. */
     private void dragBar(double mouseY) {
         int free = ROWS * ROW_H - this.thumbH();
-        double f = free <= 0 ? 0 : (mouseY - this.barGrab - this.top - LIST_Y) / free;
+        double f = free <= 0 ? 0 : (mouseY - this.barGrab - this.top() - LIST_Y) / free;
         this.scroll = Math.max(0, Math.min((int) Math.round(f * this.maxScroll()), this.maxScroll()));
     }
 
     /** The list line under the pointer - 0 for the mod, 1 on for the sample's tags in order - or -1. */
     private int rowAt(double mouseX, double mouseY) {
-        double x = mouseX - this.left - LIST_X;
-        double y = mouseY - this.top - LIST_Y;
+        double x = mouseX - this.left() - LIST_X;
+        double y = mouseY - this.top() - LIST_Y;
         if (!this.picker.open() || x < 0 || x >= LIST_W - BAR_W - 1 || y < 0 || y >= ROWS * ROW_H) {
             return -1;
         }
@@ -334,8 +342,8 @@ public final class TagPickerView {
 
     /** Whether it took the wheel: over the list while open, a line a notch. */
     public boolean mouseScrolled(double x, double y, double scrollY) {
-        double lx = x - this.left - LIST_X;
-        double ly = y - this.top - LIST_Y;
+        double lx = x - this.left() - LIST_X;
+        double ly = y - this.top() - LIST_Y;
         if (this.picker.open() && lx >= 0 && lx < LIST_W && ly >= 0 && ly < ROWS * ROW_H) {
             this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.maxScroll()));
             return true;
@@ -355,11 +363,11 @@ public final class TagPickerView {
         }
         Slot sample = this.sampleSlot();
         if (sample != null) {
-            MachineStyle.filterSlot(g, this.left + sample.x - 1, this.top + sample.y - 1);
+            MachineStyle.filterSlot(g, this.left() + sample.x - 1, this.top() + sample.y - 1);
         }
         Font font = font();
-        int x = this.left + LIST_X;
-        int y = this.top + LIST_Y;
+        int x = this.left() + LIST_X;
+        int y = this.top() + LIST_Y;
         int h = ROWS * ROW_H;
         MachineStyle.well(g, x - 1, y - 1, LIST_W + 2, h + 2);
         String mod = this.picker.sampleMod();
@@ -409,7 +417,7 @@ public final class TagPickerView {
     /** Words in the list's well, dim, wrapped to its width from {@code from} down (Japanese between words), as far as it goes. */
     private void hint(GuiGraphicsExtractor g, Component hint, int x, int from) {
         List<FormattedCharSequence> lines = MachineStyle.wrap(font(), hint, LIST_W - 8);
-        for (int i = 0; i < lines.size() && from + i * 10 + 8 <= this.top + LIST_Y + ROWS * ROW_H; i++) {
+        for (int i = 0; i < lines.size() && from + i * 10 + 8 <= this.top() + LIST_Y + ROWS * ROW_H; i++) {
             g.text(font(), lines.get(i), x + 4, from + i * 10, MachineStyle.DIM, false);
         }
     }
@@ -476,8 +484,8 @@ public final class TagPickerView {
             return lines;
         }
         Slot sample = this.sampleSlot();
-        if (sample != null && !sample.hasItem() && mouseX >= this.left + sample.x - 1 && mouseX < this.left + sample.x + 17
-                && mouseY >= this.top + sample.y - 1 && mouseY < this.top + sample.y + 17) {
+        if (sample != null && !sample.hasItem() && mouseX >= this.left() + sample.x - 1 && mouseX < this.left() + sample.x + 17
+                && mouseY >= this.top() + sample.y - 1 && mouseY < this.top() + sample.y + 17) {
             lines.add(Component.translatable("gui.nookworks.sorter.picker.sample.tooltip"));
         }
         return lines;

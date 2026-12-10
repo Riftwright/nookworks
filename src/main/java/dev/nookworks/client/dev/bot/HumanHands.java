@@ -59,6 +59,9 @@ final class HumanHands {
      * crept by a bin in about half the ticks, and the view was still in 13-22 % of walking ticks (people 39 %).
      */
     private static final float CREEP = 1.0F;
+    /** The least turn a tick toward a step the view is turned to and still far off (A6): 80 degrees a second, a person's
+     *  unhurried turn to a step (the model, pressed on a notch's riser, held its view 65 degrees off for five seconds). */
+    private static final float STEP_TURN_MIN = 4.0F;
     private static boolean aimingYaw;
     private static boolean aimingPitch;
     /**
@@ -69,6 +72,8 @@ final class HumanHands {
      * jerk rule took for a bot's (8 a run).
      */
     private static @Nullable Vec3 heldLook;
+    /** Whether the last tick's look was a stair up's line (Walker.lineAhead). */
+    private static boolean onLineStair;
     static final double LOOK_ON = 7.0;
     private static final double BEND = 25.0;
     /** Blocks a second at a sprint (the intent's pace on a clear straight). */
@@ -325,11 +330,26 @@ final class HumanHands {
      * next step and the hotbar slot of its tool (-1 none) - told to the model, its press not let through while walking.
      */
     static boolean drive(Minecraft mc, LocalPlayer p, Controls c, Step step, Vec3 look, Vec3 toward, double wayLeft,
-            boolean edge, double horizontal, boolean stair, net.minecraft.core.@Nullable BlockPos down, boolean sprint,
-            boolean dueAttack, int dueSlot) {
+            boolean edge, double horizontal, boolean stair, net.minecraft.core.@Nullable BlockPos down,
+            java.util.List<net.minecraft.core.BlockPos> plannedDown, @Nullable Vec3 stairLook, boolean sprint, boolean dueAttack, int dueSlot) {
         if (p.tickCount - lastTick > 5 || p.tickCount <= lastTick || lastPos == null || p.position().distanceTo(lastPos) > 3.0) {
             heldLook = null; // a new walk, or a teleport (as exchange() takes it)
         }
+        if (stairLook != null) {
+            // on a stair: the way three blocks on, not round the corner at its top; at a step far round: the step (A6)
+            look = stairLook;
+        }
+        boolean lineStair = stairLook != null && Walker.stepFace && Walker.stepLine && step.move() == Move.ASCEND;
+        if (lineStair) {
+            heldLook = stairLook; // a bearing held (Walker.lineAhead), not a point: a point held still turned the view all the way up
+        } else if (onLineStair && stairLook == null && heldLook != null
+                && Math.abs(Mth.wrapDegrees(bearing(p, look) - p.getYRot())) <= BEND) {
+            // off the top of a stair up with the walk's look within its bend of the view: a point straight on, held as the
+            // walk's points are, rather than a turn onto the walk's own as the stair ends
+            double rad = Math.toRadians(p.getYRot());
+            heldLook = new Vec3(p.getX() - Math.sin(rad) * LOOK_ON, look.y, p.getZ() + Math.cos(rad) * LOOK_ON);
+        }
+        onLineStair = lineStair;
         if (heldLook == null || Math.hypot(heldLook.x - p.getX(), heldLook.z - p.getZ()) < LOOK_ON / 2.0
                 || Math.abs(Mth.wrapDegrees(bearing(p, heldLook) - bearing(p, look))) > BEND || Math.abs(heldLook.y - look.y) > 0.5) {
             heldLook = look;
@@ -342,10 +362,12 @@ final class HumanHands {
         // step down, about level before a step up
         float wantPitch = flat < 0.5 ? p.getXRot()
                 : (float) Math.toDegrees(Math.atan2(p.getEyeY() - (heldLook.y + 0.8), Math.max(Math.min(flat, 3.0), 1.0)));
-        // held within the dead band, aimed past it
+        // held within the dead band, aimed past it - but on a step up or down, aimed all along: on a stair it looked about
+        // in two climbs of three (a range of 112 degrees, seven turns back), solo trial 1 (2026-12-09)
         float yawErr = Mth.wrapDegrees(wantYaw - p.getYRot());
         float pitchErr = wantPitch - p.getXRot();
-        aimingYaw = Math.abs(yawErr) > DEAD_BAND || aimingYaw && Math.abs(yawErr) > AIM_DONE;
+        boolean onStair = stairLook != null;
+        aimingYaw = Math.abs(yawErr) > (onStair ? AIM_DONE : DEAD_BAND) || aimingYaw && Math.abs(yawErr) > AIM_DONE;
         aimingPitch = Math.abs(pitchErr) > DEAD_BAND || aimingPitch && Math.abs(pitchErr) > AIM_DONE;
         // where to be a second on: toward the nearer point of the way (a chord to the point a second's walk on cut the
         // corners), as far as a second's walk - a sprint's on a clear straight - or the way's end. (The length is the
@@ -367,13 +389,17 @@ final class HumanHands {
         if (!aimingYaw && Math.abs(turn) < CREEP) {
             turn = 0.0F;
         }
+        if (onStair && Walker.stepFace && Math.abs(yawErr) > dev.nookworks.dev.bot.BotRules.STEP_AIMED && Math.abs(turn) < STEP_TURN_MIN) {
+            // turning to a step, the model not turning: at least a steady turn to it
+            turn = Math.copySign(Math.min(Math.abs(yawErr), STEP_TURN_MIN), yawErr);
+        }
         if (!aimingYaw) {
             holdTicks++;
             if (turn == 0.0F) {
                 held++;
             }
         }
-        apply(mc, p, c, act, turn, step, edge, horizontal, stair, down, sprint);
+        apply(mc, p, c, act, turn, step, edge, horizontal, stair, down, plannedDown, sprint);
         return true;
     }
 
@@ -539,7 +565,7 @@ final class HumanHands {
 
     /** The model's keys, turn and slot put on the controls, the walker's rules on top. */
     private static void apply(Minecraft mc, LocalPlayer p, Controls c, JsonObject act, float turn, Step step, boolean edge, double horizontal,
-            boolean stair, net.minecraft.core.@Nullable BlockPos down, boolean sprint) {
+            boolean stair, net.minecraft.core.@Nullable BlockPos down, java.util.List<net.minecraft.core.BlockPos> plannedDown, boolean sprint) {
         JsonArray k = act.getAsJsonArray("keys");
         c.forward = k.get(0).getAsInt() == 1;
         c.left = k.get(1).getAsInt() == 1;
@@ -552,15 +578,37 @@ final class HumanHands {
         c.sprint = k.get(6).getAsInt() == 1;
         boolean moving = c.forward || c.left || c.right;
         boolean hop = c.jump && p.onGround();
-        if (step.move() == Move.ASCEND) {
-            // up a step: the walker's keys, straight at the step's middle (the model strafed and backed off in the jump,
-            // missed the step and came down a level lower on the hills - stage C2's surface fall), and the jump the model
-            // cannot know is needed (it has no terrain), while below it and walking at it, and no other (a hop on at the
-            // step's height took it off the far side, round 3b). The view stays the model's.
+        if (step.move() == Move.ASCEND && !Walker.stepFace) {
+            // as before A6 (bot set stepface off, to compare): the walker's keys at the step's middle, the view the model's
             Walker.walkToward(p, c, step.to().getX() + 0.5, step.to().getZ() + 0.5, horizontal > 0.12);
             c.sprint = false;
             moving = c.forward || c.left || c.right;
             c.jump = (p.onGround() || p.isInWater() || p.onClimbable()) && horizontal < 1.35 && p.getY() < step.standY() - 0.4 && moving;
+        } else if (step.move() == Move.ASCEND) {
+            // up a step as a person goes up one: the view on the way (a step far round faced first, Walker.stepLook), the
+            // keys toward the step's middle - the forward key, with a side key while the step lies off the view's straight
+            // line, never a side key alone or the back key - and one jump at the step once the body is in line with it.
+            // (Before A6 the walker's keys went at the step's middle from whatever way the model's view faced, a side key
+            // alone or the back key among them: 27 of the trial's 41 rises with more than 90 degrees of turning, six
+            // sideways or backwards. Before that the model's keys strafed and backed off in the jump and came down a level
+            // lower, stage C2. Jumping a hand's width aside, it went up beside a one-wide notch's step, hit the wall there
+            // and came down, again and again.) The jump the model cannot know is needed (it has no terrain), while below
+            // the step and walking at it, and no other (a hop at the step's height took it off the far side).
+            Walker.stepKeys(p, c, step, horizontal);
+            moving = c.forward;
+            c.jump = (p.onGround() || p.isInWater() || p.onClimbable()) && horizontal < 1.35 && p.getY() < step.standY() - 0.4 && moving
+                    && Walker.stepInLine(p, step);
+        } else if (step.move() == Move.WALK && Walker.stepFace && Walker.stepLine && Bot.walker.beforeStepUp(p, step)) {
+            // the cell before a step up: the keys toward its middle as at a step (the forward key, a side key with it,
+            // never alone), so the step is come at in line. The model's keys there (a side key alone among them) brought
+            // the body half a block aside, to the step's corner by a block two high: stuck against it until the view
+            // turned 50 degrees to the step and back (the way's line, run 5). Not yet in line with the step, toward a point
+            // on its line just short of the middle, so the face is come to square on (A6c)
+            if (!Bot.walker.approachKeys(p, c, step)) {
+                Walker.stepKeys(p, c, step, horizontal);
+            }
+            moving = c.forward;
+            c.jump = false;
         } else if (edge || stair) {
             // no hop by an edge with a drop beside it, nor on or before a step down or up, nor by a hole: hopping down a
             // stair it came down beside the step and bounced off the wall for seconds (stage C's first run); hopping by a
@@ -574,6 +622,9 @@ final class HumanHands {
         }
         if (step.move() == Move.DESCEND) {
             c.sprint = false; // (and no crouch: sneaking, it would not go off the step's edge)
+            if (Walker.stepFace) {
+                Walker.stepKeys(p, c, step, horizontal); // down a step the same way (A6)
+            }
         } else if (edge && !(p.isInWater() && !p.onGround())) {
             c.sneak = true;
             c.sprint = false;
@@ -589,8 +640,15 @@ final class HumanHands {
                 sprinted++;
             }
         }
-        PolicyTask.floorVeto(p, c, "hands", down, false);
+        PolicyTask.floorVeto(p, c, "hands", plannedDown, false);
+        boolean keyed = c.forward || c.left || c.right;
         dropGuard(p, c, step, down);
+        if (keyed && !(c.forward || c.left || c.right) && Walker.stepFace && Walker.stepLine
+                && (step.move() == Move.ASCEND || step.move() == Move.DESCEND) && Walker.stepSideKeys(p, c, step)) {
+            // the forward key alone toward a step went over the drop at its corner (a diagonal step down by a fall of
+            // three): the side key toward the step with it, if that keeps clear (it stood 8 s with no key, run 5)
+            dropGuard(p, c, step, down);
+        }
         // the turn as drive() let it through: capped (a turn round of half a turn came as a flick past the way and back, two
         // or three times - whirls in the tunnel, stage C) and the pitch capped the same way
         c.turnBy(turn, Mth.clamp(act.get("dpitch").getAsFloat(), -PITCH_CAP, PITCH_CAP));

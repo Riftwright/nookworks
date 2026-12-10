@@ -68,8 +68,12 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
             crusher.items.get(INPUT).shrink(1);
             crusher.items.set(OUTPUT, out);
             crusher.flush(server, pos);
+            crusher.setChanged();
+        } else {
+            // only its progress to keep: what it holds, all a comparator reads, did not change, so the neighbours are not
+            // told of it every tick (as the Stone Maker)
+            savePower(crusher);
         }
-        crusher.setChanged();
     }
 
     @Override

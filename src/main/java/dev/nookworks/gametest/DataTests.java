@@ -91,6 +91,7 @@ final class DataTests {
 
     static void register() {
         NookworksGameTests.test("every_data_file_loads", DataTests::everyDataFileLoads);
+        NookworksGameTests.test("every_block_entity_block_has_one_in_every_state", DataTests::everyBlockEntityBlockHasOneInEveryState);
         NookworksGameTests.test("startup_logs_nothing_about_us", DataTests::startupLogsNothingAboutUs);
         NookworksGameTests.test("every_language_names_everything", DataTests::everyLanguageNamesEverything);
         NookworksGameTests.test("no_lang_file_names_a_key_twice", DataTests::noLangKeyTwice);
@@ -606,6 +607,35 @@ final class DataTests {
             }
         }
         NookworksGameTests.check(helper, problems.isEmpty(), String.join(" | ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * Every block of ours that has block entities gives one in each of its states. World generation (a structure's
+     * template, as Nook of the Dead's towns set our blocks) puts a placeholder at every such block, and the chunk, once
+     * loaded, asks the block for its entity there: a state with none (the Standing Mirror's upper half, until
+     * 2026-12-09) left "Tried to load a block entity ... but failed" in the server's log, once for every one placed.
+     */
+    private static void everyBlockEntityBlockHasOneInEveryState(GameTestHelper helper) {
+        List<String> missing = new ArrayList<>();
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            if (!Nookworks.MODID.equals(id.getNamespace()) || !(block instanceof net.minecraft.world.level.block.EntityBlock entityBlock)) {
+                continue;
+            }
+            for (net.minecraft.world.level.block.state.BlockState state : block.getStateDefinition().getPossibleStates()) {
+                try {
+                    if (entityBlock.newBlockEntity(net.minecraft.core.BlockPos.ZERO, state) == null) {
+                        missing.add(state.toString());
+                        break; // one state is enough to name the block
+                    }
+                } catch (RuntimeException e) {
+                    missing.add(state + " (" + e + ")");
+                    break;
+                }
+            }
+        }
+        NookworksGameTests.check(helper, missing.isEmpty(), "no block entity for " + missing);
         helper.succeed();
     }
 

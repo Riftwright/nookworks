@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -118,9 +119,14 @@ public final class Lubrication {
             if (event instanceof BlockEvent.EntityMultiPlaceEvent several) {
                 // a door's or a bed's other half too: each square it took is new
                 for (var snapshot : several.getReplacedBlockSnapshots()) {
-                    clean(level, snapshot.getPos());
+                    BlockState now = level.getBlockState(snapshot.getPos());
+                    if (!(now.is(LUBRICATABLE) && PositionMarks.changedInPlace(event.getEntity(), snapshot.getState(), now))) {
+                        clean(level, snapshot.getPos());
+                    }
                 }
-            } else {
+            } else if (!(event.getPlacedBlock().is(LUBRICATABLE)
+                    && PositionMarks.changedInPlace(event.getEntity(), event.getBlockSnapshot().getState(), event.getPlacedBlock()))) {
+                // (a copper door or trapdoor waxed or scraped where it stands is the same one, and keeps its oil)
                 clean(level, event.getPos());
             }
         }

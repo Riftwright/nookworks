@@ -11,10 +11,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -181,6 +183,27 @@ public class BenchBlock extends StoolBlock {
         level.setBlock(pos, joined(state.setValue(apartOn(facing, side), apart), level, pos), Block.UPDATE_ALL);
         level.setBlock(nextPos, joined(next.setValue(apartOn(next.getValue(FACING), side.getOpposite()), apart), level, nextPos), Block.UPDATE_ALL);
         return apart;
+    }
+
+    /**
+     * Turned where it stands (the Wrench, another mod's): a quarter turn sets it across the benches it ran with, and it
+     * is kept apart from none of those now beside it; turned right round, its left is its right. The marks went round
+     * with it as they must with a structure's turn, where the neighbours turn too: a bench kept apart on its left and
+     * turned to have another on its left stood apart from that one, legs and all, while that one showed itself joined
+     * (the bug hunt of 2026-12-10).
+     */
+    @Override
+    public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, Rotation direction) {
+        BlockState turned = super.rotate(state, level, pos, direction);
+        if (!(turned.getBlock() instanceof BenchBlock)) {
+            return turned;
+        }
+        return switch (direction) {
+            case NONE -> turned;
+            case CLOCKWISE_180 -> turned.setValue(LEFT, state.getValue(RIGHT)).setValue(RIGHT, state.getValue(LEFT))
+                    .setValue(LEFT_APART, state.getValue(RIGHT_APART)).setValue(RIGHT_APART, state.getValue(LEFT_APART));
+            default -> turned.setValue(LEFT_APART, false).setValue(RIGHT_APART, false);
+        };
     }
 
     /** Mirrored with a structure, its left is its right: the bench that was on one side is on the other. */

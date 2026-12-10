@@ -629,6 +629,8 @@ public final class MirrorReflections {
         @Nullable SkyRenderer sky;
         /** Under a shader pack: the pack's light as measured at this slot's glass. */
         MirrorLight.@Nullable Table light;
+        /** The resources {@link #sky} was made from, by the models baked of them. */
+        private @Nullable Object skyOf;
 
         Slot(int index) {
             this.index = index;
@@ -643,10 +645,19 @@ public final class MirrorReflections {
 
         /** As big as the screen: made again if it is not. */
         void fit(int width, int height) {
+            Minecraft mc = Minecraft.getInstance();
+            // the sun's and moon's places in their atlas are read as a sky is made: made again when the resources are
+            // (another pack's sun showed the wrong part of the picture until the world was left), as the game makes its
+            // own - asked before the size, which an F3+T alone leaves as it was
+            Object resources = mc.getModelManager().getBlockStateModelSet();
+            if (this.sky != null && this.skyOf != null && this.skyOf != resources) {
+                this.sky.close();
+                this.sky = new SkyRenderer(mc.getTextureManager(), mc.getAtlasManager(), this.target);
+            }
+            this.skyOf = resources;
             if (this.target != null && this.target.width == width && this.target.height == height) {
                 return;
             }
-            Minecraft mc = Minecraft.getInstance();
             if (this.target == null) {
                 GpuFormat depthFormat = mc.gameRenderer.mainRenderTarget().getDepthTexture().getFormat();
                 this.target = new TextureTarget("Nookworks mirror", width, height, GpuFormat.RGBA8_UNORM, depthFormat);

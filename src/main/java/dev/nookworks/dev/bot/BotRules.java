@@ -7,6 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -54,6 +56,233 @@ public final class BotRules {
             return cornered ? Survive.FIGHT : Survive.BACK_OFF;
         }
         return canEat || doing == Survive.EAT ? Survive.EAT : Survive.CARRY_ON;
+    }
+
+    /**
+     * The nearest of {@code mobs} within {@code radius} that {@code eye} can see (its line of sight, eye to eye), or
+     * null: each one within reach is looked at, not only the nearest of all. Only the nearest was, before: one nearer
+     * and out of sight - in the ground, behind a wall - hid one in plain sight further off, and nothing chased it
+     * ({@link FoodRules#chased}). In solo trial 3's world (round I, 2026-12-10), hurt and hungry, with a creeper 12 off
+     * in the open and a zombie shut in the ground 10 off, it began a meal at once; with the creeper alone it ran clear
+     * first. A mob that cannot be seen from its eyes is not counted: a creeper behind a staircase's side (trial 3's scene
+     * 6) is not seen by a person standing there either.
+     */
+    public static <E extends Entity> @Nullable E nearestInSight(LivingEntity eye, Iterable<? extends E> mobs, double radius) {
+        E best = null;
+        double bestD = radius * radius;
+        for (E mob : mobs) {
+            double d = mob.distanceToSqr(eye);
+            if (d < bestD && mob != eye && eye.hasLineOfSight(mob)) {
+                bestD = d;
+                best = mob;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Whether to run from a creeper: one that is lit within 8 (its fuse burns while it is within 7 and sees it, and goes
+     * off at 1.5 s), one in sight within 7 (it follows what it sees and lights at 3), or any within 5. Only from 5, before:
+     * by then the 0.25 s it took to turn round let it come within 3, and it was lit as the run began (round J, 2026-12-10:
+     * in solo trial 3's world it blew up beside NookAI in each of three runs on open ground).
+     */
+    public static boolean creeperFlees(double distance, boolean inSight, float swell) {
+        return distance < 5.0 || swell > 0.0F && distance < 8.0 || inSight && distance < 7.0;
+    }
+
+    /** How long (ticks) a creeper goes after what it no longer sees: its target is kept three seconds unseen. */
+    public static final int CREEPER_MEMORY = 60;
+
+    /** Whether a run from a creeper is over: it is not lit, and it is past the 16 it follows from, or out of sight past 10
+     *  for as long as it keeps an unseen target ({@code unseen} ticks). Not "10 from where the run began", as before:
+     *  the creeper had followed, and the run ended with it 5 off. Nor at the moment it went out of sight: it came on round
+     *  the corner and a run began again, for the 45 s of each trial (round J). */
+    public static boolean creeperClear(double distance, boolean inSight, float swell, int unseen) {
+        return swell <= 0.0F && (distance >= 16.0 || !inSight && distance >= 10.0 && unseen >= CREEPER_MEMORY);
+    }
+
+    /** How many ticks a run from a creeper may go without getting {@link #FLEE_STALL_MOVED} blocks on before it takes a
+     *  new straight way from where it is. The walker, sprinting over steps, came off its cells (a block low, past a
+     *  step's cell) and stood up to 60 ticks working back to them, and the creeper lit beside it (round J). */
+    public static final int FLEE_STALL_TICKS = 8;
+    public static final double FLEE_STALL_MOVED = 0.8;
+
+    /** Whether a run from a creeper is held: {@code ticks} since it last looked, {@code moved} blocks across since. */
+    public static boolean fleeStalled(double moved, int ticks) {
+        return ticks >= FLEE_STALL_TICKS && moved < FLEE_STALL_MOVED;
+    }
+
+    /** How near a creeper a planned way may pass only at a great cost: a creeper lights at 3. Within the 7 the planner
+     *  kept off, every cell cost the same, and a way from one went round it 1.8 off (round J). */
+    public static final double CREEPER_KEEP_OFF = 3.5;
+    public static final double CREEPER_KEEP_OFF_COST = 400.0;
+
+    /** Whether cell (x, z) lies on its own side of a creeper at (cx, cz), standing at (mx, mz): a run's way over any ground
+     *  ends there, not past the creeper. */
+    public static boolean awaySide(double cx, double cz, double mx, double mz, int x, int z) {
+        return (x + 0.5 - cx) * (mx - cx) + (z + 0.5 - cz) * (mz - cz) > 0.0;
+    }
+
+    /** How far one leg of a run from a creeper reaches, and the least worth taking. */
+    public static final int FLEE_LEG = 12;
+    public static final double FLEE_MIN_RUN = 4.0;
+    /** The ways tried, in degrees off straight away from the creeper: straight first, the sides last. */
+    private static final int[] FLEE_TURNS = {0, 30, -30, 60, -60, 90, -90};
+
+    /** A straight run from a creeper: where it ends, how long it is (blocks across), its steps up and down, its yaw. */
+    public record FleeLine(BlockPos start, BlockPos end, double run, int ups, int downs, float yaw) {}
+
+    /** How far on along a run's line it heads for (blocks past the point beside it). */
+    public static final double FLEE_LOOK = 2.5;
+
+    /** Where a run heads now from (x, z): the point {@link #FLEE_LOOK} on along its line from the point of the line beside
+     *  it - back onto the line it checked, not straight at the line's end from wherever it has drifted to: turning round
+     *  on the move it came off the line by most of a block and ran into a wall the line had passed (round J). The third
+     *  value is how far along the line it is. */
+    public static double[] fleeAim(FleeLine line, double x, double z) {
+        double sx = line.start().getX() + 0.5;
+        double sz = line.start().getZ() + 0.5;
+        double ux = -Math.sin(Math.toRadians(line.yaw()));
+        double uz = Math.cos(Math.toRadians(line.yaw()));
+        double along = (x - sx) * ux + (z - sz) * uz;
+        double s = Math.min(Math.max(along, 0.0) + FLEE_LOOK, line.run());
+        return new double[] {sx + ux * s, sz + uz * s, along};
+    }
+
+    /** Ticks against a wall on the ground before a run takes a new line (a jump at a step up takes it off the ground). */
+    public static final int FLEE_BUMP_TICKS = 3;
+
+    public static boolean fleeBumped(int ticks) {
+        return ticks >= FLEE_BUMP_TICKS;
+    }
+
+    /**
+     * The way to run from a creeper at {@code fromX, fromZ}: of the lines straight away and up to 90 degrees off it, the
+     * one with the most open ground to run straight along - no wall, no step of two, no drop past 3, no water - each step
+     * up, each block down and each turn off straight away counted against it, and the way it ran before ({@code keepYaw}, NaN for
+     * none) counted for it, so a run does not zigzag. Null when none runs {@link #FLEE_MIN_RUN} (cornered). The planner's
+     * cheapest way 10 off had taken it down into a pit and up its far side, where a step held it for 23 ticks with the
+     * creeper lit beside it, and past the end of a step and back toward the creeper (round J). Down is counted by the
+     * block, not the step: a line of short drops took it 15 down a stairwell, where no straight line was left.
+     */
+    public static @Nullable FleeLine fleeLine(BlockGetter level, BlockPos feet, double fromX, double fromZ, int reach, float keepYaw) {
+        dev.nookworks.dev.bot.path.PathWorld w = new dev.nookworks.dev.bot.path.PathWorld(level, dev.nookworks.dev.bot.path.Abilities.walkOnly());
+        double ax = feet.getX() + 0.5 - fromX;
+        double az = feet.getZ() + 0.5 - fromZ;
+        double away = Math.toDegrees(Math.atan2(-ax, az)); // a yaw: 0 faces +z, 90 faces -x
+        FleeLine best = null;
+        double bestScore = -Double.MAX_VALUE;
+        for (int off : FLEE_TURNS) {
+            float yaw = net.minecraft.util.Mth.wrapDegrees((float) (away + off));
+            double dx = -Math.sin(Math.toRadians(yaw));
+            double dz = Math.cos(Math.toRadians(yaw));
+            int y = feet.getY();
+            int lx = feet.getX();
+            int lz = feet.getZ();
+            int ups = 0;
+            int downs = 0;
+            int dropped = 0;
+            for (double s = 0.25; s <= reach + 1e-6; s += 0.25) {
+                int cx = net.minecraft.util.Mth.floor(feet.getX() + 0.5 + dx * s);
+                int cz = net.minecraft.util.Mth.floor(feet.getZ() + 0.5 + dz * s);
+                if (cx == lx && cz == lz) {
+                    continue;
+                }
+                int ny = fleeStep(w, lx, lz, y, cx, cz);
+                // across a corner both cells beside it must let it by (no squeeze between two blocks)
+                if (ny != Integer.MIN_VALUE && cx != lx && cz != lz
+                        && (fleeStep(w, lx, lz, y, cx, lz) == Integer.MIN_VALUE || fleeStep(w, lx, lz, y, lx, cz) == Integer.MIN_VALUE)) {
+                    ny = Integer.MIN_VALUE;
+                }
+                if (ny == Integer.MIN_VALUE) {
+                    break;
+                }
+                ups += ny > y ? 1 : 0;
+                downs += ny < y ? 1 : 0;
+                dropped += Math.max(0, y - ny);
+                y = ny;
+                lx = cx;
+                lz = cz;
+            }
+            double run = Math.hypot(lx - feet.getX(), lz - feet.getZ());
+            if (run < FLEE_MIN_RUN) {
+                continue;
+            }
+            double score = run - 1.0 * ups - 1.0 * dropped - Math.abs(off) / 30.0 * 0.75 - fleeTurnCost(yaw, keepYaw)
+                    + (!Float.isNaN(keepYaw) && Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - keepYaw)) <= 15.0F ? 2.0 : 0.0);
+            if (score > bestScore) {
+                bestScore = score;
+                best = new FleeLine(feet, new BlockPos(lx, y, lz), run, ups, downs, yaw);
+            }
+        }
+        return best;
+    }
+
+    /** What turning off the way it ran last costs a new line: nothing within 45, then more the further round - a leg
+     *  back across the way it came is the back and forth a camera shows. Up a valley with the creeper behind, a step up
+     *  had cost three: it ran across from side to side, turning 160 between legs, 26 deg/m (round J); a step up costs one
+     *  now, a jump of its own. */
+    public static double fleeTurnCost(float yaw, float keepYaw) {
+        if (Float.isNaN(keepYaw)) {
+            return 0.0;
+        }
+        return Math.max(0.0, Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - keepYaw)) - 45.0) / 45.0 * 2.0;
+    }
+
+    /** Whether a run from a creeper jumps now: the ground {@link #FLEE_JUMP_AHEAD} blocks ahead along {@code yaw} is a
+     *  step one up from the feet's cell (the walker's step up had held it 23-38 ticks, round J). */
+    public static boolean fleeJump(BlockGetter level, BlockPos feet, double x, double z, float yaw) {
+        int cx = net.minecraft.util.Mth.floor(x - Math.sin(Math.toRadians(yaw)) * FLEE_JUMP_AHEAD);
+        int cz = net.minecraft.util.Mth.floor(z + Math.cos(Math.toRadians(yaw)) * FLEE_JUMP_AHEAD);
+        if (cx == feet.getX() && cz == feet.getZ()) {
+            return false;
+        }
+        var w = new dev.nookworks.dev.bot.path.PathWorld(level, dev.nookworks.dev.bot.path.Abilities.walkOnly());
+        return fleeStep(w, feet.getX(), feet.getZ(), feet.getY(), cx, cz) == feet.getY() + 1;
+    }
+
+    /** How far ahead a run looks for a step to jump. */
+    public static final double FLEE_JUMP_AHEAD = 0.8;
+
+    /** The keys of a run toward a bearing {@code off} degrees from where it faces: forward once within 70 (a person sets
+     *  off as they turn), sprint once within 30; a turn of more than 60 left is a quick turn round, not a walk's eased one. */
+    public static boolean fleeForward(float off) {
+        return Math.abs(off) <= 70.0F;
+    }
+
+    public static boolean fleeSprint(float off) {
+        return Math.abs(off) <= 30.0F;
+    }
+
+    public static boolean fleeQuickTurn(float off) {
+        return Math.abs(off) > 60.0F;
+    }
+
+    /** Ticks a leg runs before it may count as held: the turn round at its start is not a stall. */
+    public static final int FLEE_GRACE = 12;
+
+    /** The feet's cell height after a step from column (fx, fz) at y into column (x, z): level, one up (room over the
+     *  head to jump), or down up to 3; MIN_VALUE where it cannot run on (a wall, a step of two, a deeper drop, water). */
+    private static int fleeStep(dev.nookworks.dev.bot.path.PathWorld w, int fx, int fz, int y, int x, int z) {
+        var ground = dev.nookworks.dev.bot.path.PathWorld.Kind.GROUND;
+        if (w.kind(x, y, z, false) == ground) {
+            return y;
+        }
+        if (w.kind(x, y + 1, z, false) == ground && w.passable(fx, y + 2, fz, y + 2, y + 2.8)) {
+            return y + 1;
+        }
+        if (!w.bodyFits(x, z, y)) {
+            return Integer.MIN_VALUE; // a wall, or too low to pass
+        }
+        for (int down = 1; down <= 3; down++) {
+            if (!w.passable(x, y - down, z, y - down, y - down + 1) && w.kind(x, y - down, z, false) != ground) {
+                return Integer.MIN_VALUE; // something in the way of the drop
+            }
+            if (w.kind(x, y - down, z, false) == ground) {
+                return y - down;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     /** A weapon worth stepping in with: a wooden or gold sword (4) and up; bare hands are 1. */
@@ -145,23 +374,31 @@ public final class BotRules {
         return retreat == Retreat.HOME && (night(dayTime) || health <= LOW_HEALTH);
     }
 
-    /**
-     * Whether to eat now (food of 20, two to a drumstick): with more than two drumsticks gone and nothing hostile within
-     * 16 blocks, as a person tops up between jobs; at three left (or hurt and five gone) whatever is about but the
-     * nearest threat. It ate at three left before, much later than people do (stage D, 2026-12-07).
-     */
-    public static boolean wantsToEat(int food, float health, boolean hostileWithin16, boolean threat) {
-        if (threat) {
-            return false;
-        }
-        return food <= 15 && !hostileWithin16 || food <= 6 || food <= 14 && health <= 14.0F;
-    }
-
     /** Air (of 300) below which it stops what it does and swims up. */
     public static final int LOW_AIR = 120;
+    /** Air below which it makes for air when there is no open water straight over it (rock over the water, a hole under a
+     *  floor): the way out is longer than straight up. */
+    public static final int LOW_AIR_COVERED = 220;
 
     public static boolean needsAir(int air, boolean underWater) {
         return underWater && air < LOW_AIR;
+    }
+
+    /**
+     * As {@link #needsAir(int, boolean)}, sooner when the water is covered ({@code covered}: no air straight up within a
+     * few blocks): in solo trial 1 (2026-12-09) it swam up in a flooded hole two blocks under the hall's floor at 40 % of
+     * its air, found no way straight up, and drowned there.
+     */
+    public static boolean needsAir(int air, boolean underWater, boolean covered) {
+        return underWater && (air < LOW_AIR || covered && air < LOW_AIR_COVERED);
+    }
+
+    /** Times water was shut round one spot in a dig after which it is left be (its source out of reach behind the wall). */
+    public static final int SHUT_GIVE_UP = 5;
+
+    /** Whether water shut {@code shutNear} times round a spot already keeps coming back: left be round it from now. */
+    public static boolean waterKeepsComing(int shutNear) {
+        return shutNear >= SHUT_GIVE_UP;
     }
 
     /** Whether feet in this cell are on dry land: neither the cell nor the one under it is water (a place to run to;
@@ -351,6 +588,19 @@ public final class BotRules {
             return Chore.FOOD;
         }
         return Chore.NONE;
+    }
+
+    /**
+     * Whether to stop a job and make a pickaxe, and what to say: only for a job that needs one (stone, ore - not logs),
+     * and only after a pickaxe it had really broke or wore out (null: carry on). In solo trial 1 (2026-12-09) it said
+     * 「ツルハシがこわれちゃった、新しいの作るね！」 four times while chopping logs bare handed, having never had one, and
+     * crafted (or failed to craft) a pickaxe in the middle of the log job.
+     */
+    public static @Nullable String pickaxeRemake(boolean jobNeedsOne, boolean lost, boolean wornOneLeft) {
+        if (!jobNeedsOne || !lost) {
+            return null;
+        }
+        return wornOneLeft ? "ツルハシがすり減っちゃった、新しいの作るね！" : "ツルハシがこわれちゃった、新しいの作るね！";
     }
 
     /** Of iron, stone and wood, the best a tool can be made of with what is in the bag ({@code need} of the head's
@@ -886,5 +1136,474 @@ public final class BotRules {
             return Chore.STOCK;
         }
         return Chore.NONE;
+    }
+
+    // ---- steps up and down (the user, 2026-12-09: 「階段や普通の道は、まっすぐ登ってほしい。1段段差があるだけでも、前向いたまま
+    // 一回ジャンプすれば済むはずなのに、その場でくるくる回るのも気になってた」)
+
+    /**
+     * The point the view holds on a step up or down (and the walk up to it): on the line from the body
+     * {@code (bodyX, bodyZ)} through the middle of the step's cell, {@code ahead} blocks past the middle. Facing it, the
+     * keys toward the middle are the forward key alone, a block aside or not, and the jump goes up onto the step. In
+     * solo trial 1 the view was the model's while the keys strafed to the step's middle: 27 of 41 rises with more than
+     * 90 degrees of turning, six of them sideways or backwards up the step. Null on the middle (no way to face).
+     */
+    public static double @org.jspecify.annotations.Nullable [] stepLook(double bodyX, double bodyZ, int toX, int toZ, double ahead) {
+        double mx = toX + 0.5;
+        double mz = toZ + 0.5;
+        double dx = mx - bodyX;
+        double dz = mz - bodyZ;
+        double len = Math.hypot(dx, dz);
+        if (len < 0.3) {
+            return null;
+        }
+        return new double[] {mx + dx / len * ahead, mz + dz / len * ahead};
+    }
+
+    public static final int KEY_FORWARD = 1;
+    public static final int KEY_LEFT = 2;
+    public static final int KEY_RIGHT = 4;
+
+    /**
+     * The movement keys up or down a step, toward the step's middle {@code (dx, dz)} off the body, the view at {@code yaw}:
+     * the forward key while the middle is within 67.5 degrees of the view, with the side key toward it past 22.5 (a
+     * person's diagonal walk while the view turns in), and nothing further round - the view turns first. Never a side
+     * key alone or the back key: those went up steps sideways and backwards in solo trial 1 (A6).
+     */
+    public static int stepKeys(double dx, double dz, float yaw) {
+        return stepKeys(dx, dz, yaw, STEP_KEYS_REACH);
+    }
+
+    /** The forward key's reach at a step (the cosine of 67.5 degrees): further round, nothing - the view turns first. */
+    public static final double STEP_KEYS_REACH = 0.38;
+    /** The same for a step begun with the view kept on the way (not turned to): 80 degrees. Going at a hillside's
+     *  one-block jog diagonally, the step comes round beside the body as it nears it; at 67.5 the keys let go beside it. */
+    public static final double STEP_KEYS_REACH_ON_WAY = 0.17;
+
+    /** The same, with the forward key's reach given ({@code reachCos}, the cosine of the angle off the view). */
+    public static int stepKeys(double dx, double dz, float yaw, double reachCos) {
+        double d = Math.hypot(dx, dz);
+        if (d < 1e-3) {
+            return 0;
+        }
+        double rad = Math.toRadians(yaw);
+        double fx = -Math.sin(rad);
+        double fz = Math.cos(rad);
+        double f = (dx * fx + dz * fz) / d;
+        double r = (dx * -fz + dz * fx) / d;
+        if (f <= reachCos) {
+            return 0;
+        }
+        return KEY_FORWARD | (r > 0.38 ? KEY_RIGHT : r < -0.38 ? KEY_LEFT : 0);
+    }
+
+    /** How far round from the view (on a stair, from its way) a step's middle may lie before the view turns to face it
+     *  (degrees): within it the forward key reaches the step (stepKeys' 67.5, less a margin), past it the keys alone would
+     *  go sideways or back - the trial's six steps gone up 96-154 degrees off the way it went. */
+    public static final float STEP_TURN_IN = 60.0F;
+
+    /** Whether a step's middle lies far enough round from the view ({@code off} degrees) for the view to face it. */
+    public static boolean stepTurnIn(float off) {
+        return Math.abs(off) > STEP_TURN_IN;
+    }
+
+    /** Past this (degrees off the view) a step begun with the view on the way is turned to after all: the keys
+     *  (STEP_KEYS_REACH_ON_WAY) no longer reach it. */
+    public static final float STEP_TURN_IN_LATE = 80.0F;
+
+    /**
+     * Whether the view turns to a step: as the step begins, past STEP_TURN_IN off the way's view; once begun, only past
+     * STEP_TURN_IN_LATE off the view itself. Judged again at every tick against 60, a one-block jog's step came round past
+     * it as the body went at it diagonally, and the view turned 91 degrees in the jump and back after (A6's walks: up
+     * steps 26-32 degrees each against 15).
+     */
+    public static boolean stepTurnIn(float off, boolean begins) {
+        return Math.abs(off) > (begins ? STEP_TURN_IN : STEP_TURN_IN_LATE);
+    }
+
+    /** How far round from the view a step is brought when the view has to turn to it (degrees): 45, where the forward
+     *  key and the side key take the body straight at it. At 55 (to turn less) they took it ten degrees off, up the
+     *  hillside, and at a zigzag's first step its shoulder caught on the next step's block in the jump and it fell back
+     *  (run 17). */
+    public static final float STEP_TURN_TO = 45.0F;
+
+    /**
+     * The bearing the view turns to for a step that lies too far round ({@code toStep} its bearing, {@code off} how far
+     * round from the view or the way it lies): only so far as brings it STEP_TURN_TO round, where the forward key and
+     * the side key toward it take the body to it. Facing the step's middle, the view went round 80 degrees and back at a
+     * hillside's jog the body had come to from half a block aside (the way's line, run 3).
+     */
+    public static float stepTurnTo(float toStep, float off) {
+        return toStep - Math.copySign(STEP_TURN_TO, off);
+    }
+
+    /** How far across a step's line the body may be on the cell before a step up and go at the step (blocks). */
+    public static final double STEP_APPROACH_ACROSS = 0.2;
+    /** How far back from the middle of the cell before a step up the body is steered while not yet in line (blocks). */
+    public static final double STEP_APPROACH_BACK = 0.3;
+
+    /**
+     * Where the body is against a step's line: {@code {across, along}}, across it and along it from the middle of the
+     * cell the step is taken from ({@code ax, az}) toward the step's middle ({@code bx, bz}); along is negative short of
+     * that middle. A6c: the model's level walk brought the body to a hillside's first step along its face, the step 80-90
+     * degrees round; the view turned 40 to it, and the body slid along the face as it rose (4 of 34 steps up, A6b).
+     */
+    public static double[] acrossStep(double px, double pz, double ax, double az, double bx, double bz) {
+        double dx = bx - ax;
+        double dz = bz - az;
+        double l = Math.hypot(dx, dz);
+        if (l < 1e-6) {
+            return new double[] {0.0, 0.0};
+        }
+        dx /= l;
+        dz /= l;
+        double rx = px - ax;
+        double rz = pz - az;
+        return new double[] {rx * -dz + rz * dx, rx * dx + rz * dz};
+    }
+
+    /**
+     * Whether the body on the cell before a step up is in line with the step: {@code across} the line within
+     * STEP_APPROACH_ACROSS, and still within it a few ticks on at its speed across ({@code vAcross}, blocks a tick) - come
+     * to the line from beside it, it was taken as in line as it crossed and carried on past by a third of a block (A6c,
+     * run 1).
+     */
+    public static boolean squareOn(double across, double vAcross) {
+        return Math.abs(across) <= STEP_APPROACH_ACROSS && Math.abs(across + vAcross * 2.5) <= STEP_APPROACH_ACROSS;
+    }
+
+    /** The keys' own bearing off the view for a step {@code off} degrees round (stepKeys): the forward key alone within
+     *  22.5, else forward and a side key, 45 round. */
+    public static float keyAngle(float off) {
+        return Math.abs(off) <= 22.5F ? 0.0F : Math.copySign(45.0F, off);
+    }
+
+    /** Past this (degrees) the keys' bearing (keyAngle) is off a step's own enough to take the body onto a block beside
+     *  it, and the view turns so far as brings it straight (A6c). */
+    public static final float STEP_KEYS_OFF = 5.0F;
+    /** Within this of the bearing turned to for a step up with a block beside it (degrees), the keys go (Walker.holdForTurn):
+     *  at 10 they went 8 off and took the body onto the block (A6c run 8). Over the hands' own AIM_DONE (3.5), where their
+     *  turn stops. */
+    public static final float STEP_TURN_WAIT = 4.0F;
+    /** How far a step up's keys lean off its own way toward its open side when the other has a block (degrees). */
+    public static final float STEP_LEAN = 5.0F;
+
+    /** Whether the body, off a step's line by {@code across} and moving toward it at {@code vAcross} a tick, will come to
+     *  rest on it with the keys let go (within STEP_APPROACH_ACROSS a few ticks on). */
+    public static boolean coastOnto(double across, double vAcross) {
+        return Math.abs(across + vAcross * 2.5) <= STEP_APPROACH_ACROSS && across * vAcross < 0.0;
+    }
+
+    /** The point the body is steered to on the cell before a step up while not in line with the step: on the step's
+     *  line, STEP_APPROACH_BACK back from the cell's middle, so it comes to the step's face square on, not along it. */
+    public static double[] approachPoint(double ax, double az, double bx, double bz) {
+        double dx = bx - ax;
+        double dz = bz - az;
+        double l = Math.hypot(dx, dz);
+        if (l < 1e-6) {
+            return new double[] {ax, az};
+        }
+        return new double[] {ax - dx / l * STEP_APPROACH_BACK, az - dz / l * STEP_APPROACH_BACK};
+    }
+
+    /** How far the way's line on steps may come round before the view goes with it (degrees, holdLine). */
+    public static final float LINE_HOLD = 30.0F;
+    /** How far from the way's line the view may be as a stair up begins and still be kept (degrees, startLine). */
+    public static final float LINE_START_HOLD = 15.0F;
+
+    /**
+     * The bearing a stair up begins with: the view as it is ({@code view}) when the way's line ({@code now}, NaN none) is
+     * within LINE_START_HOLD of it, else the line. Turned from the walk's look onto the line each time, the view turned
+     * at the foot of each stair; kept within the whole LINE_HOLD, it began a zigzag 30 degrees off its line, its first step
+     * 75 round from the view.
+     */
+    public static float startLine(float view, float now) {
+        if (Float.isNaN(now)) {
+            return view;
+        }
+        float d = now - view;
+        d -= 360.0F * (float) Math.floor((d + 180.0F) / 360.0F);
+        return Math.abs(d) <= LINE_START_HOLD ? view : now;
+    }
+
+    /**
+     * The bearing the view keeps on steps: the one held ({@code held}, NaN none yet) while the way's line now
+     * ({@code now}, NaN none: the way's end) is within LINE_HOLD of it, else the line now. The line shifts by 20-30
+     * degrees as the next few cells of a hillside's zigzag change shape, and at the way's end it points at the last cell's
+     * middle from under a block: followed each tick, the view went 53 degrees round on the last step (A6's walks).
+     */
+    public static float holdLine(float held, float now) {
+        if (Float.isNaN(now)) {
+            return held;
+        }
+        if (Float.isNaN(held)) {
+            return now;
+        }
+        float d = now - held;
+        d -= 360.0F * (float) Math.floor((d + 180.0F) / 360.0F);
+        return Math.abs(d) <= LINE_HOLD ? held : now;
+    }
+
+    /** How far on (blocks along the way) and how wide (blocks either side) the way's line on steps is drawn (wayLine). */
+    public static final double WAY_LINE_REACH = 6.0;
+    public static final double WAY_LINE_WIDTH = 1.5;
+
+    /**
+     * The way's general line on steps: of the next cells' middles {@code (xs[i], zs[i])} in order, within {@code reach}
+     * blocks along the way from the body {@code (bx, bz)}, the farthest that every cell before it lies within
+     * {@code width} of the line to (and not behind the body). -1 if none is a third of a block off the body. A
+     * hillside's one-block jogs and zigzags stay inside the line, so the view on it holds; a corner leaves it until
+     * the body is near (the stair's look before, the way three blocks on, swung with each zig: A6's walks).
+     */
+    public static int wayLine(double bx, double bz, double[] xs, double[] zs, double reach, double width) {
+        int best = -1;
+        double walked = 0.0;
+        double ax = bx;
+        double az = bz;
+        for (int k = 0; k < xs.length; k++) {
+            walked += Math.hypot(xs[k] - ax, zs[k] - az);
+            ax = xs[k];
+            az = zs[k];
+            if (walked > reach) {
+                break;
+            }
+            double dx = xs[k] - bx;
+            double dz = zs[k] - bz;
+            double l = Math.hypot(dx, dz);
+            if (l < 0.33) {
+                continue;
+            }
+            boolean inside = true;
+            for (int j = 0; j < k && inside; j++) {
+                double px = xs[j] - bx;
+                double pz = zs[j] - bz;
+                inside = Math.abs(px * dz - pz * dx) / l <= width && (px * dx + pz * dz) / l >= -0.5;
+            }
+            if (inside) {
+                best = k;
+            }
+        }
+        return best;
+    }
+
+    /** Within this of a faced step's middle (degrees) the view is on it: further off the turn to it is kept going. */
+    public static final float STEP_AIMED = 22.5F;
+
+    /**
+     * Whether the body is in line with a step up's cell ({@code toX, toZ}), for the jump: coming at it across one of its
+     * faces, the body within 0.25 of the cell's middle along that face - its half-width inside the cell's own width, so
+     * rising it does not catch on the block beside the step. A jump nearly half a block aside went up beside a one-wide
+     * notch's step, hit the wall there and came down, four times in a walk; the keys toward the middle bring the body in
+     * line first. Coming at a corner, or inside the cell already: in line.
+     */
+    public static boolean stepInLine(int toX, int toZ, double bodyX, double bodyZ) {
+        double outX = Math.max(0.0, Math.max(toX - bodyX, bodyX - (toX + 1)));
+        double outZ = Math.max(0.0, Math.max(toZ - bodyZ, bodyZ - (toZ + 1)));
+        if (outX > 0.0 && outZ > 0.0 || outX == 0.0 && outZ == 0.0) {
+            return true;
+        }
+        return outX > 0.0 ? Math.abs(bodyZ - (toZ + 0.5)) <= 0.25 : Math.abs(bodyX - (toX + 0.5)) <= 0.25;
+    }
+
+    /** Within this of a step's face (blocks, the body's middle: its half-width is 0.3) the body is against it. */
+    public static final double STEP_FACE_NEAR = 0.35;
+
+    /** Ticks a jump takes to bring the feet over a block's top: held against the face till then, the body slides along it. */
+    public static final double STEP_RISE_TICKS = 3.0;
+
+    /**
+     * The same with the body's motion ({@code vx, vz} a tick) and the step's own way ({@code dirX, dirZ}: from the cell
+     * before it, each -1, 0 or 1). A straight step is gone up across its own face only, never from its corner or a side;
+     * a diagonal one from its corner too. Short of the face, in line only if the motion carries the body across it within
+     * 0.25 of the middle, counting the slide along it while the feet rise (STEP_RISE_TICKS); against the face
+     * (STEP_FACE_NEAR), by where it is. Going at a hillside's jog diagonally, the body came into the face's middle band
+     * still moving along the face, jumped 0.8 short of it, was carried past the step and fell back (the way's line, run
+     * 2); jumping at a straight step's corner, beside a block two high, it fell back too (run 4).
+     */
+    public static boolean stepInLine(int toX, int toZ, double bodyX, double bodyZ, double vx, double vz, int dirX, int dirZ) {
+        double outX = Math.max(0.0, Math.max(toX - bodyX, bodyX - (toX + 1)));
+        double outZ = Math.max(0.0, Math.max(toZ - bodyZ, bodyZ - (toZ + 1)));
+        if (outX == 0.0 && outZ == 0.0) {
+            return true;
+        }
+        boolean diagonal = dirX != 0 && dirZ != 0;
+        if (outX > 0.0 && outZ > 0.0) {
+            return diagonal;
+        }
+        if (!diagonal && (outX > 0.0 ? dirX == 0 : dirZ == 0)) {
+            return false; // at a straight step's side
+        }
+        double out = outX > 0.0 ? outX : outZ;
+        if (out <= STEP_FACE_NEAR) {
+            // against the face: where it is, and where its slide along the face takes it while the feet rise (A6c: come
+            // in line still moving along the face, the jump carried it onto the next step's block beside it, and it fell
+            // back)
+            double slide = outX > 0.0 ? bodyZ + vz * STEP_RISE_TICKS - (toZ + 0.5) : bodyX + vx * STEP_RISE_TICKS - (toX + 0.5);
+            return stepInLine(toX, toZ, bodyX, bodyZ) && Math.abs(slide) <= 0.25;
+        }
+        // the speed into the face, and where along it the body comes over it
+        double into = outX > 0.0 ? vx * Math.signum(toX + 0.5 - bodyX) : vz * Math.signum(toZ + 0.5 - bodyZ);
+        double along = outX > 0.0 ? vz : vx;
+        if (into < 0.02 || Math.abs(along) > into) {
+            return false; // not coming at the face (within 45 degrees of square to it)
+        }
+        double t = (out - 0.3) / into;
+        if (t > 8.0) {
+            return false; // too slow: down again before it gets there
+        }
+        t = Math.max(t, STEP_RISE_TICKS);
+        double across = outX > 0.0 ? bodyZ + vz * t - (toZ + 0.5) : bodyX + vx * t - (toX + 0.5);
+        return Math.abs(across) <= 0.25;
+    }
+
+    /** How near home (blocks) a furnace or crafting table it set down for a step may stay: the home's own. */
+    public static final double KEEP_BY_HOME = 16.0;
+
+    /**
+     * Whether a furnace or crafting table a step set down for itself is taken back when the step ends: always, but by
+     * home ({@code fromHome}, infinite with none). With the meals of round F a furnace went down at nearly every meal
+     * cooked in the field and stayed there (round F's review, 2026-12-09: no scaffold left, the user's rule for NookAI).
+     */
+    public static boolean takeBack(double fromHome) {
+        return fromHome > KEEP_BY_HOME;
+    }
+
+    /**
+     * Whether what a craft or smelt set down (a table, a furnace) stays standing when it ends, for the job queued right
+     * after: only when that job is a craft or a smelt too ({@code nextUsesIt}) and the block is within the reach it looks
+     * for one in ({@code distance}, {@code nextReach}); otherwise taken back now. In solo trial 2 (2026-12-10) the table
+     * was picked up between the stone pickaxe and the stone axe, set down again into its own body, and the axe, the
+     * sword and the furnace were lost: a person sets the table down once for a run of crafts and picks it up after.
+     */
+    public static boolean keepForNext(boolean nextUsesIt, double distance, double nextReach) {
+        return nextUsesIt && distance <= nextReach;
+    }
+
+    /**
+     * Whether the walker keeps to the hall's grounds (its box and 30 blocks behind it, 8 under): only for that hall's own
+     * work, its dig or its resume ({@code hallWork}) - no way through the caves beside it. After the room was dug,
+     * a goto up to the surface from its way in was kept below y 63 by them, dug 26 blocks along their floor and failed
+     * with "no way there" (solo trial 2, 2026-12-10).
+     */
+    public static boolean keepToHall(boolean hallWork) {
+        return hallWork;
+    }
+
+    /**
+     * Whether a break of the block that stood at the cell is done, by what is there now. {@code whole}: broken for itself
+     * (a mushroom picked, a plant mined for seeds) - done only once it is gone; else broken out of the way, done once
+     * nothing there stops the body (a plant it walks through counts as gone at once). {@code was}: the block the whole
+     * break began on.
+     */
+    public static boolean breakDone(BlockGetter level, BlockPos pos, BlockState state,
+            boolean whole, net.minecraft.world.level.block.@Nullable Block was) {
+        boolean noCollision = state.getCollisionShape(level, pos).isEmpty();
+        if (whole) {
+            if (state.isAir() || was != null && !state.is(was) && !(state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock)) {
+                return true;
+            }
+            if (!state.getFluidState().isEmpty() && noCollision && state.canBeReplaced()) {
+                return true; // water came in where it was
+            }
+            if (noCollision) {
+                return false; // a plant: broken, not walked through
+            }
+        }
+        if (state.isAir() || noCollision && !state.canBeReplaced() && state.getFluidState().isEmpty()) {
+            return true;
+        }
+        return state.canBeReplaced() && noCollision; // grass, snow layers: nothing in the way
+    }
+
+    /**
+     * Whether a block broken as a job's own target is broken whole: one with nothing to stand in the body's way (a
+     * mushroom, a flower, a sapling) is - else the break counts it gone before a swing. In solo trial 3 (2026-12-10) 31
+     * "pick up a brown mushroom" detours each ended at once, none picked, the mushrooms still standing after.
+     */
+    public static boolean breakWhole(BlockGetter level, BlockPos pos, BlockState state) {
+        return !state.isAir() && state.getCollisionShape(level, pos).isEmpty() && !state.canBeReplaced();
+    }
+
+    /** How long (ticks) the breaks of one cell are counted together. */
+    public static final long REGROW_WINDOW = 6000;
+
+    /**
+     * Whether a cell broken {@code breaks} times in {@code sinceFirst} ticks is one that comes back: the third time within
+     * five minutes - not sand or gravel ({@code falls}), which comes down into the same cell block after block. In solo
+     * trial 2 (2026-12-10) it broke a cobblestone at -10 65 -2 148 times in 27 minutes: a stair down held in by a hall's
+     * grounds dug under its own feet, and the way back up set the block there again, round after round.
+     */
+    public static boolean regrows(int breaks, long sinceFirst, boolean falls) {
+        return !falls && breaks >= 3 && sinceFirst <= REGROW_WINDOW;
+    }
+
+    /** Why a cell keeps coming back, said when it is left alone: lava and water meeting beside it (a cobblestone maker),
+     *  its own block (a pillar or bridge of its own, set there again by its own way back), or neither known. */
+    public static String regrowWhy(boolean lavaBeside, boolean waterBeside, boolean ownBlock) {
+        if (lavaBeside && waterBeside) {
+            return "lava and water meet there, can't dig through";
+        }
+        return ownBlock ? "its own steps put it back each time" : "it comes back each time";
+    }
+
+    /** Ticks a stair or tunnel goes without a new step, or a walk without getting a block nearer, before it gives up:
+     *  no job repeats the same step for minutes (solo trial 2's 27-minute loop). */
+    public static final long NO_HEADWAY_DIG = 2400;
+    public static final long NO_HEADWAY_WALK = 3600;
+
+    public static boolean noHeadway(long ticksWithout, long limit) {
+        return ticksWithout > limit;
+    }
+
+    /** Pitch (degrees down) from which a look at a point behind the feet is taken as one ahead (the bridge's edge). */
+    public static final float STEEP = 70.0F;
+
+    /**
+     * Whether a look at a point {@code pitchDown} degrees down, {@code along} blocks ahead of the eyes (behind: under 0),
+     * keeps the heading and turns only the pitch. Setting a bridge's block, the face it goes against is a hand's breadth
+     * behind the feet and two blocks down: looked at straight, the view swung half a turn back and forth at every block
+     * (solo trial 2, 2026-12-10, "the view whirls" five and six times a minute). So steeply down, ahead or behind are a
+     * few degrees apart.
+     */
+    public static boolean keepHeading(float pitchDown, double along) {
+        return pitchDown >= STEEP && along < 0.0;
+    }
+
+    /** How far round the body (blocks, level) a cell to set a block down in must keep clear of it. */
+    public static final double SET_DOWN_CLEAR = 0.1;
+
+    /**
+     * Whether the cell (cx, cy, cz) overlaps the body standing at (px, py, pz) ({@code halfWidth}, {@code height}), with
+     * {@link #SET_DOWN_CLEAR} round it on the level: the game refuses a block set down into the player. In solo trial 2
+     * it stood at x -19.29 on the edge of a ledge, its feet's cell -20 (floor of x) but its body reaching 0.01 into -19,
+     * the ledge's top, which was chosen for the table; sneaking held it on the edge, and the table waited 80 s.
+     */
+    public static boolean bodyOverlaps(double px, double py, double pz, double halfWidth, double height, int cx, int cy, int cz) {
+        double w = halfWidth + SET_DOWN_CLEAR;
+        return px - w < cx + 1 && px + w > cx && pz - w < cz + 1 && pz + w > cz && py < cy + 1 && py + height > cy;
+    }
+
+    /** How far a glance while it stands planning may go from the way it faced (degrees): a look aside, not a turn round. */
+    public static final float GLANCE_MAX = 50.0F;
+
+    /**
+     * Where a glance while it stands planning turns to: the wanted yaw, kept within {@link #GLANCE_MAX} of the yaw it
+     * faced when the plan began ({@code anchor}) - not of where the last glance left it. In solo trial 1 the glances
+     * walked on from each other: 231 degrees while it moved 0.1 m, planning.
+     */
+    public static float glance(float anchor, float wanted) {
+        float off = wrap(wanted - anchor);
+        return anchor + Math.max(-GLANCE_MAX, Math.min(GLANCE_MAX, off));
+    }
+
+    private static float wrap(float deg) {
+        float d = deg % 360.0F;
+        if (d >= 180.0F) {
+            d -= 360.0F;
+        }
+        if (d < -180.0F) {
+            d += 360.0F;
+        }
+        return d;
     }
 }

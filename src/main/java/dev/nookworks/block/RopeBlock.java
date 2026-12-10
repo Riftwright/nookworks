@@ -208,6 +208,10 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
                 ItemStack rope = new ItemStack(this.asItem());
                 if (!player.getInventory().add(rope)) {
                     player.drop(rope, false, Prediction.PREDICTED);
+                } else {
+                    // off the hand, as berries taken off a Hook: in it (the first free slot), the next click - the button
+                    // held a moment too long - let the rope down again with it, and a rope could not be reeled in
+                    dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
                 }
             }
         }

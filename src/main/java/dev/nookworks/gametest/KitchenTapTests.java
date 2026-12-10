@@ -148,7 +148,7 @@ final class KitchenTapTests {
         BlockPos xp = new BlockPos(5, 2, 3);
         helper.setBlock(xp, ModBlocks.EXPERIENCE_PIPE.get());
         check(helper, !tapFacing(Direction.NORTH, false).canSurvive(level, helper.absolutePos(xp.north())), "no tap on an Experience Pipe");
-        BlockPos valve = new BlockPos(8, 2, 3);
+        BlockPos valve = new BlockPos(5, 2, 6); // inside the arena (7 by 7), as everything here: x 8 was in the gap beside it
         helper.setBlock(valve, ModBlocks.VALVE.get().defaultBlockState().setValue(dev.nookworks.fluid.CopperFittingBlock.AXIS, Direction.Axis.X));
         check(helper, !tapFacing(Direction.NORTH, false).canSurvive(level, helper.absolutePos(valve.north())),
                 "no tap on a Valve's side off its axis");
@@ -165,8 +165,10 @@ final class KitchenTapTests {
      */
     private static void acrossAir(GameTestHelper helper) {
         // four taps, each on the north side of a tank standing on stone; the cauldrons on stone, two blocks under the taps
-        // (the third three blocks under); a torch under the second tap, glass under the fourth
-        int[] xs = {1, 4, 7, 10};
+        // (the third three blocks under); a torch under the second tap, glass under the fourth. All inside the arena (7 by
+        // 7), whose chunks are kept ticking: the third and fourth stood at x 7 and 10, in the gap beside it, now and then in
+        // a chunk nothing ticked, where a tap pours nothing - and 'too far' and 'glass catches it' held untried (2026-12-10)
+        int[] xs = {0, 2, 4, 6};
         BlockPos[] taps = new BlockPos[4];
         BlockPos[] cauldrons = new BlockPos[4];
         for (int i = 0; i < 4; i++) {
@@ -289,7 +291,7 @@ final class KitchenTapTests {
      */
     private static void onlyOnSources(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos[] behind = {new BlockPos(1, 2, 1), new BlockPos(3, 2, 1), new BlockPos(5, 2, 1), new BlockPos(7, 2, 1), new BlockPos(9, 2, 1)};
+        BlockPos[] behind = {new BlockPos(0, 2, 1), new BlockPos(2, 2, 1), new BlockPos(4, 2, 1), new BlockPos(6, 2, 1), new BlockPos(6, 2, 4)};
         helper.setBlock(behind[0], Blocks.DIRT);
         helper.setBlock(behind[1], Blocks.STONE);
         helper.setBlock(behind[2], ModBlocks.COPPER_TANK.get());

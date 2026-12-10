@@ -315,8 +315,10 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
                 // the pack's quest "print a memory": a print is a Poster by id, so no item check can tell it
                 dev.nookworks.feature.ModAdvancements.quest(server.getServer().getPlayerList().getPlayer(printer), "printed_photo");
             }
+            press.setChanged();
+        } else {
+            savePower(press); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        press.setChanged();
     }
 
     /** Whether the paper, the inks and the room for the copy are all there. */

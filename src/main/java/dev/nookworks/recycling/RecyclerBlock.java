@@ -2,7 +2,9 @@ package dev.nookworks.recycling;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.block.MachineBlock;
+import dev.nookworks.carry.CarryEvent;
 import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.MachineIO;
 import dev.nookworks.registry.ModRecycling;
@@ -36,6 +38,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
  * The Recycler: two blocks high - the body below (where it works and keeps its things, {@link RecyclerBlockEntity}) and
@@ -129,9 +133,35 @@ public class RecyclerBlock extends MachineBlock implements WorldlyContainerHolde
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    /**
+     * Carried - a rope tied round it, an add-on's cart - it goes whole, whichever half is taken hold of
+     * ({@link CarryEvent.Gather}). Taken by one half alone, the other went as when that one is broken: by its body, the
+     * intake was gone and the body set down without one, to fall apart as an item at the next block set over it; by its
+     * intake, the body broke off under it, and what was carried and set down was an intake over nothing (the bug hunt of
+     * 2026-12-10).
+     */
+    @EventBusSubscriber(modid = Nookworks.MODID)
+    static final class Carried {
+        private Carried() {}
+
+        @SubscribeEvent
+        static void onGather(CarryEvent.Gather event) {
+            BlockState state = event.getState();
+            if (!(state.getBlock() instanceof RecyclerBlock)) {
+                return;
+            }
+            BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? event.getPos().above() : event.getPos().below();
+            BlockState there = event.getLevel().isLoaded(other) ? event.getLevel().getBlockState(other) : null;
+            if (there != null && there.is(state.getBlock()) && there.getValue(HALF) != state.getValue(HALF)) {
+                event.set().add(other.immutable());
+            }
+        }
+    }
+
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new RecyclerBlockEntity(pos, state) : null;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new RecyclerBlockEntity(pos, state)
+                : new dev.nookworks.block.entity.UpperHalfBlockEntity(pos, state); // the body is the lower half's
     }
 
     @Override

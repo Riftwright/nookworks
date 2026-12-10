@@ -74,7 +74,9 @@ public final class PictureFrames {
     /**
      * A click with {@code hand} on {@code picture}, framed now with {@code current} (empty, none): an item frame frames
      * it, one frame whatever its size; a frame of another kind on a framed picture takes the old one's place, the old one
-     * dropped by the picture (kept by a player in creative, who loses none either); and sneaking with an empty hand takes the frame off, back to the hand. Both sides
+     * dropped by the picture (kept by a player in creative, who loses none either); and sneaking with an empty hand takes
+     * the frame off, back to the hand - the main hand: an empty other hand takes nothing off while that one holds
+     * something. Both sides
      * answer alike, so the client swings the arm as the server takes the frame; only the server changes anything,
      * through {@code set}. Null: the click has nothing to do with a frame - nor for a player who may not build here (in
      * adventure mode, a map's framed pictures stay as their maker left them).
@@ -99,12 +101,19 @@ public final class PictureFrames {
             }
             return InteractionResult.SUCCESS;
         }
-        if (held.isEmpty() && player.isSecondaryUseActive() && !current.isEmpty()) {
+        // the main hand's: with something in it, the click goes on to the other hand, and that one empty took the frame
+        // off as if the player's hands were (sneaking by a framed picture with a block in hand pulled its frame off)
+        if (hand == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive() && !current.isEmpty()) {
             if (!picture.level().isClientSide()) {
                 ItemStack frame = current.copy();
                 set.accept(ItemStack.EMPTY);
-                if (!player.hasInfiniteMaterials() && !player.getInventory().add(frame)) {
-                    player.drop(frame, false, Prediction.PREDICTED);
+                if (!player.hasInfiniteMaterials()) {
+                    if (!player.getInventory().add(frame)) {
+                        player.drop(frame, false, Prediction.PREDICTED);
+                    } else {
+                        // off the hand, as berries taken off a Hook: in it, the next click framed the picture again
+                        dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
+                    }
                 }
                 picture.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0F, 1.0F);
                 picture.gameEvent(GameEvent.BLOCK_CHANGE, player);

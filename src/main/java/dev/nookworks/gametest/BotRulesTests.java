@@ -204,12 +204,7 @@ final class BotRulesTests {
                 && BotRules.chore(10, true, true, true, true, 1, false, 20, true, java.util.Set.of()) == BotRules.Chore.NONE,
                 "few torches: more made, if there is coal and wood");
         check(helper, BotRules.needsAir(80, true) && !BotRules.needsAir(80, false) && !BotRules.needsAir(250, true), "air");
-        check(helper, BotRules.wantsToEat(15, 20.0F, false, false) && !BotRules.wantsToEat(16, 20.0F, false, false),
-                "more than two drumsticks gone, nothing about: eat");
-        check(helper, !BotRules.wantsToEat(15, 20.0F, true, false) && BotRules.wantsToEat(6, 20.0F, true, false),
-                "a hostile within 16: not yet, unless down to three drumsticks");
-        check(helper, BotRules.wantsToEat(14, 12.0F, true, false) && !BotRules.wantsToEat(4, 20.0F, false, true),
-                "hurt: at five gone; never with a threat at hand");
+        // (when to eat: BotFoodTests, the user's rules of 2026-12-09)
     }
 
     /** The run's end: dry land, never in the sea (the shore, a shallow pool's edge are fine). */

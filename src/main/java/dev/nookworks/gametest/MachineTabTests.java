@@ -177,7 +177,7 @@ final class MachineTabTests {
         check(helper, !distiller.tabs().liquid().slot(LiquidTab.POUR).mayPlace(new ItemStack(ModItems.MERCURY_BUCKET.get()))
                 && distiller.tabs().liquid().slot(LiquidTab.POUR).mayPlace(new ItemStack(ModOil.WOOD_VINEGAR_BUCKET.get())),
                 "the Distiller gives mercury, and takes wood vinegar");
-        BlockPos crusherAt = new BlockPos(7, 2, 1);
+        BlockPos crusherAt = new BlockPos(3, 2, 4); // inside the arena (7 by 7): x 7 was in the gap beside it
         helper.setBlock(crusherAt, ModBlocks.CRUSHER.get());
         MachineMenu crusher = menu(player, helper.getBlockEntity(crusherAt, CrusherBlockEntity.class));
         check(helper, crusher.tabs().liquid() == null && !crusher.tabs().has(MachineTab.LIQUID)

@@ -567,7 +567,8 @@ final class CarryTests {
      * {@code #c:relocation_not_supported} keeps other mods' movers off a block (Create's contraptions): it keeps a carry
      * off too, unless the block is in {@code #nookworks:carriable} - an add-on's block a carry moves whole though a
      * contraption would break it (nookTechnology's Large Battery, Chunk Loader and Mob Data Bank, 2026-11-10). Never one
-     * in {@code #nookworks:not_carriable}. Ours in it are carried by nothing: the Item Warps, the Drive Wheel.
+     * in {@code #nookworks:not_carriable}. Ours in it are carried by nothing: the Item Warps, the Drive Wheel, the
+     * Spawner Controller and its links (BugHunt3Tests).
      */
     private static void relocationTag(GameTestHelper helper) {
         record Row(boolean relocation, boolean carriable, boolean notCarriable, boolean lets) {}

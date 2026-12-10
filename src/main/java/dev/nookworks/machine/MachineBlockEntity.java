@@ -195,16 +195,28 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         return !this.redstoneAllows();
     }
 
-    /** Idle - or, stopped by redstone with something made still in {@code slots}, held: the screen says why it waits. */
+    /**
+     * Idle - or, stopped by redstone with something made still in {@code slots}, held: the screen says why it waits. The
+     * redstone round it is read only with something in them: an idle machine read it every tick for nothing, twelve
+     * block lookups (the performance pass, 2026-12-10).
+     */
     protected MachineStatus idleOrHeld(int... slots) {
-        if (this.holdsOutput()) {
-            for (int slot : slots) {
-                if (!this.items.get(slot).isEmpty()) {
-                    return MachineStatus.REDSTONE;
-                }
+        for (int slot : slots) {
+            if (!this.items.get(slot).isEmpty()) {
+                return this.holdsOutput() ? MachineStatus.REDSTONE : MachineStatus.IDLE;
             }
         }
         return MachineStatus.IDLE;
+    }
+
+    /** Whether every one of {@code slots} is empty: nothing to put out, so no need to read the redstone round it. */
+    protected boolean allEmpty(int... slots) {
+        for (int slot : slots) {
+            if (!this.items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Why what is made waits in it: held by redstone ({@link #holdsOutput}), or no room where it goes. */
