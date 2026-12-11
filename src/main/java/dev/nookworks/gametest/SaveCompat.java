@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -730,6 +730,9 @@ final class SaveCompat {
                 out.addProperty("light", rel(hung.litAt()));
             }
         }
+        if (entity instanceof dev.nookworks.furniture.NewCushion cushion) { // from 1.13: its colour, saved by name
+            out.addProperty("shade", dev.nookworks.registry.ModRugs.SHADES.get(cushion.shade()).name());
+        }
         if (entity instanceof HungBannerEntity banner) {
             out.addProperty("slope", round(banner.slope(), 1000));
         }
@@ -922,7 +925,7 @@ final class SaveCompat {
             throw new IllegalStateException("cannot write the fixture to " + dir, e);
         }
         clearAll(level, AT, size);
-        check(helper, entities.size() == 26, "the scene holds 26 entities of ours (four knots, seven hung things, three posters, three labels, a seat, two boats, a tied load, four item frames, a framed painting): " + entities);
+        check(helper, entities.size() == 27, "the scene holds 27 entities of ours (four knots, seven hung things, three posters, three labels, a seat, two boats, a tied load, four item frames, a framed painting, a Navy cushion): " + entities);
         Nookworks.LOGGER.info("save compat fixture {}: {} blocks, {} places, {} entities, written to {}", name, blocks.size(),
                 places.size(), entities.size(), dir);
         helper.succeed();
@@ -1077,6 +1080,16 @@ final class SaveCompat {
         hold.setItem(26, new ItemStack(ModItems.THIN_ROPE.get(), 3));
         level.addFreshEntity(boat);
         level.addFreshEntity(chestBoat);
+        // from 1.13: a cushion in one of the new colours, between the boats (its colour is kept by name)
+        var cushion = (dev.nookworks.furniture.NewCushion) ModEntities.NEW_CUSHION.get().create(level, EntitySpawnReason.COMMAND);
+        check(helper, cushion != null, "the cushion is made");
+        int navy = 0;
+        while (!dev.nookworks.registry.ModRugs.SHADES.get(navy).name().equals("navy")) {
+            navy++;
+        }
+        cushion.setShade(navy);
+        cushion.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 3.5, 0.0F, 0.0F);
+        level.addFreshEntity(cushion);
 
         // a Motor's wheel belted on to a second with rope, the second on to a third with chain
         BlockPos motor = s.offset(27, 2, 0);

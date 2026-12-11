@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "nookworks:block/tinted_carpet",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 13539372
+      }
+    ]
+  }
+}

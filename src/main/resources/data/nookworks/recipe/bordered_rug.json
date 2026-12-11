@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "rug",
+  "ingredients": [
+    "minecraft:green_carpet",
+    "minecraft:green_carpet",
+    "minecraft:green_carpet",
+    "minecraft:green_carpet",
+    "minecraft:black_dye",
+    "minecraft:yellow_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:bordered_rug"
+  }
+}

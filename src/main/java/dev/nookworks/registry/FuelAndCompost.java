@@ -51,6 +51,11 @@ public final class FuelAndCompost {
         burns(event, ContextIntProviders.COOKING_TIME_BAMBOO, "wood_chips");
         burns(event, ContextIntProviders.COOKING_TIME_COAL_BLOCK, "vegetable_oil_bucket", "biodiesel_bucket");
         burns(event, ContextIntProviders.COOKING_TIME_WOOD_ITEMS_SMALL, "dead_twig"); // a stick's
+        burns(event, ContextIntProviders.COOKING_TIME_WOOL_CARPETS, "medallion_rug", "kilim_rug", "floral_rug", "striped_rug",
+                "gingham_rug", "bordered_rug", "beige_carpet", "terracotta_carpet", "navy_carpet", "wine_carpet", "sage_carpet",
+                "mustard_carpet", "dusty_rose_carpet", "slate_carpet"); // vanilla's carpets'
+        burns(event, ContextIntProviders.COOKING_TIME_WOOL_SLABS, "beige_cushion", "terracotta_cushion", "navy_cushion",
+                "wine_cushion", "sage_cushion", "mustard_cushion", "dusty_rose_cushion", "slate_cushion"); // vanilla's cushions'
 
         compost(event, ContextIntProviders.COMPOSTABLE_LOW, "dawnwood_leaves", "rare_seed", "brown_rice", "white_rice",
                 "corn_kernels", "sunflower_seeds", "end_seed", "dead_twig");

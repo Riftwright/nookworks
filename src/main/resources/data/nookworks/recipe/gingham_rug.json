@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "rug",
+  "ingredients": [
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:red_dye",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:gingham_rug"
+  }
+}

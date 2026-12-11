@@ -383,6 +383,8 @@ public final class Bot {
                 event("failed", task.describe() + ": " + lastFailure);
                 if (task instanceof FightTasks.Attack attack) {
                     ignoredMobs.put(attack.target, tick + 1200); // left a minute, unless it comes right up
+                } else if (task instanceof FightTasks.MobFight fight && fight.uuid != null) {
+                    ignoredMobs.put(fight.uuid, tick + 1200);
                 }
                 if (task instanceof MoveTasks.Flee || task instanceof MoveTasks.Shelter) {
                     fleeFailedAt = tick;
@@ -465,7 +467,7 @@ public final class Bot {
     private static void watchHealth(LocalPlayer player) {
         float health = player.getHealth();
         if (lastHealth >= 0 && health < lastHealth - 0.01F) {
-            event("hurt", String.format("%.1f health left", health));
+            event("hurt", String.format(java.util.Locale.ROOT, "%.1f health left (-%.1f)", health, lastHealth - health));
         }
         lastHealth = health;
         if (player != seenPlayer) {
@@ -679,6 +681,9 @@ public final class Bot {
         ignoredMobs.values().removeIf(until -> until < tick);
         // any hostile within 16 in its sight, not only the nearest of them (one nearer out of sight hid a creeper in the
         // open: round I)
+        if (tick % 5 == 0) {
+            noteFoes(player);
+        }
         Entity seen16 = BotRules.nearestInSight(player, hostiles(player, 16.0), 16.0);
         if (seen16 != null) {
             hostileSeenAt = tick; // whatever the reflexes do next (FoodRules.chased)
@@ -695,15 +700,14 @@ public final class Bot {
         int weapon = Inv.bestWeapon(player);
         boolean armed = BotRules.mayFight(weapon >= 0 ? Inv.damage(player.getInventory().getItem(weapon)) : 1.0, player.getHealth(),
                 player.getArmorValue());
-        boolean cornered = tick - fleeFailedAt < 100;
         if (threat == null && settings.companion != null && settings.defend && armed && player.getHealth() > 8.0F) {
             var friend = MoveTasks.player(mc, settings.companion);
             if (friend != null && friend.distanceTo(player) < 16.0) {
                 Entity near = nearestHostile(friend, 6.0);
-                if (near != null && !(near instanceof Creeper) && !(current instanceof FightTasks.Attack)
+                if (near != null && !(near instanceof Creeper) && !(current instanceof FightTasks.Attack) && !(current instanceof FightTasks.MobFight)
                         && (!leashed || HomeTasks.inside(mc, friend.blockPosition()) && BotRules.strikeFromInside(HomeTasks.inside(mc, near.blockPosition()),
                                 player.distanceTo(near), reach))) {
-                    interrupt(mc, new FightTasks.Attack(near.getUUID(), 20.0));
+                    interrupt(mc, new FightTasks.MobFight(near)); // fought as its own foes are (round M)
                     return;
                 }
             }
@@ -711,17 +715,52 @@ public final class Bot {
         // Running from what chases it gets it caught from behind (a zombie, a skeleton's arrows: it died both ways on the
         // first evening with the user, 2026-10-21): it stands and fights instead, and runs only from a creeper, or from a
         // crowd. A skeleton shooting from further off is gone after rather than ignored.
-        boolean fighting = current instanceof FightTasks.Attack || running();
-        if (current instanceof MoveTasks.Flee) {
-            // a run the walker's way (from a crowd, to eat in peace) with a creeper coming: the creeper's own run instead
+        if (current instanceof FightTasks.CreeperFight || current instanceof MoveTasks.CreeperFlight) {
+            // a fight or a run from a creeper weighed again every half second: things change (hurt, another comes, shut in),
+            // but it keeps to its choice by a margin and for two seconds (BotRules.stance), not a run and a fight by turns
+            Creeper at = creeperComing(player);
+            if (at != null && tick % 10 == 0) {
+                BotRules.Stance was = current instanceof FightTasks.CreeperFight ? BotRules.Stance.FIGHT : BotRules.Stance.FLEE;
+                if (stance(mc, player, at) != was) {
+                    meetCreeper(mc, player, at);
+                    return;
+                }
+            }
+        }
+        if (current instanceof FightTasks.MobFight fight && tick % 10 == 0) {
+            // a fight with another foe weighed again every half second, as one with a creeper (round M): hurt, more come
+            Entity foe = mc.level.getEntity(fight.target());
+            if (foe != null && foe.isAlive() && stance(mc, player, foe) == BotRules.Stance.FLEE) {
+                meetFoe(mc, player, foe);
+                return;
+            }
+        }
+        if (current != null && current == foeRun && threat != null && !(threat instanceof Creeper) && tick % 10 == 0
+                && stance(mc, player, threat) == BotRules.Stance.FIGHT) {
+            meetFoe(mc, player, threat); // a run from foes, shut in or caught up at better odds: it turns and fights
+            return;
+        }
+        if ((current instanceof FightTasks.Attack || current instanceof FightTasks.MobFight) && tick - creeperLeftAt >= 10) {
+            // a creeper coming in a fight with another mob: weighed as any (with company, it runs) - left to the fight, it
+            // was not looked at until the fight was over
             Creeper coming = creeperComing(player);
             if (coming != null) {
-                interrupt(mc, new MoveTasks.CreeperFlight(coming));
+                meetCreeper(mc, player, coming);
+                return;
+            }
+        }
+        boolean fighting = current instanceof FightTasks.Attack || current instanceof FightTasks.CreeperFight
+                || current instanceof FightTasks.MobFight || running();
+        if (current instanceof MoveTasks.Flee) {
+            // a run the walker's way (from a crowd, to eat in peace) with a creeper coming: the creeper's own run instead,
+            // or a fight with it (round L)
+            Creeper coming = creeperComing(player);
+            if (coming != null) {
+                meetCreeper(mc, player, coming);
                 return;
             }
         }
         if (!fighting) {
-            int crowd = hostilesWithin(player, 8.0);
             Entity creeper = nearestOf(player, Creeper.class, 5.0);
             if (creeper != null && leashed) {
                 // a creeper at the wall: to the room's far side, not out of the door
@@ -743,37 +782,25 @@ public final class Bot {
                 coming = null;
             }
             if (coming != null) {
-                interrupt(mc, new MoveTasks.CreeperFlight(coming));
+                meetCreeper(mc, player, coming);
                 return;
-            }
-            if (crowd >= 3 && player.getHealth() <= 10.0F && threat != null) {
-                Task away = retreat(mc, player, threat, 20.0);
-                if (away != null) {
-                    interrupt(mc, away);
-                    return;
-                }
             }
             if (threat != null && leashed && !BotRules.strikeFromInside(HomeTasks.inside(mc, threat.blockPosition()), player.distanceTo(threat), reach)) {
                 threat = null; // outside and out of reach: left
             }
+            // a foe come within 4.5 (the crowd of three at 10 or less it ran from is in BotRules.stance now, by weight: round M)
             if (threat != null && settings.defend && player.distanceTo(threat) < 4.5 && !(threat instanceof Creeper)) {
-                // bare handed it goes home (to the companion, or away over dry land), and fights only what reaches it
-                // there, or when it cannot get away
-                Task away = armed || cornered ? null : retreat(mc, player, threat, 12.0);
-                if (away != null) {
-                    interrupt(mc, away);
-                } else if (armed || cornered || player.distanceTo(threat) < 3.0) {
-                    interrupt(mc, new FightTasks.Attack(threat.getUUID(), 12.0));
-                }
+                meetFoe(mc, player, threat);
                 return;
             }
+            // an archer in sight within 16 is gone after, or left out of its sight (BotRules.stance)
             Entity archer = nearestOf(player, net.minecraft.world.entity.monster.skeleton.AbstractSkeleton.class, 16.0);
             if (archer != null && ignoredMobs.containsKey(archer.getUUID())) {
                 archer = null;
             }
-            if (archer != null && settings.defend && armed && player.getHealth() > 6.0F && player.hasLineOfSight(archer)
+            if (archer != null && settings.defend && player.hasLineOfSight(archer) && tick - archerRunAt > 100
                     && (!leashed || BotRules.strikeFromInside(HomeTasks.inside(mc, archer.blockPosition()), player.distanceTo(archer), reach))) {
-                interrupt(mc, new FightTasks.Attack(archer.getUUID(), 24.0));
+                meetFoe(mc, player, archer);
                 return;
             }
         }
@@ -791,15 +818,20 @@ public final class Bot {
                 && hasFood && walker.state() != Walker.State.PLANNING && tick - eatFailedAt > 100) {
             interrupt(mc, new ItemTasks.Eat(false));
         } else if (settings.eat && hasFood && chaser != null && chaser.isAlive() && !running() && !(current instanceof ItemTasks.Eat)
+                && !(current instanceof FightTasks.CreeperFight || current instanceof FightTasks.MobFight) // fighting it already (trial 5, 8g: restarted every 41 ticks)
                 && tick - runClearAt > 40 && dev.nookworks.dev.bot.FoodRules.runClear(food, player.getHealth(), chased, threat != null)
-                && !(chaser instanceof Creeper cr && BotRules.creeperClear(player.distanceTo(cr), player.hasLineOfSight(cr), cr.getSwelling(1.0F), 0))) {
+                && !(chaser instanceof Creeper cr && !dev.nookworks.dev.bot.FoodRules.creeperRunToEat(player.distanceTo(cr)))) {
             // hurt and hungry with a mob after it: away out of its reach first, then the meal (solo trial 2 lifted food and
-            // ran by turns, a creeper following)
+            // ran by turns, a creeper following) - or a creeper it would fight, fought first (round L)
             runClearAt = tick;
+            if (chaser instanceof Creeper cr && player.hasLineOfSight(cr) && stance(mc, player, cr) == BotRules.Stance.FIGHT) {
+                meetCreeper(mc, player, cr);
+                return;
+            }
             event("food", "hurt, food " + food + ", " + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(chaser.getType()).getPath()
                     + " " + Math.round(player.distanceTo(chaser)) + " off and after it: runs clear before eating");
-            // from a creeper, its own run (the walker's way let one catch it and blow up, round J)
-            interrupt(mc, chaser instanceof Creeper ? new MoveTasks.CreeperFlight(chaser)
+            // from a creeper, its own run (the walker's way let one catch it and blow up, round J), as far as from any other
+            interrupt(mc, chaser instanceof Creeper ? new MoveTasks.CreeperFlight(chaser, dev.nookworks.dev.bot.FoodRules.RUN_CLEAR)
                     : new MoveTasks.Flee(chaser.position(), dev.nookworks.dev.bot.FoodRules.RUN_CLEAR));
         }
     }
@@ -997,6 +1029,158 @@ public final class Bot {
         return current instanceof MoveTasks.Flee || current instanceof MoveTasks.Shelter || current instanceof MoveTasks.CreeperFlight;
     }
 
+    /** What it chose last about a creeper (BotRules.stance), and when: kept to for a while after (stanceNow). */
+    private static BotRules.@Nullable Stance stanceWas;
+    private static long stanceAt = -100000;
+    /** When it last weighed one, and how often it has changed its mind since this creeper came (none after 20 s). */
+    private static long stanceSeenAt = -100000;
+    private static int stanceSwitches;
+    /** The foe it was weighed about last. The choice and its changes of mind are kept for the whole meeting (round N:
+     *  kept per foe, between a creeper and a zombie it changed its mind nine times in 57 s, trial 5); a fight chosen with
+     *  another foe is not kept to with a creeper come with company (BotRules.stance: round M's six zombie hits). */
+    private static int stanceFoe = Integer.MIN_VALUE;
+    /** Foes seen lately, in sight within 12: id to the tick last seen. One gone round a corner is still coming - a zombie
+     *  with a creeper just out of sight was fought, and the creeper came back with the zombie at its side; a creeper with
+     *  a zombie behind a hill was fought, and the zombie came up and hit it (trial 5, round N). */
+    private static final java.util.Map<Integer, Long> foesSeen = new java.util.HashMap<>();
+    /** Whether company was about when it last chose (BotRules.stance: a fight not kept to where company has come since). */
+    private static boolean stanceCompany;
+    private static boolean lastCompany;
+    /** Whether it had room to run when it last weighed a foe. */
+    private static boolean lastRoom = true;
+    /** When a creeper was last left to fight a nearer foe first, shut in: not weighed again for half a second. */
+    private static long creeperLeftAt = -1000;
+
+    /** A creeper come within BotRules.creeperFlees: fought or run from, as BotRules.stance weighs it (round L). */
+    private static void meetCreeper(Minecraft mc, LocalPlayer player, Creeper creeper) {
+        BotRules.Stance s = chose(mc, player, creeper);
+        if (s == BotRules.Stance.FIGHT && !lastRoom && player.distanceTo(creeper) > BotRules.CREEPER_HELD_OFF) {
+            // shut in with company: the foe nearer first while the creeper is still off (it fought the creeper with a
+            // zombie at its back, which hit it three times: trial 5, scene 8f)
+            Entity nearer = null;
+            for (Entity e : hostiles(player, player.distanceTo(creeper) - 1.0)) {
+                if (!(e instanceof Creeper) && e.isAlive() && player.hasLineOfSight(e)
+                        && (nearer == null || e.distanceTo(player) < nearer.distanceTo(player))) {
+                    nearer = e;
+                }
+            }
+            if (nearer != null) {
+                creeperLeftAt = tick;
+                if (!(current instanceof FightTasks.MobFight fight && fight.target() == nearer.getId())) {
+                    interrupt(mc, new FightTasks.MobFight(nearer));
+                }
+                return;
+            }
+        }
+        interrupt(mc, s == BotRules.Stance.FIGHT ? new FightTasks.CreeperFight(creeper) : new MoveTasks.CreeperFlight(creeper));
+    }
+
+    /** Foes in sight within 12 (or within 6) noted (foesSeen), and those not seen for long forgotten. */
+    private static void noteFoes(LocalPlayer player) {
+        foesSeen.values().removeIf(at -> tick - at > BotRules.CREEPER_COUNTED);
+        for (Entity e : hostiles(player, 12.0)) {
+            if (e.distanceTo(player) < 6.0 || player.hasLineOfSight(e)) {
+                foesSeen.put(e.getId(), tick);
+            }
+        }
+    }
+
+    /** The run from foes it chose last (BotRules.stance), weighed again while it lasts. */
+    private static @Nullable Task foeRun;
+    /** When it last left an archer out of its sight: not again for five seconds (it is still in sight as the run sets off). */
+    private static long archerRunAt = -1000;
+
+    /**
+     * A foe but a creeper come within 4.5, or an archer in sight within 16: fought (FightTasks.MobFight) or run from (home,
+     * to the companion, away over dry land: retreat), as BotRules.stance weighs it (round M). With nowhere to run to - home
+     * or beside the companion already - it fights only what comes within 3.
+     */
+    private static void meetFoe(Minecraft mc, LocalPlayer player, Entity foe) {
+        BotRules.Stance s = chose(mc, player, foe);
+        if (s == BotRules.Stance.FIGHT) {
+            interrupt(mc, new FightTasks.MobFight(foe));
+            return;
+        }
+        boolean archer = foe instanceof net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+        Task away = retreat(mc, player, foe, archer ? 24.0 : 16.0);
+        if (archer) {
+            archerRunAt = tick;
+        }
+        if (away != null) {
+            foeRun = away;
+            interrupt(mc, away);
+        } else if (player.distanceTo(foe) < 3.0) {
+            interrupt(mc, new FightTasks.MobFight(foe));
+        }
+    }
+
+    /** BotRules.stance for this foe now, kept (when it last chose, how often it changed its mind) and said. */
+    private static BotRules.Stance chose(Minecraft mc, LocalPlayer player, Entity foe) {
+        BotRules.Stance s = stance(mc, player, foe);
+        if (s != stanceWas) {
+            stanceSwitches = stanceWas != null && tick - stanceSeenAt < 400 ? stanceSwitches + 1 : 0;
+            stanceAt = tick;
+        }
+        stanceFoe = foe.getId();
+        stanceCompany = lastCompany;
+        stanceWas = s;
+        stanceSeenAt = tick;
+        event("stance", (s == BotRules.Stance.FIGHT ? "fights" : "runs from") + " a "
+                + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(foe.getType()).getPath() + " "
+                + Math.round(player.distanceTo(foe)) + " off: " + lastOdds);
+        return s;
+    }
+
+    private static String lastOdds = "";
+
+    /** BotRules.stance for this foe now: the weapon it would fight with and what it wears, its health, the creepers
+     *  (within 12, in sight or within 6) and the other hostiles (within 10, the same) about and their weight, room to run
+     *  (none just after a run failed), a job under way, night - and what it chose last, if within the last ten seconds. */
+    private static BotRules.Stance stance(Minecraft mc, LocalPlayer player, Entity foe) {
+        int weapon = Inv.fightWeapon(player);
+        int creepers = 0;
+        int others = 0;
+        double load = 0.0;
+        boolean counted = false;
+        noteFoes(player);
+        for (Entity e : hostiles(player, 16.0)) {
+            double d = e.distanceTo(player);
+            Long seenAt = foesSeen.get(e.getId());
+            long ago = seenAt == null ? Long.MAX_VALUE : tick - seenAt;
+            if (e instanceof Creeper && BotRules.creeperCounted(d, player.hasLineOfSight(e), ago)) {
+                creepers++; // in sight, or seen in the last ten seconds and within 16 (round a corner, still coming)
+                counted |= e == foe;
+            } else if (!(e instanceof Creeper) && BotRules.foeCounted(d, player.hasLineOfSight(e), ago, 10.0)) {
+                others++;
+                load += BotRules.mobWeight(FightTasks.foe(e));
+                counted |= e == foe;
+            }
+        }
+        if (!counted && foe instanceof Creeper) {
+            creepers++;
+        } else if (!counted) {
+            others++; // the archer 10-16 off, or one round a corner
+            load += BotRules.mobWeight(FightTasks.foe(foe));
+        }
+        // room: a straight line off, or a way over the ground (a hillside of steps has no straight line: trial 5, 8f)
+        boolean room = tick - fleeFailedAt >= 100 && (BotRules.fleeLine(mc.level, Walker.feetCell(player), foe.getX(), foe.getZ(),
+                BotRules.FLEE_LEG, Float.NaN, Float.NaN) != null || BotRules.fleeRoom(mc.level, Walker.feetCell(player), foe.getX(), foe.getZ()));
+        lastRoom = room;
+        boolean working = !queue.isEmpty() || current != null && !reflexTasks.contains(current);
+        var odds = new BotRules.Odds(weapon >= 0 ? Inv.damage(player.getInventory().getItem(weapon)) : 1.0, player.getHealth(),
+                player.getArmorValue(), creepers, others, load, room, working, BotRules.night(mc.level.getDefaultClockTime()));
+        lastCompany = creepers >= 2 || creepers >= 1 && others >= 1;
+        boolean same = foe.getId() == stanceFoe && !(lastCompany && !stanceCompany);
+        BotRules.Stance now = current instanceof FightTasks.CreeperFight || current instanceof FightTasks.MobFight ? BotRules.Stance.FIGHT
+                : current instanceof MoveTasks.CreeperFlight || current != null && current == foeRun ? BotRules.Stance.FLEE
+                : tick - stanceAt < 200 ? stanceWas : null;
+        lastOdds = String.format(java.util.Locale.ROOT, "weapon %.0f, health %.0f, armour %d, %d creeper%s, %d other%s (weight %.1f)%s%s%s",
+                odds.weapon(), odds.health(), (int) odds.armor(), odds.creepers(), odds.creepers() == 1 ? "" : "s", odds.others(),
+                odds.others() == 1 ? "" : "s", load, room ? "" : ", shut in", working ? ", at a job" : "", odds.night() ? ", night" : "");
+        return BotRules.stance(odds, now, (int) Math.min(Integer.MAX_VALUE, tick - stanceAt), tick - stanceSeenAt < 400 ? stanceSwitches : 0,
+                same);
+    }
+
     /** The nearest creeper to run from now (BotRules.creeperFlees), or null. */
     private static @Nullable Creeper creeperComing(LocalPlayer player) {
         Creeper best = null;
@@ -1070,6 +1254,7 @@ public final class Bot {
      *  its own ways, lit as they were dug (the first trip home up one set 12 more down its middle). */
     private static void watchDark(Minecraft mc, LocalPlayer player) {
         if (!player.onGround() || player.isInWater() || current instanceof MoveTasks.SetTorch || current instanceof FightTasks.Attack
+                || current instanceof FightTasks.MobFight || current instanceof FightTasks.CreeperFight
                 || current instanceof DigTasks.Dig || HallTasks.digging(current) || current instanceof MoveTasks.Via || running()
                 || walker.state() == Walker.State.PLANNING) {
             return;
@@ -1410,7 +1595,7 @@ public final class Bot {
             return false;
         }
         // fights and runs put aside are stale by morning
-        queue.removeIf(t -> reflexTasks.contains(t) && (t instanceof FightTasks.Attack || t instanceof MoveTasks.Flee));
+        queue.removeIf(t -> reflexTasks.contains(t) && (t instanceof FightTasks.Attack || t instanceof FightTasks.MobFight || t instanceof MoveTasks.Flee));
         next = queue.peekFirst();
         if (next == null || indoor(mc, next)) {
             return false;
@@ -1430,7 +1615,7 @@ public final class Bot {
         return t instanceof MoveTasks.Say || t instanceof MoveTasks.Wait || t instanceof MoveTasks.Look || t instanceof ItemTasks.Eat
                 || t instanceof ItemTasks.Equip || t instanceof ItemTasks.Hold || t instanceof ItemTasks.Drop || t instanceof FightTasks.Sleep
                 || t instanceof Crafting.Craft || t instanceof ItemTasks.Smelt || t instanceof HomeTasks.ShutDoor || t instanceof MoveTasks.Shelter
-                || t instanceof MoveTasks.DigOut || t instanceof MoveTasks.Surface || t instanceof FightTasks.Attack
+                || t instanceof MoveTasks.DigOut || t instanceof MoveTasks.Surface || t instanceof FightTasks.Attack || t instanceof FightTasks.MobFight
                 || HallTasks.digging(t); // underground all night: no call indoors for it
     }
 
@@ -1514,13 +1699,13 @@ public final class Bot {
 
     /** Gives up the fights under way and put aside: too hurt for them. */
     private static void dropFights(Minecraft mc) {
-        if (current instanceof FightTasks.Attack) {
+        if (current instanceof FightTasks.Attack || current instanceof FightTasks.MobFight || current instanceof FightTasks.CreeperFight) {
             event("failed", current.describe() + ": too hurt to fight on");
             current.cancel(mc);
             reflexTasks.remove(current);
             current = null;
         }
-        queue.removeIf(t -> t instanceof FightTasks.Attack);
+        queue.removeIf(t -> t instanceof FightTasks.Attack || t instanceof FightTasks.MobFight || t instanceof FightTasks.CreeperFight);
     }
 
     /** The water bucket landing: look down, pour a block or two above the ground, pick the water up after. */

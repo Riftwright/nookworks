@@ -121,6 +121,16 @@ public final class FoodRules {
 
     /** How far (blocks) it runs from what chases it before it looks again: past the 16 a mob follows from. */
     public static final double RUN_CLEAR = 24.0;
+    /** How near a creeper comes before it runs clear of it again to eat: its run goes on to {@link #RUN_CLEAR}, and a
+     *  creeper hanging about 13-16 off is waited out, not run from every two seconds - nine runs in 18 s, five of them
+     *  under 5 m, when a run ended at 16 and the next began under 16 (trial 4, scene 5c). Nearer, in sight, it runs at
+     *  once anyway (BotRules.creeperFlees). */
+    public static final double CREEPER_RUN_AGAIN = 12.0;
+
+    public static boolean creeperRunToEat(double distance) {
+        return distance < CREEPER_RUN_AGAIN;
+    }
+
     /** Food at or under which it eats whatever is about, but a mob at it: the edge of starving. */
     public static final int STARVING = 3;
     /** How long (ticks) a hostile within 16 is out of its sight before it is clear of it. */

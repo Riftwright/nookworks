@@ -71,6 +71,9 @@ public class SoapItem extends Item {
             washTo(Blocks.STAINED_GLASS, Blocks.GLASS);
             washTo(Blocks.STAINED_GLASS_PANE, Blocks.GLASS_PANE);
             washTo(Blocks.DYED_TERRACOTTA, Blocks.TERRACOTTA);
+            // the eight colours vanilla lacks wash white as vanilla's beds and carpets do (r113: they did not)
+            dev.nookworks.registry.ModRugs.BEDS.keySet().forEach(bed -> UNDYED.put(bed.get(), Blocks.BED.pick(DyeColor.WHITE)));
+            dev.nookworks.registry.ModRugs.PLAIN.keySet().forEach(carpet -> UNDYED.put(carpet.get(), Blocks.CARPET.pick(DyeColor.WHITE)));
         }
         return UNDYED.get(block);
     }

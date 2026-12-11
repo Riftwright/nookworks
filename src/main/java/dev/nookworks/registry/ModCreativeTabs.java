@@ -56,6 +56,10 @@ public final class ModCreativeTabs {
                             output.accept(ModWoods.DESK_ITEMS.get(wood).get());
                             output.accept(ModWoods.WALL_SHELF_ITEMS.get(wood).get());
                         });
+                        ModRugs.RUG_ITEMS.forEach(rug -> output.accept(rug.get()));
+                        ModRugs.PLAIN_ITEMS.forEach(carpet -> output.accept(carpet.get()));
+                        ModRugs.BED_ITEMS.forEach(bed -> output.accept(bed.get()));
+                        ModRugs.CUSHION_ITEMS.forEach(cushion -> output.accept(cushion.get()));
                         output.accept(ModItems.SCONCE.get());
                         output.accept(ModItems.OIL_LAMP.get());
                         output.accept(ModItems.GAS_LAMP.get());

@@ -39,7 +39,10 @@ public final class Pathfinder {
     static final double DOOR = 8.0;
     static final double UNDERWATER = 7.0;
     static final double FALL_PER_BLOCK = 1.2;
-    static final double HURT_PER_BLOCK = 40.0;
+    /** Each block of a fall past the safe 3: about 43 blocks' walk, so a drop that hurts is a way down only where there
+     *  is no other near. At 40 (8.6 blocks' walk) an ordinary walk down a mountain's side dropped 4-5 blocks three times
+     *  rather than go round, 20 to 17 health (trial 4). */
+    static final double HURT_PER_BLOCK = 200.0;
     /** Weight on the estimate: a little greedy, for speed, at a small cost in path length. */
     static final double GREED = 1.25;
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};

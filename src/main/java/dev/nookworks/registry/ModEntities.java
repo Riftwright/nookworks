@@ -79,6 +79,16 @@ public final class ModEntities {
      * type cannot serialize. One that does come back from a save discards itself on its first tick, because by
      * then it has neither a rider nor a chair under it.
      */
+    /** Vanilla's cushion in a colour vanilla lacks, sized and tracked as vanilla's (registry.ModRugs). */
+    public static final Supplier<EntityType<net.minecraft.world.entity.decoration.Cushion>> NEW_CUSHION = ENTITY_TYPES.register("cushion",
+            () -> EntityType.Builder.<net.minecraft.world.entity.decoration.Cushion>of(dev.nookworks.furniture.NewCushion::new, MobCategory.MISC)
+                    .noLootTable()
+                    .sized(1.0F, 0.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .dontTrackDeltas()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("cushion"))));
+
     public static final Supplier<EntityType<SeatEntity>> SEAT = ENTITY_TYPES.register("seat",
             () -> EntityType.Builder.<SeatEntity>of(SeatEntity::new, MobCategory.MISC)
                     .sized(0.001F, 0.001F)

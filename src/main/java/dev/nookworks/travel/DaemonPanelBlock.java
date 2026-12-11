@@ -1,5 +1,6 @@
 package dev.nookworks.travel;
 
+import dev.nookworks.menu.DataMenuProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
@@ -15,7 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -112,8 +112,8 @@ public class DaemonPanelBlock extends HorizontalDirectionalBlock {
                         : Component.translatable("message.nookworks.destination_panel.leads_home", DaemonDestinations.name(home.dimension())));
             } else {
                 List<ResourceKey<Level>> choices = DaemonDestinations.choices(serverPlayer, server.dimension());
-                serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos),
-                        this.getName()), buf -> DaemonPanelMenu.write(buf, choices));
+                serverPlayer.openMenu(new DataMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos),
+                        this.getName(), buf -> DaemonPanelMenu.write(buf, choices)));
             }
         }
         return InteractionResult.SUCCESS;

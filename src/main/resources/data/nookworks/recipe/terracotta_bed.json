@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "new_bed",
+  "ingredients": [
+    "minecraft:white_bed",
+    "minecraft:orange_dye",
+    "minecraft:brown_dye"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nookworks:terracotta_bed"
+  }
+}

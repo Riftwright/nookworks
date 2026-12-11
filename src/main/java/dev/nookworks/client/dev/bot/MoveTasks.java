@@ -311,6 +311,8 @@ final class MoveTasks {
     /** How a flight looked (event "flight"): its length, how far it got, how much it turned and how long it stood - a
      *  run that turns back and forth or stands looks wrong on camera, and the turning per metre is what shows it. */
     static final class FlightLog {
+        /** The events' type: "flight", or "fight" for a creeper fought (round L). */
+        private final String kind;
         private int ticks;
         private int still;
         private double walked;
@@ -318,6 +320,14 @@ final class MoveTasks {
         private @org.jspecify.annotations.Nullable Vec3 last;
         private float lastYaw;
         private boolean reported;
+
+        FlightLog() {
+            this("flight");
+        }
+
+        FlightLog(String kind) {
+            this.kind = kind;
+        }
 
         void measure(Minecraft mc) {
             var p = mc.player;
@@ -339,7 +349,7 @@ final class MoveTasks {
                 return;
             }
             this.reported = true;
-            Bot.event("flight", String.format(java.util.Locale.ROOT, "%s, %s: %d ticks, walked %.1f m, turned %.0f deg (%s), stood %d ticks",
+            Bot.event(this.kind, String.format(java.util.Locale.ROOT, "%s, %s: %d ticks, walked %.1f m, turned %.0f deg (%s), stood %d ticks",
                     what, how, this.ticks, this.walked, this.turned,
                     this.walked < 1.0 ? "-" : String.format(java.util.Locale.ROOT, "%.1f deg/m", this.turned / this.walked), this.still));
         }
@@ -371,11 +381,20 @@ final class MoveTasks {
         private int unseen;
         private int bumped;
         private boolean wantLine = true;
+        private final double clearAt;
+        /** The way it ran into a wall, for the next line to keep off (NaN for none). */
+        private float bumpedYaw = Float.NaN;
         private final FlightLog log = new FlightLog();
 
         CreeperFlight(Entity creeper) {
+            this(creeper, dev.nookworks.dev.bot.BotRules.CREEPER_CLEAR);
+        }
+
+        /** A run that ends past {@code clearAt} (BotRules.creeperClear): 24 to eat in peace. */
+        CreeperFlight(Entity creeper, double clearAt) {
             this.id = creeper.getId();
             this.at = creeper.position();
+            this.clearAt = clearAt;
         }
 
         @Override
@@ -395,7 +414,7 @@ final class MoveTasks {
             double d = player.distanceTo(creeper);
             boolean sight = player.hasLineOfSight(creeper);
             this.unseen = sight ? 0 : this.unseen + 1;
-            if (dev.nookworks.dev.bot.BotRules.creeperClear(d, sight, creeper.getSwelling(1.0F), this.unseen)) {
+            if (dev.nookworks.dev.bot.BotRules.creeperClear(d, sight, creeper.getSwelling(1.0F), this.unseen, this.clearAt)) {
                 return this.end(mc, c, String.format(java.util.Locale.ROOT, "done (%.0f off%s)", d, sight ? "" : ", out of sight"));
             }
             // held: a new line from where it is (not while it turns round at a leg's start)
@@ -418,7 +437,8 @@ final class MoveTasks {
                 this.bumped = 0;
                 this.stalls++;
                 stalled = true;
-                this.heading = Float.NaN; // not the way it ran into
+                this.heading = Float.NaN; // not the way it ran into, nor near it
+                this.bumpedYaw = player.getYRot();
                 Bot.event("flight", String.format(java.util.Locale.ROOT, "ran into a wall at %s (the creeper %.0f off): a new line from here",
                         player.blockPosition().toShortString(), d));
             }
@@ -436,7 +456,8 @@ final class MoveTasks {
                 }
                 this.legTicks = 0;
                 this.line = dev.nookworks.dev.bot.BotRules.fleeLine(mc.level, Walker.feetCell(player), creeper.getX(), creeper.getZ(),
-                        dev.nookworks.dev.bot.BotRules.FLEE_LEG, this.heading);
+                        dev.nookworks.dev.bot.BotRules.FLEE_LEG, this.heading, this.bumpedYaw);
+                this.bumpedYaw = Float.NaN;
                 this.walkerLeg = this.line == null;
                 if (this.line != null) {
                     Bot.walker.stop(mc);

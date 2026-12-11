@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "rug",
+  "ingredients": [
+    "minecraft:red_carpet",
+    "minecraft:red_carpet",
+    "minecraft:red_carpet",
+    "minecraft:red_carpet",
+    "minecraft:blue_dye",
+    "minecraft:yellow_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:medallion_rug"
+  }
+}

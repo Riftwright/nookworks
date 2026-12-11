@@ -103,6 +103,14 @@ final class BotRulesTests {
         check(helper, !w.answering() && !w.on(Mode.AUTO), "the mode changed: heard afresh");
         check(helper, Mode.parse("auto") == Mode.AUTO && Mode.parse("Human") == Mode.HUMAN && Mode.parse("script") == Mode.SCRIPT
                 && Mode.parse("model") == null, "bot set hands auto|human|script");
+        // what counts as an answer (round N: since round L no probe was heard, and in auto the model's hands never took over)
+        var probeReply = com.google.gson.JsonParser.parseString("{\"seq\":12,\"tick\":400,\"probe\":true}").getAsJsonObject();
+        var move = com.google.gson.JsonParser.parseString("{\"seq\":14,\"dyaw\":1.5,\"dpitch\":0.0,\"slot\":0}").getAsJsonObject();
+        var half = com.google.gson.JsonParser.parseString("{\"seq\":16,\"tick\":402}").getAsJsonObject();
+        check(helper, HandsWatch.answers(probeReply, true), "motion_live's answer to a probe (no turn in it) is heard");
+        check(helper, HandsWatch.answers(move, false) && HandsWatch.answers(move, true), "a move is an answer");
+        check(helper, !HandsWatch.answers(half, false), "a move short of its turn and slot is none (round L)");
+        check(helper, !HandsWatch.answers(null, true), "nothing read back: no answer");
         helper.succeed();
     }
 

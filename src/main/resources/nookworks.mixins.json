@@ -36,7 +36,8 @@
     "ServerPlayerGameModeMixin",
     "CrossCollisionJoinMixin",
     "WallBlockJoinMixin",
-    "PaintingMixin"
+    "PaintingMixin",
+    "BlockStateCarpetMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",

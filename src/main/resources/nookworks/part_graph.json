@@ -20,6 +20,9 @@
   "nookworks:basalt_gravel",
   "nookworks:beaten_eggs",
   "nookworks:beetroot_nukazuke",
+  "nookworks:beige_bed",
+  "nookworks:beige_carpet",
+  "nookworks:beige_cushion",
   "nookworks:biodiesel_bottle",
   "nookworks:biodiesel_bucket",
   "nookworks:birch_bench",
@@ -31,6 +34,7 @@
   "nookworks:blue_corrugated_sheet",
   "nookworks:boiled_egg",
   "nookworks:bookend",
+  "nookworks:bordered_rug",
   "nookworks:brass_glow_item_frame",
   "nookworks:brass_ingot",
   "nookworks:brass_item_frame",
@@ -130,6 +134,9 @@
   "nookworks:dried_fish",
   "nookworks:drive_wheel",
   "nookworks:duct",
+  "nookworks:dusty_rose_bed",
+  "nookworks:dusty_rose_carpet",
+  "nookworks:dusty_rose_cushion",
   "nookworks:electric_furnace",
   "nookworks:electric_stove",
   "nookworks:electrolytic_cell",
@@ -145,6 +152,7 @@
   "nookworks:filament_bulb",
   "nookworks:fine_paper",
   "nookworks:fireproof_coating",
+  "nookworks:floral_rug",
   "nookworks:flour",
   "nookworks:french_fries",
   "nookworks:fried_egg",
@@ -153,6 +161,7 @@
   "nookworks:frying_pan",
   "nookworks:gas_lamp",
   "nookworks:generator",
+  "nookworks:gingham_rug",
   "nookworks:glazed_flower_pot",
   "nookworks:gold_amalgam",
   "nookworks:gold_sorter",
@@ -187,6 +196,7 @@
   "nookworks:jungle_support",
   "nookworks:jungle_wall_shelf",
   "nookworks:karaage",
+  "nookworks:kilim_rug",
   "nookworks:kitchen_tap",
   "nookworks:label",
   "nookworks:laser",
@@ -202,6 +212,7 @@
   "nookworks:mangrove_stool",
   "nookworks:mangrove_support",
   "nookworks:mangrove_wall_shelf",
+  "nookworks:medallion_rug",
   "nookworks:mercury_bucket",
   "nookworks:mercury_pipe",
   "nookworks:mercury_tank",
@@ -211,6 +222,12 @@
   "nookworks:mob_bottle",
   "nookworks:motor",
   "nookworks:mug",
+  "nookworks:mustard_bed",
+  "nookworks:mustard_carpet",
+  "nookworks:mustard_cushion",
+  "nookworks:navy_bed",
+  "nookworks:navy_carpet",
+  "nookworks:navy_cushion",
   "nookworks:nested_timer",
   "nookworks:nether_brick_chimney",
   "nookworks:nether_brick_flue",
@@ -276,6 +293,9 @@
   "nookworks:rice_polisher",
   "nookworks:risen_dough",
   "nookworks:rope",
+  "nookworks:sage_bed",
+  "nookworks:sage_carpet",
+  "nookworks:sage_cushion",
   "nookworks:salmon_onigiri",
   "nookworks:salt",
   "nookworks:salt_onigiri",
@@ -284,6 +304,9 @@
   "nookworks:scrap_bale",
   "nookworks:sifter",
   "nookworks:sight_glass",
+  "nookworks:slate_bed",
+  "nookworks:slate_carpet",
+  "nookworks:slate_cushion",
   "nookworks:soap",
   "nookworks:spawn_egg_brewer",
   "nookworks:spawner_controller",
@@ -303,12 +326,16 @@
   "nookworks:stone_hammer",
   "nookworks:stone_maker",
   "nookworks:stony_dirt",
+  "nookworks:striped_rug",
   "nookworks:stripped_dawnwood_log",
   "nookworks:stripped_dawnwood_wood",
   "nookworks:sulfur_dust",
   "nookworks:sunflower_seeds",
   "nookworks:tamagoyaki",
   "nookworks:tempered_velarium_ingot",
+  "nookworks:terracotta_bed",
+  "nookworks:terracotta_carpet",
+  "nookworks:terracotta_cushion",
   "nookworks:thin_chain",
   "nookworks:thin_rope",
   "nookworks:tonkatsu",
@@ -368,6 +395,9 @@
   "nookworks:white_corrugated_sheet",
   "nookworks:white_rice",
   "nookworks:wind_chime",
+  "nookworks:wine_bed",
+  "nookworks:wine_carpet",
+  "nookworks:wine_cushion",
   "nookworks:wine_glass",
   "nookworks:wood_chips",
   "nookworks:wood_pulp",
@@ -2062,6 +2092,33 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:beige_bed",
+   "out": [
+    "nookworks:beige_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:beige_carpet",
+   "out": [
+    "nookworks:beige_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:beige_cushion",
+   "out": [
+    "nookworks:beige_cushion"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:biodiesel_bottle",
    "out": [
     "nookworks:biodiesel_bottle"
@@ -2165,6 +2222,15 @@
    "how": "recipe nookworks:bookend",
    "out": [
     "nookworks:bookend"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:bordered_rug",
+   "out": [
+    "nookworks:bordered_rug"
    ],
    "in": [],
    "at": [],
@@ -3133,6 +3199,33 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:dusty_rose_bed",
+   "out": [
+    "nookworks:dusty_rose_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:dusty_rose_carpet",
+   "out": [
+    "nookworks:dusty_rose_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:dusty_rose_cushion",
+   "out": [
+    "nookworks:dusty_rose_cushion"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:electric_furnace",
    "out": [
     "nookworks:electric_furnace"
@@ -3246,6 +3339,15 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:floral_rug",
+   "out": [
+    "nookworks:floral_rug"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:fried_egg",
    "out": [
     "nookworks:fried_egg"
@@ -3295,6 +3397,15 @@
      "nookworks:machine_chassis"
     ]
    ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:gingham_rug",
+   "out": [
+    "nookworks:gingham_rug"
+   ],
+   "in": [],
    "at": [],
    "if": []
   },
@@ -3683,6 +3794,15 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:kilim_rug",
+   "out": [
+    "nookworks:kilim_rug"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:kitchen_tap",
    "out": [
     "nookworks:kitchen_tap"
@@ -3826,6 +3946,15 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:medallion_rug",
+   "out": [
+    "nookworks:medallion_rug"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:mercury_pipe",
    "out": [
     "nookworks:mercury_pipe"
@@ -3895,6 +4024,60 @@
    "how": "recipe nookworks:mug",
    "out": [
     "nookworks:mug"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:mustard_bed",
+   "out": [
+    "nookworks:mustard_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:mustard_carpet",
+   "out": [
+    "nookworks:mustard_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:mustard_cushion",
+   "out": [
+    "nookworks:mustard_cushion"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:navy_bed",
+   "out": [
+    "nookworks:navy_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:navy_carpet",
+   "out": [
+    "nookworks:navy_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:navy_cushion",
+   "out": [
+    "nookworks:navy_cushion"
    ],
    "in": [],
    "at": [],
@@ -4860,6 +5043,33 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:sage_bed",
+   "out": [
+    "nookworks:sage_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:sage_carpet",
+   "out": [
+    "nookworks:sage_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:sage_cushion",
+   "out": [
+    "nookworks:sage_cushion"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:salmon_onigiri",
    "out": [
     "nookworks:salmon_onigiri"
@@ -4952,6 +5162,33 @@
      "nookworks:copper_pipe"
     ]
    ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:slate_bed",
+   "out": [
+    "nookworks:slate_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:slate_carpet",
+   "out": [
+    "nookworks:slate_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:slate_cushion",
+   "out": [
+    "nookworks:slate_cushion"
+   ],
+   "in": [],
    "at": [],
    "if": []
   },
@@ -5145,6 +5382,15 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:striped_rug",
+   "out": [
+    "nookworks:striped_rug"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:stripped_dawnwood_wood",
    "out": [
     "nookworks:stripped_dawnwood_wood"
@@ -5154,6 +5400,33 @@
      "nookworks:stripped_dawnwood_log"
     ]
    ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:terracotta_bed",
+   "out": [
+    "nookworks:terracotta_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:terracotta_carpet",
+   "out": [
+    "nookworks:terracotta_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:terracotta_cushion",
+   "out": [
+    "nookworks:terracotta_cushion"
+   ],
+   "in": [],
    "at": [],
    "if": []
   },
@@ -5632,6 +5905,33 @@
    "how": "recipe nookworks:wind_chime",
    "out": [
     "nookworks:wind_chime"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:wine_bed",
+   "out": [
+    "nookworks:wine_bed"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:wine_carpet",
+   "out": [
+    "nookworks:wine_carpet"
+   ],
+   "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:wine_cushion",
+   "out": [
+    "nookworks:wine_cushion"
    ],
    "in": [],
    "at": [],
@@ -8272,6 +8572,7 @@
   "laser": [],
   "liquid_experience": [],
   "printing": [],
+  "carpet_underlay": [],
   "dark_matter": [],
   "lode_pearl": [],
   "daemon_door": [],

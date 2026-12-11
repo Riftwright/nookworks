@@ -98,6 +98,8 @@ public class NookworksClient {
                         (centre.getZ() + r) >> 4);
             }
         };
+        // carpets laid under things: a chunk's list arriving draws its sections again
+        dev.nookworks.client.CarpetUnderlayClient.install();
         // lodestones' names: the box to rename one, and another world's names forgotten on leaving
         LodestoneNames.editor = pos -> Minecraft.getInstance().gui.setScreen(new LodestoneNameScreen(pos));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> LodestoneNames.clientForget());

@@ -74,6 +74,20 @@
     "nookworks:mug",
     "nookworks:plate",
     "nookworks:machine_bell",
-    "nookworks:wind_chime"
+    "nookworks:wind_chime",
+    "nookworks:medallion_rug",
+    "nookworks:kilim_rug",
+    "nookworks:floral_rug",
+    "nookworks:striped_rug",
+    "nookworks:gingham_rug",
+    "nookworks:bordered_rug",
+    "nookworks:beige_carpet",
+    "nookworks:terracotta_carpet",
+    "nookworks:navy_carpet",
+    "nookworks:wine_carpet",
+    "nookworks:sage_carpet",
+    "nookworks:mustard_carpet",
+    "nookworks:dusty_rose_carpet",
+    "nookworks:slate_carpet"
   ]
 }

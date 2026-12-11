@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "new_cushion",
+  "ingredients": [
+    "minecraft:white_cushion",
+    "minecraft:white_cushion",
+    "minecraft:white_cushion",
+    "minecraft:white_cushion",
+    "minecraft:brown_dye",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:beige_cushion"
+  }
+}

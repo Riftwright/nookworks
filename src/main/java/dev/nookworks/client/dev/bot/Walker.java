@@ -290,6 +290,12 @@ final class Walker {
         }
         Step step = this.path.get(this.index);
         this.phaseTicks++;
+        if (this.ledgeFor != step) {
+            this.ledgeFor = step; // the step itself: each step of a stair down is a way of one step, index 0 every time
+            double startFeet = this.index > 0 ? this.path.get(this.index - 1).standY() : player.getY();
+            this.ledge = (step.move() == Move.DESCEND || step.move() == Move.ASCEND) && step.breaks().isEmpty() && !step.placesBlock()
+                    && dev.nookworks.dev.bot.BotRules.ledgeLanding(player.level(), this.from, step.to(), startFeet);
+        }
 
         // fallen off the way, or carried off it (water, a push)
         BlockPos at = feetCell(player);
@@ -804,7 +810,7 @@ final class Walker {
         // at walking pace until the way's end is near. The last block and a half to the way's end is the walker's: the
         // model does not stop on a cell (it walked round a last step down for a minute, stage C)
         boolean last = this.index + 1 >= this.path.size();
-        if (this.human() && step.breaks().isEmpty() && !step.placesBlock() && !player.isInWater()
+        if (this.human() && !this.ledge && step.breaks().isEmpty() && !step.placesBlock() && !player.isInWater()
                 && (step.move() == Move.WALK || step.move() == Move.ASCEND || step.move() == Move.DESCEND) && !(last && horizontal < 1.5)) {
             int from = this.passed(player, this.index) ? this.index + 1 : this.index;
             Step next = last ? null : this.path.get(this.index + 1);
@@ -849,7 +855,7 @@ final class Walker {
         // with human hands, a tick the model did not answer in time: up or down a step the walker's hands keep the view
         // where the model left it (or on a step far round, stepLook) and press the step's keys (turned to its own aim and
         // strafing, it jerked the view and went up sideways)
-        if (this.human() && stepFace && (step.move() == Move.ASCEND || step.move() == Move.DESCEND) && step.breaks().isEmpty()
+        if (this.human() && !this.ledge && stepFace && (step.move() == Move.ASCEND || step.move() == Move.DESCEND) && step.breaks().isEmpty()
                 && !step.placesBlock() && !player.isInWater()) {
             Vec3 stepAt = this.stepLook(player, step, this.passed(player, this.index) ? this.index + 1 : this.index);
             if (stepAt != null) {
@@ -887,6 +893,49 @@ final class Walker {
             c.sneak = true; // (not stepping down: sneaking, it would not go off the step's edge)
             c.sprint = false;
         }
+        if (this.ledge && !player.isInWater()) {
+            this.ontoLedge(player, c, step, target);
+        }
+    }
+
+    /** Which step's ledge was judged, and whether it is onto one (BotRules.ledgeLanding). */
+    private @Nullable Step ledgeFor;
+    private boolean ledge;
+
+    /**
+     * A step up or down onto a landing with a drop past it (BotRules.ledgeLanding): faced along the step's way, up to the
+     * edge, off it slowly and held back over the landing (BotRules.ledgeKeys) - not pressed on past it, as the human hands
+     * and the walker's own keys had, landing 4-16 below (trial 4). A side key keeps it in line with the landing.
+     */
+    private void ontoLedge(LocalPlayer player, Controls c, Step step, Vec3 target) {
+        double ux = Integer.signum(step.to().getX() - this.from.getX());
+        double uz = Integer.signum(step.to().getZ() - this.from.getZ());
+        double n = Math.hypot(ux, uz);
+        if (n < 1e-6) {
+            return;
+        }
+        ux /= n;
+        uz /= n;
+        double along = (player.getX() - target.x) * ux + (player.getZ() - target.z) * uz;
+        double across = (player.getX() - target.x) * -uz + (player.getZ() - target.z) * ux;
+        Vec3 v = player.getDeltaMovement();
+        float way = (float) Math.toDegrees(Math.atan2(-ux, uz));
+        int keys = dev.nookworks.dev.bot.BotRules.ledgeKeys(along, across, player.onGround(), Math.hypot(v.x, v.z),
+                Mth.wrapDegrees(way - player.getYRot()));
+        int side = dev.nookworks.dev.bot.BotRules.ledgeSide(across, v.x * -uz + v.z * ux, player.onGround());
+        // turned to the step's way at once (a glance down at the ledge), then held to it: at a walk's pace the turn before
+        // each careful step was most of its time, and a creeper following caught up (round K)
+        if (Math.abs(Mth.wrapDegrees(way - player.getYRot())) > dev.nookworks.dev.bot.BotRules.LEDGE_FACING) {
+            c.face(way, c.walkPitch);
+        } else {
+            c.headFor(player, target.x + ux * 3.0, target.z + uz * 3.0);
+        }
+        c.forward = keys > 0;
+        c.back = keys < 0;
+        c.left = side > 0;
+        c.right = side < 0;
+        c.sprint = false;
+        c.sneak = false;
     }
 
     /** Whether the floor of feet in this cell has no whole top for the eyes to read: a stair block or a slab under it, or

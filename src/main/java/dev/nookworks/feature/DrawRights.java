@@ -48,7 +48,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  */
 public final class DrawRights {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Nookworks.MODID);
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Nookworks.MODID);
     /**
      * Who set down a vanilla dispenser (or dropper), as {@link #ownerOf} says: a block of no owner of ours that moves
      * liquid on its own (LiquidDispensing), asked about as them ({@link #mayReach}). Unset on one set down before 1.5.

@@ -1,0 +1,85 @@
+{
+  "parent": "minecraft:block/template_bed",
+  "textures": {
+    "particle": "minecraft:block/oak_planks",
+    "white_bed_head_up": "minecraft:block/white_bed_head_up",
+    "white_bed_head_west": "minecraft:block/white_bed_head_west",
+    "white_bed_head_east": "minecraft:block/white_bed_head_east"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.05,
+        9.05,
+        8
+      ],
+      "to": [
+        16.05,
+        9.05,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            8,
+            16,
+            16
+          ],
+          "texture": "#white_bed_head_up",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        -0.05,
+        5,
+        8
+      ],
+      "to": [
+        -0.05,
+        9.05,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            7,
+            16,
+            11
+          ],
+          "texture": "#white_bed_head_west",
+          "tintindex": 0,
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        16.05,
+        5,
+        8
+      ],
+      "to": [
+        16.05,
+        9.05,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            7,
+            8,
+            11
+          ],
+          "texture": "#white_bed_head_east",
+          "tintindex": 0,
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

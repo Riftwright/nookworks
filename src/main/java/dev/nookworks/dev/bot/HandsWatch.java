@@ -1,5 +1,6 @@
 package dev.nookworks.dev.bot;
 
+import com.google.gson.JsonObject;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +41,19 @@ public final class HandsWatch {
 
     private boolean answering;
     private int unanswered;
+
+    /**
+     * Whether a reply read back (the ask's own sequence number) answers it. A move must carry its turn and slot - one
+     * short of them (the eyes' side between states) threw out of the walker (round L) - but the answer to a probe
+     * carries none: motion_live answers it at once with its sequence number, tick and "probe". Read as a move, no probe
+     * was ever heard, and in {@code auto} the model's hands never took over (trial 5, round N).
+     */
+    public static boolean answers(@Nullable JsonObject reply, boolean probe) {
+        if (reply == null) {
+            return false;
+        }
+        return probe || reply.has("dyaw") && reply.has("dpitch") && reply.has("slot");
+    }
 
     /** An answer came. True when that is a change (the model's hands back): one event to log. */
     public boolean heard() {
