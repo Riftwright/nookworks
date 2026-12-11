@@ -166,7 +166,7 @@ final class HumanHands {
         }
         ByteBuffer b = m.duplicate().order(ByteOrder.LITTLE_ENDIAN);
         if (probeSeq >= 0L && probeSeq == intentSeq) {
-            heard(readAct(b, probeSeq) != null, 10);
+            heard(readReply(b, probeSeq, true) != null, 10); // a probe's answer has no move in it
         }
         // (applied and intent as well, all still: a motion_live older than the probe runs its model on it and answers)
         JsonObject applied = new JsonObject();
@@ -661,6 +661,11 @@ final class HumanHands {
     }
 
     private static @Nullable JsonObject readAct(ByteBuffer b, long want) {
+        return readReply(b, want, false);
+    }
+
+    /** The reply to the ask numbered {@code want}, if it is there whole and answers it (HandsWatch.answers). */
+    private static @Nullable JsonObject readReply(ByteBuffer b, long want, boolean probe) {
         long s1 = b.getLong(ACT);
         if (s1 != want || (s1 & 1L) == 1L) {
             return null;
@@ -675,7 +680,10 @@ final class HumanHands {
             return null;
         }
         try {
-            return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject act = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+            // a move short of its fields (the eyes' side between states) is no answer: read as one, its missing turn
+            // threw out of the walker and ended the job round it (round L, a creeper fight's gunpowder pick-up)
+            return HandsWatch.answers(act, probe) ? act : null;
         } catch (RuntimeException e) {
             return null;
         }

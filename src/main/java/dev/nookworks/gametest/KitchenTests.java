@@ -523,7 +523,7 @@ final class KitchenTests {
         helper.setBlock(pos, ModKitchen.RICE_BALE.get());
         BlockState state = helper.getBlockState(pos);
         check(helper, state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y, "it lies on its side");
-        check(helper, state.getFlammability(helper.getLevel(), helper.absolutePos(pos), Direction.UP) > 0, "straw burns");
+        check(helper, state.getBurnOdds(helper.getLevel(), helper.absolutePos(pos), Direction.UP) > 0, "straw burns");
         var recipes = helper.getLevel().getServer().getRecipeManager();
         check(helper, recipes.byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("nookworks:brown_rice_from_rice_bale"))).isPresent(),
                 "and unpacks into nine brown rice");

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "new_carpet",
+  "ingredients": [
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:pink_dye",
+    "minecraft:gray_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:dusty_rose_carpet"
+  }
+}

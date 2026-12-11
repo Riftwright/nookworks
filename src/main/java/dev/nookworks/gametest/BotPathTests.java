@@ -51,6 +51,7 @@ final class BotPathTests {
         test("bot_path_jumps_up_block_steps", BotPathTests::steps);
         test("bot_path_walks_slabs_without_jumping", BotPathTests::slabs);
         test("bot_path_never_falls_too_far", BotPathTests::longFall);
+        test("bot_path_goes_round_a_drop_that_hurts", BotPathTests::hurtingDrop);
         test("bot_path_falls_into_water_from_any_height", BotPathTests::fallIntoWater);
         test("bot_path_pillars_up_with_blocks_only", BotPathTests::pillar);
         test("bot_path_bridges_a_gap", BotPathTests::bridge);
@@ -262,6 +263,35 @@ final class BotPathTests {
         // four blocks down off the platform, and no other way
         Pathfinder search = search(helper, Abilities.walkOnly(), new BlockPos(1, 5, 1), new BlockPos(1, 1, 5));
         check(helper, search.runToEnd() != Pathfinder.Status.FOUND, "no four-block fall: " + search.path());
+        helper.succeed();
+    }
+
+    /**
+     * Down off a ledge four high (one block past the safe fall), with a slow way round by a ledge half way down: the way
+     * round, not the drop that hurts. At full health the planner may fall 11 (Bot.abilities), and in trial 4 an ordinary
+     * walk down a mountain's side took drops of 4-5 blocks three times, 20 to 17 health, a fall's hurt then costing
+     * 8.6 blocks' walk.
+     */
+    private static void hurtingDrop(GameTestHelper helper) {
+        fill(helper, 0, 1, 0, 6, 4, 2, Blocks.STONE.defaultBlockState()); // the ledge, its top at 4
+        fill(helper, 1, 4, 0, 6, 4, 2, Blocks.SOUL_SAND.defaultBlockState()); // slow going along its top
+        fill(helper, 1, 0, 3, 6, 0, 6, Blocks.SOUL_SAND.defaultBlockState()); // and along the ground below it
+        helper.setBlock(new BlockPos(6, 1, 3), Blocks.STONE); // half way down at the far end: down 3, then 1
+        Abilities ab = Abilities.walkOnly();
+        ab.safeFall = 3.0;
+        ab.maxFall = 11.0; // as at full health
+        List<Step> path = expect(helper, ab, new BlockPos(0, 5, 1), new BlockPos(0, 1, 5), true);
+        double feet = 5.0;
+        double worst = 0.0;
+        for (Step s : path) {
+            worst = Math.max(worst, feet - s.standY());
+            feet = s.standY();
+        }
+        check(helper, worst <= 3.0 + 1e-3, "round by the ledge, no fall past 3 (fell " + worst + "): " + show(helper, path));
+        // control: with no way round, the drop is still taken
+        helper.setBlock(new BlockPos(6, 1, 3), Blocks.AIR);
+        List<Step> only = expect(helper, ab, new BlockPos(0, 5, 1), new BlockPos(0, 1, 5), true);
+        check(helper, only.stream().anyMatch(s -> s.move() == Move.DESCEND), "no way round: down the drop, " + show(helper, only));
         helper.succeed();
     }
 

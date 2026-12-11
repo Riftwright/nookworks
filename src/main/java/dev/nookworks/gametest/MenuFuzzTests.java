@@ -81,10 +81,40 @@ final class MenuFuzzTests {
         }
         test("menu_fuzz_repair_box_pair", 200, helper -> fuzz(helper, "repair_box", true));
         test("payloads_a_client_makes_up_change_nothing", MenuFuzzTests::madeUpPayloads);
+        test("menus_send_what_their_screens_need", MenuFuzzTests::sendsWhatScreensNeed);
         // vanilla's own, which the Sort button sorts (ChestSorting)
         test("menu_fuzz_vanilla_barrel", 200, helper -> fuzz(helper, "minecraft:barrel", false));
         test("menu_fuzz_vanilla_chest_pair", 200, helper -> fuzz(helper, "minecraft:chest", true));
         test("menu_fuzz_vanilla_shulker_box", 200, helper -> fuzz(helper, "minecraft:shulker_box", false));
+    }
+
+    /**
+     * The screens whose client side needs more than their slots send it with the menu ({@code DataMenuProvider}), the way
+     * both NeoForge 26.3 and 26.4 take it (26.4's betas took away {@code openMenu(provider, data)}): a machine its layout,
+     * a Repair Box whether it is one of a pair. A barrel, which needs nothing more, sends nothing (the control).
+     */
+    private static void sendsWhatScreensNeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(3, 1, 3);
+        for (String id : List.of("crusher", "repair_box", "minecraft:barrel")) {
+            Block block = BuiltInRegistries.BLOCK.getValue(id.contains(":") ? net.minecraft.resources.Identifier.parse(id) : Nookworks.id(id));
+            helper.setBlock(pos, block);
+            Fuzzer player = player(helper, pos);
+            player.getInventory().setItem(player.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+            var hit = new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP, helper.absolutePos(pos), false);
+            helper.getLevel().getBlockState(helper.absolutePos(pos)).useWithoutItem(helper.getLevel(), player, hit);
+            check(helper, player.containerMenu != player.inventoryMenu, id + ": no screen opened");
+            BlockEntity entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+            var read = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(player.sent));
+            switch (id) {
+                case "crusher" -> check(helper, player.sent.length > 0 && entity instanceof dev.nookworks.machine.MachineInfo machine
+                        && read.readVarInt() == machine.layout().ordinal(), "the Crusher's screen sent its layout: " + player.sent.length + " bytes");
+                case "repair_box" -> check(helper, player.sent.length > 0 && read.readVarInt() == 1,
+                        "the Repair Box's screen sent that it is one box: " + player.sent.length + " bytes");
+                default -> check(helper, player.sent.length == 0, "the control: a barrel's screen sends nothing more, " + player.sent.length + " bytes");
+            }
+            player.closeContainer();
+        }
+        helper.succeed();
     }
 
     /**
@@ -147,10 +177,12 @@ final class MenuFuzzTests {
             super(server, level, cookie.gameProfile(), cookie.clientInformation());
         }
 
-        /** A screen opened without telling a client there is none of. */
+        /** What the last screen opened sent along for the client to make its side of the screen. */
+        byte[] sent = new byte[0];
+
+        /** A screen opened without telling a client there is none of; what it would send the client kept in {@link #sent}. */
         @Override
-        public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider provider,
-                java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extra) {
+        public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider provider) {
             if (provider == null) {
                 return java.util.OptionalInt.empty();
             }
@@ -161,6 +193,8 @@ final class MenuFuzzTests {
             if (menu == null) {
                 return java.util.OptionalInt.empty();
             }
+            this.sent = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
+                    buffer -> provider.writeClientSideData(this, menu, buffer), this.registryAccess());
             this.containerMenu = menu;
             return java.util.OptionalInt.of(this.opened);
         }

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/slate_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:slate_bed",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "nookworks:slate_bed",
+            "state": {
+              "part": "head"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

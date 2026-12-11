@@ -4,7 +4,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,16 +29,20 @@ abstract class FireBlockMixin {
     }
 
     @WrapOperation(method = "getIgniteOdds(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)I",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getFireSpreadSpeed(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getIgniteOdds(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I"))
     private int nookworks$coatedDoesNotSpreadFire(BlockState state, BlockGetter level, BlockPos pos, Direction face,
             Operation<Integer> original) {
         return Fireproofing.isCoated(level, pos) ? 0 : original.call(state, level, pos, face);
     }
 
-    @Inject(method = "canCatchFire", at = @At("HEAD"), cancellable = true)
-    private void nookworks$coatedCannotCatchFire(BlockGetter level, BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
-        if (Fireproofing.isCoated(level, pos)) {
-            cir.setReturnValue(false);
-        }
+    /**
+     * NeoForge 26.4 (26.4.0.16-beta) moved FireBlock's canCatchFire to {@code FireBlockExtension.canBurn}, a default
+     * method of an interface, which a mixin on FireBlock cannot reach: each of FireBlock's own asks is wrapped instead.
+     */
+    @WrapOperation(method = {"getStateForPlacement(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;",
+            "tick", "isValidFireLocation"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/FireBlock;canBurn(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
+    private boolean nookworks$coatedCannotCatchFire(FireBlock fire, BlockGetter level, BlockPos pos, Direction face, Operation<Boolean> original) {
+        return !Fireproofing.isCoated(level, pos) && original.call(fire, level, pos, face);
     }
 }

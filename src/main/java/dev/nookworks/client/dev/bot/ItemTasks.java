@@ -58,9 +58,13 @@ final class ItemTasks {
         net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
         for (int r = 1; r <= (wider ? 4 : 3); r++) {
             for (int dy : wider ? new int[] {0, -1, 1, -2, 2} : new int[] {0, -1, 1}) {
+                // straight out before the corners of each ring: a cell at a corner (diagonal to it) has no side to face
+                // it from but by a hair, and one beside a chest was faced from the chest's side - it stood 15 s stuck
+                // and gave the place up (trial 5, scene 6)
+                for (int sum = r; sum <= 2 * r; sum++)
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dz = -r; dz <= r; dz++) {
-                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r || Math.abs(dx) + Math.abs(dz) != sum) {
                             continue;
                         }
                         BlockPos p = feet.offset(dx, dy, dz);
@@ -443,6 +447,17 @@ final class ItemTasks {
                             // down only from the south, and in a stairwell from nowhere it could stand (2026-12-10)
                             net.minecraft.core.Direction toIt = net.minecraft.core.Direction.getApproximateNearest(
                                     player.getX() - (spot.getX() + 0.5), 0.0, player.getZ() - (spot.getZ() + 0.5));
+                            if (!mc.level.getBlockState(spot.relative(toIt)).getCollisionShape(mc.level, spot.relative(toIt)).isEmpty()) {
+                                // facing a side shut by a block (a chest beside it): the other side toward the player
+                                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                                    double toward = d.getStepX() * (player.getX() - spot.getX() - 0.5) + d.getStepZ() * (player.getZ() - spot.getZ() - 0.5);
+                                    if (d != toIt && toward > 0.0
+                                            && mc.level.getBlockState(spot.relative(d)).getCollisionShape(mc.level, spot.relative(d)).isEmpty()) {
+                                        toIt = d;
+                                        break;
+                                    }
+                                }
+                            }
                             this.sub = new WorkTasks.Build(List.of(new WorkTasks.Target(spot, Blocks.FURNACE.defaultBlockState()
                                     .setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING, toIt))), "set a furnace down");
                             return Result.RUNNING;

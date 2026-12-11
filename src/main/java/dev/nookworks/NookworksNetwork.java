@@ -432,8 +432,9 @@ public final class NookworksNetwork {
         // Planters can be trimmed with shears, set-down bottles show which has a flower in it, and Wine Glasses and
         // Mugs hold water - new block-state properties all. "10" since 1.12.1: the Printing Press's design buttons
         // are numbered from 1000 (two posters were the tabs' buttons): a 1.12.0 client on a 1.12.1 server could not
-        // choose its posters.
-        var registrar = event.registrar("10");
+        // choose its posters. "11" since 1.13.0: rugs, carpets and beds in new colours (new blocks, so block-state ids
+        // differ), the cushion entity, and the list of carpets under furniture each chunk sends.
+        var registrar = event.registrar("11");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {

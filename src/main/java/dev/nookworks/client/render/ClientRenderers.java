@@ -63,6 +63,7 @@ public final class ClientRenderers {
             entity(entities, ModEntities.BRASS_ITEM_FRAME.get(), NookItemFrameRenderer::new);
             entity(entities, ModEntities.BRASS_GLOW_ITEM_FRAME.get(), NookItemFrameRenderer::new);
             entity(entities, ModEntities.SEAT.get(), SeatRenderer::new);
+            entity(entities, ModEntities.NEW_CUSHION.get(), NewCushionRenderer::new);
             entity(entities, ModEntities.LABEL.get(), LabelRenderer::new);
             entity(entities, ModEntities.LODE_PEARL.get(), ThrownItemRenderer::new);
             entity(entities, ModEntities.DAWNWOOD_BOAT.get(), c -> new BoatRenderer(c, DAWNWOOD_BOAT));

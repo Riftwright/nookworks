@@ -395,6 +395,31 @@ final class Inv {
         return eq == null ? null : eq.slot();
     }
 
+    /** Swings a second at full strength with this in hand (the player's 4, less the item's own). */
+    static double attackSpeed(ItemStack stack) {
+        ItemAttributeModifiers mods = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        double total = 4.0;
+        for (ItemAttributeModifiers.Entry e : mods.modifiers()) {
+            if (e.attribute().is(Attributes.ATTACK_SPEED)) {
+                total += e.modifier().amount();
+            }
+        }
+        return total;
+    }
+
+    /** The inventory index of the weapon to fight with (BotRules.fightWeapon: a sword over a slow axe), -1 for the hand. */
+    static int fightWeapon(LocalPlayer player) {
+        Inventory inv = player.getInventory();
+        double[] damage = new double[36];
+        double[] speed = new double[36];
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = inv.getItem(i);
+            damage[i] = s.isEmpty() ? 1.0 : damage(s);
+            speed[i] = s.isEmpty() ? 0.0 : attackSpeed(s);
+        }
+        return dev.nookworks.dev.bot.BotRules.fightWeapon(damage, speed);
+    }
+
     /** The inventory index of the best weapon (sword, axe...), -1 for the hand. */
     static int bestWeapon(LocalPlayer player) {
         Inventory inv = player.getInventory();

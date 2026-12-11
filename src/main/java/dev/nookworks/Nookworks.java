@@ -73,6 +73,7 @@ public class Nookworks {
         ModWoods.init();
         TurnedPlanks.init();
         GlazedPots.init();
+        dev.nookworks.registry.ModRugs.init();
         ModCrops.init();
         ModCooking.init();
         ModKitchen.init();
@@ -100,6 +101,7 @@ public class Nookworks {
         TravelLog.ATTACHMENT_TYPES.register(modEventBus);
         Squinting.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.feature.JoinOverrides.ATTACHMENT_TYPES.register(modEventBus);
+        dev.nookworks.feature.CarpetUnderlay.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.feature.DrawRights.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.poster.PaintingFrames.ATTACHMENT_TYPES.register(modEventBus);
         ModConditions.CONDITIONS.register(modEventBus);

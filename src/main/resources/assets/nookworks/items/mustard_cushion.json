@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/white_cushion",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 13539372
+      }
+    ]
+  }
+}

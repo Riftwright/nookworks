@@ -150,7 +150,7 @@ final class TurnedPlanksTests {
                     || !state.getSounds().equals(plainState.getSounds()) || state.getMapColor(level, abs) != plainState.getMapColor(level, abs)
                     || state.ignitedByLava() != plainState.ignitedByLava()
                     || state.isFlammable(level, abs, Direction.UP) != plainState.isFlammable(level, abs, Direction.UP)
-                    || state.getFlammability(level, abs, Direction.UP) != plainState.getFlammability(level, abs, Direction.UP)) {
+                    || state.getBurnOdds(level, abs, Direction.UP) != plainState.getBurnOdds(level, abs, Direction.UP)) {
                 wrong.add(wood + " planks not made as the planks");
             }
             if (!state.is(BlockTags.PLANKS) || !state.is(BlockTags.MINEABLE_WITH_AXE) || !state.is(BlockTags.BLOCKS_MOTION)) {

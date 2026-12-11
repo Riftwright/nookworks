@@ -203,6 +203,7 @@ public final class NookworksGameTests {
         H1TwoBlockTests.register();
         PerfTests.register(); // benchmarks: run only when -PonlyTests names them (perf_)
         B7ClientTests.register();
+        CarpetUnderlayTests.register();
     }
 
     public static void register(IEventBus modEventBus) {
@@ -295,6 +296,7 @@ public final class NookworksGameTests {
         needs(() -> Features.enabled("recycling"), RecyclingTests.NEED_RECYCLING);
         needs(() -> Features.enabled("recycling"), B1BugTests.NEED_RECYCLING);
         needs(() -> Features.enabled("recycling"), H1TwoBlockTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("carpet_underlay"), CarpetUnderlayTests.NEED_PART);
         // the Crusher grinds wheat and bread into the kitchen's flour and breadcrumbs only with the kitchen on
         needs(() -> Features.enabled("kitchen"), "sorting_tags_match_the_machines",
                 "compressor_takes_any_ninefold_recipe"); // brown rice packs into a Rice Bale, the kitchen's

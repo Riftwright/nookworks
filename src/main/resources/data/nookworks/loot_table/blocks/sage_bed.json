@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/sage_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:sage_bed",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "nookworks:sage_bed",
+            "state": {
+              "part": "head"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

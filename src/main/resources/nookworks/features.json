@@ -5,7 +5,7 @@
     "industry": ["machine_chassis", "generators", "sifter", "crusher", "retort", "stirring_tank", "distiller", "electrolytic_cell", "oil_press", "electric_furnace", "stone_maker", "water_pump", "planter", "motor", "recycling", "liquid_experience"],
     "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter"],
     "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl"],
-    "living": ["kitchen", "printing"],
+    "living": ["kitchen", "printing", "carpet_underlay"],
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
   },
   "_needs": {
@@ -62,6 +62,7 @@
     "nookworks:experience_bucket", "nookworks:liquid_experience_bottle"
   ],
   "printing": ["nookworks:printing_press", "nookworks:poster", "nookworks:label"],
+  "carpet_underlay": [],
   "dark_matter": ["nookworks:dark_matter", "nookworks:warp_anchor"],
   "lode_pearl": ["nookworks:lode_pearl"],
   "daemon_door": ["nookworks:daemon_door", "nookworks:destination_panel"],

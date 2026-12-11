@@ -48,9 +48,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import dev.nookworks.Clamp;
 
 /**
@@ -489,9 +489,9 @@ public final class AgentInput {
     }
 
     @SubscribeEvent
-    static void onGuiLayer(RenderGuiLayerEvent.Pre event) {
-        if (ENABLED && actionbarHidden && (event.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE)
-                || event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {
+    static void onGuiLayer(RenderHudLayerEvent.Pre event) {
+        if (ENABLED && actionbarHidden && (event.getName().equals(VanillaHudLayers.OVERLAY_MESSAGE)
+                || event.getName().equals(VanillaHudLayers.SELECTED_ITEM_NAME))) {
             event.setCanceled(true);
         }
     }

@@ -27,6 +27,7 @@ final class BotTrialTests {
 
     static void register() {
         test("bot_trial_pickaxe_line_only_when_one_broke", BotTrialTests::pickaxe);
+        test("bot_trial_ledge_landing_held_back", BotTrialTests::ledge);
         test("bot_trial_stair_down_not_refused", BotTrialTests::stairDown);
         test("bot_trial_seals_keep_off_its_way_out", BotTrialTests::wayOut);
         test("bot_trial_water_and_air", BotTrialTests::water);
@@ -40,6 +41,194 @@ final class BotTrialTests {
         test("bot_trial_block_back_thrice_left_alone", BotTrialTests::regrows);
         test("bot_trial_bridge_look_keeps_its_heading", BotTrialTests::bridgeLook);
         test("bot_trial_creeper_run_early_straight_and_through", BotTrialTests::creeperRun);
+        test("bot_trial_creeper_fought_or_run_from", BotTrialTests::fightOrFlee);
+        test("bot_trial_foes_fought_at_arms_length", BotTrialTests::foes);
+        test("bot_trial_foes_round_n", BotTrialTests::foesN);
+    }
+
+    /**
+     * Round N, from solo trial 5: a phantom chased for 30 s over 83 m; between a creeper and a zombie nine changes of mind
+     * in 57 s, and "shut in" on a hillside of steps, the creeper fought with the zombie at its back (-7.5); two zombies
+     * -7.5, the other zombie hit it from the side.
+     */
+    private static void foesN(GameTestHelper helper) {
+        double reach = BotRules.MOB_REACH;
+        // a flyer: struck as it comes down, never gone after
+        check(helper, BotRules.mobMove(3.0, false, true, reach, true) == BotRules.MobMove.HOLD,
+                "a phantom out of reach, the swing back: watched, not chased (it ran 83 m after one)");
+        check(helper, BotRules.mobMove(1.0, true, true, reach, true) == BotRules.MobMove.STRIKE, "a phantom come down within reach: a blow");
+        check(helper, BotRules.mobMove(0.5, true, false, reach, true) == BotRules.MobMove.HOLD, "a phantom close, the swing not back: watched");
+        check(helper, BotRules.mobMove(3.0, false, true, reach, false) == BotRules.MobMove.CLOSE, "a zombie out of reach: in, as before");
+        check(helper, BotRules.mobWeight(BotRules.Foe.FLYER) == 1.0, "a phantom weighs a zombie's worth");
+        // more than one foe close: the step away from the nearest of them (facing +z; 90 is to its right, -x)
+        boolean[] all = {true, true, true, true, true};
+        check(helper, BotRules.stepAway(0.0F, new double[] {0.0}, new double[] {1.5}, all) == 0, "one foe ahead: straight back");
+        int side = BotRules.stepAway(0.0F, new double[] {0.0, 0.0}, new double[] {1.5, -1.5}, all);
+        check(helper, side == 3 || side == 4, "a foe ahead and one behind: aside, not back into the one behind (" + side + ")");
+        check(helper, BotRules.stepAway(0.0F, new double[] {0.0, -1.2}, new double[] {1.5, -1.0}, all) == 2,
+                "a foe ahead and one behind to its right: back to its left");
+        check(helper, BotRules.stepAway(0.0F, new double[] {0.0, 0.0}, new double[] {1.5, -1.5}, new boolean[] {true, false, false, false, false}) == -1,
+                "only the step back into the other open: it stands");
+        // the choice kept for the whole meeting, not per foe
+        var zombieAlone = new BotRules.Odds(5.0, 19.0F, 0.0, 0, 1, 1.0, true, false, false);
+        var creeperAndZombie = new BotRules.Odds(5.0, 19.0F, 0.0, 1, 1, 1.0, true, false, false);
+        check(helper, BotRules.stance(zombieAlone, BotRules.Stance.FLEE, 100, 1, false) == BotRules.Stance.FLEE,
+                "running from a creeper and a zombie, changed its mind once: the zombie alone a moment later is still run from");
+        check(helper, BotRules.stance(creeperAndZombie, BotRules.Stance.FIGHT, 30, 1, false) == BotRules.Stance.FLEE,
+                "fighting a zombie, a creeper come: a new danger, it runs (round M: kept to, six zombie hits)");
+        check(helper, BotRules.stance(creeperAndZombie, BotRules.Stance.FIGHT, 30, 1, true) == BotRules.Stance.FIGHT,
+                "fighting that creeper already, a zombie come: kept to for the hold");
+        // a creeper round a corner still counts
+        check(helper, BotRules.creeperCounted(10.0, false, 120), "a creeper seen 6 s ago, 10 off round a corner: still coming");
+        check(helper, !BotRules.creeperCounted(10.0, false, 300), "seen 15 s ago: forgotten");
+        check(helper, !BotRules.creeperCounted(18.0, false, 20), "18 off: out of it");
+        check(helper, BotRules.creeperCounted(9.0, true, Long.MAX_VALUE) && BotRules.creeperCounted(5.0, false, Long.MAX_VALUE),
+                "in sight within 12, or within 6: counted");
+        check(helper, BotRules.foeCounted(12.0, false, 60, 10.0),
+                "a zombie gone behind a hill 3 s ago, 12 off: still counted (the creeper was fought alone and the zombie came up)");
+        check(helper, !BotRules.foeCounted(12.0, true, Long.MAX_VALUE, 10.0), "a zombie 12 off, never near: not counted (10 for foes)");
+        // room to run over the ground where no straight line runs: the way west, then south through a gap
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 6; z++) {
+                helper.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
+            }
+        }
+        for (int y = 5; y <= 6; y++) {
+            for (int x = 2; x <= 6; x++) {
+                helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
+            }
+            helper.setBlock(new BlockPos(0, y, 1), Blocks.STONE);
+            helper.setBlock(new BlockPos(0, y, 0), Blocks.STONE);
+            helper.setBlock(new BlockPos(4, y, 0), Blocks.STONE);
+        }
+        BlockPos feet = helper.absolutePos(new BlockPos(3, 5, 0));
+        var creeper = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, -4.5));
+        check(helper, BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, BotRules.FLEE_LEG, Float.NaN) == null,
+                "no straight line off (the way turns)");
+        check(helper, BotRules.fleeRoom(helper.getLevel(), feet, creeper.x, creeper.z),
+                "but room over the ground, west and through the gap: not shut in (it fought a creeper with a zombie at its back)");
+        for (int y = 5; y <= 6; y++) {
+            helper.setBlock(new BlockPos(1, y, 1), Blocks.STONE);
+        }
+        check(helper, !BotRules.fleeRoom(helper.getLevel(), feet, creeper.x, creeper.z), "the gap shut: shut in");
+        helper.succeed();
+    }
+
+    /**
+     * Round M: other foes than creepers. In round L, after a run from a creeper, a zombie fight cost 8 health (20 to 12):
+     * the old fight jumped for the falling blow with a stone axe and came on into the zombie's reach. Now the choice is
+     * the creeper's, by the foes' weight together (it ran from a crowd of three only at 10 or less), and the fight keeps
+     * out of reach while the swing comes back; a stone sword over a stone axe.
+     */
+    private static void foes(GameTestHelper helper) {
+        // fight or run, by weight: a zombie 1, a skeleton 1.5
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 20.0F, 0.0, 0, 1, 1.0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "one zombie, a stone sword, full health: it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 7.0F, 0.0, 0, 1, 1.0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "one zombie at 7: it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 6.0F, 0.0, 0, 1, 1.0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "one zombie at 6: it goes");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 12.0F, 0.0, 0, 3, 3.0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "three zombies at 12: it goes (it stood and fought them before, running only at 10 or less)");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 14.0F, 0.0, 0, 3, 3.0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "three zombies at 14: it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 9.0F, 0.0, 0, 2, 2.0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "two zombies at 9: it goes");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 8.0F, 0.0, 0, 1, 1.5, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "a skeleton at 8: out of its sight");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 9.0F, 0.0, 0, 1, 1.5, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "a skeleton at 9: it goes for it");
+        check(helper, BotRules.stance(new BotRules.Odds(1.0, 20.0F, 0.0, 0, 1, 1.0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "bare handed, a zombie: it goes");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 8.0F, 0.0, 0, 1, 1.0, true, false, true), null, 1000, 0) == BotRules.Stance.FLEE,
+                "a zombie at 8 at night: it goes");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 8.0F, 0.0, 0, 1, 1.0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "a zombie at 8 by day: it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 10.0F, 0.0, 0, 3, 3.0, true, false, false), BotRules.Stance.FIGHT, 30, 0) == BotRules.Stance.FIGHT,
+                "fighting three, down to 10 a moment after choosing: it keeps to it");
+        check(helper, BotRules.stance(new BotRules.Odds(1.0, 8.0F, 0.0, 0, 2, 2.0, false, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "shut in with two zombies, bare handed: it fights");
+        // the moves (a zombie's reach: a gap of 0.83 between the bodies)
+        double reach = BotRules.MOB_REACH;
+        check(helper, BotRules.mobMove(2.0, true, true, reach) == BotRules.MobMove.STRIKE, "in reach, the swing back: a blow");
+        check(helper, BotRules.mobMove(3.0, false, true, reach) == BotRules.MobMove.CLOSE, "out of reach, the swing back: in at a sprint");
+        check(helper, BotRules.mobMove(0.5, true, false, reach) == BotRules.MobMove.BACK,
+                "within its reach, the swing not back: back out (the old fight stood there, or jumped in)");
+        check(helper, BotRules.mobMove(1.4, true, false, reach) == BotRules.MobMove.BACK, "just past its reach, the swing not back: back, to spare");
+        check(helper, BotRules.mobMove(2.5, true, false, reach) == BotRules.MobMove.CIRCLE, "clear of it, the swing not back: round it");
+        check(helper, BotRules.mobMove(4.5, false, false, reach) == BotRules.MobMove.HOLD, "well clear, the swing not back: it waits");
+        // the weapon: damage and swings a second
+        check(helper, BotRules.fightWeapon(new double[] {9.0, 5.0}, new double[] {0.8, 1.6}) == 1,
+                "a stone axe and a stone sword: the sword (4 blows 12.5 ticks apart against 3 at 25)");
+        check(helper, BotRules.fightWeapon(new double[] {9.0, 4.0}, new double[] {0.8, 1.6}) == 1, "a stone axe and a wooden sword: the sword");
+        check(helper, BotRules.fightWeapon(new double[] {1.0, 3.0}, new double[] {4.0, 1.2}) == 1, "bare hands and a stone pickaxe: the pickaxe");
+        check(helper, BotRules.fightWeapon(new double[] {1.0, 1.0}, new double[] {4.0, 4.0}) == -1, "nothing but hands: none");
+        helper.succeed();
+    }
+
+    /**
+     * Round L (the user, 2026-12-10: 「状況によって戦うか逃げるか自分で選択できるくらい賢くしてあげてください」): a creeper is
+     * fought or run from as a person would choose, not run from every time (trial 4 ran from a following creeper three
+     * and four times over, a stone sword in hand). And the fight is a player's: in and a blow from the edge of reach, held
+     * off while the swing comes back, and never in once it hisses - out past 7, where its fuse goes out.
+     */
+    private static void fightOrFlee(GameTestHelper helper) {
+        BotRules.Odds sword = new BotRules.Odds(5.0, 20.0F, 0.0, 1, 0, true, false, false);
+        check(helper, BotRules.stance(sword, null, 1000, 0) == BotRules.Stance.FIGHT,
+                "one creeper, a stone sword, full health, by day: it fights (it ran from every one before)");
+        check(helper, BotRules.stance(new BotRules.Odds(1.0, 20.0F, 0.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "bare handed: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 8.0F, 0.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "health 8: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 8.0F, 15.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "health 8 in iron armour (15): it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 20.0F, 0.0, 2, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "two creepers: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 20.0F, 0.0, 1, 1, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "a creeper and a zombie: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(1.0, 6.0F, 0.0, 2, 1, false, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "shut in with no way off: it fights, whatever it holds");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 12.0F, 0.0, 1, 0, true, false, true), null, 1000, 0) == BotRules.Stance.FLEE,
+                "health 12 at night: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 12.0F, 0.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "health 12 by day: it fights");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 9.0F, 0.0, 1, 0, true, true, false), null, 1000, 0) == BotRules.Stance.FIGHT,
+                "health 9 at a job: it fights and goes back to the job");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 9.0F, 0.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "health 9, nothing under way: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(4.0, 11.0F, 0.0, 1, 0, true, false, false), null, 1000, 0) == BotRules.Stance.FLEE,
+                "a wooden sword at 11: it runs (a weak weapon wants 2 more)");
+        // kept to by a margin and for two seconds: not a run and a fight by turns
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 9.0F, 0.0, 1, 0, true, false, false), BotRules.Stance.FIGHT, 1000, 0) == BotRules.Stance.FIGHT,
+                "fighting at 9 (it began at 10 or more): it fights on");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 7.0F, 0.0, 1, 0, true, false, false), BotRules.Stance.FIGHT, 1000, 0) == BotRules.Stance.FLEE,
+                "fighting, down to 7: it runs");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 11.0F, 0.0, 1, 0, true, false, false), BotRules.Stance.FLEE, 1000, 0) == BotRules.Stance.FLEE,
+                "running at 11: it runs on (12 to turn and fight)");
+        check(helper, BotRules.stance(sword, BotRules.Stance.FLEE, 10, 0) == BotRules.Stance.FLEE,
+                "half a second after choosing to run: it keeps to it");
+        check(helper, BotRules.stance(new BotRules.Odds(5.0, 20.0F, 0.0, 1, 0, false, false, false), BotRules.Stance.FLEE, 10, 0) == BotRules.Stance.FIGHT,
+                "running and shut in, however soon: it turns and fights");
+        BotRules.Odds bareOpen = new BotRules.Odds(1.0, 20.0F, 0.0, 1, 0, true, false, false);
+        check(helper, BotRules.stance(bareOpen, BotRules.Stance.FIGHT, 60, 0) == BotRules.Stance.FLEE,
+                "bare handed, fighting where it was shut in, a way off now: it runs");
+        check(helper, BotRules.stance(bareOpen, BotRules.Stance.FIGHT, 60, 2) == BotRules.Stance.FIGHT,
+                "the same after running and being shut in again: it fights on (ten seconds), not by turns every two");
+        check(helper, BotRules.stance(bareOpen, BotRules.Stance.FIGHT, 220, 2) == BotRules.Stance.FLEE, "and after ten seconds: it runs");
+        check(helper, BotRules.stanceHealth(10.0F, 0.0) == 10.0 && Math.abs(BotRules.stanceHealth(10.0F, 20.0) - 18.0) < 1e-9,
+                "armour 20 counts health 10 as 18");
+        // the fight's moves
+        check(helper, BotRules.creeperMove(6.0, false, true, false) == BotRules.CreeperMove.CLOSE, "6 off, swing ready: in at a sprint");
+        check(helper, BotRules.creeperMove(3.2, true, true, false) == BotRules.CreeperMove.STRIKE, "in reach, ready: a blow");
+        check(helper, BotRules.creeperMove(3.2, true, false, false) == BotRules.CreeperMove.BACK, "in reach, the swing not back: a step back");
+        check(helper, BotRules.creeperMove(4.0, false, false, false) == BotRules.CreeperMove.BACK, "4 off, the swing not back: held off");
+        check(helper, BotRules.creeperMove(6.0, false, false, false) == BotRules.CreeperMove.HOLD, "6 off, the swing not back: it waits");
+        check(helper, BotRules.creeperMove(2.5, true, true, true) == BotRules.CreeperMove.STRIKE, "hissing in reach, ready: a blow throws it back");
+        check(helper, BotRules.creeperMove(4.0, false, true, true) == BotRules.CreeperMove.BACK,
+                "hissing out of reach, ready: back, never in (a blow does not put the fuse out)");
+        check(helper, BotRules.creeperMove(2.5, true, false, true) == BotRules.CreeperMove.BACK, "hissing in reach, the swing not back: back");
+        check(helper, BotRules.creeperMove(8.0, false, true, true) == BotRules.CreeperMove.HOLD, "hissing 8 off: its fuse goes out, it waits");
+        helper.succeed();
     }
 
     /**
@@ -61,6 +250,21 @@ final class BotTrialTests {
         check(helper, !BotRules.creeperClear(11.0, false, 0.0F, 5), "just out of sight past 10: it still goes after it, not yet");
         check(helper, BotRules.creeperClear(11.0, false, 0.0F, BotRules.CREEPER_MEMORY), "out of sight past 10 for 3 s: clear");
         check(helper, !BotRules.creeperClear(9.0, false, 0.0F, BotRules.CREEPER_MEMORY), "out of sight but within 10: not yet");
+        // a run to eat in peace goes on past the creeper's reach, and starts again only once it comes within 12 (trial 4, 5c)
+        check(helper, !BotRules.creeperClear(20.0, true, 0.0F, 0, dev.nookworks.dev.bot.FoodRules.RUN_CLEAR),
+                "a run to eat, the creeper 20 off: on to 24");
+        check(helper, BotRules.creeperClear(24.5, true, 0.0F, 0, dev.nookworks.dev.bot.FoodRules.RUN_CLEAR), "past 24: clear to eat");
+        check(helper, dev.nookworks.dev.bot.FoodRules.creeperRunToEat(11.0) && !dev.nookworks.dev.bot.FoodRules.creeperRunToEat(13.0),
+                "a creeper hanging about 13-16 off is waited out, not run from every two seconds; within 12, a run again");
+        // a sprint off an edge: the fall it lands from, not each block down, is what hurts (trial 4, 5b)
+        check(helper, BotRules.fleeSafeRun(quarters(0, 0, 0, 0, 0, 0, 0, 0), 28) >= 7.0 - 1e-6, "flat: the whole line");
+        check(helper, BotRules.fleeSafeRun(quarters(0, 0, -1, -2, -3, -4, -5, -6), 28) >= 7.0 - 1e-6,
+                "one down to one along: it lands every two blocks, unhurt - the whole line");
+        check(helper, BotRules.fleeSafeRun(quarters(0, 0, -2, -4, -6, -8, -10, -12), 28) < 2.0,
+                "two down to one along: never lands - cut before the slope");
+        check(helper, BotRules.fleeSafeRun(quarters(0, 0, 0, -3, -3, -3, -3, -3), 28) >= 7.0 - 1e-6, "a drop of three onto flat: unhurt");
+        check(helper, BotRules.fleeSafeRun(quarters(0, 0, 0, -3, -4, -5, -6, -7), 28) < 3.0,
+                "a drop of three onto a slope down: it lands six down - cut before the drop");
         check(helper, BotRules.fleeStalled(0.3, BotRules.FLEE_STALL_TICKS), "0.3 on in 8 ticks: held, a new straight way from here");
         check(helper, !BotRules.fleeStalled(2.0, BotRules.FLEE_STALL_TICKS), "2 on in 8 ticks: running");
         check(helper, !BotRules.fleeStalled(0.3, 4), "4 ticks: too soon to tell");
@@ -77,6 +281,10 @@ final class BotTrialTests {
         BotRules.FleeLine open = BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, Float.NaN);
         check(helper, open != null && helper.relativePos(open.end()).equals(new BlockPos(3, 5, 6)) && open.ups() == 0,
                 "open ground: straight away, to the stage's far edge (" + (open == null ? "none" : helper.relativePos(open.end()).toShortString()) + ")");
+        // ran into a wall that way: the next line keeps 25 off it (trial 4, 5b: the same wall three times in six ticks)
+        BotRules.FleeLine other = open == null ? null : BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, Float.NaN, open.yaw());
+        check(helper, other != null && Math.abs(net.minecraft.util.Mth.wrapDegrees(other.yaw() - open.yaw())) >= BotRules.FLEE_AVOID,
+                "after running into a wall: a line 25 or more round from that way");
         // kept to: the way it ran before, 30 off straight, is kept rather than swung back to straight
         BotRules.FleeLine side = BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, open == null ? 0.0F : open.yaw() + 30.0F);
         check(helper, side != null && open != null && Math.abs(net.minecraft.util.Mth.wrapDegrees(side.yaw() - open.yaw() - 30.0F)) < 1.0F,
@@ -135,6 +343,19 @@ final class BotTrialTests {
         BotRules.FleeLine onward = BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, awayYaw - 110.0F);
         check(helper, onward != null && net.minecraft.util.Mth.wrapDegrees(onward.yaw() - awayYaw) < 0.0F,
                 "after a leg off to one side, on that side, not back across (" + (onward == null ? "none" : onward.yaw() - awayYaw) + ")");
+        // the ground behind falls two to one along (5 to 3 to 1), all across the stage: no line down it at a sprint
+        helper.setBlock(new BlockPos(3, 5, 2), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 6, 2), Blocks.AIR);
+        for (int x = 0; x <= 6; x++) {
+            helper.setBlock(new BlockPos(x, 4, 2), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 2, 2), Blocks.STONE);
+            for (int z = 3; z <= 6; z++) {
+                helper.setBlock(new BlockPos(x, 4, z), Blocks.AIR);
+            }
+        }
+        BotRules.FleeLine slope = BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, Float.NaN);
+        check(helper, slope == null || feet.getY() - slope.end().getY() <= 3,
+                "a slope two down to one along behind: no run down it (" + (slope == null ? "none" : helper.relativePos(slope.end()).toShortString()) + ")");
         // walled in two high all round: no straight way (the planner's way, any ground, is left)
         for (int x = 2; x <= 4; x++) {
             for (int y = 5; y <= 6; y++) {
@@ -147,6 +368,82 @@ final class BotTrialTests {
         }
         check(helper, BotRules.fleeLine(helper.getLevel(), feet, creeper.x, creeper.z, 6, Float.NaN) == null, "walled in: no straight way");
         helper.succeed();
+    }
+
+    /**
+     * Trial 4: a step down of 2 onto a mountain's ledge landed 6-7 down, a jump up a step went over it into a gully, and a
+     * stair's step down onto a floor it set over that gully went past it and in - the keys pressed on past each landing.
+     * A landing with a drop past it more than 3 under the start is a ledge, and the keys hold back over it.
+     */
+    private static void ledge(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // a platform (stand 5), a landing two down (stand 3), and nothing past it to the floor (stand 1)
+        for (int x = 0; x <= 1; x++) {
+            helper.setBlock(new BlockPos(x, 4, 3), Blocks.STONE);
+        }
+        helper.setBlock(new BlockPos(2, 2, 3), Blocks.STONE);
+        BlockPos from = helper.absolutePos(new BlockPos(1, 5, 3));
+        BlockPos down = helper.absolutePos(new BlockPos(2, 3, 3));
+        check(helper, BotRules.ledgeLanding(level, from, down, from.getY()), "down 2 onto a ledge, a drop of 2 more past it: a ledge");
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 3), Blocks.STONE);
+        check(helper, !BotRules.ledgeLanding(level, from, down, from.getY()), "ground past the landing at its height, two on: no ledge");
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(4, 2, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 4, 3), Blocks.STONE);
+        check(helper, !BotRules.ledgeLanding(level, from, down, from.getY()), "a wall past the landing stops the body: no ledge");
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 4, 3), Blocks.AIR);
+        // a rim a block wide past the landing, at its height, and the drop past that: still a ledge (a body slides over it)
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(2, 2, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(2, 3, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.AIR);
+        BlockPos rimmed = helper.absolutePos(new BlockPos(2, 4, 3));
+        check(helper, BotRules.ledgeLanding(level, from, rimmed, from.getY()),
+                "a step down with a rim a block wide past it and a drop past the rim: a ledge (the stair by the gully)");
+        helper.setBlock(new BlockPos(2, 3, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.AIR);
+        // a stair down a slope, one a step: the next step one lower is no ledge
+        helper.setBlock(new BlockPos(2, 2, 3), Blocks.AIR);
+        helper.setBlock(new BlockPos(2, 3, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 1, 3), Blocks.STONE);
+        BlockPos step = helper.absolutePos(new BlockPos(2, 4, 3));
+        check(helper, !BotRules.ledgeLanding(level, from, step, from.getY()), "down a slope a step at a time: no ledge");
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.AIR);
+        check(helper, BotRules.ledgeLanding(level, from, step, from.getY()),
+                "a stair's step over a gully (nothing past it to the floor, 4 under the start): a ledge");
+        // the keys onto one
+        check(helper, BotRules.ledgeKeys(-0.8, 0.0, true, 0.1, 0.0F) == 1, "short of the edge: forward");
+        check(helper, BotRules.ledgeKeys(-0.25, 0.0, true, 0.15, 0.0F) == 0, "at the edge, moving: let go, off it slowly");
+        check(helper, BotRules.ledgeKeys(-0.25, 0.0, true, 0.0, 0.0F) == 1, "stopped short of going off: a tap forward");
+        check(helper, BotRules.ledgeKeys(0.1, 0.0, false, 0.2, 0.0F) == -1, "in the air past the landing's middle: back");
+        check(helper, BotRules.ledgeKeys(-0.6, 0.0, false, 0.2, 0.0F) == 1, "jumped up at a step, short of it: on to it");
+        check(helper, BotRules.ledgeKeys(0.4, 0.0, true, 0.1, 0.0F) == -1, "landed past the middle: a step back");
+        check(helper, BotRules.ledgeKeys(-0.8, 0.0, true, 0.1, 90.0F) == 0, "the view still turning to the step's way: no forward yet");
+        // trial K's jump up onto a ridge over the gully: at a walk, beside the line, it slid along the riser and fell 12
+        check(helper, BotRules.ledgeKeys(-0.8, 0.0, true, 0.22, 0.0F) == 0, "near the edge at a walk: let go, slower first");
+        check(helper, BotRules.ledgeKeys(-1.5, 0.0, true, 0.22, 0.0F) == 1, "well short of the edge at a walk: on");
+        check(helper, BotRules.ledgeKeys(-0.8, 0.5, true, 0.05, 0.0F) == 0, "off the line on the ground: onto the line first");
+        check(helper, BotRules.ledgeKeys(-0.04, -0.95, false, 0.2, 0.0F) == 0,
+                "in the air a block beside the landing, along it level: no back key (it pushed the body further off)");
+        check(helper, BotRules.ledgeSide(-0.95, -0.13, false) == -1, "beside the line on the left, drifting further: right");
+        check(helper, BotRules.ledgeSide(0.3, 0.0, true) == 1, "right of the line: left");
+        check(helper, BotRules.ledgeSide(0.1, 0.0, true) == 0, "near the line: no side key");
+        check(helper, BotRules.ledgeSide(-0.22, -0.035, true) == -1, "a little left and drifting left, on the ground: right");
+        helper.succeed();
+    }
+
+    /** The feet's heights every quarter block along a line, from heights a block apiece. */
+    private static int[] quarters(int... perBlock) {
+        int[] q = new int[perBlock.length * 4];
+        for (int i = 0; i < q.length; i++) {
+            q[i] = perBlock[i / 4];
+        }
+        return q;
     }
 
     /** Solo trial 2's 27-minute loop: a cell broken the third time within five minutes is left alone, with why; gravel

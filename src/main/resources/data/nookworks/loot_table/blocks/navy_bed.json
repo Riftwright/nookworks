@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/navy_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:navy_bed",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "nookworks:navy_bed",
+            "state": {
+              "part": "head"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

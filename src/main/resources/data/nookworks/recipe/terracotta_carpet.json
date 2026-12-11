@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "new_carpet",
+  "ingredients": [
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:orange_dye",
+    "minecraft:brown_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:terracotta_carpet"
+  }
+}

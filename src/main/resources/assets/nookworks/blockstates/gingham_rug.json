@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "east=false,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/gingham_0"
+    },
+    "east=false,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/gingham_1"
+    },
+    "east=true,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/gingham_2"
+    },
+    "east=true,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/gingham_3"
+    },
+    "east=false,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/gingham_4"
+    },
+    "east=false,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/gingham_5"
+    },
+    "east=true,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/gingham_6"
+    },
+    "east=true,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/gingham_7"
+    },
+    "east=false,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/gingham_8"
+    },
+    "east=false,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/gingham_9"
+    },
+    "east=true,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/gingham_10"
+    },
+    "east=true,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/gingham_11"
+    },
+    "east=false,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/gingham_12"
+    },
+    "east=false,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/gingham_13"
+    },
+    "east=true,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/gingham_14"
+    },
+    "east=true,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/gingham_15"
+    }
+  }
+}

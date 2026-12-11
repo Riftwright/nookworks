@@ -1163,7 +1163,7 @@ final class EarlyReviewTests {
         helper.setBlock(pool, ModOil.VEGETABLE_OIL.get());
         check(helper, helper.getLevel().getFluidState(helper.absolutePos(pool)).getType() == OilFluids.SOURCE.get(),
                 "placed oil is an oil source");
-        check(helper, helper.getBlockState(pool).getFlammability(helper.getLevel(), helper.absolutePos(pool), Direction.UP) > 0,
+        check(helper, helper.getBlockState(pool).getBurnOdds(helper.getLevel(), helper.absolutePos(pool), Direction.UP) > 0,
                 "spilt oil burns");
         helper.succeedWhen(() -> {
             var next = helper.getBlockEntity(first.east(), CopperPipeBlockEntity.class);

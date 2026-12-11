@@ -23,11 +23,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import dev.nookworks.Clamp;
 
@@ -64,7 +64,7 @@ public final class CameraView {
         return player != null && mc.gui.screen() == null && player.isUsingItem() && player.getUseItem().is(ModItems.CAMERA.get());
     }
 
-    public static void registerLayer(RegisterGuiLayersEvent event) {
+    public static void registerLayer(RegisterHudLayersEvent event) {
         event.registerAboveAll(LAYER, CameraView::drawViewfinder);
     }
 
@@ -162,10 +162,10 @@ public final class CameraView {
 
     /** The world alone through the viewfinder: every other layer of the screen put away. */
     @SubscribeEvent
-    static void onLayer(RenderGuiLayerEvent.Pre event) {
+    static void onLayer(RenderHudLayerEvent.Pre event) {
         // the action bar kept but in the shutter's own frame: the camera's lines (photos off, not kept) are meant for now
         if (!event.getName().equals(LAYER) && (looking() || shutter)
-                && !(event.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE) && !shutter)) {
+                && !(event.getName().equals(VanillaHudLayers.OVERLAY_MESSAGE) && !shutter)) {
             event.setCanceled(true);
         }
     }

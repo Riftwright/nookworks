@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "new_carpet",
+  "ingredients": [
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:white_carpet",
+    "minecraft:green_dye",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "count": 4,
+    "id": "nookworks:sage_carpet"
+  }
+}

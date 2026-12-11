@@ -256,13 +256,13 @@ final class R25FixTests {
         BlockPos at = new BlockPos(1, 2, 1);
         for (String id : List.of("hanging_planter_green_trail", "hanging_planter_pink_trail")) {
             BlockState strands = block(id).defaultBlockState();
-            int catches = strands.getFireSpreadSpeed(helper.getLevel(), helper.absolutePos(at), Direction.UP);
-            int burns = strands.getFlammability(helper.getLevel(), helper.absolutePos(at), Direction.UP);
-            check(helper, catches == Blocks.VINE.defaultBlockState().getFireSpreadSpeed(helper.getLevel(), helper.absolutePos(at), Direction.UP)
-                    && burns == Blocks.VINE.defaultBlockState().getFlammability(helper.getLevel(), helper.absolutePos(at), Direction.UP),
+            int catches = strands.getIgniteOdds(helper.getLevel(), helper.absolutePos(at), Direction.UP);
+            int burns = strands.getBurnOdds(helper.getLevel(), helper.absolutePos(at), Direction.UP);
+            check(helper, catches == Blocks.VINE.defaultBlockState().getIgniteOdds(helper.getLevel(), helper.absolutePos(at), Direction.UP)
+                    && burns == Blocks.VINE.defaultBlockState().getBurnOdds(helper.getLevel(), helper.absolutePos(at), Direction.UP),
                     id + " burns as vines: " + catches + "/" + burns);
         }
-        check(helper, block("hanging_planter_green").defaultBlockState().getFlammability(helper.getLevel(), helper.absolutePos(at), Direction.UP) == 0,
+        check(helper, block("hanging_planter_green").defaultBlockState().getBurnOdds(helper.getLevel(), helper.absolutePos(at), Direction.UP) == 0,
                 "the glazed bowl does not");
         helper.succeed();
     }

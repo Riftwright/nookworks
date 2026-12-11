@@ -58,8 +58,8 @@ final class BlockAudit {
             b.addProperty("map_color", state.getMapColor(level, pos).id);
             b.addProperty("push", state.getPistonPushReaction().name());
             b.addProperty("light", state.getLightEmission());
-            b.addProperty("flammability", state.getFlammability(level, pos, Direction.UP));
-            b.addProperty("fire_spread", state.getFireSpreadSpeed(level, pos, Direction.UP));
+            b.addProperty("flammability", state.getBurnOdds(level, pos, Direction.UP));
+            b.addProperty("fire_spread", state.getIgniteOdds(level, pos, Direction.UP));
             b.addProperty("lava_ignites", state.ignitedByLava());
             b.addProperty("occludes", state.canOcclude());
             b.addProperty("collides", !state.getCollisionShape(level, pos).isEmpty());

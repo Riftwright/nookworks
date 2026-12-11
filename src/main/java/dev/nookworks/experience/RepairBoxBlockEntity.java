@@ -1,5 +1,6 @@
 package dev.nookworks.experience;
 
+import dev.nookworks.menu.DataMenuProvider;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +37,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
@@ -297,9 +297,9 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
         RepairBoxBlockEntity[] halves = clicked.halves();
         Container slots = halves.length == 1 ? halves[0] : new CompoundContainer(halves[0], halves[1]);
         ContainerData data = dataFor(halves);
-        player.openMenu(new SimpleMenuProvider(
+        player.openMenu(new DataMenuProvider(
                 (id, inventory, p) -> new RepairBoxMenu(id, inventory, slots, data, halves),
-                Component.translatable("block.nookworks.repair_box")), buf -> buf.writeVarInt(halves.length));
+                Component.translatable("block.nookworks.repair_box"), buf -> buf.writeVarInt(halves.length)));
     }
 
     /**

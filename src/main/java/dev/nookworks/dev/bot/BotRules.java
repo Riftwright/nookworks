@@ -90,6 +90,288 @@ public final class BotRules {
         return distance < 5.0 || swell > 0.0F && distance < 8.0 || inSight && distance < 7.0;
     }
 
+    /** What to do about a creeper coming (round L): stand and fight it, or run. */
+    public enum Stance { FIGHT, FLEE }
+
+    /**
+     * What it sees when a hostile comes: the damage of the weapon it would fight with (bare hands 1), its health and
+     * armour, the creepers and the other hostiles about - how many, and how much they weigh together ({@code load},
+     * {@link #mobWeight}) - whether it has room to run (a straight line of open ground away, BotRules.fleeLine), a job
+     * under way, night.
+     */
+    public record Odds(double weapon, float health, double armor, int creepers, int others, double load, boolean room,
+            boolean working, boolean night) {
+        /** Each other hostile weighing one (a zombie's worth). */
+        public Odds(double weapon, float health, double armor, int creepers, int others, boolean room, boolean working, boolean night) {
+            this(weapon, health, armor, creepers, others, others, room, working, night);
+        }
+    }
+
+    /** What kind of foe a hostile is, for how much it weighs in a fight ({@link #mobWeight}). */
+    public enum Foe {
+        /** A zombie, a husk, a drowned, a spider: comes in and hits. */
+        MELEE,
+        /** A baby zombie, a cave spider: quicker, or poisons. */
+        QUICK,
+        /** A skeleton, a stray, a bogged: shoots from afar. */
+        ARCHER,
+        /** A witch: potions. */
+        CASTER,
+        /** A phantom, a vex: flies, comes down to hit and goes up again (round N). */
+        FLYER
+    }
+
+    /** How much a foe weighs in a fight, a zombie's worth 1. */
+    public static double mobWeight(Foe foe) {
+        return switch (foe) {
+            case MELEE, FLYER -> 1.0;
+            case QUICK, ARCHER -> 1.5;
+            case CASTER -> 2.0;
+        };
+    }
+
+    /**
+     * Fight a creeper or run from it, as a person would choose (round L, 2026-12-10, the user: 「状況によって戦うか逃げるか
+     * 自分で選択できるくらい賢くしてあげてください」). Shut in with no way off, it fights whatever it holds: a blow pushes the
+     * creeper back. Bare handed (under {@link #WEAPON}) it runs: twenty blows would not kill one before its fuse. With
+     * company - two creepers, or one and another hostile - it runs: it cannot keep two off at once. Alone with a weapon,
+     * it fights while its health, armour counted ({@link #stanceHealth}), is at least {@link #FIGHT_HEALTH}: 4 more at
+     * night (more come in the dark), 2 more with a weak weapon (a wooden or gold sword, under 5), 2 less with a job under
+     * way (one creeper is dealt with and the job taken up again, not run from for minutes). Once chosen it keeps to it by
+     * {@link #STANCE_MARGIN} either way, and for {@link #STANCE_HOLD} ticks unless shut in - {@link #STANCE_HOLD_AGAIN} once it
+     * has changed its mind with this creeper ({@code switches}): not a run and a fight by turns (bare handed in a dead end
+     * it punched the creeper back, ran as soon as a way showed, was shut in again and punched, every two seconds). {@code
+     * now} is what it is doing (null for neither), {@code since} ticks since it last chose.
+     */
+    public static Stance stance(Odds o, @Nullable Stance now, int since, int switches) {
+        return stance(o, now, since, switches, true);
+    }
+
+    /**
+     * {@link #stance(Odds, Stance, int, int)}, the choice and its changes of mind kept for the whole meeting, whichever
+     * foe it was weighed about: in round M they were kept per foe, and between a creeper and a zombie it changed its mind
+     * nine times in 57 s (trial 5, scene 8f). But a fight is not kept to where company has come since it was chosen -
+     * another foe weighed with company about, or company come up to the one it fights ({@code sameFoe} false for both):
+     * a new danger, not a change of mind (round M: kept to, the creeper was fought and the zombie hit it six times).
+     */
+    public static Stance stance(Odds o, @Nullable Stance now, int since, int switches, boolean sameFoe) {
+        if (!o.room()) {
+            return Stance.FIGHT;
+        }
+        boolean company = o.creepers() >= 2 || o.creepers() >= 1 && o.others() >= 1;
+        if (now != null && since < (switches == 0 ? STANCE_HOLD : STANCE_HOLD_AGAIN)
+                && !(now == Stance.FIGHT && !sameFoe && company)) {
+            return now;
+        }
+        if (o.weapon() < WEAPON || o.creepers() >= 2 || o.creepers() >= 1 && o.others() >= 1) {
+            return Stance.FLEE;
+        }
+        // a creeper as above; other foes by their weight together (round M): one zombie from 7 (above the 6 at which it
+        // backs off hurt, BotRules.survive), each zombie's worth more 3 more - three from 13, where it ran from a crowd of
+        // three only at 10 or less before - 2 more at night
+        double need = (o.creepers() >= 1 ? FIGHT_HEALTH + (o.night() ? 4.0 : 0.0)
+                : MOB_HEALTH + MOB_LOAD * Math.max(1.0, o.load()) + (o.night() ? 2.0 : 0.0))
+                + (o.weapon() < 5.0 ? 2.0 : 0.0) - (o.working() ? 2.0 : 0.0)
+                + (now == Stance.FIGHT ? -STANCE_MARGIN : now == Stance.FLEE ? STANCE_MARGIN : 0.0);
+        return stanceHealth(o.health(), o.armor()) >= need ? Stance.FIGHT : Stance.FLEE;
+    }
+
+    /** The health it fights other foes from, before their weight ({@link #MOB_LOAD} a zombie's worth). */
+    public static final double MOB_HEALTH = 4.0;
+    public static final double MOB_LOAD = 3.0;
+
+    /** A move in a fight with a foe that comes in to hit (round M). */
+    public enum MobMove {
+        /** In, sprinting (and dodging aside, at an archer): the blow that lands sprinting throws it twice as far. */
+        CLOSE,
+        /** A blow. */
+        STRIKE,
+        /** Stand, facing it. */
+        HOLD,
+        /** Round it, sideways, facing it, while the swing comes back. */
+        CIRCLE,
+        /** A step back, facing it: out of its reach. */
+        BACK
+    }
+
+    /**
+     * The next move against a foe, as a player fights one: a blow only with the swing back to full (no blows half
+     * charged, no jumps for the falling blow: in the air it came on into the zombie's reach and took four hits, round L);
+     * the blow struck at a sprint from the edge of reach, which throws it back; while the swing comes back, out of its
+     * reach ({@code mobReach}, the gap between the bodies within which its own blow lands, {@link #MOB_REACH}) with
+     * {@link #MOB_CLEAR} to spare, round it sideways within {@link #MOB_CIRCLE} of that, else standing; in again once the
+     * swing is back. {@code gap} is the gap between the two bodies, level, {@code inReach} whether the swing reaches.
+     */
+    public static MobMove mobMove(double gap, boolean inReach, boolean ready, double mobReach) {
+        return mobMove(gap, inReach, ready, mobReach, false);
+    }
+
+    /**
+     * {@link #mobMove(double, boolean, boolean, double)}; a {@code flyer} (a phantom) is never gone after: it is struck
+     * as it comes down within reach and watched otherwise - it chased one for 30 s over 83 m, turning 38.8 deg/m, two
+     * blows (trial 5, round N), running about after something out of reach.
+     */
+    public static MobMove mobMove(double gap, boolean inReach, boolean ready, double mobReach, boolean flyer) {
+        if (flyer) {
+            return ready && inReach ? MobMove.STRIKE : MobMove.HOLD;
+        }
+        if (ready) {
+            return inReach ? MobMove.STRIKE : MobMove.CLOSE;
+        }
+        return gap < mobReach + MOB_CLEAR ? MobMove.BACK : gap < mobReach + MOB_CIRCLE ? MobMove.CIRCLE : MobMove.HOLD;
+    }
+
+    /**
+     * Whether a creeper counts in weighing a fight (round N): in sight within 12 (or within 6, seen or not), or seen in the
+     * last {@link #CREEPER_COUNTED} ticks and within 16 - gone round a corner it is still coming. Counted only while in
+     * sight, a zombie with a creeper just out of sight was fought, and the creeper came back with the zombie at its side
+     * (trial 5, scene 8f). {@code seenAgo} is ticks since it was last in sight (Long.MAX_VALUE for never).
+     */
+    public static boolean creeperCounted(double d, boolean inSight, long seenAgo) {
+        return foeCounted(d, inSight, seenAgo, 12.0);
+    }
+
+    /**
+     * {@link #creeperCounted} for any foe, in sight within {@code sight} (10 for foes but creepers): a zombie with a
+     * creeper, gone behind a hill as it ran, was not counted, the creeper was fought alone, and the zombie came up and hit
+     * it four or five times (round N, trial 5's hillside).
+     */
+    public static boolean foeCounted(double d, boolean inSight, long seenAgo, double sight) {
+        return d < sight && (d < 6.0 || inSight) || d < 16.0 && seenAgo <= CREEPER_COUNTED;
+    }
+
+    /** How long a creeper out of sight still counts in weighing a fight (ten seconds). */
+    public static final long CREEPER_COUNTED = 200;
+
+    /** How long a flyer may stay out of reach before the fight with it is over (it went up: the job is taken up again). */
+    public static final int FLYER_LET_GO = 20;
+
+    /** The steps it may take away while the swing comes back, as turns from where it faces (0 ahead, 90 to its right). */
+    public static final float[] STEP_AWAY = {180.0F, 135.0F, -135.0F, 90.0F, -90.0F};
+
+    /**
+     * With more than one foe close, the step that keeps it furthest from the nearest of them while the swing comes back
+     * (round N): an index into {@link #STEP_AWAY}, or -1 to stand. Backing straight away from the one it fought, it
+     * backed into the other (two zombies cost 7.5 in trial 5; one costs nothing). {@code yaw} is where it faces, {@code
+     * dx}/{@code dz} each foe's place from it, {@code open} whether each step is clear (no drop, no wall).
+     */
+    public static int stepAway(float yaw, double[] dx, double[] dz, boolean[] open) {
+        double stand = nearestOf(0.0, 0.0, dx, dz);
+        int best = -1;
+        double bestD = stand + 0.15;
+        for (int i = 0; i < STEP_AWAY.length; i++) {
+            if (!open[i]) {
+                continue;
+            }
+            double h = Math.toRadians(yaw + STEP_AWAY[i]);
+            double d = nearestOf(-Math.sin(h) * STEP, Math.cos(h) * STEP, dx, dz);
+            if (d > bestD + 1e-9) {
+                bestD = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static final double STEP = 0.8;
+
+    private static double nearestOf(double x, double z, double[] dx, double[] dz) {
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < dx.length; i++) {
+            best = Math.min(best, Math.hypot(dx[i] - x, dz[i] - z));
+        }
+        return best;
+    }
+
+    /** The gap between the bodies within which a mob's blow lands (Mob's attack box: its own grown by 0.828). */
+    public static final double MOB_REACH = 0.83;
+
+    /** How far past its reach it steps back to while the swing comes back. */
+    public static final double MOB_CLEAR = 0.8;
+
+    /** Within how far past its reach it rounds the foe sideways while it waits. */
+    public static final double MOB_CIRCLE = 2.5;
+
+    /**
+     * Which weapon to fight with, of those it has ({@code damage} and attack {@code speed}, swings a second, side by
+     * side): the fewest ticks to kill a 20-health foe with blows at full strength, a long swing's waits counted half
+     * again - on camera it stands while the swing comes back (round L's stone axe: 24-48 ticks stood a fight). So a stone
+     * sword (4 blows 12.5 ticks apart) over a stone axe (3 blows 25 apart). -1 if none.
+     */
+    public static int fightWeapon(double[] damage, double[] speed) {
+        int best = -1;
+        double bestCost = Double.MAX_VALUE;
+        for (int i = 0; i < damage.length; i++) {
+            if (damage[i] <= 1.0 || speed[i] <= 0.0) {
+                continue;
+            }
+            double wait = 20.0 / speed[i];
+            double cost = (Math.ceil(20.0 / damage[i]) - 1.0) * wait + 0.5 * wait;
+            if (cost < bestCost - 1e-9) {
+                bestCost = cost;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Health counted for a fight: armour takes off a share of a blast close by (about 4% a point at most, as the game
+     *  does for a hit no bigger than twice the armour), so each point counts a twenty-fifth more. */
+    public static double stanceHealth(float health, double armor) {
+        return health * (1.0 + Math.min(Math.max(armor, 0.0), 20.0) / 25.0);
+    }
+
+    /** The health, armour counted, from which it fights a lone creeper with a sword by day. */
+    public static final double FIGHT_HEALTH = 10.0;
+
+    /** How much worse or better things must get to change its mind. */
+    public static final double STANCE_MARGIN = 2.0;
+
+    /** Ticks it keeps to a choice before weighing it again (but for being shut in). */
+    public static final int STANCE_HOLD = 40;
+
+    /** The same once it has changed its mind with this creeper: ten seconds. */
+    public static final int STANCE_HOLD_AGAIN = 200;
+
+    /** A move in a fight with a creeper (round L). */
+    public enum CreeperMove {
+        /** In, sprinting: the blow that lands sprinting throws it twice as far. */
+        CLOSE,
+        /** A blow. */
+        STRIKE,
+        /** Stand, facing it. */
+        HOLD,
+        /** A step back, facing it. */
+        BACK
+    }
+
+    /**
+     * The next move against a creeper, as a player fights one: in at a sprint and a blow from the edge of reach, the
+     * creeper thrown back; held off while the swing comes back; and once it hisses, never in - one blow if it is in reach
+     * and the swing is ready, else back, out past the 7 at which its fuse goes out (a blow does not put it out: the fuse
+     * burns while the creeper is within 7 and sees its target, then goes off at 1.5 s). {@code d} is its distance (feet
+     * to feet), {@code inReach} whether the swing reaches its body now, {@code ready} whether the swing is back to full,
+     * {@code lit} whether its fuse burns.
+     */
+    public static CreeperMove creeperMove(double d, boolean inReach, boolean ready, boolean lit) {
+        if (lit) {
+            return inReach && ready ? CreeperMove.STRIKE : d < CREEPER_FUSE_OUT ? CreeperMove.BACK : CreeperMove.HOLD;
+        }
+        if (inReach) {
+            return ready ? CreeperMove.STRIKE : CreeperMove.BACK;
+        }
+        if (!ready) {
+            return d < CREEPER_HELD_OFF ? CreeperMove.BACK : CreeperMove.HOLD;
+        }
+        return CreeperMove.CLOSE;
+    }
+
+    /** Past this a lit creeper's fuse goes out (SwellGoal: 7 blocks), with a little to spare. */
+    public static final double CREEPER_FUSE_OUT = 7.5;
+
+    /** How far a creeper is held off while the swing comes back: it lights at 3. */
+    public static final double CREEPER_HELD_OFF = 4.5;
+
     /** How long (ticks) a creeper goes after what it no longer sees: its target is kept three seconds unseen. */
     public static final int CREEPER_MEMORY = 60;
 
@@ -98,7 +380,17 @@ public final class BotRules {
      *  the creeper had followed, and the run ended with it 5 off. Nor at the moment it went out of sight: it came on round
      *  the corner and a run began again, for the 45 s of each trial (round J). */
     public static boolean creeperClear(double distance, boolean inSight, float swell, int unseen) {
-        return swell <= 0.0F && (distance >= 16.0 || !inSight && distance >= 10.0 && unseen >= CREEPER_MEMORY);
+        return creeperClear(distance, inSight, swell, unseen, CREEPER_CLEAR);
+    }
+
+    /** Where a run from a creeper ends: past the 16 it follows from. */
+    public static final double CREEPER_CLEAR = 16.0;
+
+    /** {@link #creeperClear} past {@code clearAt}: a run to eat in peace goes on to FoodRules.RUN_CLEAR (24), out of the
+     *  creeper's reach, as its run from any other mob does - ended at 16, it began again every two seconds while the
+     *  creeper hung about 13-16 off, nine runs in 18 s (trial 4, scene 5c). */
+    public static boolean creeperClear(double distance, boolean inSight, float swell, int unseen, double clearAt) {
+        return swell <= 0.0F && (distance >= clearAt || !inSight && distance >= 10.0 && unseen >= CREEPER_MEMORY);
     }
 
     /** How many ticks a run from a creeper may go without getting {@link #FLEE_STALL_MOVED} blocks on before it takes a
@@ -166,14 +458,35 @@ public final class BotRules {
      * block, not the step: a line of short drops took it 15 down a stairwell, where no straight line was left.
      */
     public static @Nullable FleeLine fleeLine(BlockGetter level, BlockPos feet, double fromX, double fromZ, int reach, float keepYaw) {
+        return fleeLine(level, feet, fromX, fromZ, reach, keepYaw, Float.NaN);
+    }
+
+    /** How far round from the way it ran into a wall a new line must be ({@code avoidYaw}): from the same cell the same
+     *  line came back, and it ran into the same wall three times in six ticks (trial 4, scene 5b). */
+    public static final float FLEE_AVOID = 25.0F;
+
+    /** {@link #fleeLine}, no line within {@link #FLEE_AVOID} of {@code avoidYaw} (NaN for none). Each line is cut short
+     *  of a sprint off an edge that would land it hurt ({@link #fleeSafeRun}). */
+    public static @Nullable FleeLine fleeLine(BlockGetter level, BlockPos feet, double fromX, double fromZ, int reach, float keepYaw,
+            float avoidYaw) {
         dev.nookworks.dev.bot.path.PathWorld w = new dev.nookworks.dev.bot.path.PathWorld(level, dev.nookworks.dev.bot.path.Abilities.walkOnly());
         double ax = feet.getX() + 0.5 - fromX;
         double az = feet.getZ() + 0.5 - fromZ;
         double away = Math.toDegrees(Math.atan2(-ax, az)); // a yaw: 0 faces +z, 90 faces -x
+        int n = reach * 4;
+        int[] gy = new int[n + 1];
+        int[] gx = new int[n + 1];
+        int[] gz = new int[n + 1];
+        int[] gUps = new int[n + 1];
+        int[] gDowns = new int[n + 1];
+        int[] gDropped = new int[n + 1];
         FleeLine best = null;
         double bestScore = -Double.MAX_VALUE;
         for (int off : FLEE_TURNS) {
             float yaw = net.minecraft.util.Mth.wrapDegrees((float) (away + off));
+            if (!Float.isNaN(avoidYaw) && Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - avoidYaw)) < FLEE_AVOID) {
+                continue;
+            }
             double dx = -Math.sin(Math.toRadians(yaw));
             double dz = Math.cos(Math.toRadians(yaw));
             int y = feet.getY();
@@ -182,38 +495,267 @@ public final class BotRules {
             int ups = 0;
             int downs = 0;
             int dropped = 0;
-            for (double s = 0.25; s <= reach + 1e-6; s += 0.25) {
+            gy[0] = y;
+            gx[0] = lx;
+            gz[0] = lz;
+            gUps[0] = 0;
+            gDowns[0] = 0;
+            gDropped[0] = 0;
+            int last = 0;
+            for (int k = 1; k <= n; k++) {
+                double s = 0.25 * k;
                 int cx = net.minecraft.util.Mth.floor(feet.getX() + 0.5 + dx * s);
                 int cz = net.minecraft.util.Mth.floor(feet.getZ() + 0.5 + dz * s);
-                if (cx == lx && cz == lz) {
-                    continue;
+                if (cx != lx || cz != lz) {
+                    int ny = fleeStep(w, lx, lz, y, cx, cz);
+                    // across a corner both cells beside it must let it by (no squeeze between two blocks)
+                    if (ny != Integer.MIN_VALUE && cx != lx && cz != lz
+                            && (fleeStep(w, lx, lz, y, cx, lz) == Integer.MIN_VALUE || fleeStep(w, lx, lz, y, lx, cz) == Integer.MIN_VALUE)) {
+                        ny = Integer.MIN_VALUE;
+                    }
+                    if (ny == Integer.MIN_VALUE) {
+                        break;
+                    }
+                    ups += ny > y ? 1 : 0;
+                    downs += ny < y ? 1 : 0;
+                    dropped += Math.max(0, y - ny);
+                    y = ny;
+                    lx = cx;
+                    lz = cz;
                 }
-                int ny = fleeStep(w, lx, lz, y, cx, cz);
-                // across a corner both cells beside it must let it by (no squeeze between two blocks)
-                if (ny != Integer.MIN_VALUE && cx != lx && cz != lz
-                        && (fleeStep(w, lx, lz, y, cx, lz) == Integer.MIN_VALUE || fleeStep(w, lx, lz, y, lx, cz) == Integer.MIN_VALUE)) {
-                    ny = Integer.MIN_VALUE;
-                }
-                if (ny == Integer.MIN_VALUE) {
-                    break;
-                }
-                ups += ny > y ? 1 : 0;
-                downs += ny < y ? 1 : 0;
-                dropped += Math.max(0, y - ny);
-                y = ny;
-                lx = cx;
-                lz = cz;
+                gy[k] = y;
+                gx[k] = lx;
+                gz[k] = lz;
+                gUps[k] = ups;
+                gDowns[k] = downs;
+                gDropped[k] = dropped;
+                last = k;
             }
-            double run = Math.hypot(lx - feet.getX(), lz - feet.getZ());
+            // no further than a sprint keeps off a hurting fall
+            int end = Math.min(last, (int) Math.floor(fleeSafeRun(gy, last) / 0.25 + 1e-6));
+            double run = Math.hypot(gx[end] - feet.getX(), gz[end] - feet.getZ());
             if (run < FLEE_MIN_RUN) {
                 continue;
             }
-            double score = run - 1.0 * ups - 1.0 * dropped - Math.abs(off) / 30.0 * 0.75 - fleeTurnCost(yaw, keepYaw)
+            double score = run - 1.0 * gUps[end] - 1.0 * gDropped[end] - Math.abs(off) / 30.0 * 0.75 - fleeTurnCost(yaw, keepYaw)
                     + (!Float.isNaN(keepYaw) && Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - keepYaw)) <= 15.0F ? 2.0 : 0.0);
             if (score > bestScore) {
                 bestScore = score;
-                best = new FleeLine(feet, new BlockPos(lx, y, lz), run, ups, downs, yaw);
+                best = new FleeLine(feet, new BlockPos(gx[end], gy[end], gz[end]), run, gUps[end], gDowns[end], yaw);
             }
+        }
+        return best;
+    }
+
+    /**
+     * Whether it has room to run from a foe at {@code fromX}/{@code fromZ} though no straight line will do ({@link
+     * #fleeLine}): over the ground step by step (up or down one, a drop of three at most, as fleeLine steps), on its own
+     * side of the foe, within {@link #FLEE_ROOM_REACH}, to somewhere {@link #FLEE_ROOM} further from it. On a hillside of
+     * steps no straight line runs, and it judged itself shut in and fought a creeper with a zombie at its back (trial 5,
+     * scene 8f) while its run over any ground had taken it away twice already.
+     */
+    public static boolean fleeRoom(BlockGetter level, BlockPos feet, double fromX, double fromZ) {
+        dev.nookworks.dev.bot.path.PathWorld w = new dev.nookworks.dev.bot.path.PathWorld(level, dev.nookworks.dev.bot.path.Abilities.walkOnly());
+        double start = Math.hypot(feet.getX() + 0.5 - fromX, feet.getZ() + 0.5 - fromZ);
+        java.util.ArrayDeque<int[]> open = new java.util.ArrayDeque<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        open.add(new int[] {feet.getX(), feet.getY(), feet.getZ()});
+        seen.add(BlockPos.asLong(feet.getX(), 0, feet.getZ()));
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!open.isEmpty() && seen.size() < 600) {
+            int[] at = open.poll();
+            if (Math.hypot(at[0] + 0.5 - fromX, at[2] + 0.5 - fromZ) >= start + FLEE_ROOM) {
+                return true;
+            }
+            for (int[] d : dirs) {
+                int x = at[0] + d[0];
+                int z = at[2] + d[1];
+                if (Math.max(Math.abs(x - feet.getX()), Math.abs(z - feet.getZ())) > FLEE_ROOM_REACH
+                        || !awaySide(fromX, fromZ, feet.getX() + 0.5, feet.getZ() + 0.5, x, z)
+                        || !seen.add(BlockPos.asLong(x, 0, z))) {
+                    continue;
+                }
+                int y = fleeStep(w, at[0], at[2], at[1], x, z);
+                if (y != Integer.MIN_VALUE) {
+                    open.add(new int[] {x, y, z});
+                }
+            }
+        }
+        return false;
+    }
+
+    /** How much further from the foe a way over the ground must reach to count as room to run, and within how far. */
+    public static final double FLEE_ROOM = 5.0;
+    public static final int FLEE_ROOM_REACH = 10;
+
+    /**
+     * Whether a step up or down from {@code from} to {@code to} lands where going on past it falls further than a body
+     * may fall unhurt from where the step began ({@code startFeet}): on past the landing, along the step's way, no wall
+     * to stop it and the ground more than 3 under the start. A body walking off an edge goes on 1.5-2 blocks as it falls
+     * two or three: in trial 4 two drops of 2 a walk took down a mountain's side landed 6 and 7 down, a jump up onto a
+     * step went over it into a gully, and a stair's step down onto a floor it had set over that gully went past it and in
+     * (78 to 73) - each pressing on as the human hands do. A stair down a slope, one block a step, is no ledge.
+     */
+    public static boolean ledgeLanding(BlockGetter level, BlockPos from, BlockPos to, double startFeet) {
+        int dx = Integer.signum(to.getX() - from.getX());
+        int dz = Integer.signum(to.getZ() - from.getZ());
+        if (dx == 0 && dz == 0) {
+            return false;
+        }
+        // two blocks on past it: a stair's step down slid over a rim a block wide past the landing and off it (round K)
+        for (int k = 1; k <= LEDGE_RUNOUT; k++) {
+            BlockPos past = to.offset(dx * k, 0, dz * k);
+            if (!level.getBlockState(past).getCollisionShape(level, past).isEmpty()
+                    || !level.getBlockState(past.above()).getCollisionShape(level, past.above()).isEmpty()) {
+                return false; // a wall stops the body
+            }
+            double floor = to.getY() - LEDGE_LOOK - 1;
+            boolean water = false;
+            for (int y = to.getY() - 1; y >= to.getY() - LEDGE_LOOK; y--) {
+                BlockPos p = new BlockPos(past.getX(), y, past.getZ());
+                var shape = level.getBlockState(p).getCollisionShape(level, p);
+                if (!shape.isEmpty()) {
+                    floor = y + shape.max(net.minecraft.core.Direction.Axis.Y);
+                    break;
+                }
+                if (!level.getFluidState(p).isEmpty()) {
+                    water = true; // into water, unhurt
+                    break;
+                }
+            }
+            if (!water && startFeet - floor > FLEE_SAFE_FALL + 1e-3) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How far on past a landing a body walking off an edge may go. */
+    private static final int LEDGE_RUNOUT = 2;
+
+    /** How far down past a landing it looks for ground. */
+    private static final int LEDGE_LOOK = 8;
+
+    /**
+     * The keys onto such a landing ({@link #ledgeLanding}), by how far the body's middle is along the step's way past the
+     * landing's middle ({@code along}, negative before it): 1 forward, -1 back, 0 neither. Up to just short of the edge
+     * forward, then let go - on the ground it slides off slowly, a tap forward if it stops short - and in the air on
+     * toward the landing until over its near side, then back past its middle; landed past it, a step back. Never sprinting,
+     * and only with the view within {@link #LEDGE_FACING} of the step's way ({@code off}, degrees). {@code across}, how far the
+     * body's middle is to the side of the step's line: on the ground no forward while it is off the line by more than
+     * {@link #LEDGE_ALIGN} (the side keys, {@link #ledgeSide}, bring it back first), nor faster than {@link #LEDGE_SPEED}
+     * near the edge; in the air off to the side of the landing, forward and back only when far along or short of it.
+     */
+    public static int ledgeKeys(double along, double across, boolean onGround, double speed, float off) {
+        int keys = ledgeKeys(along, onGround, speed);
+        if (onGround && keys > 0 && (Math.abs(across) > LEDGE_ALIGN || along > -1.2 && speed > LEDGE_SPEED)) {
+            // a jump up onto a ledge reached at a walk, beside its line, slid along the riser and over the drop (round K)
+            keys = 0;
+        }
+        if (!onGround && Math.abs(across) > LEDGE_WIDTH) {
+            // not over the landing: the back key there pushed the body further from it, the side key brings it over
+            keys = along > 0.3 ? -1 : along < -0.6 ? 1 : 0;
+        }
+        // only along the step's way: forward with the view still turning to it walked off another edge (round K)
+        return keys > 0 && Math.abs(off) > LEDGE_FACING || keys < 0 && Math.abs(off) > 2 * LEDGE_FACING ? 0 : keys;
+    }
+
+    /**
+     * The side key onto a ledge: 1 left, -1 right, 0 neither, toward the step's line from where the body will be a moment on
+     * ({@code across} plus {@code vAcross}, its motion a tick to the side, two ticks on the ground and four in the air).
+     * {@code across} is positive with the body to the right of the line, looking along it.
+     */
+    public static int ledgeSide(double across, double vAcross, boolean onGround) {
+        double ahead = across + vAcross * (onGround ? 2.0 : 4.0);
+        return ahead > LEDGE_SIDE ? 1 : ahead < -LEDGE_SIDE ? -1 : 0;
+    }
+
+    /** How near the step's way the view must be for the keys onto a ledge. */
+    public static final float LEDGE_FACING = 30.0F;
+
+    /** How far off the step's line the body may be, on the ground, to go on toward a ledge. */
+    static final double LEDGE_ALIGN = 0.35;
+
+    /** How fast, blocks a tick, the body may go on toward a ledge near its edge (a walk is 0.22). */
+    static final double LEDGE_SPEED = 0.15;
+
+    /** How far off the line the body's middle still has the landing under it (half a block, less a little). */
+    static final double LEDGE_WIDTH = 0.5;
+
+    /** How far off the line the side key starts to bring the body back. */
+    static final double LEDGE_SIDE = 0.2;
+
+    static int ledgeKeys(double along, boolean onGround, double speed) {
+        if (!onGround) {
+            return along < -0.45 ? 1 : along > -0.1 ? -1 : 0;
+        }
+        if (along < -0.35) {
+            return 1;
+        }
+        if (along < 0.0 && speed < 0.04) {
+            return 1;
+        }
+        return along > 0.2 ? -1 : 0;
+    }
+
+    /** A sprint's speed, blocks a tick (5.6 m/s), on the ground and kept off an edge. */
+    public static final double FLEE_SPRINT_PER_TICK = 0.28;
+    /** The most a body falls unhurt. */
+    public static final double FLEE_SAFE_FALL = 3.0;
+
+    /**
+     * How far along a line (blocks) a sprint goes before a fall that would hurt it, given the feet's height every quarter
+     * block ({@code ground[0..last]}): the body run tick by tick at a sprint, off each edge with the fall's speed growing
+     * as the game's does, landing where the ground under its width meets it, and the line cut a block short of the edge
+     * a hurting landing went off; the whole line if none hurts. Each block down was within "down up to 3", but a sprint
+     * down a slope two down to one along never lands: off the ground 60 ticks, y 72 to 54, 20 to 14.4 health (trial 4,
+     * scene 5b). One down to one along lands every two blocks, two down, unhurt.
+     */
+    public static double fleeSafeRun(int[] ground, int last) {
+        double len = 0.25 * last;
+        double p = 0.0;
+        double y = ground[0];
+        double vy = 0.0;
+        double top = y;
+        double edgeAt = 0.0;
+        boolean air = false;
+        for (int t = 0; t < 2000 && p < len; t++) {
+            p = Math.min(len, p + FLEE_SPRINT_PER_TICK);
+            double under = fleeSupport(ground, last, p);
+            if (!air) {
+                if (under >= y - 1e-6) {
+                    y = under; // on the ground, or up a step (jumped)
+                    continue;
+                }
+                air = true;
+                top = y;
+                edgeAt = Math.max(0.0, p - 0.3);
+                vy = 0.0;
+            }
+            vy = (vy - 0.08) * 0.98;
+            y += vy;
+            if (y <= under) {
+                if (top - under > FLEE_SAFE_FALL + 1e-6) {
+                    return Math.max(0.0, edgeAt - 1.0);
+                }
+                y = under;
+                vy = 0.0;
+                air = false;
+            }
+        }
+        if (air && top - fleeSupport(ground, last, len) > FLEE_SAFE_FALL + 1e-6) {
+            return Math.max(0.0, edgeAt - 1.0); // still falling at the line's end, to a hurting landing
+        }
+        return len;
+    }
+
+    /** The highest ground under a body 0.6 wide at {@code p} along a line's heights. */
+    private static double fleeSupport(int[] ground, int last, double p) {
+        int from = Math.max(0, Math.min(last, (int) Math.floor((p - 0.3) / 0.25)));
+        int to = Math.max(0, Math.min(last, (int) Math.floor((p + 0.3) / 0.25)));
+        int best = Integer.MIN_VALUE;
+        for (int i = from; i <= to; i++) {
+            best = Math.max(best, ground[i]);
         }
         return best;
     }

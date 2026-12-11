@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "new_bed",
+  "ingredients": [
+    "minecraft:white_bed",
+    "minecraft:green_dye",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nookworks:sage_bed"
+  }
+}

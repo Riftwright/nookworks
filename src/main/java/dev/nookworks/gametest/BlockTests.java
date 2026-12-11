@@ -387,8 +387,12 @@ final class BlockTests {
         int oddsNextToPlain = (int) callPrivate(fire, "getIgniteOdds", types, helper.getLevel(), helper.absolutePos(PLAIN.above()));
         check(helper, oddsNextToCoated == 0, "coated planks must not feed fire spread, odds " + oddsNextToCoated);
         check(helper, oddsNextToPlain > 0, "control: plain planks feed fire spread");
-        check(helper, !fire.canCatchFire(helper.getLevel(), helper.absolutePos(COATED), Direction.UP), "coated planks cannot catch fire");
-        check(helper, fire.canCatchFire(helper.getLevel(), helper.absolutePos(PLAIN), Direction.UP), "control: plain planks can");
+        // fire may hang in the air beside planks that can burn (FireBlock.isValidFireLocation asks FireBlockExtension.canBurn)
+        Class<?>[] place = {net.minecraft.world.level.BlockGetter.class, BlockPos.class};
+        check(helper, !(boolean) callPrivate(fire, "isValidFireLocation", place, helper.getLevel(), helper.absolutePos(COATED.above())),
+                "coated planks cannot catch fire");
+        check(helper, (boolean) callPrivate(fire, "isValidFireLocation", place, helper.getLevel(), helper.absolutePos(PLAIN.above())),
+                "control: plain planks can");
         helper.succeed();
     }
 

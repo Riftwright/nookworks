@@ -37,7 +37,8 @@
     "CrossCollisionJoinMixin",
     "WallBlockJoinMixin",
     "PaintingMixin",
-    "IgniteDispenseBehaviorMixin"
+    "IgniteDispenseBehaviorMixin",
+    "BlockStateCarpetMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
