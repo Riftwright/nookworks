@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0.1 (2026-12-13) - Minecraft 26.4 only
+- 1.13.0.1: for Minecraft 26.4 alone, so that it runs on NeoForge 26.4.0.25-beta too. The 26.3 file stays at 1.13.0; 1.13.0 and 1.13.0.1 clients and servers can join each other.
+- Fixed: on NeoForge 26.4.0.25-beta the game crashed as a dispenser pushed a bucket - vanilla's too - at a cauldron or a tank, as one of our buckets was dispensed, and as a bucket was put into the Vacuum Distiller. NeoForge had shut a way of asking a bucket what it holds.
+
 ## 1.13.0 (2026-12-11)
 - 1.13.0: rugs and carpets - furniture set on a carpet keeps it under it, six patterned rugs that join into one big rug, and carpets, beds and cushions in eight colors vanilla lacks. The Minecraft 26.4 file is built for NeoForge 26.4.0.16-beta and needs it or later (with JEI 32.2 and Jade 26.4.1 or later, if you use them). 1.13.0 clients and servers join only each other (the network version is 11).
 - Fixed (Minecraft 26.4 only): the 1.12.x files for 26.4 did not load on NeoForge 26.4.0.6-beta or later, and from 26.4.0.2-beta the Crusher's and other machines' screens, the Repair Box's and the Destination Panel's did not open. NeoForge's betas since 26.4.0.0 have renamed or removed what they used.

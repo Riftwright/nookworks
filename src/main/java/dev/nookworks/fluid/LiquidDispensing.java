@@ -204,7 +204,7 @@ public final class LiquidDispensing {
         public DispenseResult execute(BlockSource source, ItemStack stack) {
             Done done = handle(source, stack);
             BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-            if (done == null && this.pourOutWithinClaims && stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY
+            if (done == null && this.pourOutWithinClaims && stack.getItem() instanceof BucketItem bucket && bucket.getContent() != Fluids.EMPTY
                     && source.level().isLoaded(front) && !DrawRights.mayReach(source.level(), source.pos(), source.blockEntity(), front, null)) {
                 done = new Done(stack, false); // a bucket of ours poured out over a claim's edge: not
             }
@@ -277,7 +277,7 @@ public final class LiquidDispensing {
             return null;
         }
         boolean bucket = stack.getItem() instanceof BucketItem;
-        Fluid poured = stack.getItem() instanceof BucketItem filled ? filled.content : Bottles.fluidOf(stack);
+        Fluid poured = stack.getItem() instanceof BucketItem filled ? filled.getContent() : Bottles.fluidOf(stack);
         if (poured != null && poured != Fluids.EMPTY) {
             if (!stack.is(Items.POTION) || poured == Fluids.WATER) {
                 return pour(source, stack, handler, front, there, poured, bucket ? BUCKET : Bottles.AMOUNT, bucket);

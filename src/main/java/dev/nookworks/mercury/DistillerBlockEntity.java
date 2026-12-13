@@ -645,7 +645,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
     }
 
     private static int pouredAmount(ItemStack stack) {
-        if (stack.getItem() instanceof BucketItem bucket && bucket.content == OilFluids.WOOD_VINEGAR.get()) {
+        if (stack.getItem() instanceof BucketItem bucket && bucket.getContent() == OilFluids.WOOD_VINEGAR.get()) {
             return 1_000;
         }
         return Bottles.fluidOf(stack) == OilFluids.WOOD_VINEGAR.get() ? OilFluids.BOTTLE : 0;
