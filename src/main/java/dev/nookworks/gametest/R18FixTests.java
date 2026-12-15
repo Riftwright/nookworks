@@ -33,7 +33,6 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -207,7 +206,7 @@ final class R18FixTests {
         check(helper, near(lie[0], net.minecraft.util.Mth.wrapDegrees(yaw - 90)) && near(lie[1], -dz) && near(lie[2], dx),
                 "turned a quarter: " + yaw + "/" + dx + "/" + dz + " -> " + lie[0] + "/" + lie[1] + "/" + lie[2]);
 
-        BlockPos mirroredAt = helper.absolutePos(new BlockPos(7, 1, 1));
+        BlockPos mirroredAt = helper.absolutePos(new BlockPos(4, 1, 1)); // inside the arena (7 by 7): x 7 was in the gap beside it
         template.placeInWorld(level, mirroredAt, mirroredAt, new StructurePlaceSettings().setMirror(Mirror.FRONT_BACK).setKnownShape(true),
                 level.getRandom(), Block.UPDATE_ALL);
         BlockState mirrored = level.getBlockState(mirroredAt.above());

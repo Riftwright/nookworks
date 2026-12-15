@@ -188,7 +188,18 @@ public final class FastLeafDecay {
             // left to fall as vanilla's do
             return true;
         }
-        for (int i = 0; i < (job.instant ? INSTANT_PER_TICK : PER_TICK) && !job.queue.isEmpty(); i++) {
+        if (job.instant) {
+            // a crown at once: the leaves go silently, and so do the vines hanging from them - a jungle giant's, some
+            // hundreds in a tick, ran the client's sounds out (ExtraBreaks.quietly)
+            ExtraBreaks.quietly(Set.of(), () -> decay(level, job, INSTANT_PER_TICK));
+        } else {
+            decay(level, job, PER_TICK);
+        }
+        return job.queue.isEmpty();
+    }
+
+    private static void decay(ServerLevel level, Job job, int most) {
+        for (int i = 0; i < most && !job.queue.isEmpty(); i++) {
             BlockPos pos = job.queue.poll();
             if (!level.isLoaded(pos)) {
                 continue; // checked before the block is read: reading it would load the chunk again
@@ -206,7 +217,6 @@ public final class FastLeafDecay {
                 level.removeBlock(pos, false);
             }
         }
-        return job.queue.isEmpty();
     }
 
     /**

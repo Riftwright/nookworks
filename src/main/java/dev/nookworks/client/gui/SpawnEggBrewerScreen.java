@@ -117,6 +117,12 @@ public class SpawnEggBrewerScreen extends dev.nookworks.port.gui.PortContainerSc
         return this.tabs.mouseClicked(event) || super.mouseClicked(event, doubleClick);
     }
 
+    /** The release of a press a tab took is the tab's: the tab shut, it may come up outside the screen. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return this.tabs.mouseReleased(event) || super.mouseReleased(event);
+    }
+
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.menu.getCarried().isEmpty()) {

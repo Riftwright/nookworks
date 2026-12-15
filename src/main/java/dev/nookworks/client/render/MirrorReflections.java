@@ -5,10 +5,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.SequencedMap;
 
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
+import org.joml.Vector4d;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
@@ -118,7 +120,34 @@ public final class MirrorReflections {
      * model-view matrix), and its projection, which in 1.21.1 carries the view's shake (bobbing, the hurt tilt, nausea)
      * - 26.3 keeps that apart, in its camera render state.
      */
-    record View(Vec3 pos, Matrix4f viewRotation, Matrix4f projection, Camera camera) {}
+    record View(Vec3 pos, Matrix4f viewRotation, Matrix4f projection, Camera camera) {
+        static View of(RenderLevelStageEvent event) {
+            return new View(event.getCamera().getPosition(), new Matrix4f(event.getModelViewMatrix()), new Matrix4f(event.getProjectionMatrix()),
+                    event.getCamera());
+        }
+
+        /**
+         * On positions relative to the camera: the glass's face of the mirror at {@code lower}, {@link StandingMirrorRenderer#OUT}
+         * before its middle, brought {@code out} before it, where it is on the screen ({@link MirrorSight#nearer}).
+         */
+        Matrix4f nearer(BlockPos lower, Direction facing, float out) {
+            // the eye itself, which the view's shaking moves off the camera's place while walking or hurt. PORT: the shaking
+            // is in the projection here, or with a shader pack in the model-view (Iris puts it there): the eye is the one
+            // point the two together send to no place on the screen
+            Vector4d seen = new Matrix4d(this.projection).mul(new Matrix4d(this.viewRotation)).invert().transform(new Vector4d(0, 0, 1, 0));
+            Vector3f eye = new Vector3f((float) (seen.x / seen.w), (float) (seen.y / seen.w), (float) (seen.z / seen.w));
+            double before = (this.pos.x + eye.x - lower.getX() - 0.5) * facing.getStepX() + (this.pos.z + eye.z - lower.getZ() - 0.5) * facing.getStepZ();
+            return MirrorSight.nearer(eye, before, StandingMirrorRenderer.OUT, out);
+        }
+    }
+
+    /** The view this frame's world is drawn in (the last one's, before its sky is). */
+    private static @Nullable View frame;
+
+    /** {@link View#nearer} for what is drawn with the world, its block entities. */
+    static Matrix4f nearer(BlockPos lower, Direction facing, float out) {
+        return frame == null ? new Matrix4f() : frame.nearer(lower, facing, out);
+    }
 
     /** A glass to draw over the pack's picture this frame: where, and its slot's picture. */
     private record Over(BlockPos lower, Direction facing, int slot) {}
@@ -274,6 +303,9 @@ public final class MirrorReflections {
     @SubscribeEvent
     static void onLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            if (!IrisHooks.shadowPass()) {
+                frame = View.of(event);
+            }
             beforeWorld(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             onAfterLevel(event);
@@ -292,7 +324,7 @@ public final class MirrorReflections {
             return;
         }
         Camera camera = event.getCamera();
-        View view = new View(camera.getPosition(), new Matrix4f(event.getModelViewMatrix()), new Matrix4f(event.getProjectionMatrix()), camera);
+        View view = View.of(event);
         offerInView(level, view.pos, event.getFrustum());
         if (offered.isEmpty()) {
             chosen = true;
@@ -328,7 +360,7 @@ public final class MirrorReflections {
             return;
         }
         Camera camera = event.getCamera();
-        View view = new View(camera.getPosition(), new Matrix4f(event.getModelViewMatrix()), new Matrix4f(event.getProjectionMatrix()), camera);
+        View view = View.of(event);
         IrisHooks.vanilla(() -> {
             try (GlPass pass = GlPass.begin()) {
                 drawOverShaders(view);
@@ -380,6 +412,7 @@ public final class MirrorReflections {
             RenderSystem.setShaderTexture(0, slot.target.getColorTextureId());
             BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
             pose.pushPose();
+            pose.mulPose(camera.nearer(over.lower, over.facing, StandingMirrorRenderer.OUT_OVER_SHADERS));
             pose.translate(over.lower.getX() - camera.pos.x, over.lower.getY() - camera.pos.y, over.lower.getZ() - camera.pos.z);
             StandingMirrorRenderer.faceOverShaders(pose.last(), builder, over.facing);
             pose.popPose();
@@ -721,6 +754,7 @@ public final class MirrorReflections {
 
         /** As big as the screen: made again if it is not. Only inside a pass that puts the bound framebuffer back. */
         void fit(int width, int height) {
+            Minecraft mc = Minecraft.getInstance();
             if (this.target != null && this.target.width == width && this.target.height == height) {
                 return;
             }

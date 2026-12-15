@@ -166,10 +166,11 @@ final class VanillaBlockTests {
                 dev.nookworks.registry.ModKitchen.WOODEN_TRAY.get());
         var candidates = java.util.List.of(Items.POTATO, Items.CARROT, Items.BEEF, Items.CHICKEN, Items.WHEAT, Items.EGG,
                 Items.BREAD, dev.nookworks.registry.ModKitchen.BREAD_DOUGH.get());
-        int x = 0;
+        int i = 0;
         for (var block : blocks) {
-            BlockPos pos = new BlockPos(x, 2, 1);
-            x += 2;
+            // four to a row, two rows, inside the arena (7 by 7): in one row the fifth stood at x 8, in the gap beside it
+            BlockPos pos = new BlockPos(i % 4 * 2, 2, 1 + i / 4 * 3);
+            i++;
             helper.setBlock(pos.below(), Blocks.STONE);
             helper.setBlock(pos, block);
             BlockPos at = helper.absolutePos(pos);

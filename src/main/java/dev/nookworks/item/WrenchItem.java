@@ -198,7 +198,6 @@ public class WrenchItem extends Item {
                 boolean lowered = JoinOverrides.toggleGate(server, pos, state);
                 level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.8F, lowered ? 0.8F : 1.2F);
                 if (player != null) {
-                    player.displayClientMessage(Component.translatable(lowered ? "message.nookworks.wrench.gate_low" : "message.nookworks.wrench.gate_high"), true);
                     context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
                 }
             }
@@ -220,8 +219,6 @@ public class WrenchItem extends Item {
                 boolean joined = JoinOverrides.toggle(server, pos, state, side);
                 level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.8F, joined ? 1.2F : 0.8F);
                 if (player != null) {
-                    player.displayClientMessage(Component.translatable(joined ? "message.nookworks.wrench.join_on" : "message.nookworks.wrench.join_off",
-                            Component.translatable("direction.nookworks." + side.getSerializedName())), true);
                     context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
                 }
             }
@@ -296,8 +293,6 @@ public class WrenchItem extends Item {
                 level.setBlock(pos, moved, Block.UPDATE_ALL);
                 level.playSound(null, pos, ModSounds.WRENCH_TURN.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
                 if (player != null) {
-                    player.displayClientMessage(Component.translatable(moved.getValue(CorrugatedSheetBlock.CENTERED)
-                            ? "message.nookworks.wrench.sheet_centered" : "message.nookworks.wrench.sheet_against"), true);
                     context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
                 }
             }
@@ -321,8 +316,6 @@ public class WrenchItem extends Item {
                         : WallShelfBlock.toggleApart(level, pos, state, apartSide);
                 level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, apart ? 0.8F : 1.2F);
                 if (player != null) {
-                    player.displayClientMessage(Component.translatable(apart ? "message.nookworks.wrench.furniture_apart"
-                            : "message.nookworks.wrench.furniture_joined"), true);
                     context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
                 }
             }
@@ -335,7 +328,7 @@ public class WrenchItem extends Item {
         if (!backwards && level.getBlockEntity(pos) instanceof FluidPipeBlockEntity pipe
                 && (pipe.stored() > 0 || !(state.getBlock() instanceof CopperFittingBlock))) {
             if (pipe.stored() <= 0) {
-                return InteractionResult.PASS;
+                return sneakForSides(level, player);
             }
             if (player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand()))) {
                 return InteractionResult.FAIL;
@@ -363,7 +356,21 @@ public class WrenchItem extends Item {
             }
             return InteractionResult.PASS; // another mod's block: its own use first; turned in useOn if it lets the click by
         }
+        if (!backwards && PipeSides.isPipe(state) && turn(level, pos, state, false) == state) {
+            return sneakForSides(level, player); // a cable, a Mercury Pipe: nothing to turn
+        }
         return turnAt(context, state, backwards);
+    }
+
+    /**
+     * A plain click on a pipe or a cable with nothing in it to flush and nothing to turn: says what sneaking does there. A machine
+     * stopped for want of a pipe set to pull sends a newcomer here, and the click did nothing and said nothing (2026-12-14).
+     */
+    private static InteractionResult sneakForSides(Level level, @Nullable Player player) {
+        if (!level.isClientSide() && player != null) {
+            player.displayClientMessage(Component.translatable("message.nookworks.wrench.sneak_for_sides"), true);
+        }
+        return InteractionResult.PASS;
     }
 
     /** Another mod's block that let the click by: turned now. */

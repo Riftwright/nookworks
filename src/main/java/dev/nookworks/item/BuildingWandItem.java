@@ -235,7 +235,6 @@ public class BuildingWandItem extends Item {
             if (level instanceof ServerLevel server) {
                 if (box != null && hasModes(wand)) {
                     wand.remove(ModDataComponents.WAND_BOX.get());
-                    WandWork.say(player, "cancelled");
                 } else {
                     WandWork.undo(server, player, wand);
                 }

@@ -35,12 +35,13 @@ import dev.nookworks.port.storage.ValueIO;
  * Each setting is one of a list of round values ({@link #INTERVALS}, {@link #GAPS}), which is what the screen's sliders
  * step through.
  */
-public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider, Readout {
+public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider, Named, Readout {
     /** Its settings, in the words its screen uses. */
     @Override
     public void readout(Consumer<Component> lines) {
-        lines.accept(this.pulses > 1
-                ? Component.translatable("nookworks.nested_timer.readout", time(this.interval), this.pulses, time(this.gap))
+        int sent = this.sent();
+        lines.accept(sent > 1
+                ? Component.translatable("nookworks.nested_timer.readout", time(this.interval), sent, time(this.gap))
                 : Component.translatable("nookworks.nested_timer.readout.one", time(this.interval))); // no gap to tell of
         if (this.held()) {
             lines.accept(Component.translatable("gui.nookworks.nested_timer.status.held").withColor(0xA3A9B2));
@@ -126,6 +127,11 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
         return this.gap;
     }
 
+    /** How many pulses a round sends: of those set, the ones that come before the next round starts. */
+    public int sent() {
+        return Math.min(this.pulses, (this.interval - 1) / this.gap + 1);
+    }
+
     /** Sets the interval to the nearest step, and shows it on the meter. */
     public void setInterval(int ticks) {
         this.interval = INTERVALS[step(INTERVALS, ticks)];
@@ -196,7 +202,7 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("block.nookworks.nested_timer");
+        return this.getName();
     }
 
     @Override

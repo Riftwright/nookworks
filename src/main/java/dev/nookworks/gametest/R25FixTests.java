@@ -12,10 +12,15 @@ import com.google.gson.JsonParser;
 import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.anchor.WarpAnchorBlock;
+import dev.nookworks.block.MachineBlock;
+import dev.nookworks.block.SconceBlock;
+import dev.nookworks.block.WallSconceBlock;
+import dev.nookworks.block.WindChimeBlock;
 import dev.nookworks.block.TrashCanBlock;
 import dev.nookworks.block.RepairBoxBlock;
 import dev.nookworks.block.entity.NestedTimerBlockEntity;
 import dev.nookworks.cooking.HandMachineBlock;
+import dev.nookworks.cooking.KitchenTapBlock;
 import dev.nookworks.cooking.NukadokoBlock;
 import dev.nookworks.crop.RicePolisherBlock;
 import dev.nookworks.decor.ChevalMirrorBlock;
@@ -25,15 +30,17 @@ import dev.nookworks.furniture.ChairBlock;
 import dev.nookworks.furniture.HangingPlanterBlock;
 import dev.nookworks.furniture.StoolBlock;
 import dev.nookworks.furniture.WallShelfBlock;
+import dev.nookworks.mercury.CondenserBlock;
+import dev.nookworks.mercury.DistillationColumnBlock;
 import dev.nookworks.mobcapture.SpawnEggBrewerBlock;
 import dev.nookworks.oil.OilPressBlock;
 import dev.nookworks.registry.ModWoods;
 import dev.nookworks.rope.FilamentBulbBlock;
+import dev.nookworks.spawner.SpawnerControllerBlock;
 import dev.nookworks.ventilation.ChimneyBlock;
 import dev.nookworks.wood.SupportBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
@@ -118,7 +125,8 @@ final class R25FixTests {
         List<Class<?>> standing = List.of(ChimneyBlock.class, ChevalMirrorBlock.class, TrashCanBlock.class, RepairBoxBlock.class,
                 WarpAnchorBlock.class, OilPressBlock.class, RicePolisherBlock.class, NukadokoBlock.class, HandMachineBlock.class,
                 SpawnEggBrewerBlock.class, DriveWheelBlock.class, WallShelfBlock.class, ChairBlock.class, FilamentBulbBlock.class,
-                HangingPlanterBlock.class);
+                HangingPlanterBlock.class, MachineBlock.class, DistillationColumnBlock.class, CondenserBlock.class,
+                SpawnerControllerBlock.class, WindChimeBlock.class, KitchenTapBlock.class, SconceBlock.class, WallSconceBlock.class);
         List<Class<?>> found = new ArrayList<>();
         int checked = 0;
         for (Block block : BuiltInRegistries.BLOCK) {

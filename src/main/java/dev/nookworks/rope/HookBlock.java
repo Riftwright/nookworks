@@ -1,23 +1,32 @@
 package dev.nookworks.rope;
 
-import dev.nookworks.cooking.TrayBlock;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
+import com.google.common.base.Suppliers;
+
+import dev.nookworks.Nookworks;
+import dev.nookworks.cooking.TrayBlock;
+import dev.nookworks.decor.Lanterns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +34,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
@@ -39,6 +47,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -50,14 +59,16 @@ import dev.nookworks.port.core.BlockCodecs;
 
 /**
  * Hook: a small iron hook screwed into a wall or under a ceiling, with nothing to walk into. Thin Rope ties to it as to
- * a fence post ({@link RopeSpans}: a line across a room, wall to wall), and berries hang on it ({@link #SPRIG}):
+ * a fence post ({@link RopeSpans}: a line across a room, wall to wall), and one thing hangs on it ({@link #SPRIG}):
  * <ul>
  * <li>sweet berries - a sprig of the bush drooping down the wall or from the ceiling, that pricks whatever moves
  * through it as the bush does: a spider climbing the wall past it is hurt, and slowed;
  * <li>glow berries - strands of the cave vine with their berries alight, a lamp for a wall or a beam, as the vine is
- * one in a cave ({@link #GLOW_LIGHT}).
+ * one in a cave ({@link #GLOW_LIGHT});
+ * <li>a lantern - vanilla's lantern, soul lantern and copper lanterns, and ours gone out - by its ring, giving its own
+ * light; it is put out and lit where it hangs as one set down is ({@link Lanterns}).
  * </ul>
- * An empty hand takes the sprig back off.
+ * An empty hand takes it back off.
  * <p>
  * {@link #FACING} is the way a wall hook points, out from its wall; a ceiling hook's bend is turned that way too.
  */
@@ -77,33 +88,76 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
     private static final VoxelShape FLOOR = Block.box(6, 0, 6, 10, 7, 10);
     private static final VoxelShape FLOOR_SPRIG = Block.box(3, 0, 3, 13, 16, 13);
     private static final Map<Direction, VoxelShape> WALL_SPRIG = Shapes.rotateHorizontal(Block.box(2, 0, 10, 14, 13, 16));
+    /** With a lantern on it: the lantern as it is drawn (tools/textures/gen_hook.py), and the hook. */
+    private static final Map<Direction, VoxelShape> CEILING_LANTERN = Shapes.rotateHorizontal(Block.box(5, 1, 4.5, 11, 16, 10.5));
+    private static final Map<Direction, VoxelShape> FLOOR_LANTERN = Shapes.rotateHorizontal(Block.box(5, 0, 4.5, 11, 15, 10.5));
+    private static final Map<Direction, VoxelShape> WALL_LANTERN = Shapes.rotateHorizontal(Block.box(5, 0, 9, 11, 12, 16));
 
-    /** What hangs on a hook, besides a rope tied to it. */
+    /**
+     * What hangs on a hook, besides a rope tied to it: named for the berries it first took. The lanterns are by their
+     * items' ids, so a lantern and the same one gone out ("unlit_" before it) are two values.
+     */
     public enum Sprig implements StringRepresentable {
-        NONE("none", Items.AIR, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        SWEET_BERRIES("sweet_berries", Items.SWEET_BERRIES, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        GLOW_BERRIES("glow_berries", Items.GLOW_BERRIES, SoundEvents.CAVE_VINES_PLACE, SoundEvents.CAVE_VINES_PICK_BERRIES);
+        NONE("none", () -> Items.AIR, 0, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
+        SWEET_BERRIES("sweet_berries", () -> Items.SWEET_BERRIES, 0, SoundEvents.SWEET_BERRY_BUSH_PLACE, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
+        GLOW_BERRIES("glow_berries", () -> Items.GLOW_BERRIES, GLOW_LIGHT, SoundEvents.CAVE_VINES_PLACE, SoundEvents.CAVE_VINES_PICK_BERRIES),
+        LANTERN("lantern", 15),
+        SOUL_LANTERN("soul_lantern", 10),
+        UNLIT_LANTERN("unlit_lantern", 0),
+        UNLIT_SOUL_LANTERN("unlit_soul_lantern", 0); // PORT: 26.3 has the copper lanterns here too; 1.21.1 has none
+
+        private static final Supplier<Map<Item, Sprig>> BY_ITEM = Suppliers.memoize(() -> {
+            Map<Item, Sprig> hung = new IdentityHashMap<>();
+            for (Sprig sprig : values()) {
+                hung.put(sprig.item(), sprig);
+            }
+            return hung;
+        });
 
         private final String name;
-        private final Item item;
+        private final Supplier<Item> item;
+        private final int light;
+        private final boolean lantern;
         private final SoundEvent hung;
         private final SoundEvent taken;
 
-        Sprig(String name, Item item, SoundEvent hung, SoundEvent taken) {
+        Sprig(String name, Supplier<Item> item, int light, SoundEvent hung, SoundEvent taken) {
             this.name = name;
             this.item = item;
+            this.light = light;
+            this.lantern = false;
             this.hung = hung;
             this.taken = taken;
         }
 
-        /** The sprig {@code stack} hangs on a hook as, or NONE when it is not one. */
-        public static Sprig of(ItemStack stack) {
-            return stack.is(Items.SWEET_BERRIES) ? SWEET_BERRIES : stack.is(Items.GLOW_BERRIES) ? GLOW_BERRIES : NONE;
+        /** A lantern: the item of that id, vanilla's lit ones and ours gone out; {@code light} is what its block gives. */
+        Sprig(String name, int light) {
+            this.name = name;
+            this.item = Suppliers.memoize(() -> BuiltInRegistries.ITEM.get(
+                    light > 0 ? ResourceLocation.withDefaultNamespace(name) : ResourceLocation.fromNamespaceAndPath(Nookworks.MODID, name)));
+            this.light = light;
+            this.lantern = true;
+            this.hung = SoundEvents.LANTERN_PLACE;
+            this.taken = SoundEvents.LANTERN_BREAK;
         }
 
-        /** The berries it is, given back when it is taken off. */
+        /** What {@code stack} hangs on a hook as, or NONE when it is nothing that does. */
+        public static Sprig of(ItemStack stack) {
+            return of(stack.getItem());
+        }
+
+        /** What {@code item} hangs on a hook as, or NONE when it is nothing that does. */
+        public static Sprig of(Item item) {
+            return BY_ITEM.get().getOrDefault(item, NONE);
+        }
+
+        /** The berries or the lantern it is, given back when it is taken off. */
         public Item item() {
-            return this.item;
+            return this.item.get();
+        }
+
+        public boolean isLantern() {
+            return this.lantern;
         }
 
         @Override
@@ -118,9 +172,19 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
                 .setValue(SPRIG, Sprig.NONE).setValue(WATERLOGGED, false));
     }
 
-    /** The light of a hook as it is: a sprig of glow berries is a lamp. */
+    /** The light of a hook as it is: a sprig of glow berries is a lamp, and a lantern gives its own. */
     public static int light(BlockState state) {
-        return state.getValue(SPRIG) == Sprig.GLOW_BERRIES ? GLOW_LIGHT : 0;
+        return state.getValue(SPRIG).light;
+    }
+
+    /**
+     * {@code state} with the lantern on it as {@code to} makes of it - its unlit one, or its lit one ({@link Lanterns}) -
+     * or null when nothing hangs there that {@code to} knows.
+     */
+    public static @Nullable BlockState withLantern(BlockState state, Function<Block, @Nullable Block> to) {
+        Block other = state.getValue(SPRIG).isLantern() ? to.apply(Block.byItem(state.getValue(SPRIG).item())) : null;
+        Sprig sprig = other == null ? Sprig.NONE : Sprig.of(other.asItem());
+        return sprig == Sprig.NONE ? null : state.setValue(SPRIG, sprig);
     }
 
     @Override
@@ -188,6 +252,13 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (state.getValue(SPRIG).isLantern()) {
+            return (switch (state.getValue(FACE)) {
+                case WALL -> WALL_LANTERN;
+                case CEILING -> CEILING_LANTERN;
+                case FLOOR -> FLOOR_LANTERN;
+            }).get(state.getValue(FACING));
+        }
         boolean sprig = state.getValue(SPRIG) != Sprig.NONE;
         if (state.getValue(FACE) == AttachFace.CEILING) {
             return sprig ? CEILING_SPRIG : CEILING;
@@ -235,13 +306,26 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
         }
     }
 
-    /** Berries hang on an empty hook; Thin Rope is tied by the rope itself (ThinRopeItem). */
+    /** Mobs keep out of a sweet berry sprig as they keep out of the bush (vanilla's {@code pathfinding/damaging}). */
+    @Override
+    public @Nullable PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+        return state.getValue(SPRIG) == Sprig.SWEET_BERRIES ? PathType.DAMAGE_OTHER : super.getBlockPathType(state, level, pos, mob);
+    }
+
+    /**
+     * Berries or a lantern hang on an empty hook; Thin Rope is tied by the rope itself (ThinRopeItem). A lantern is hung
+     * and taken off only by a player who may build, as one hung on a rope is and as one is set down and broken: in
+     * adventure mode a map's lights were there for the taking (r28). Berries are picked by anyone, as a bush's are.
+     */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         Sprig sprig = Sprig.of(stack);
         if (sprig == Sprig.NONE || state.getValue(SPRIG) != Sprig.NONE) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (sprig.isLantern() && !player.mayBuild()) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SPRIG, sprig), Block.UPDATE_ALL);
@@ -252,12 +336,24 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
         return ItemInteractionResult.SUCCESS;
     }
 
-    /** An empty hand takes the sprig back off, and the hook is bare again. */
+    /**
+     * An empty hand takes what hangs there back off, and the hook is bare again. Sneaking, it puts a lantern out instead
+     * ({@link Lanterns}, before this is asked); and an unlit one it leaves to what is in the off hand, if that lights it.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Sprig sprig = state.getValue(SPRIG);
         if (sprig == Sprig.NONE || !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS; // something in hand is used as it would be anywhere
+        }
+        if (sprig.isLantern() && !player.mayBuild()) {
+            return InteractionResult.PASS;
+        }
+        if (withLantern(state, Lanterns::lit) != null && Lanterns.lighter(player.getOffhandItem())) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && (HeldClick.emptied(player) || HeldClick.repeats(player))) {
+            return InteractionResult.SUCCESS; // the press that put the last one there or put the lantern out, not one to take it back
         }
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SPRIG, Sprig.NONE), Block.UPDATE_ALL);

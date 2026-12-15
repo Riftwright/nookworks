@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import org.jspecify.annotations.Nullable;
@@ -13,12 +14,15 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.block.RopeBlock;
 import dev.nookworks.decor.Lanterns;
 import dev.nookworks.feature.StructureTurns;
+import dev.nookworks.machine.MachineTuning;
+import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModRope;
 import net.minecraft.core.BlockPos;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -61,7 +65,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import dev.nookworks.port.storage.ValueInput;
 import dev.nookworks.port.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -83,7 +86,7 @@ import dev.nookworks.port.storage.ValueIO;
  * An empty hand takes it down (sneaking, it puts a lit lantern out; flint and steel lights it again); a hit knocks it
  * off. It falls when what it hangs from goes.
  */
-public class HungItemEntity extends Entity {
+public class HungItemEntity extends Entity implements Readout {
     /** What may be hung up besides a Filament Bulb. */
     public static final TagKey<Item> HANGS = TagKey.create(Registries.ITEM, Nookworks.id("hangs_from_rope"));
     /**
@@ -235,6 +238,22 @@ public class HungItemEntity extends Entity {
         // no block is set down where it hangs, as none is where a minecart stands (the user, 2026-10-07)
         this.blocksBuilding = true;
         this.vineAge = this.random.nextInt(GrowingPlantHeadBlock.MAX_AGE);
+    }
+
+    /**
+     * A hung Wind Chime brushed past rings as a set-down one does (WindChimeBlock#brushes): one moving through where it
+     * hangs, now and then while they move, heard by everyone near.
+     */
+    private void ringWhenBrushed(ServerLevel level) {
+        if (!this.item().is(ModRope.WIND_CHIME.get())) {
+            return;
+        }
+        for (Entity near : level.getEntities(this, this.getBoundingBox(), dev.nookworks.block.WindChimeBlock::brushes)) {
+            if (this.random.nextFloat() < dev.nookworks.block.WindChimeBlock.BRUSHED) {
+                dev.nookworks.block.WindChimeBlock.ring(level, this.getBoundingBox().getCenter());
+            }
+            return;
+        }
     }
 
     /** A Wind Chime touched by the wind now and then ({@link #windChime}), heard where it hangs: each player's own. */
@@ -513,13 +532,19 @@ public class HungItemEntity extends Entity {
         return this.entityData.get(DATA_OFF);
     }
 
-    /** The light it gives where it hangs: a bulb's, glow berries', a lantern's as its block gives it (none put out), or none. */
+    /**
+     * The light it gives where it hangs: a bulb's, glow berries', a lantern's as its block gives it (none put out), a
+     * bottle's that glows (experience: {@link dev.nookworks.decor.BottleLook#glows}), or none.
+     */
     public int glow() {
         if (this.isBulb()) {
             return this.switchedOff() ? 0 : BULB_LIGHT;
         }
         if (this.item().is(Items.GLOW_BERRIES)) {
             return this.vineBerries(0) ? GLOW_BERRY_LIGHT : 0; // a vine's top piece, lit while it bears, as vanilla's
+        }
+        if (dev.nookworks.decor.BottleLook.glows(this.item())) {
+            return dev.nookworks.decor.BottleLook.LIGHT;
         }
         BlockState lantern = lanternState(this.item());
         return lantern == null ? 0 : lantern.getLightEmission();
@@ -573,6 +598,7 @@ public class HungItemEntity extends Entity {
             }
             return;
         }
+        this.ringWhenBrushed(level);
         if (this.warming > 0 && --this.warming == 0 && this.glow() > 0) {
             this.light(level); // switched on a second ago: the filament has warmed
         }
@@ -667,6 +693,23 @@ public class HungItemEntity extends Entity {
         if (this.dried >= drying.get().ticks()) {
             this.dried = 0;
             this.setItem(new ItemStack(drying.get().result()));
+        }
+    }
+
+    /** It goes by the name of what hangs: "Hung Item" told a player looking at their fish nothing (a first hour played, 2026-12-14). */
+    @Override
+    protected Component getTypeName() {
+        ItemStack item = this.item();
+        return item.isEmpty() ? super.getTypeName() : item.getHoverName();
+    }
+
+    /** How dry it is, if it dries, and that it is out of the sun while it does not: nothing to be seen on the thing itself. */
+    @Override
+    public void readout(Consumer<Component> lines) {
+        Drying drying = this.item().getItemHolder().getData(Drying.MAP);
+        if (drying != null && this.level() instanceof ServerLevel level) {
+            lines.accept(Component.translatable(this.inTheSun(level) ? "nookworks.hung.drying" : "nookworks.hung.no_sun",
+                    MachineTuning.percent(this.dried, drying.ticks())));
         }
     }
 
@@ -812,9 +855,15 @@ public class HungItemEntity extends Entity {
             return InteractionResult.FAIL; // taking it down is breaking it, which a hit asks the same of (skipAttackInteraction)
         }
         if (this.level() instanceof ServerLevel level) {
+            if (HeldClick.repeats(player)) {
+                return dev.nookworks.block.Clicks.REFUSED; // the button held on from putting it out, or picking its berries
+            }
             ItemStack stack = this.drops();
             if (!player.getInventory().add(stack)) {
                 player.drop(stack, false);
+            } else {
+                // off the hand, as berries taken off a Hook: in it, the next click hung the thing up again
+                dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
             }
             this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.6F, 1.3F);
             this.discard();
@@ -868,6 +917,7 @@ public class HungItemEntity extends Entity {
         if (this.level() instanceof ServerLevel level) {
             if (putOut) {
                 this.lanternTo(level, unlit, false, SoundEvents.CANDLE_EXTINGUISH);
+                HeldClick.mark(player); // unlit, the same click would take it down
             } else {
                 this.lanternTo(level, lit, true, Lanterns.useLighter(held, player, hand));
             }
@@ -1177,6 +1227,7 @@ public class HungItemEntity extends Entity {
                         Mth.randomBetween(level.getRandom(), 0.8F, 1.2F));
                 this.setVine(length, this.berriesMask() & ~(1 << piece));
                 level.gameEvent(GameEvent.BLOCK_CHANGE, at, GameEvent.Context.of(player));
+                HeldClick.mark(player); // bare, the same click would take the vine down
             } else if (feed) {
                 this.setVine(length, this.berriesMask() | 1 << piece);
                 level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, at, 15);

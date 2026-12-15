@@ -146,6 +146,41 @@ public final class Stairs {
         return !under.isFaceSturdy(level, s.floor(), Direction.UP) || under.is(Blocks.MAGMA_BLOCK) || !under.getFluidState().isEmpty();
     }
 
+    /** Steps ahead a stair down is looked along before it begins (KNOLL_LOOK) for where it would come out of the ground. */
+    public static final int KNOLL_LOOK = 8;
+
+    /**
+     * The first of the next {@code n} steps (from 1) where the stair would come out of the ground - a cell of its tread,
+     * three wide, with nothing to stand on and three or more open under it - or 0 if it stays in. Begun on a knoll's top
+     * (solo trial 3, 2026-12-10: granite 8 over the ground round it), the second step south was over the knoll's edge;
+     * it set floors over the drop, turned, went off the path and fell 3-8 blocks, five times in 3.7 minutes. A person
+     * walks down off the knoll first.
+     */
+    public static int firstOut(BlockGetter level, Kind kind, BlockPos feet, Direction dir, int n) {
+        BlockPos at = feet;
+        Direction side = dir.getClockWise();
+        for (int i = 1; i <= n; i++) {
+            Step s = next(kind, at, dir);
+            for (BlockPos f : new BlockPos[] {s.floor(), s.floor().relative(side), s.floor().relative(side.getOpposite())}) {
+                if (!level.getBlockState(f).isFaceSturdy(level, f, Direction.UP) && openUnder(level, f, 3) >= 3) {
+                    return i;
+                }
+            }
+            at = s.to();
+        }
+        return 0;
+    }
+
+    private static int openUnder(BlockGetter level, BlockPos from, int max) {
+        int n = 0;
+        BlockPos.MutableBlockPos p = from.mutable();
+        while (n < max && level.getBlockState(p).getCollisionShape(level, p).isEmpty()) {
+            n++;
+            p.move(Direction.DOWN);
+        }
+        return n;
+    }
+
     /** How many open cells lie under the floor, to the first solid one (up to {@code max}): a drop under a missing floor. */
     public static int dropUnder(BlockGetter level, Step s, int max) {
         int n = 0;

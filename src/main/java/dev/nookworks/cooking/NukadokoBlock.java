@@ -1,10 +1,10 @@
 package dev.nookworks.cooking;
 
-import net.minecraft.core.Direction;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.Clicks;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -81,6 +81,9 @@ public class NukadokoBlock extends BaseEntityBlock implements RemovalHooks {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS; // pickles are dug out by hand; anything else in hand is used as on any block
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NukadokoBlockEntity tub) {
             var out = tub.digOut(player.isSecondaryUseActive());

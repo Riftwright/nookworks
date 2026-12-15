@@ -7,6 +7,7 @@ import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.NookworksClientConfig;
 import dev.nookworks.client.SettingsGroups;
+import dev.nookworks.client.settings.SettingsModel;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -32,8 +33,8 @@ final class SettingsScreenTests {
     /** Every picture is for a setting on the screen, and every shot named is in the mod (a name mistyped shows none). */
     private static void pictures(GameTestHelper helper) {
         java.util.Set<String> keys = new java.util.HashSet<>();
-        for (SettingsGroups.Group group : SettingsGroups.groups()) {
-            for (SettingsGroups.Opt opt : group.opts()) {
+        for (SettingsModel.Group group : SettingsGroups.groups()) {
+            for (SettingsModel.Opt opt : group.opts()) {
                 keys.add(opt.key());
             }
         }
@@ -61,10 +62,9 @@ final class SettingsScreenTests {
 
     private static void everySettingOnce(GameTestHelper helper) {
         Map<ModConfigSpec.ConfigValue<?>, Integer> shown = new IdentityHashMap<>();
-        for (SettingsGroups.Group group : SettingsGroups.groups()) {
+        for (SettingsModel.Group group : SettingsGroups.groups()) {
             check(helper, Language.getInstance().has("nookworks.settings.group." + group.id()), "group " + group.id() + " has a name");
-            check(helper, Language.getInstance().has("nookworks.settings.group." + group.id() + ".desc"), "group " + group.id() + " has a line");
-            for (SettingsGroups.Opt opt : group.opts()) {
+            for (SettingsModel.Opt opt : group.opts()) {
                 shown.merge(opt.value(), 1, Integer::sum);
                 check(helper, Language.getInstance().has(opt.key()), opt.key() + " has a name");
             }
@@ -74,6 +74,7 @@ final class SettingsScreenTests {
         collect(NookworksClientConfig.SPEC.getValues(), all);
         collect(NookworksStartupConfig.SPEC.getValues(), all);
         check(helper, all.size() > 50, "the configs' settings read: " + all.size());
+        SettingsGroups.MORE.forEach(part -> check(helper, dev.nookworks.feature.Features.PARTS.containsKey(part), part + " is a part"));
         for (ModConfigSpec.ConfigValue<?> value : all) {
             String path = String.join(".", value.getPath());
             if (path.equals("features.keepItems")) {
@@ -85,12 +86,12 @@ final class SettingsScreenTests {
     }
 
     private static void stepsInRange(GameTestHelper helper) {
-        for (SettingsGroups.Group group : SettingsGroups.groups()) {
-            for (SettingsGroups.Opt opt : group.opts()) {
+        for (SettingsModel.Group group : SettingsGroups.groups()) {
+            for (SettingsModel.Opt opt : group.opts()) {
                 if (opt.value().getSpec().getRange() == null || !(opt.value().getDefault() instanceof Number def)) {
                     continue;
                 }
-                List<Double> steps = SettingsGroups.steps(opt);
+                List<Double> steps = SettingsModel.steps(opt);
                 ModConfigSpec.Range<?> range = opt.value().getSpec().getRange();
                 double min = ((Number) range.getMin()).doubleValue();
                 double max = ((Number) range.getMax()).doubleValue();

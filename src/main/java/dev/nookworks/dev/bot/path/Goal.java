@@ -4,10 +4,16 @@ import java.util.Collection;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
+import org.jspecify.annotations.Nullable;
 
 /** Where a path is to end: a test of a cell (where the feet are), and a guess of the cost from a cell to it. */
 public interface Goal {
     boolean reached(int x, int y, int z);
+
+    /** The cell it is about, if it is about one (a person waiting for the way looks toward where they are going). */
+    default @Nullable BlockPos where() {
+        return null;
+    }
 
     /** A guess of the cost from the cell to the goal, in ticks; it should not run far over the truth. */
     double estimate(int x, int y, int z);
@@ -38,6 +44,11 @@ public interface Goal {
             }
 
             @Override
+            public BlockPos where() {
+                return pos;
+            }
+
+            @Override
             public String toString() {
                 return "near " + pos.toShortString() + " within " + radius;
             }
@@ -56,6 +67,11 @@ public interface Goal {
             @Override
             public double estimate(int x, int y, int z) {
                 return near.estimate(x, y, z);
+            }
+
+            @Override
+            public @Nullable BlockPos where() {
+                return near.where();
             }
 
             @Override

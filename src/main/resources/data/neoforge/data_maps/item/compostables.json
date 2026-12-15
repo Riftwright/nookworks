@@ -22,6 +22,12 @@
     "nookworks:end_seed": {
       "chance": 0.3
     },
+    "nookworks:dead_twig": {
+      "chance": 0.3
+    },
+    "nookworks:cut_flower": {
+      "chance": 0.65
+    },
     "nookworks:oil_cake": {
       "chance": 0.5
     },

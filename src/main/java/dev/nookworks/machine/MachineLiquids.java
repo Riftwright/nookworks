@@ -56,6 +56,16 @@ public final class MachineLiquids implements LiquidTab.Tanks {
         return this.menu.layout().tanks().stream().anyMatch(tank -> tank.flow() == MachineLayout.Flow.IN);
     }
 
+    /** A tank shown flowing out, or up as the Stirring Tank's biodiesel. */
+    @Override
+    public boolean makes(int tank) {
+        if (!this.liquid(tank)) {
+            return false;
+        }
+        MachineLayout.Flow flow = this.menu.layout().tanks().get(tank).flow();
+        return flow == MachineLayout.Flow.OUT || flow == MachineLayout.Flow.UP;
+    }
+
     @Override
     public boolean drawable(int tank) {
         return this.liquid(tank) && this.menu.tankAmount(tank) > 0;

@@ -5,6 +5,7 @@ import dev.nookworks.port.transfer.FluidResource;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 
+import dev.nookworks.block.entity.Named;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * A machine as its screen sees it: which {@link MachineLayout} it uses, the container behind that layout's slots,
  * and the numbers and state the screen draws. Implemented by the machine's block entity.
  */
-public interface MachineInfo {
+public interface MachineInfo extends Named {
     MachineLayout layout();
 
     /** The container whose slots, in order, are the layout's slots. */

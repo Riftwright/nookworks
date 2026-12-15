@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -24,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -35,7 +35,8 @@ import dev.nookworks.port.core.ItemInteractions;
 import dev.nookworks.port.core.BlockShapes;
 
 /**
- * A candle in an iron dish. Standing variant; see {@link WallSconceBlock}.
+ * A candle in an iron dish. Standing variant; see {@link WallSconceBlock}. Bumped into since 1.12, as vanilla's candles are (the
+ * user, 2026-12-06: it stood a lantern's height and was walked through like a torch).
  * Placed unlit like a vanilla candle: light it with flint and steel, a fire charge or a burning arrow,
  * snuff it out with an empty hand.
  */
@@ -49,6 +50,12 @@ public class SconceBlock extends TorchBlock {
     public SconceBlock(BlockBehaviour.Properties properties) {
         super(ParticleTypes.SMALL_FLAME, properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(LIT, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override
@@ -81,8 +88,8 @@ public class SconceBlock extends TorchBlock {
     }
 
     /**
-     * A burning arrow lights it as it passes through: a sconce has nothing to hit (an arrow flies through it as through a
-     * torch), so the hit below never comes from one.
+     * A burning arrow lights it as it passes through its block; one that hits its body (it has had one since 1.12) lights
+     * it by the hit below.
      */
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {

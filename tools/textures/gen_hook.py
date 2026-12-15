@@ -1,4 +1,5 @@
-"""The Hook: a small iron hook for a wall or a ceiling, and the sprigs hung on it - sweet berries and glow berries.
+"""The Hook: a small iron hook for a wall or a ceiling, and what hangs on it - sprigs of sweet berries and glow berries,
+and lanterns.
 
 All original pixel art, drawn here (no vanilla pixels): the iron in the black of the Thin Rope's ceiling fitting, and
 the sprigs drawn hanging, gathered in a twist of twine at the hook and falling away from it:
@@ -9,11 +10,17 @@ as a bunch of herbs hung up to dry. The sweet berries' sprig is what they look l
 draws it with the client item hung_sweet_berries: there is no item of that name); glow berries hang on a rope as
 vanilla's cave vine itself (the user, 2026-10-16), so theirs has no rope picture.
 
+A lantern is vanilla's, box for box, its texture taken by name; gone out, with our cold glass over its panes
+(gen_decor.py), as the unlit lanterns are. Its ring goes round the hook's upright: on a wall behind the point, so toward
+the back of the lid, which keeps the hook as it is and the lantern a pixel off the wall (the user, 2026-12-14, of three
+tried: a hook drawn longer while a lantern hangs on it would be seen to stretch).
+
 - textures/block/hook.png                     the iron: lit, body, shade and edge, in bands for the models' faces
 - textures/block/hook_<sprig>.png             the sprig against the wall (or the first under a ceiling)
 - textures/block/hook_<sprig>_out.png         the sprig standing out, sparser
 - models/item/hook.json                       the item: the wall hook itself, seen from above in the slot
 - textures/item/hung_sweet_berries.png        the sweet berries' sprig as it hangs from a rope
+- models/block/hook_{wall,ceiling}_<lantern>.json, hook_{wall,ceiling}_soot[_soul|_copper].json   a lantern, the cold glass
 - models/block/hook_{wall,ceiling}[_<sprig>].json, items/hook.json, items/hung_sweet_berries.json, blockstates/hook.json
 - data: the loot table, the recipe, and #nookworks:rope_posts (fence posts, bars, rods, the hook and the supports, of which a
   wall bracket's brace takes a rope)
@@ -51,6 +58,18 @@ VLEAF_DK, VLEAF, VLEAF_LT = (66, 85, 45), (80, 114, 51), (112, 146, 45)
 VINE_BK, VLEAF_BK = (62, 80, 32), (70, 96, 44)  # the strands behind, a shade back
 GLOW_DK, GLOW, GLOW_LT, GLOW_HI = (191, 103, 23), (235, 137, 49), (244, 192, 94), (247, 226, 107)
 SPRIGS = ("sweet_berries", "glow_berries")
+# the lanterns as HookBlock.Sprig names them: each look of vanilla's, and which hang with it - lit; and gone out, with
+# which of the cold glasses (the unlit Lantern stands in the Soul Lantern's frame: gen_decor.py)
+AGES = ("", "exposed_", "weathered_", "oxidized_")
+LANTERNS = {"lantern": ["lantern"], "soul_lantern": ["soul_lantern"],
+            **{f"{age}copper_lantern": [f"{age}copper_lantern", f"waxed_{age}copper_lantern"] for age in AGES}}
+UNLIT = {"soul_lantern": ["unlit_lantern", "unlit_soul_lantern"],
+         **{look: [f"unlit_{lit}" for lit in LANTERNS[look]] for look in LANTERNS if "copper" in look}}
+SOOT = {"": ["unlit_lantern"], "_soul": ["unlit_soul_lantern"],
+        "_copper": [unlit for look, hung in UNLIT.items() if "copper" in look for unlit in hung]}
+# where it hangs: the middle of its foot, and how far back its ring is (both in pixels, the wall hook pointing north):
+# between the point and what is behind it, resting on the iron
+LANTERN_AT = {"wall": ((8, -0.5, 12), 13.9), "ceiling": ((8, 1, 7.5), 7.25)}
 
 
 def blank():
@@ -343,6 +362,35 @@ def berries_ceiling(sprig):
     return model
 
 
+def lantern(place):
+    """The hook, and vanilla's lantern hung on it: its body, its lid, and its ring, one arch across the hook's iron."""
+    model = hook_wall() if place == "wall" else hook_ceiling()
+    model["textures"]["lantern"] = "minecraft:block/lantern"
+    (x, y, z), ring = LANTERN_AT[place]
+    body = {side: face("#lantern", [0, 2, 6, 9]) for side in ("north", "south", "west", "east")}
+    lid = {side: face("#lantern", [1, 0, 5, 2]) for side in ("north", "south", "west", "east")}
+    model["elements"] += [
+        {"from": [x - 3, y, z - 3], "to": [x + 3, y + 7, z + 3],
+         "faces": {"down": face("#lantern", [0, 9, 6, 15]), "up": face("#lantern", [0, 9, 6, 15]), **body}},
+        {"from": [x - 2, y + 7, z - 2], "to": [x + 2, y + 9, z + 2], "faces": {"up": face("#lantern", [1, 10, 5, 14]), **lid}},
+        plane([x - 1.5, y + 9, ring], [x + 1.5, y + 11, ring], ("north", "south"), "#lantern", [14, 1, 11, 3]),
+    ]
+    return model
+
+
+def soot(place, kind):
+    """The cold glass over the panes of a lantern hung there, a hair outside them."""
+    (x, y, z), _ = LANTERN_AT[place]
+    w, n, e, s, hair = x - 3, z - 3, x + 3, z + 3, 0.01
+    glass = face("#soot", [0, 2, 6, 9])
+    return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False,
+            "textures": {"soot": f"nookworks:block/lantern_soot{kind}", "particle": "nookworks:block/hook"},
+            "elements": [{"from": [w, y, n - hair], "to": [e, y + 7, n - hair], "faces": {"north": glass}},
+                         {"from": [w, y, s + hair], "to": [e, y + 7, s + hair], "faces": {"south": glass}},
+                         {"from": [w - hair, y, n], "to": [w - hair, y + 7, s], "faces": {"west": glass}},
+                         {"from": [e + hair, y, n], "to": [e + hair, y + 7, s], "faces": {"east": glass}}]}
+
+
 # a wall hook as drawn points north; turned for the others (and a ceiling hook's bend with it)
 TURN = {"north": 0, "east": 90, "south": 180, "west": 270}
 
@@ -354,20 +402,25 @@ def states():
             # on a floor only by a command: the ceiling's hook, stood on end
             model = "ceiling" if face_name == "floor" else face_name
             rot = {"x": 180, "y": (turn + 180) % 360} if face_name == "floor" else {"y": turn} if turn else {}
-            for sprig in ("none",) + SPRIGS:
-                suffix = "" if sprig == "none" else "_" + sprig
+            hung = [("none", "")] + [(sprig, "_" + sprig) for sprig in SPRIGS]
+            hung += [("|".join(lit + UNLIT.get(look, [])), "_" + look) for look, lit in LANTERNS.items()]
+            hung += [("|".join(unlit), "_soot" + kind) for kind, unlit in SOOT.items()]
+            for sprig, suffix in hung:
                 parts.append({"when": {"face": face_name, "facing": facing, "sprig": sprig},
                               "apply": {"model": f"nookworks:block/hook_{model}{suffix}", **rot}})
     return {"multipart": parts}
 
 
 def loot():
+    hung = [(sprig, f"minecraft:{sprig}") for sprig in SPRIGS]
+    hung += [(lit, f"minecraft:{lit}") for look in LANTERNS.values() for lit in look]
+    hung += [(unlit, f"nookworks:{unlit}") for look in UNLIT.values() for unlit in look]
     return {"type": "minecraft:block", "random_sequence": "nookworks:blocks/hook", "pools": [
         {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "nookworks:hook"}],
          "condition": {"type": "minecraft:survives_explosion"}},
-        *({"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"minecraft:{sprig}"}],
+        *({"rolls": 1, "entries": [{"type": "minecraft:item", "name": item}],
            "condition": {"type": "minecraft:match_block", "blocks": "nookworks:hook", "state": {"sprig": sprig}}}
-          for sprig in SPRIGS)]}
+          for sprig, item in hung)]}
 
 
 def recipe():
@@ -400,6 +453,12 @@ if __name__ == "__main__":
         (ASSETS / "textures/item/hook.png").unlink()  # the flat icon the item was before 2026-11-21
     write_json(ASSETS / "models/block/hook_wall.json", hook_wall())
     write_json(ASSETS / "models/block/hook_ceiling.json", hook_ceiling())
+    for place in LANTERN_AT:
+        for look in LANTERNS:
+            write_json(ASSETS / f"models/block/hook_{place}_{look}.json", lantern(place) if look == "lantern" else
+                       {"parent": f"nookworks:block/hook_{place}_lantern", "textures": {"lantern": f"minecraft:block/{look}"}})
+        for kind in SOOT:
+            write_json(ASSETS / f"models/block/hook_{place}_soot{kind}.json", soot(place, kind))
     write_json(ASSETS / "models/item/hook.json", {"parent": "nookworks:block/hook_wall", "display": item_display(hook_wall()["elements"])})
     write_json(ASSETS / "items/hook.json", {"model": {"type": "minecraft:model", "model": "nookworks:item/hook"}})
     write_json(ASSETS / "blockstates/hook.json", states())

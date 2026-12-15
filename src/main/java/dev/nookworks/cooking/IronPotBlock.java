@@ -19,6 +19,7 @@ import dev.nookworks.registry.ModKitchen;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.ventilation.Ventilation;
 import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,7 +49,6 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
 import dev.nookworks.port.core.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -421,7 +421,8 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
                     player.displayClientMessage(Component.translatable(switch (refusal) {
                         case DISH_WAITING -> "nookworks.iron_pot.take_dish_first";
                         case OTHER_LIQUID -> "nookworks.iron_pot.no_mixing";
-                        case FULL -> this.pan() ? "nookworks.frying_pan.no_room" : "nookworks.iron_pot.no_room";
+                        case FULL -> bucket && pot.refusesLiquid(pour, OilFluids.BOTTLE) == null ? "nookworks.iron_pot.no_room.bottle" // what does go in
+                                : this.pan() ? "nookworks.frying_pan.no_room" : "nookworks.iron_pot.no_room";
                     }).withStyle(ChatFormatting.RED), true);
                     return ItemInteractions.of(Clicks.REFUSED);
                 }
@@ -449,11 +450,13 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
                 }
                 if (!pot.drainLiquid(mB)) {
                     player.displayClientMessage(Component.translatable(!pot.dish().isEmpty() ? "nookworks.iron_pot.take_dish_first"
+                            : stack.is(Items.BUCKET) && pot.amount() >= OilFluids.BOTTLE ? "nookworks.iron_pot.not_a_bucket" // what does take it
                             : this.pan() ? "nookworks.frying_pan.too_little" : "nookworks.iron_pot.too_little").withStyle(ChatFormatting.RED), true);
                     return ItemInteractions.of(Clicks.REFUSED);
                 }
+                boolean bucket = stack.is(Items.BUCKET); // before it is filled: a single one is gone from the hand then
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
-                level.playSound(null, pos, stack.is(Items.BUCKET) ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.playSound(null, pos, bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return ItemInteractionResult.SUCCESS;
         }
@@ -510,6 +513,9 @@ public class IronPotBlock extends BaseEntityBlock implements RemovalHooks {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS; // a dish is taken by hand; anything else in hand is used as on any block
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof IronPotBlockEntity pot) {
             List<ItemStack> out = new ArrayList<>();

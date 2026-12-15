@@ -29,6 +29,7 @@ import dev.nookworks.block.SorterBlock;
 import dev.nookworks.block.entity.CrateBlockEntity;
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.feature.Fireproofing;
+import dev.nookworks.furniture.ChairBlock;
 import dev.nookworks.furniture.DeskBlock;
 import dev.nookworks.furniture.SeatEntity;
 import dev.nookworks.furniture.StoolBlock;
@@ -55,12 +56,13 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -124,6 +126,13 @@ final class BlockTests {
         test("chair_ignores_sneaking_players", BlockTests::chairIgnoresSneakingPlayers);
         test("chair_keeps_one_rider_after_a_relog", BlockTests::chairKeepsOneRiderAfterARelog);
         test("stool_seats_lower_than_a_chair", BlockTests::stoolSeatsLowerThanAChair);
+        test("chair_rider_rests_on_its_seat", BlockTests::chairRiderRestsOnItsSeat);
+        test("chair_turns_its_rider_to_its_front", BlockTests::chairTurnsItsRiderToItsFront);
+        test("chair_faces_the_desk_it_is_set_at", BlockTests::chairFacesTheDeskItIsSetAt);
+        test("blocks_are_stood_on_where_they_are_drawn", BlockTests::blocksStoodOnWhereDrawn);
+        test("reshaped_machines_keep_what_they_were", BlockTests::reshapedMachinesKeepWhatTheyWere);
+        test("small_things_bumped_into", BlockTests::smallThingsBumpedInto);
+        test("wind_chime_rings_when_brushed", BlockTests::windChimeRingsWhenBrushed);
         test("wall_shelf_hangs_joins_and_holds", BlockTests::wallShelfHangsJoinsAndHolds);
         test("sorter_mirrored_keeps_its_outlets_by_their_chests", BlockTests::sorterMirroredKeepsItsOutlets);
         test("pipe_sides_switched_off_turn_with_a_structure", BlockTests::pipeSidesTurnWithAStructure);
@@ -745,6 +754,220 @@ final class BlockTests {
             check(helper, !player.isPassenger(), "breaking the chair should stand the player up");
             check(helper, seat.isRemoved(), "and the seat should not linger");
         });
+    }
+
+    /**
+     * The machines that were whole blocks before their shapes followed their looks (1.12) are still what a whole block is to
+     * everything else: they conduct redstone, hold up a torch on any face, and are carried.
+     * The game reads all of that off the shape unless told, and a machine that stopped a signal or dropped a torch would
+     * break what players built. But they do not suffocate: by that the game pushes one standing on a machine's lower part
+     * off it, and darkens the view beside a column (until 1.13).
+     */
+    static void reshapedMachinesKeepWhatTheyWere(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (Block block : List.of(ModBlocks.DIESEL_GENERATOR.get(), ModBlocks.PRINTING_PRESS.get(), ModBlocks.CRUSHER.get(),
+                dev.nookworks.registry.ModRecycling.COMPRESSOR.get(), ModBlocks.WATER_PUMP.get(), ModBlocks.STIRRING_TANK.get(),
+                ModBlocks.DISTILLER.get(), ModBlocks.CONDENSER.get(), ModBlocks.DISTILLATION_COLUMN.get(),
+                ModBlocks.SPAWNER_CONTROLLER.get())) {
+            var state = block.defaultBlockState();
+            check(helper, !state.isCollisionShapeFullBlock(level, at), block + " has a shape of its own");
+            check(helper, state.isRedstoneConductor(level, at), block + " conducts redstone");
+            check(helper, !state.isSuffocating(level, at), block + " pushes nobody off it");
+            check(helper, !state.isViewBlocking(level, at), block + " does not darken the view beside it");
+            for (Direction face : Direction.values()) {
+                check(helper, state.isFaceSturdy(level, at, face), block + " holds things up on its " + face + " face");
+            }
+            // but the Spawner Controller, which never was: it is its place (#c:relocation_not_supported), as its links are
+            check(helper, dev.nookworks.carry.Carrying.couldCarry(state) == (block != ModBlocks.SPAWNER_CONTROLLER.get()),
+                    block + (block == ModBlocks.SPAWNER_CONTROLLER.get() ? " stays where it stands" : " is carried"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The Sconce, standing and on a wall, the Kitchen Tap and the Wind Chime are bumped into as they are drawn (the user,
+     * 2026-12-06: they were walked through, as nothing there): each one's collision is its outline, whichever way it faces.
+     */
+    static void smallThingsBumpedInto(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        List<BlockState> states = new ArrayList<>(List.of(ModBlocks.SCONCE.get().defaultBlockState(),
+                dev.nookworks.registry.ModRope.WIND_CHIME_BLOCK.get().defaultBlockState()));
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            states.add(ModBlocks.WALL_SCONCE.get().defaultBlockState().setValue(facing, way));
+            states.add(dev.nookworks.registry.ModCooking.KITCHEN_TAP.get().defaultBlockState().setValue(facing, way));
+        }
+        for (BlockState state : states) {
+            var collision = state.getCollisionShape(level, at);
+            check(helper, !collision.isEmpty(), state + " is bumped into");
+            check(helper, !Shapes.joinIsNotEmpty(collision, state.getShape(level, at), BooleanOp.NOT_SAME),
+                    state + ": bumped into as it is outlined");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A Wind Chime rings when one brushes past it or hits it (the user, 2026-12-06: 「当たったら（触ったら）音が鳴るように
+     * しないと、不自然だしアイテムの存在意義が…」): a player moving in its block, now and then while they move; an arrow, at once;
+     * a player standing still in it, never. Counted as the chime sounds the player is sent.
+     */
+    static void windChimeRingsWhenBrushed(GameTestHelper helper) {
+        BlockPos chime = new BlockPos(2, 3, 2);
+        helper.setBlock(chime.above(), Blocks.OAK_PLANKS);
+        helper.setBlock(chime, dev.nookworks.registry.ModRope.WIND_CHIME_BLOCK.get());
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(chime);
+        BlockState state = helper.getBlockState(chime);
+        var level = helper.getLevel();
+        Vec3 by = Vec3.atBottomCenterOf(at).add(0.4, -1.0, 0.0);
+        player.setPos(by);
+        player.setOldPosAndRot();
+        chimesHeard(player);
+        for (int i = 0; i < 60; i++) {
+            state.entityInside(level, at, player);
+        }
+        check(helper, chimesHeard(player) == 0, "a player standing still in it does not ring it");
+        for (int i = 0; i < 60; i++) {
+            player.setOldPosAndRot();
+            player.setPos(by.add(0.0, 0.0, 0.02 * (i % 10)));
+            state.entityInside(level, at, player);
+        }
+        int brushed = chimesHeard(player);
+        check(helper, brushed >= 5 && brushed <= 40, "brushed past for three seconds it rings now and then: " + brushed);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, level);
+        arrow.setPos(Vec3.atCenterOf(at));
+        state.onProjectileHit(level, state, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false), arrow);
+        check(helper, chimesHeard(player) == 1, "an arrow rings it at once");
+        helper.succeed();
+    }
+
+    /** How many chimes of a Wind Chime {@code player} has been sent since last asked. */
+    private static int chimesHeard(ServerPlayer player) {
+        var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
+        channel.runPendingTasks();
+        channel.flushOutbound();
+        int heard = 0;
+        for (Object sent = channel.readOutbound(); sent != null; sent = channel.readOutbound()) {
+            if (sent instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound
+                    && sound.getSound().value() == dev.nookworks.registry.ModSounds.WIND_CHIME_CHIME.get()) {
+                heard++;
+            }
+        }
+        return heard;
+    }
+
+    /** Every block of ours is stood on where it is drawn, and no shape of ours is many boxes: see {@link ShapeAudit}. */
+    static void blocksStoodOnWhereDrawn(GameTestHelper helper) {
+        check(helper, AssetAudit.vanillaAssetsVisible(), "vanilla assets are not on the test classpath, so this would pass by seeing nothing");
+        List<String> problems = ShapeAudit.run();
+        check(helper, problems.isEmpty(), problems.size() + " shape problem(s):\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * A sitting player's thighs rest on the seat, neither down in it nor over it by more than a pixel (the user,
+     * 2026-12-06: 「椅子に座ったらめり込む気がする」 - at 0.42 they were two or three pixels down in a chair's plate). Measured
+     * as the game draws a rider: its feet the game's vehicle attachment under the seat, the model at 15/16 scale, the
+     * legs pivoting 12 px over the feet, 4 px thick, swung forward to vanilla's riding angle so they dip toward the knee;
+     * at the hip and at the seat's front edge (a chair's 6 px ahead of the middle, a stool's 5), where they touch.
+     */
+    static void chairRiderRestsOnItsSeat(GameTestHelper helper) {
+        double feet = -Player.DEFAULT_VEHICLE_ATTACHMENT.y;
+        double scale = 0.9375 / 16.0; // a model pixel, in blocks
+        double angle = 1.4137167; // HumanoidModel's legs when riding: forward, a little under level
+        java.util.function.DoubleUnaryOperator underHip = ahead -> {
+            double along = ahead / scale / Math.sin(angle); // model pixels along the thigh to reach that far forward
+            return (along * Math.cos(angle) + 2 * Math.sin(angle)) * scale; // the thigh's underside, under the hip
+        };
+        double[][] seats = { // seat height, seat top, how far ahead of the middle its front edge is
+                {SeatEntity.SEAT_HEIGHT, ChairBlock.CHAIR_SEAT_TOP / 16.0, 6 / 16.0},
+                {StoolBlock.SEAT_HEIGHT, StoolBlock.SEAT_TOP / 16.0, 5 / 16.0}};
+        for (double[] seat : seats) {
+            double hip = seat[0] + feet + 12 * scale;
+            double atHip = hip - underHip.applyAsDouble(0) - seat[1];
+            double atFront = hip - underHip.applyAsDouble(seat[2]) - seat[1];
+            check(helper, atHip >= 0 && atHip <= 1 / 16.0, "at the hip, on the seat within a pixel: " + atHip);
+            check(helper, atFront >= -1 / 16.0 && atFront <= 1 / 16.0, "at the seat's front edge, within a pixel: " + atFront);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Sat down on from the front, where everyone clicks it from, a chair turns its rider to its front: they sat facing its back, the knees through
+     * it (a player's first hour, 2026-12-14). They look where they like from there, and the body stays the chair's way while they look to a side. A
+     * stool has no back and turns nobody.
+     */
+    static void chairTurnsItsRiderToItsFront(GameTestHelper helper) {
+        BlockPos chairPos = new BlockPos(1, 2, 2);
+        BlockPos stoolPos = new BlockPos(3, 2, 2);
+        helper.setBlock(chairPos, ModWoods.CHAIRS.get("oak").get().defaultBlockState().setValue(ChairBlock.FACING, Direction.EAST));
+        helper.setBlock(stoolPos, ModWoods.STOOLS.get("oak").get().defaultBlockState().setValue(ChairBlock.FACING, Direction.EAST));
+        Direction front = helper.getBlockState(chairPos).getValue(ChairBlock.FACING); // a test stands any way round
+        float ahead = front.toYRot();
+        Player onChair = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player onStool = helper.makeMockPlayer(GameType.SURVIVAL);
+        onChair.setYRot(ahead + 180);
+        onStool.setYRot(ahead + 180);
+        helper.useBlock(chairPos, onChair);
+        helper.useBlock(stoolPos, onStool);
+        check(helper, onChair.isPassenger() && onStool.isPassenger(), "both sit");
+        check(helper, Math.abs(Mth.wrapDegrees(onChair.getYRot() - ahead)) < 0.01F, "turned to the chair's front: " + onChair.getYRot() + ", " + front);
+        check(helper, Math.abs(Mth.wrapDegrees(onStool.getYRot() - ahead - 180)) < 0.01F, "a stool turns nobody: " + onStool.getYRot());
+        onChair.setYRot(ahead + 80);
+        onChair.setYBodyRot(ahead + 80);
+        onChair.getVehicle().positionRider(onChair);
+        check(helper, Math.abs(Mth.wrapDegrees(onChair.yBodyRot - ahead)) < 0.01F && Math.abs(Mth.wrapDegrees(onChair.getYRot() - ahead - 80)) < 0.01F,
+                "looking to a side, the body stays the chair's way: " + onChair.yBodyRot + ", " + onChair.getYRot());
+        onChair.stopRiding();
+        onStool.stopRiding();
+        helper.succeed();
+    }
+
+    /**
+     * A chair set down beside a desk faces the desk, from whichever side it is set; of two desks, the one looked at. Away from one it looks at
+     * whoever sets it, as before, and a stool always does.
+     */
+    static void chairFacesTheDeskItIsSetAt(GameTestHelper helper) {
+        BlockPos desk = new BlockPos(2, 2, 2);
+        BlockPos second = new BlockPos(2, 2, 4);
+        helper.setBlock(desk, ModWoods.DESKS.get("oak").get());
+        BlockPos between = new BlockPos(2, 2, 3);
+        Item chair = ModWoods.CHAIRS.get("oak").get().asItem();
+        Item stool = ModWoods.STOOLS.get("oak").get().asItem();
+        Direction toDesk = way(helper, between, desk);
+        check(helper, setDown(helper, chair, between, toDesk) == toDesk, "set from behind, it faces the desk");
+        check(helper, setDown(helper, chair, between, toDesk.getClockWise()) == toDesk, "set from its side too");
+        check(helper, setDown(helper, stool, between, toDesk) == toDesk.getOpposite(), "a stool looks at whoever sets it");
+        BlockPos alone = new BlockPos(4, 2, 4);
+        check(helper, setDown(helper, chair, alone, toDesk) == toDesk.getOpposite(), "away from a desk a chair looks at whoever sets it");
+        helper.setBlock(second, ModWoods.DESKS.get("spruce").get());
+        check(helper, setDown(helper, chair, between, toDesk) == toDesk, "of two desks, the one looked at");
+        check(helper, setDown(helper, chair, between, toDesk.getOpposite()) == toDesk.getOpposite(), "and the other, looked at");
+        helper.succeed();
+    }
+
+    /** The way from {@code from} to the block beside it at {@code to}, as the test stands in the world. */
+    private static Direction way(GameTestHelper helper, BlockPos from, BlockPos to) {
+        BlockPos step = helper.absolutePos(to).subtract(helper.absolutePos(from));
+        return Direction.getNearest((float) step.getX(), step.getY(), step.getZ());
+    }
+
+    /** {@code item} set down on the floor at {@code pos} by a player looking {@code looking}; the way it then faces. The spot is empty again after. */
+    private static Direction setDown(GameTestHelper helper, Item item, BlockPos pos, Direction looking) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setYRot(looking.toYRot());
+        player.setYHeadRot(looking.toYRot()); // the way it looks, as a placed block asks, goes by the head
+        player.setXRot(40);
+        ItemStack stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos floor = helper.absolutePos(pos.below());
+        helper.setBlock(pos.below(), Blocks.STONE);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.upFromBottomCenterOf(floor, 1), Direction.UP, floor, false)));
+        Direction faces = helper.getBlockState(pos).getValue(ChairBlock.FACING);
+        helper.setBlock(pos, Blocks.AIR);
+        return faces;
     }
 
     /**

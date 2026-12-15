@@ -1,0 +1,12 @@
+{
+  "parent": "nookworks:block/wine_glass_1",
+  "loader": "neoforge:composite",
+  "children": {
+    "vessel": {
+      "parent": "nookworks:block/wine_glass_1"
+    },
+    "drink": {
+      "parent": "nookworks:block/wine_glass_liquid_1_0"
+    }
+  }
+}

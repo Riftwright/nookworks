@@ -193,8 +193,14 @@ final class R11DriveTests {
             for (BlockPos idle : List.of(side.west(), polisherAbove.above())) {
                 MotorBlockEntity motor = helper.getBlockEntity(idle, MotorBlockEntity.class);
                 int spent = full - motor.energyStored();
-                check(helper, spent > 0 && spent <= MachineTuning.energy(MotorBlockEntity.IDLE_FE_PER_TICK) * 40 && motor.guiStatus() == MachineStatus.IDLING,
+                check(helper, spent > 0 && spent <= MachineTuning.energy(MotorBlockEntity.IDLE_FE_PER_TICK) * 40 && motor.guiStatus() == MachineStatus.NOTHING_ON_SHAFT,
                         "a motor that turns nothing idles on its own small power: " + spent + " FE, " + motor.guiStatus());
+                List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+                motor.jade(lines::add);
+                // the first line: an add-on may say more of a Motor under it (Nook Technology its way and speed)
+                check(helper, !lines.isEmpty() && lines.getFirst().equals(net.minecraft.network.chat.Component.translatable(
+                        idle.equals(side.west()) ? "nookworks.motor.quern_from_side" : MachineStatus.NOTHING_ON_SHAFT.translationKey())),
+                        "and says why, before a quern: " + lines);
             }
             helper.succeed();
         });

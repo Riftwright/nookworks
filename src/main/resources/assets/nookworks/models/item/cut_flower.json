@@ -1,0 +1,155 @@
+{
+  "parent": "nookworks:item/cut_flower/generic",
+  "overrides": [
+    {
+      "predicate": {
+        "nookworks:flower": 0.015625
+      },
+      "model": "nookworks:item/cut_flower/dandelion"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.03125
+      },
+      "model": "nookworks:item/cut_flower/poppy"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.046875
+      },
+      "model": "nookworks:item/cut_flower/blue_orchid"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.0625
+      },
+      "model": "nookworks:item/cut_flower/allium"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.078125
+      },
+      "model": "nookworks:item/cut_flower/azure_bluet"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.09375
+      },
+      "model": "nookworks:item/cut_flower/oxeye_daisy"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.109375
+      },
+      "model": "nookworks:item/cut_flower/cornflower"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.125
+      },
+      "model": "nookworks:item/cut_flower/lily_of_the_valley"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.140625
+      },
+      "model": "nookworks:item/cut_flower/wither_rose"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.15625
+      },
+      "model": "nookworks:item/cut_flower/torchflower"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.171875
+      },
+      "model": "nookworks:item/cut_flower/sunflower"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.1875
+      },
+      "model": "nookworks:item/cut_flower/lilac"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.203125
+      },
+      "model": "nookworks:item/cut_flower/peony"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.21875
+      },
+      "model": "nookworks:item/cut_flower/rose_bush"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.234375
+      },
+      "model": "nookworks:item/cut_flower/pitcher_plant"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.25
+      },
+      "model": "nookworks:item/cut_flower/flowering_azalea"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.265625
+      },
+      "model": "nookworks:item/cut_flower/cherry_leaves"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.28125
+      },
+      "model": "nookworks:item/cut_flower/pink_petals"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.296875
+      },
+      "model": "nookworks:item/cut_flower/chorus_flower"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.3125
+      },
+      "model": "nookworks:item/cut_flower/spore_blossom"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.328125
+      },
+      "model": "nookworks:item/cut_flower/mangrove_propagule"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.34375
+      },
+      "model": "nookworks:item/cut_flower/red_tulip"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.359375
+      },
+      "model": "nookworks:item/cut_flower/orange_tulip"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.375
+      },
+      "model": "nookworks:item/cut_flower/white_tulip"
+    },
+    {
+      "predicate": {
+        "nookworks:flower": 0.390625
+      },
+      "model": "nookworks:item/cut_flower/pink_tulip"
+    }
+  ]
+}

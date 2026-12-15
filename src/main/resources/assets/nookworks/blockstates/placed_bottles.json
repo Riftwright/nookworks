@@ -7,6 +7,14 @@
     },
     {
       "when": {
+        "flower_0": "false"
+      },
+      "apply": {
+        "model": "nookworks:block/placed_bottle_cork_0"
+      }
+    },
+    {
+      "when": {
         "filled_0": "true"
       },
       "apply": {
@@ -19,6 +27,21 @@
       },
       "apply": {
         "model": "nookworks:block/placed_bottle_glass_1"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "bottles": "2|3|4"
+          },
+          {
+            "flower_1": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "nookworks:block/placed_bottle_cork_1"
       }
     },
     {
@@ -51,6 +74,21 @@
             "bottles": "3|4"
           },
           {
+            "flower_2": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "nookworks:block/placed_bottle_cork_2"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "bottles": "3|4"
+          },
+          {
             "filled_2": "true"
           }
         ]
@@ -65,6 +103,21 @@
       },
       "apply": {
         "model": "nookworks:block/placed_bottle_glass_3"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "bottles": "4"
+          },
+          {
+            "flower_3": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "nookworks:block/placed_bottle_cork_3"
       }
     },
     {

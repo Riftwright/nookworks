@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/beige_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:beige_bed",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "nookworks:beige_bed",
+              "properties": {
+                "part": "head"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

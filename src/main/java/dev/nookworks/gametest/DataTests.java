@@ -58,7 +58,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
@@ -90,7 +89,9 @@ public final class DataTests { // PORT: public, for the agent client's clientche
     private static volatile boolean listening;
 
     static void register() {
+        NookworksGameTests.test("a_tooltip_read_for_a_search_is_known_where_neoforge_says_so", DataTests::tooltipFlags); // PORT
         NookworksGameTests.test("every_data_file_loads", DataTests::everyDataFileLoads);
+        NookworksGameTests.test("every_block_entity_block_has_one_in_every_state", DataTests::everyBlockEntityBlockHasOneInEveryState);
         NookworksGameTests.test("startup_logs_nothing_about_us", DataTests::startupLogsNothingAboutUs);
         NookworksGameTests.test("every_language_names_everything", DataTests::everyLanguageNamesEverything);
         NookworksGameTests.test("no_lang_file_names_a_key_twice", DataTests::noLangKeyTwice);
@@ -133,8 +134,12 @@ public final class DataTests { // PORT: public, for the agent client's clientche
             }
         });
         Features.NEEDS.forEach((what, needs) -> {
-            if (!Features.PARTS.containsKey(what) && !partOf.containsKey(ResourceLocation.tryParse(what))) {
-                problems.add("_needs names neither a part nor an item of one: " + what);
+            // a part, or an item of ours: one of a part, or one in none that goes with a part (r27: the Camera, whose
+            // photos are seen only printed)
+            ResourceLocation item = ResourceLocation.tryParse(what);
+            if (!Features.PARTS.containsKey(what) && (item == null || !item.getNamespace().equals(Nookworks.MODID)
+                    || BuiltInRegistries.ITEM.getOptional(item).isEmpty())) {
+                problems.add("_needs names neither a part nor an item of ours: " + what);
             }
             needs.stream().filter(need -> !Features.PARTS.containsKey(need)).forEach(need -> problems.add(what + " needs no part: " + need));
         });
@@ -625,6 +630,36 @@ public final class DataTests { // PORT: public, for the agent client's clientche
     }
 
     /**
+     * Every block of ours that has block entities gives one in each of its states. World generation (a structure's
+     * template, as Nook of the Dead's towns set our blocks) puts a placeholder at every such block, and the chunk, once
+     * loaded, asks the block for its entity there: a state with none (the Standing Mirror's upper half, until
+     * 2026-12-09) left "Tried to load a block entity ... but failed" in the server's log, once for every one placed.
+     */
+    private static void everyBlockEntityBlockHasOneInEveryState(GameTestHelper helper) {
+        List<String> missing = new ArrayList<>();
+        for (net.minecraft.world.level.block.Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            if (!Nookworks.MODID.equals(id.getNamespace()) || !(block instanceof net.minecraft.world.level.block.EntityBlock entityBlock)
+                    || block instanceof dev.nookworks.furniture.ShadeBedBlock) { // PORT: drawn by a block model, with none on purpose
+                continue;
+            }
+            for (net.minecraft.world.level.block.state.BlockState state : block.getStateDefinition().getPossibleStates()) {
+                try {
+                    if (entityBlock.newBlockEntity(net.minecraft.core.BlockPos.ZERO, state) == null) {
+                        missing.add(state.toString());
+                        break; // one state is enough to name the block
+                    }
+                } catch (RuntimeException e) {
+                    missing.add(state + " (" + e + ")");
+                    break;
+                }
+            }
+        }
+        NookworksGameTests.check(helper, missing.isEmpty(), "no block entity for " + missing);
+        helper.succeed();
+    }
+
+    /**
      * A tooltip of ours with too little room right of the pointer is broken to that room, so it stays on the right (the
      * user, 2026-11-26: it jumped from side to side over the creative tab): a long Japanese line between words in its
      * own style, a long English one at spaces with its styles, a picture and a short line as they were; one that fits,
@@ -873,4 +908,29 @@ public final class DataTests { // PORT: public, for the agent client's clientche
     }
 
     private DataTests() {}
+
+    /** PORT: NeoForge's question for a tooltip read for a search, asked only where that NeoForge has it (port.util.TooltipFlags). */
+    private static void tooltipFlags(GameTestHelper helper) {
+        var all = new net.minecraft.world.item.TooltipFlag() {
+            @Override
+            public boolean isAdvanced() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+
+            public boolean shouldDisplayAllInformation() { // not marked an override: the oldest NeoForge of the port has none
+                return true;
+            }
+        };
+        boolean known = java.util.Arrays.stream(net.minecraft.world.item.TooltipFlag.class.getMethods())
+                .anyMatch(method -> method.getName().equals("shouldDisplayAllInformation"));
+        helper.assertTrue(dev.nookworks.port.util.TooltipFlags.known() == known, "known as it is there: " + known);
+        helper.assertTrue(dev.nookworks.port.util.TooltipFlags.everything(all) == known, "asked where it is there");
+        helper.assertTrue(!dev.nookworks.port.util.TooltipFlags.everything(net.minecraft.world.item.TooltipFlag.NORMAL), "a plain tooltip is no search's");
+        helper.succeed();
+    }
 }

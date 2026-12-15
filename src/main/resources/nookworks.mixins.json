@@ -22,8 +22,10 @@
     "CreativeModeTabAccessor",
     "AbstractPiglinAccessor",
     "VillagerAccessor",
+    "LootModifiersAccessor",
     "ServerLevelWeatherMixin",
     "ServerLevelSleepMixin",
+    "ServerLevelBreakEffectsMixin",
     "CraftingMenuMixin",
     "ResultSlotMixin",
     "DataFixTypesMixin",
@@ -41,7 +43,8 @@
     "StructureTemplateRotationMixin",
     "VanillaInventoryCodeHooksMixin",
     "EntityInsideShapeMixin",
-    "RecipeManagerOursOverNeoForgeMixin"
+    "RecipeManagerOursOverNeoForgeMixin",
+    "BlockStateCarpetMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",

@@ -10,7 +10,6 @@ import dev.nookworks.machine.MachineTuning;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -109,8 +108,10 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
                 level.setBlockAndUpdate(below, Blocks.AIR.defaultBlockState());
             }
             this.water.set(0, FluidResource.of(Fluids.WATER), this.stored() + BUCKET);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     /** A water source block the pump can draw from (not a waterlogged block, which keeps its water). */

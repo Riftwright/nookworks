@@ -17,7 +17,8 @@
               "function": "minecraft:copy_components",
               "source": "block_entity",
               "include": [
-                "nookworks:brews_left"
+                "nookworks:brews_left",
+                "minecraft:custom_name"
               ]
             }
           ]

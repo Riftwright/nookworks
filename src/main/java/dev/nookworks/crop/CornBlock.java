@@ -6,7 +6,6 @@ import dev.nookworks.registry.ModKitchen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -68,7 +67,8 @@ public class CornBlock extends DoublePlantBlock implements BonemealableBlock {
             BlockState state, net.minecraft.world.level.block.entity.@org.jspecify.annotations.Nullable BlockEntity blockEntity,
             ItemStack destroyedWith) {
         super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
-        if (state.getValue(AGE) >= MAX_AGE) {
+        // by its foot; broken by its top, the harvest is counted as the foot goes (playerWillDestroy)
+        if (state.getValue(AGE) >= MAX_AGE && state.getValue(HALF) == DoubleBlockHalf.LOWER) {
             if (player instanceof net.minecraft.server.level.ServerPlayer server) {
                 Harvests.picked(server); // PORT: 1.21.1 hands the player and level as such, on both sides
             }
@@ -87,6 +87,11 @@ public class CornBlock extends DoublePlantBlock implements BonemealableBlock {
             if (lower.is(this) && lower.getValue(HALF) == DoubleBlockHalf.LOWER) {
                 Block.dropResources(lower, level, below, null, player, player.getMainHandItem());
                 level.setBlock(below, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+                // the harvest, counted here: the top goes with its foot, so the game finds nothing left to break
+                // and never calls playerDestroy - corn picked by its top, where the ears are, was no harvest
+                if (lower.getValue(AGE) >= MAX_AGE && player instanceof net.minecraft.server.level.ServerPlayer picker) {
+                    Harvests.picked(picker);
+                }
             }
         }
         return super.playerWillDestroy(level, pos, state, player);

@@ -5,54 +5,33 @@ import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.nio.file.Files;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import com.google.gson.JsonParser;
-import com.mojang.serialization.Dynamic;
 
-import dev.nookworks.block.entity.CrateBlockEntity;
 import dev.nookworks.crop.EndSeedPlant;
 import dev.nookworks.decor.PlacedBottlesBlock;
 import dev.nookworks.machine.LootSummaries;
-import dev.nookworks.mobcapture.MobBottleItem;
 import dev.nookworks.photo.Photo;
 import dev.nookworks.photo.Photos;
 import dev.nookworks.registry.ModBlocks;
-import dev.nookworks.registry.ModDataComponents;
-import dev.nookworks.registry.ModItems;
 import dev.nookworks.storage.StorageContents;
 import io.netty.buffer.Unpooled;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponents;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.entity.PotDecorations;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import dev.nookworks.port.storage.Nbt;
 
 /**
  * The r15 review toward 1.0 (2026-10-13): what an older world's items become in our blocks, who may set bottles down and
@@ -122,8 +101,10 @@ final class R15Tests {
         var corals = generator.featuresOf(warm).stream()
                 .filter(h -> h.unwrapKey().map(k -> k.location().getPath().equals("warm_ocean_vegetation")).orElse(false))
                 .findFirst().orElseThrow(() -> new IllegalStateException("no warm ocean vegetation in the If's warm ocean"));
-        for (int x = 0; x <= 8; x++) {
-            for (int z = 0; z <= 8; z++) {
+        // the sea fills the arena (7 by 7) and no more, the reef grown in its middle: a coral grows only into water, so all
+        // of it stays inside (the sea was 9 by 9: its last two rows, and the coral grown into them, lay in the gap beside it)
+        for (int x = 0; x <= 6; x++) {
+            for (int z = 0; z <= 6; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.SAND);
                 for (int y = 2; y <= 7; y++) {
                     helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
@@ -133,7 +114,7 @@ final class R15Tests {
         for (int i = 0; i < 30; i++) { // a reef's worth of tries, every coral feature among them
             // the feature itself, under its placement (whose biome check is for a chunk being made)
             corals.value().feature().value().place(helper.getLevel(), generator, net.minecraft.util.RandomSource.create(i),
-                    helper.absolutePos(new BlockPos(4, 2, 4)));
+                    helper.absolutePos(new BlockPos(3, 2, 3)));
         }
         // PORT: 26.3's second half - the code's own copy of the coral, from VanillaRegistries, cannot be grown (its
         // features held tags that could not be read: the cause of the r15 fault) - is left out: 1.21.1's coral feature

@@ -2,7 +2,6 @@ package dev.nookworks.compat.jei;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.block.entity.SifterBlockEntity;
@@ -50,10 +49,12 @@ public class SiftingCategory extends AbstractRecipeCategory<SiftingCategory.Reci
         }
         int slots = COLUMNS * ROWS;
         List<LootSummaries.Drop> drops = recipe.drops();
+        int top = 1 + (ROWS - Math.min(ROWS, (drops.size() + COLUMNS - 1) / COLUMNS)) * 9; // beside the arrow, however few there are
         for (int i = 0; i < Math.min(drops.size(), slots); i++) {
             // the last slot takes turns with whatever did not fit, each with its own odds
             List<LootSummaries.Drop> here = i == slots - 1 ? drops.subList(i, drops.size()) : List.of(drops.get(i));
-            builder.addOutputSlot(52 + (i % COLUMNS) * 18, 1 + (i / COLUMNS) * 18).setOutputSlotBackground()
+            // plain slots: JEI's own for results is 26 px wide, and in a grid of 18 each covered a side of the one before it
+            builder.addOutputSlot(52 + (i % COLUMNS) * 18, top + (i / COLUMNS) * 18).setStandardSlotBackground()
                     .addItemStacks(here.stream().map(LootSummaries.Drop::stack).toList())
                     .addRichTooltipCallback((view, tooltip) -> view.getDisplayedItemStack().ifPresent(shown -> here.stream()
                             .filter(drop -> ItemStack.isSameItemSameComponents(drop.stack(), shown)).findFirst()

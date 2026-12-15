@@ -27,9 +27,7 @@ import dev.nookworks.fluid.CopperTankBlockEntity;
 import dev.nookworks.fluid.FluidPipeBlockEntity;
 import dev.nookworks.item.Hammers;
 import dev.nookworks.machine.ElectrolyticCellBlockEntity;
-import dev.nookworks.machine.GaugePouring;
 import dev.nookworks.machine.GeneratorBlockEntity;
-import dev.nookworks.machine.GuiTank;
 import dev.nookworks.machine.MachineMenu;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.mercury.RetortBlockEntity;
@@ -65,7 +63,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -446,6 +443,19 @@ final class R21FixTests {
         pot.takeIngredient(); // the egg
         pot.takeIngredient(); // the kelp
         check(helper, says(pot.stuck(), "nookworks.iron_pot.no_recipe"), "raw udon without its kelp: nothing cooks from these: " + pot.stuck());
+        // a third raw udon, left over once the udon is done: the dish is ready, and what is said is said of the one left
+        pot.addIngredient(new ItemStack(ModKitchen.RAW_UDON.get()));
+        pot.addIngredient(new ItemStack(Items.DRIED_KELP));
+        pot.addLiquid(PotRecipe.Liquid.WATER, 500);
+        for (int i = 0; i < 400 && pot.dish().isEmpty(); i++) {
+            IronPotBlockEntity.serverTick(helper.getLevel(), pot.getBlockPos(), pot.getBlockState(), pot);
+        }
+        check(helper, pot.dish().is(ModKitchen.UDON.get()) && pot.count() == 1 && says(pot.stuck(), "nookworks.iron_pot.no_recipe.left"),
+                "udon ready with one raw udon over: " + pot.dish() + ", " + pot.count() + " left, " + pot.stuck());
+        pot.drainLiquid(pot.amount());
+        List<String> after = new ArrayList<>();
+        pot.readout(line -> after.add(line.getContents() instanceof TranslatableContents words ? words.getKey() : line.getString()));
+        check(helper, !after.contains("nookworks.iron_pot.dry"), "with a dish ready, that no water is left is no news: " + after);
         done(helper, player);
     }
 

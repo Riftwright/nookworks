@@ -12,6 +12,8 @@ ITEMS = {
     "daemon_door", "french_fries", "dawnwood_door", "plated_stir_fried_vegetables", "destination_panel",
     "stir_fried_vegetables", "tonkatsu", "beaten_eggs", "vegetable_soup", "corn_potage",
     "sulfur_dust", "flour", "tamagoyaki", "rice_bran", "velarium_hoe", "velarium_pickaxe",
+    # and on 2026-12-12
+    "corn", "corn_kernels", "grilled_corn", "onion",
     # the hammers: the stone one the author's own drawing, the others Grok's heads on its handle, 2026-11-21
     # (gen_hammers.py, which drew them before, is retired)
     "stone_hammer", "copper_hammer", "iron_hammer", "golden_hammer", "diamond_hammer", "netherite_hammer",

@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -317,7 +318,8 @@ final class R7KitchenDataCoreTests {
     /**
      * A part's switch in the config screen says, in every language, what goes with it: switched off, a part another
      * needs takes that one along (the Mob Bottle the Barter Terminal, the Magnets the Absorption Pad), and the pack
-     * author reads only the tooltip (r7 review: the Mob Bottle's did not say).
+     * author reads only the tooltip (r7 review: the Mob Bottle's did not say). Named in any case: mid-sentence a language
+     * may write it small, as Russian does ("отключается и фотоаппарат").
      */
     private static void partTooltipNamesItsDependents(GameTestHelper helper) {
         List<String> problems = new ArrayList<>();
@@ -330,7 +332,7 @@ final class R7KitchenDataCoreTests {
                 String name = lang.get(nameKey).getAsString();
                 for (String part : need.getValue()) {
                     String tooltip = lang.get("nookworks.configuration.features." + part + ".tooltip").getAsString();
-                    if (!tooltip.contains(name)) {
+                    if (!tooltip.toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT))) {
                         problems.add(code + ": " + part + "'s tooltip does not name " + name + " (" + tooltip + ")");
                     }
                 }

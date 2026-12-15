@@ -46,6 +46,8 @@ TABLE = DATA / "bell_mounts/nookworks.json"
 # a red a step from a toy's: saturation 0.69 where it was 0.80 (172, 36, 34), a little darker
 RED_LIT, RED, RED_DK = (198, 96, 82), (162, 58, 50), (112, 38, 36)
 TURN = {"north": 0, "east": 90, "south": 180, "west": 270}
+# facings a multipart blockstate turns its model to with `x` (a Motor set facing up or down)
+TILTED = ("up", "down")
 MAX_INSET = 7
 MAX_SHIFT = 3
 
@@ -191,6 +193,20 @@ def turn_box(frm, to, y):
     return [min(xs), frm[1], min(zs)], [max(xs), to[1], max(zs)]
 
 
+def tilt_box(frm, to, x):
+    """A box turned about the block's middle as a blockstate's `x` turns its model, before its `y`: 90 tips its north face
+    down, 270 up (a Motor facing down, up)."""
+    pts = []
+    for y0 in (frm[1], to[1]):
+        for z0 in (frm[2], to[2]):
+            y, z = y0, z0
+            for _ in range((x // 90) % 4):
+                y, z = z, 16 - y
+            pts.append((y, z))
+    ys, zs = [p[0] for p in pts], [p[1] for p in pts]
+    return [frm[0], min(ys), min(zs)], [to[0], max(ys), max(zs)]
+
+
 OFF = {"false", "none", "0", "single", "bottom", "lower", "off"}
 
 
@@ -212,7 +228,9 @@ def applies(when, facing):
 
 
 def bodies(blockstate):
-    """{facing or None: [(elements, y)]} - the models a block shows, as turned, by its facing."""
+    """{facing or None: [(elements, y, x)]} - the models a block shows, as turned, by its facing. A multipart one is
+    surveyed facing up and down too, its models tipped by their `x` (the Motor, multipart since its cable sockets: as
+    variants its up and down states were read as unturned, under none)."""
     out = {}
     if "variants" in blockstate:
         for key, v in blockstate["variants"].items():
@@ -223,13 +241,13 @@ def bodies(blockstate):
                 continue
             els = load_model(v["model"])
             if els:
-                out.setdefault(facing if facing in TURN else None, [(els, v.get("y", 0))])
+                out.setdefault(facing if facing in TURN else None, [(els, v.get("y", 0), 0)])
     else:
         facings = set()
         for part in blockstate["multipart"]:
             f = (part.get("when") or {}).get("facing")
             if f:
-                facings.update(x for x in str(f).split("|") if x in TURN)
+                facings.update(x for x in str(f).split("|") if x in TURN or x in TILTED)
         for facing in sorted(facings) or [None]:
             got = []
             for part in blockstate["multipart"]:
@@ -237,8 +255,8 @@ def bodies(blockstate):
                     a = part["apply"]
                     a = a[0] if isinstance(a, list) else a
                     els = load_model(a["model"])
-                    if els and not a.get("x"):
-                        got.append((els, a.get("y", 0)))
+                    if els and (not a.get("x") or facing in TILTED):
+                        got.append((els, a.get("y", 0), a.get("x", 0)))
             if got:
                 out[facing] = got
     return out
@@ -291,11 +309,11 @@ def survey():
         entry = {}
         for facing, models in by_facing.items():
             boxes = []
-            for els, y in models:
+            for els, y, x in models:
                 for e in els:
                     if e.get("rotation") and e["rotation"].get("angle", 0):
                         continue
-                    boxes.append(turn_box(e["from"], e["to"], y))
+                    boxes.append(turn_box(*tilt_box(e["from"], e["to"], x), y))
             faces = {face: mount(boxes, face) for face in ("north", "south", "east", "west", "up", "down")}
             faces = {f: m for f, m in faces.items() if m != [0, 0]}
             if faces:

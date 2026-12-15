@@ -1,0 +1,290 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "bed": "minecraft:entity/bed/white",
+    "particle": "minecraft:block/oak_planks"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        3,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            7.0,
+            1.5,
+            11.0,
+            5.5
+          ],
+          "texture": "#bed",
+          "rotation": 180
+        },
+        "west": {
+          "uv": [
+            0.0,
+            1.5,
+            0.5,
+            5.5
+          ],
+          "texture": "#bed",
+          "rotation": 270,
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            1.5,
+            7.0,
+            5.5
+          ],
+          "texture": "#bed",
+          "rotation": 90,
+          "cullface": "east"
+        },
+        "north": {
+          "uv": [
+            1.5,
+            0.0,
+            5.5,
+            0.5
+          ],
+          "texture": "#bed",
+          "rotation": 180,
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5,
+        0
+      ],
+      "to": [
+        16,
+        9,
+        8
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            1.5,
+            5.5,
+            3.5
+          ],
+          "texture": "#bed"
+        },
+        "north": {
+          "uv": [
+            1.5,
+            0.5,
+            5.5,
+            1.5
+          ],
+          "texture": "#bed",
+          "rotation": 180,
+          "cullface": "north"
+        },
+        "west": {
+          "uv": [
+            0.5,
+            1.5,
+            1.5,
+            3.5
+          ],
+          "texture": "#bed",
+          "rotation": 270,
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            5.5,
+            1.5,
+            6.5,
+            3.5
+          ],
+          "texture": "#bed",
+          "rotation": 90,
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        5,
+        8
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            3.5,
+            5.5,
+            5.5
+          ],
+          "texture": "#bed",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            0.5,
+            3.5,
+            1.5,
+            5.5
+          ],
+          "texture": "#bed",
+          "rotation": 270,
+          "tintindex": 0,
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            5.5,
+            3.5,
+            6.5,
+            5.5
+          ],
+          "texture": "#bed",
+          "rotation": 90,
+          "tintindex": 0,
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        3,
+        3,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12.5,
+            0.75,
+            13.25,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "east": {
+          "uv": [
+            13.25,
+            0.75,
+            14.0,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "south": {
+          "uv": [
+            14.0,
+            0.75,
+            14.75,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "west": {
+          "uv": [
+            14.75,
+            0.75,
+            15.5,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            14.75,
+            0.75
+          ],
+          "texture": "#bed",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        3
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12.5,
+            0.75,
+            13.25,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "east": {
+          "uv": [
+            13.25,
+            0.75,
+            14.0,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "south": {
+          "uv": [
+            14.0,
+            0.75,
+            14.75,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "west": {
+          "uv": [
+            14.75,
+            0.75,
+            15.5,
+            1.5
+          ],
+          "texture": "#bed"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            14.75,
+            0.75
+          ],
+          "texture": "#bed",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

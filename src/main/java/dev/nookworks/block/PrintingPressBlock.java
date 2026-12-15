@@ -21,6 +21,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.ItemInteractionResult;
 import com.mojang.serialization.MapCodec;
 import dev.nookworks.port.core.BlockCodecs;
@@ -64,6 +67,17 @@ public class PrintingPressBlock extends MachineBlock {
     @Override
     public @Nullable SoundEvent workSound(BlockState state) {
         return state.getValue(MachineBlockEntity.RUNNING) ? ModSounds.PRINTING_PRESS_RUN.get() : null;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BodyShapes.PRINTING_PRESS;
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it

@@ -1,0 +1,6 @@
+{
+  "parent": "nookworks:block/rug_base",
+  "textures": {
+    "rug": "nookworks:block/rug/striped_13"
+  }
+}

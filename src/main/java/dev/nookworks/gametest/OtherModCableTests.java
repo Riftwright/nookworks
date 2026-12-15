@@ -49,6 +49,7 @@ final class OtherModCableTests {
         test("other_mod_cable_looping_back_is_not_fed_twice", OtherModCableTests::loop);
         test("other_mod_handler_put_up_later_is_joined", 60, OtherModCableTests::joinedLater);
         test("other_mod_tank_put_up_later_is_joined_by_the_pipe", 160, OtherModCableTests::pipeJoinedLater);
+        test("other_mod_store_says_what_it_promised_and_did_not_give", OtherModCableTests::shortfall);
     }
 
     /** The stand-ins' handlers, on the mod bus (called from NookworksGameTests while game tests are on). */
@@ -63,6 +64,66 @@ final class OtherModCableTests {
                 }, Blocks.JUKEBOX));
         modEventBus.addListener(RegisterCapabilitiesEvent.class, event -> event.registerBlock(Capabilities.Fluid.BLOCK,
                 (level, pos, state, be, side) -> TANKS.get(pos), Blocks.JUKEBOX));
+    }
+
+    /**
+     * Another mod's store seen through two handler objects (a drawer, and its controller) promises its ten twice in one
+     * transaction, as 1.21.1's handlers are asked; the commit says ten of them never came. A store whose slots move up as
+     * one empties gives all it promised, out of the slots its stacks have moved to (PORT: {@code port.transfer.Shortfalls}).
+     */
+    private static void shortfall(GameTestHelper helper) {
+        var diamond = dev.nookworks.port.transfer.ItemResource.of(net.minecraft.world.item.Items.DIAMOND);
+        var pool = new net.neoforged.neoforge.items.ItemStackHandler(1);
+        pool.setStackInSlot(0, diamond.toStack(10));
+        int promised = 0;
+        Map<dev.nookworks.port.transfer.ItemResource, Integer> missing;
+        try (Transaction tx = Transaction.openRoot()) {
+            for (int door = 0; door < 2; door++) {
+                promised += foreign(helper, new net.neoforged.neoforge.items.wrapper.RangedWrapper(pool, 0, 1)).extract(diamond, 64, tx);
+            }
+            missing = dev.nookworks.port.transfer.Shortfalls.commit(tx);
+        }
+        check(helper, pool.getStackInSlot(0).isEmpty() && promised - missing.getOrDefault(diamond, 0) == 10,
+                "ten came out of a store of ten, through two doors: " + promised + " promised, " + missing + " missing");
+
+        var moving = new net.neoforged.neoforge.items.ItemStackHandler(3) {
+            @Override
+            public net.minecraft.world.item.ItemStack extractItem(int slot, int amount, boolean simulate) {
+                var out = super.extractItem(slot, amount, simulate);
+                for (int i = 0; !simulate && i < 2; i++) {
+                    if (this.stacks.get(i).isEmpty()) {
+                        this.stacks.set(i, this.stacks.get(i + 1));
+                        this.stacks.set(i + 1, net.minecraft.world.item.ItemStack.EMPTY);
+                    }
+                }
+                return out;
+            }
+        };
+        for (int i = 0; i < 3; i++) {
+            moving.setStackInSlot(i, diamond.toStack(5));
+        }
+        int taken;
+        try (Transaction tx = Transaction.openRoot()) {
+            taken = foreign(helper, moving).extract(diamond, 15, tx);
+            missing = dev.nookworks.port.transfer.Shortfalls.commit(tx);
+        }
+        check(helper, taken == 15 && missing.isEmpty() && moving.getStackInSlot(0).isEmpty(),
+                "all fifteen out of slots that move up: " + taken + ", missing " + missing + ", left " + moving.getStackInSlot(0));
+        helper.succeed();
+    }
+
+    /** {@code real} as ours, as the bridge gives it (the bridge's own class is not open to the tests). */
+    @SuppressWarnings("unchecked")
+    private static dev.nookworks.port.transfer.ResourceHandler<dev.nookworks.port.transfer.ItemResource> foreign(GameTestHelper helper,
+            net.neoforged.neoforge.items.IItemHandler real) {
+        try {
+            var items = Class.forName("dev.nookworks.port.transfer.LegacyIn").getDeclaredMethod("items", net.neoforged.neoforge.items.IItemHandler.class,
+                    net.minecraft.world.level.Level.class, net.minecraft.world.phys.Vec3.class);
+            items.setAccessible(true);
+            return (dev.nookworks.port.transfer.ResourceHandler<dev.nookworks.port.transfer.ItemResource>) items.invoke(null, real, helper.getLevel(), null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Passes on what it is given, into whatever stands at {@code beyond}, asked through its face this way. */

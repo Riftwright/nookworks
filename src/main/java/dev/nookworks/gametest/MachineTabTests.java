@@ -178,7 +178,7 @@ final class MachineTabTests {
         check(helper, !distiller.tabs().liquid().slot(LiquidTab.POUR).mayPlace(new ItemStack(ModItems.MERCURY_BUCKET.get()))
                 && distiller.tabs().liquid().slot(LiquidTab.POUR).mayPlace(new ItemStack(ModOil.WOOD_VINEGAR_BUCKET.get())),
                 "the Distiller gives mercury, and takes wood vinegar");
-        BlockPos crusherAt = new BlockPos(7, 2, 1);
+        BlockPos crusherAt = new BlockPos(3, 2, 4); // inside the arena (7 by 7): x 7 was in the gap beside it
         helper.setBlock(crusherAt, ModBlocks.CRUSHER.get());
         MachineMenu crusher = menu(player, helper.getBlockEntity(crusherAt, CrusherBlockEntity.class));
         check(helper, crusher.tabs().liquid() == null && !crusher.tabs().has(MachineTab.LIQUID)
@@ -191,7 +191,10 @@ final class MachineTabTests {
         helper.succeed();
     }
 
-    /** Two liquids in the Stirring Tank: the first drawn by default, the other when chosen; a pick gone dry falls back. */
+    /**
+     * Two liquids in the Stirring Tank: the first drawn by default, the other when chosen; a pick gone dry falls back. And what
+     * the tank makes goes before what it takes: its biodiesel, with water and oil beside it.
+     */
     private static void chooses(GameTestHelper helper) {
         StirringTankBlockEntity tank = stirringTank(helper, new BlockPos(1, 2, 1));
         Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(0), Fluids.WATER, 1000);
@@ -210,6 +213,9 @@ final class MachineTabTests {
         Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(2), OilFluids.SOURCE.get(), 0);
         ticks(menu, player, 1);
         check(helper, liquid.chosen() == 0 && liquid.drawableCount() == 1, "with the oil gone, the water is drawn again: " + liquid.chosen());
+        Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(1), OilFluids.BIODIESEL.get(), 1000);
+        ticks(menu, player, 1);
+        check(helper, liquid.chosen() == 1, "biodiesel before the water, nothing picked that holds anything: " + liquid.chosen());
         menu.removed(player);
         helper.succeed();
     }

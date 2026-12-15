@@ -1,5 +1,6 @@
 package dev.nookworks.client.render;
 
+import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,8 +31,11 @@ public class StandingMirrorRenderer implements BlockEntityRenderer<StandingMirro
     static final int TOP = 3;
     static final int BOTTOM = 29;
     /** A little in front of the model's glass. */
-    private static final float OUT = MirrorReflections.GLASS_OUT + 0.002F;
-    /** Over a pack's picture, further out: before the board the pack's light is measured on (MirrorLight). */
+    static final float OUT = MirrorReflections.GLASS_OUT + 0.002F;
+    /**
+     * Over a pack's picture, further out: before the board the pack's light is measured on (MirrorLight). Both are brought
+     * there along the lines to the eye, so they are on the screen where the glass is ({@link MirrorReflections#nearer}).
+     */
     static final float OUT_OVER_SHADERS = MirrorReflections.GLASS_OUT + 0.016F;
 
     public StandingMirrorRenderer(BlockEntityRendererProvider.Context context) {
@@ -72,7 +76,11 @@ public class StandingMirrorRenderer implements BlockEntityRenderer<StandingMirro
         if (IrisHooks.shaderPackInUse()) {
             if (MirrorLight.mode() != MirrorLight.Mode.OFF) {
                 // for the pack to light: read where the glass is once its picture is finished, then painted over
+                pose.pushPose();
+                Matrix4f at = pose.last().pose(); // from the mirror's block to the camera
+                MirrorReflections.nearer(state.blockPos, state.facing, MirrorLight.OUT).mul(at, at);
                 collector.submitCustomGeometry(pose, MirrorLight.BOARD, (p, buffer) -> MirrorLight.board(p, buffer, state.facing));
+                pose.popPose();
             }
             if (MirrorLight.mode() != MirrorLight.Mode.SHOW) {
                 MirrorReflections.overShaders(state.blockPos, state.facing, glass.slot()); // drawn over the pack's picture, after it
@@ -84,11 +92,11 @@ public class StandingMirrorRenderer implements BlockEntityRenderer<StandingMirro
 
     /**
      * The glass's face on {@code buffer} as drawn over a shader pack's picture: its four corners, for a mirror at
-     * {@code pose}'s block facing {@code facing}, a little further out (BSL's depth lost it to the model's glass beneath
-     * when seen from aside).
+     * {@code pose}'s block facing {@code facing}; the pose brings it a little further out (BSL's depth lost it to the
+     * model's glass beneath when seen from aside).
      */
     static void faceOverShaders(PoseStack.Pose pose, VertexConsumer buffer, Direction facing) {
-        PixelFaces.bare(pose, buffer, facing, OUT_OVER_SHADERS, LEFT, RIGHT, TOP, BOTTOM);
+        PixelFaces.bare(pose, buffer, facing, OUT, LEFT, RIGHT, TOP, BOTTOM);
     }
 
     /** Both halves: the glass stands two blocks high. */

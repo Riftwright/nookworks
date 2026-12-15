@@ -134,6 +134,14 @@ final class WorkTasks {
             return "mine " + this.mined + "/" + this.want + (this.target == null ? "" : ", at " + this.target.toShortString());
         }
 
+        /** The block it last went for: a pickaxe's (stone, ore), not an axe's or a hand's (logs, dirt). */
+        private @Nullable BlockState aimed;
+
+        /** Whether what it mines needs a pickaxe: stone and ore do, logs do not (none is made for a log job). */
+        boolean needsPickaxe() {
+            return this.aimed != null && this.aimed.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE);
+        }
+
         @Override
         public Result tick(Minecraft mc, Controls c) {
             if (this.collect != null) {
@@ -164,6 +172,11 @@ final class WorkTasks {
                     return Result.FAILED;
                 }
                 BlockState aim = mc.level.getBlockState(this.target);
+                this.aimed = aim;
+                if (!player.getAbilities().instabuild && Inv.bestTool(player, aim) == -2 && Bot.needsPickaxe(this) && Bot.pickaxeComing(player)) {
+                    this.target = null; // its pickaxe just broke: a new one is being made (Bot.watchTools), then on
+                    return Result.RUNNING;
+                }
                 if (!player.getAbilities().instabuild && Inv.bestTool(player, aim) == -2) {
                     // nothing carried mines it (the pickaxes worn out): it said "could not break" for ten minutes
                     // and never failed, so no new pickaxe was made (2026-10-22)
@@ -224,6 +237,7 @@ final class WorkTasks {
                     }
                 }
                 this.mined += Math.max(1, gone);
+                Bot.markPause();
                 this.collect = new MoveTasks.Collect(7.0, null);
                 this.collectTicks = 0;
             }
@@ -392,12 +406,18 @@ final class WorkTasks {
                                 .getCollisionShape(mc.level, cell.below()).isEmpty() && !mc.level.getFluidState(cell.above()).is(net.minecraft.tags.FluidTags.WATER)) {
                             feet = cell.getY(); // standing on the floor, water to the knees
                         } else if (kind == PathWorld.Kind.NONE && world.bodyFits(cell.getX(), cell.getZ(), cell.getY())
-                                && pillarable(world, cell)) {
+                                && pillarable(world, cell) && !(cell.getX() == at.getX() && cell.getZ() == at.getZ() && cell.getY() > at.getY())) {
+                            // (never over the block's own cell: the walker set a block of its own into it to stand on, and
+                            // the furnace for a smelt found its place taken - "something of someone's in the way", 2026-12-10)
                             feet = cell.getY();
                         } else {
                             continue;
                         }
-                        Vec3 eye = new Vec3(cell.getX() + 0.5, feet + player.getEyeHeight(), cell.getZ() + 0.5);
+                        // the eyes as they are when it clicks: crouched (Build holds sneak so as never to open what it
+                        // clicks on). With the eye height of the moment, a plan made standing was dropped once it crouched
+                        // to click - the look down to the next cell grazed the short grass in its own - and it gave up:
+                        // the furnace for a meal would not go down on grassland (2026-12-09)
+                        Vec3 eye = new Vec3(cell.getX() + 0.5, feet + player.getEyeHeight(net.minecraft.world.entity.Pose.CROUCHING), cell.getZ() + 0.5);
                         for (Vec3 hit : points) {
                             if (eye.distanceToSqr(hit) > reach * reach) {
                                 continue;
@@ -541,6 +561,8 @@ final class WorkTasks {
         private int phaseTicks;
         /** Ticks spent turning to the block and clicking (not walking there). */
         private int clickTicks;
+        /** Ticks spent getting the body out of the block's cell. */
+        private int bodyTicks;
         private int placedCount;
         private int tries;
         /** How deep in helper blocks this build is: a helper with nothing to stand on gets one of its own under it, down
@@ -647,6 +669,7 @@ final class WorkTasks {
             }
             if (done(mc, t)) {
                 this.placedCount++;
+                Bot.setDownOwn(t.pos(), mc.level.getBlockState(t.pos()));
                 this.waiting.clear(); // a new block down: a face to click for those waiting
                 this.next();
                 return Result.RUNNING;
@@ -659,7 +682,9 @@ final class WorkTasks {
                         this.giveUp("something of someone's is in the way at " + t.pos().toShortString());
                         return Result.RUNNING;
                     }
-                    if (!Bot.walker.isFor(this.goal)) {
+                    // goal null with the walker idle (its goal null too) reads as "already going there": the block was
+                    // never walked to nor broken (a floor relaid from on top of it, 2026-11-22)
+                    if (this.goal == null || !Bot.walker.isFor(this.goal)) {
                         this.goal = new ReachGoal(t.pos());
                         Bot.walker.go(this.goal);
                     }
@@ -726,9 +751,30 @@ final class WorkTasks {
             // into someone), then the plan again from the eyes as they really are
             BlockPos here = Walker.feetCell(player);
             if (player.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(t.pos()))) {
+                if (here.equals(t.pos()) || here.above().equals(t.pos())) {
+                    // its feet or head in the block's own cell - it walked on into it (a 1-wide stair, solo trial 2: 160 s
+                    // stood in the cell chosen for the furnace, shuffling to that cell's own middle): walked out again to a
+                    // place to stand
+                    if (++this.tries > 3) {
+                        this.giveUp("it stood in the cell it was to set the block in: " + t.pos().toShortString());
+                    } else {
+                        Bot.event("skip", "stood in the cell for the block at " + t.pos().toShortString() + ": out of it first");
+                        this.plan = null;
+                        this.goal = null;
+                    }
+                    return Result.RUNNING;
+                }
+                if (++this.bodyTicks > 60) {
+                    // sneaking on a ledge's edge with the block's cell on the ledge, it cannot get out without falling: the
+                    // one that asked tries another place (solo trial 2 waited 80 s here, 2026-12-10)
+                    this.bodyTicks = 0;
+                    this.giveUp("its own body would not get out of " + t.pos().toShortString());
+                    return Result.RUNNING;
+                }
                 Walker.shuffleToward(player, c, here.getX() + 0.5, here.getZ() + 0.5);
                 return Result.RUNNING;
             }
+            this.bodyTicks = 0;
             List<Plan> now = this.standOk != null ? plansFromWaterToo(mc, t, wanted, 60) : plans(mc, t, wanted, 60, null);
             if (this.standOk != null) {
                 now.removeIf(q -> !this.standOk.test(q.stand()));
@@ -743,14 +789,39 @@ final class WorkTasks {
                 }
                 return Result.RUNNING;
             }
-            Inv.holdItem(mc, s -> s.is(wanted.getItem()), wanted);
             this.clickTicks++;
+            // with the human hands the model aims, changes to the block and presses; its press sets the block down only
+            // where this plan says, with the crosshair on the face the plan clicks and the block in the hand (stage D).
+            // Two seconds without such a press and the walker's own hands set it down.
+            boolean hands = HumanHands.on() && this.clickTicks <= 40;
+            var act = (com.google.gson.JsonObject) null;
+            if (hands) {
+                int slot = Inv.toHotbar(mc, Inv.find(player, s -> s.is(wanted.getItem())));
+                act = HumanHands.aim(mc, player, c, p.hit(), false, true, slot, false);
+                if (this.clickTicks == 40) {
+                    HumanHands.forced++;
+                }
+            }
+            if (act == null) {
+                Inv.holdItem(mc, s -> s.is(wanted.getItem()), wanted);
+                c.lookAt(player, p.hit());
+            } else {
+                HumanHands.aimTicks++;
+            }
             c.sneak = true; // never opens what it clicks on
-            c.lookAt(player, p.hit());
-            if (Controls.looking(player, p.hit(), 2.0F) && player.getMainHandItem().is(wanted.getItem()) && this.phaseTicks % 2 == 0
+            // (the model's look within 6 degrees: it stops a degree or more short as people do, the crosshair on the face
+            // the plan clicks, and the block it would set down checked from where the eyes really are, as the plan was
+            // chosen to come out right a few degrees either way)
+            boolean onFace = act == null ? Controls.looking(player, p.hit(), 2.0F)
+                    : Controls.looking(player, p.hit(), 6.0F) && HumanHands.pressed(act, 1) && Acts.Breaker.onFace(player, p.clicked(), p.face());
+            if (onFace && player.getMainHandItem().is(wanted.getItem()) && (act != null || this.phaseTicks % 2 == 0)
                     && wanted.getItem() instanceof BlockItem bi
                     && sameWay(t.state(), simulate(mc, bi, wanted, player.getYRot(), player.getXRot(), p.hit(), p.clicked(), p.face()))) {
                 Acts.useOn(mc, p.clicked(), p.face(), p.hit());
+                if (act != null) {
+                    HumanHands.clicks++;
+                    HumanHands.usedAt = player.tickCount;
+                }
             }
             if (this.clickTicks > 160) {
                 this.giveUp("did not take at " + t.pos().toShortString());

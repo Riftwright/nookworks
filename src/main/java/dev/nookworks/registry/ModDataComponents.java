@@ -124,6 +124,14 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("label", b -> b.persistent(BuiltInRegistries.ITEM.holderByNameCodec())
                     .networkSynchronized(ByteBufCodecs.holderRegistry(Registries.ITEM)));
 
+    /**
+     * What a Wine Glass, a Mug or an add-on's vessel taken up from a table holds: water, or an add-on's drink
+     * ({@link dev.nookworks.decor.TablewareBlock}). Set down again it holds it still; on a Wooden Tray it shows it.
+     */
+    public static final Supplier<DataComponentType<Holder<net.minecraft.world.level.material.Fluid>>> POURED =
+            COMPONENTS.registerComponentType("poured", b -> b.persistent(BuiltInRegistries.FLUID.holderByNameCodec())
+                    .networkSynchronized(ByteBufCodecs.holderRegistry(Registries.FLUID)));
+
     /** What a letter label says; see {@link dev.nookworks.label.LabelText}. */
     /** The game time a red-hot ingot came out of the fire (dev.nookworks.quench.Quenching): it cools from then. */
     public static final Supplier<DataComponentType<Long>> HEATED_AT = COMPONENTS.registerComponentType("heated_at",
@@ -190,6 +198,24 @@ public final class ModDataComponents {
      */
     public static final Supplier<DataComponentType<Unit>> RECOVERED = COMPONENTS.registerComponentType("recovered",
             b -> b.persistent(Unit.CODEC).networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(Unit.INSTANCE)));
+
+    /**
+     * The flower a Cut Flower was cut from, by its item's id (dev.nookworks.decor.CutFlowers): its name, its look in the
+     * hand and in a vase.
+     */
+    public static final Supplier<DataComponentType<ResourceLocation>> FLOWER = COMPONENTS.registerComponentType("flower",
+            b -> b.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+
+    /** How far a Cut Flower's or a Dead Twig's stem has been cut back by the Fine Shears in a vase: one step or two. */
+    public static final Supplier<DataComponentType<Integer>> STEM_CUT = COMPONENTS.registerComponentType("stem_cut",
+            b -> b.persistent(Codec.intRange(1, 2)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /**
+     * How long a Cut Flower has left out of water, in ticks, when it has stood a while in an empty vessel; a fresh one
+     * has none (dev.nookworks.decor.Vases#LIFE).
+     */
+    public static final Supplier<DataComponentType<Integer>> FRESHNESS = COMPONENTS.registerComponentType("freshness",
+            b -> b.persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
     /** An id's namespace as the game allows one (lower case, digits, {@code _ . -}), or an error. */
     private static DataResult<String> namespace(String namespace) {

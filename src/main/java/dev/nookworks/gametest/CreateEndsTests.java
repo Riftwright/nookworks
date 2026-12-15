@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -78,6 +79,7 @@ final class CreateEndsTests {
         NookworksGameTests.test("create_tools_wrench_turns_and_picks_up_a_driven_shaft", 160, CreateEndsTests::wrench);
         NookworksGameTests.test("create_tools_cogwheel_set_on_a_driven_shaft_turns", 100, CreateEndsTests::cogOnShaft);
         NookworksGameTests.test("create_tools_driven_shaft_broken_and_set_again", 140, CreateEndsTests::shaftSetAgain);
+        NookworksGameTests.test("create_tools_shaft_set_on_a_motors_back_brings_its_shaft_round", 100, CreateEndsTests::setOnTheBack);
         NookworksGameTests.test("create_tools_wheel_between_two_shafts_broken_and_set_again", 160, CreateEndsTests::wheelSetAgain);
         // what must not happen
         NookworksGameTests.test("create_never_two_networks_against_each_other_are_joined_or_broken", 200, CreateEndsTests::against);
@@ -477,7 +479,7 @@ final class CreateEndsTests {
         }).thenExecuteAfter(10, () -> {
             KineticBlockEntity shaft = CreateMotorTests.driven(helper, pos);
             check(helper, shaft.getTheoreticalSpeed() == 0.0F && !CreateMotorTests.generating(shaft), "off the axle it stands: " + shaft.getTheoreticalSpeed());
-            check(helper, motor.guiStatus() == MachineStatus.IDLING, "the Motor idles: " + motor.guiStatus());
+            check(helper, motor.guiStatus() == MachineStatus.NOTHING_ON_SHAFT, "the Motor idles, nothing on its shaft: " + motor.guiStatus());
             wrench.useOn(click(helper, player, pos, Direction.UP));
         }).thenExecuteAfter(10, () -> {
             check(helper, CreateMotorTests.at30(CreateMotorTests.driven(helper, pos).getSpeed()), "turned back, it turns again");
@@ -487,7 +489,7 @@ final class CreateEndsTests {
             check(helper, helper.getBlockState(pos).isAir(), "picked up: " + helper.getBlockState(pos));
             check(helper, player.getInventory().countItem(MotorShaftBlock.plainShaft().asItem()) == 1 || drops(helper) == 1,
                     "one Create Shaft, in the player's hands");
-        }).thenExecuteAfter(10, () -> check(helper, motor.guiStatus() == MachineStatus.IDLING, "the Motor idles: " + motor.guiStatus())).thenSucceed();
+        }).thenExecuteAfter(10, () -> check(helper, motor.guiStatus() == MachineStatus.NOTHING_ON_SHAFT, "the Motor idles, nothing on its shaft: " + motor.guiStatus())).thenSucceed();
     }
 
     /** A Cogwheel set on the end of a shaft a Motor drives, by a player's click on the shaft's end: it turns with the shaft. */
@@ -507,6 +509,37 @@ final class CreateEndsTests {
         }).thenSucceed();
     }
 
+    /**
+     * A Create Shaft, then a Cogwheel, set by a player's click on the back of a Motor with nothing on its shaft: the Motor brings its
+     * shaft round to it and turns it, as it does for a Drive Wheel (MotorTurns, from 26.3's 2026-12-14).
+     */
+    private static void setOnTheBack(GameTestHelper helper) {
+        BlockPos[] at = {new BlockPos(3, 1, 1), new BlockPos(3, 1, 5)};
+        MotorBlockEntity[] motors = new MotorBlockEntity[2];
+        Item[] parts = {MotorShaftBlock.plainShaft().asItem(), create("cogwheel").asItem()};
+        for (int i = 0; i < 2; i++) {
+            motors[i] = CreateTests.motor(helper, at[i], Direction.EAST);
+        }
+        helper.startSequence().thenExecuteAfter(10, () -> {
+            for (int i = 0; i < 2; i++) {
+                check(helper, motors[i].guiStatus() == MachineStatus.NOTHING_ON_SHAFT, "nothing on its shaft: " + motors[i].guiStatus());
+                ItemStack part = new ItemStack(parts[i]);
+                Player player = holding(helper, part);
+                player.setYRot(-90.0F); // Create lays a shaft along the way its player looks: at the Motor's back, east
+                player.setYHeadRot(-90.0F);
+                part.useOn(click(helper, player, at[i], Direction.WEST));
+                check(helper, !helper.getBlockState(at[i].west()).isAir(), "set on the Motor's back: " + helper.getBlockState(at[i].west()));
+                check(helper, helper.getBlockState(at[i]).getValue(dev.nookworks.block.MotorBlock.FACING) == Direction.WEST,
+                        "the shaft comes round to " + parts[i] + ": " + helper.getBlockState(at[i]));
+            }
+        }).thenExecuteAfter(20, () -> {
+            for (int i = 0; i < 2; i++) {
+                check(helper, CreateMotorTests.at30(kinetic(helper, at[i].west()).getSpeed()), parts[i] + " turns");
+                check(helper, motors[i].guiStatus() == MachineStatus.TURNING_CREATE, "and the Motor says so: " + motors[i].guiStatus());
+            }
+        }).thenSucceed();
+    }
+
     /** The shaft a Motor drives broken: the Motor idles, nothing left turning; set again: it turns again. */
     private static void shaftSetAgain(GameTestHelper helper) {
         MotorBlockEntity motor = CreateTests.motor(helper, new BlockPos(1, 1, 2), Direction.EAST);
@@ -518,7 +551,7 @@ final class CreateEndsTests {
             helper.getLevel().destroyBlock(helper.absolutePos(pos), false);
         }).thenExecuteAfter(10, () -> {
             check(helper, kinetic(helper, new BlockPos(3, 1, 2)).getTheoreticalSpeed() == 0.0F, "the shaft beyond stands");
-            check(helper, motor.guiStatus() == MachineStatus.IDLING, "the Motor idles: " + motor.guiStatus());
+            check(helper, motor.guiStatus() == MachineStatus.NOTHING_ON_SHAFT, "the Motor idles, nothing on its shaft: " + motor.guiStatus());
             CreateTests.shaft(helper, pos, X);
         }).thenExecuteAfter(10, () -> {
             check(helper, CreateMotorTests.at30(kinetic(helper, pos).getSpeed()) && CreateMotorTests.at30(kinetic(helper, new BlockPos(3, 1, 2)).getSpeed()),

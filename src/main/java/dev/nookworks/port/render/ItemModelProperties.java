@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 /**
@@ -41,6 +43,10 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
  * <li>{@code nookworks:filled} - 1 for a Mob Bottle carrying {@code nookworks:captured_entity};</li>
  * <li>{@code nookworks:recover} - 1 for a Wrench in its Recover mode (26.3: {@code select} on
  * {@code nookworks:wrench_mode});</li>
+ * <li>{@code nookworks:poured} - what is in a mug or a wine glass ({@code nookworks:poured}): 0 nothing, 0.5 water, 1
+ * another liquid;</li>
+ * <li>{@code nookworks:flower} - the flower a cut flower was cut from ({@code nookworks:flower}), by its place in
+ * {@link CutFlowerOrder}; 0 for another mod's, drawn as the plain one;</li>
  * <li>each {@link ConditionalItemModelProperty} the mod registers, as 1 or 0, on the items {@link #CONDITIONS} lists
  * ({@code nookworks:still_hot}, {@code nookworks:campfire_unlit}, {@code nookworks:photo});</li>
  * <li>{@code minecraft:angle} on the Nook Dowsing Rod: a compass needle, as vanilla's compass reads it, pointing at the
@@ -130,6 +136,8 @@ public final class ItemModelProperties {
             PortIds.id("mob_bottle"), List.of(Tint.of(PortIds.id("captured_mob"), "which", "shell"),
                     Tint.of(PortIds.id("captured_mob"), "which", "spots"), Tint.of(PortIds.id("captured_mob"), "which", "eyes"),
                     Tint.constant(-1)),
+            PortIds.id("mug"), List.of(Tint.of(PortIds.id("poured"), new JsonObject()), Tint.of(PortIds.id("poured"), new JsonObject())),
+            PortIds.id("wine_glass"), List.of(Tint.of(PortIds.id("poured"), new JsonObject()), Tint.of(PortIds.id("poured"), new JsonObject())),
             PortIds.id("dawnwood_boat"), List.of(Tint.constant(12701130)),
             PortIds.id("dawnwood_chest_boat"), List.of(Tint.constant(12701130)));
 
@@ -140,6 +148,9 @@ public final class ItemModelProperties {
         has(PortIds.id("mob_bottle"), "filled", stack -> stack.has(PortIds.component("captured_entity")));
         has(PortIds.id("wrench"), "recover",
                 stack -> "recover".equals(serialized(stack.get(PortIds.component("wrench_mode")))));
+        number(PortIds.id("mug"), "poured", ItemModelProperties::poured);
+        number(PortIds.id("wine_glass"), "poured", ItemModelProperties::poured);
+        number(PortIds.id("cut_flower"), "flower", ItemModelProperties::flower);
         RegisterConditionalItemModelPropertyEvent.TYPES.forEach((id, codec) -> {
             ConditionalItemModelProperty property = decode(codec, new JsonObject());
             if (property == null) {
@@ -157,6 +168,18 @@ public final class ItemModelProperties {
         if (rod != null) {
             ItemProperties.register(rod, ResourceLocation.withDefaultNamespace("angle"), new CompassItemPropertyFunction(ItemModelProperties::rodTarget));
         }
+    }
+
+    /** {@code nookworks:poured}: 0 an empty vessel, 0.5 water, 1 another liquid. */
+    private static float poured(ItemStack stack) {
+        return stack.get(PortIds.component("poured")) instanceof Holder<?> held
+                ? held.value() == Fluids.WATER ? 0.5F : 1.0F : 0.0F;
+    }
+
+    /** {@code nookworks:flower}: the place of the flower {@code stack} was cut from ({@link CutFlowerOrder}). */
+    private static float flower(ItemStack stack) {
+        Item flower = dev.nookworks.decor.CutFlowers.flowerOf(stack);
+        return flower == null ? 0.0F : CutFlowerOrder.of(BuiltInRegistries.ITEM.getKey(flower));
     }
 
     /** What the rod's needle points at: its found target, else the Overworld's spawn; null (spinning) for neither. */
@@ -178,11 +201,21 @@ public final class ItemModelProperties {
     }
 
     private static void has(ResourceLocation itemId, String property, Predicate<ItemStack> test) {
+        number(itemId, property, stack -> test.test(stack) ? 1.0F : 0.0F);
+    }
+
+    /** An item property of ours: a number from 0 to 1 read off the stack. */
+    private static void number(ResourceLocation itemId, String property, ToFloatFunction<ItemStack> read) {
         Item item = item(itemId);
         if (item != null) {
             ItemProperties.register(item, PortIds.id(property), (ClampedItemPropertyFunction) (stack, level, owner, seed) ->
-                    test.test(stack) ? 1.0F : 0.0F);
+                    read.applyAsFloat(stack));
         }
+    }
+
+    @FunctionalInterface
+    private interface ToFloatFunction<T> {
+        float applyAsFloat(T value);
     }
 
     /** The item colours, from {@link #TINTS} and the kinds registered with {@link RegisterColorHandlersEvent}. */

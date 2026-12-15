@@ -26,6 +26,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BodyShapes;
 import dev.nookworks.port.core.BlockRemoval;
 import dev.nookworks.port.core.RemovalHooks;
 import com.mojang.serialization.MapCodec;
@@ -53,6 +58,12 @@ public class SpawnerControllerBlock extends BaseEntityBlock implements RemovalHo
     public SpawnerControllerBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override
@@ -96,6 +107,17 @@ public class SpawnerControllerBlock extends BaseEntityBlock implements RemovalHo
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BodyShapes.SPAWNER_CONTROLLER.get(state.getValue(FACING));
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 
     // PORT: 1.21.1 calls only onRemove where 26.3 calls the old block entity's preRemoveSideEffects and this

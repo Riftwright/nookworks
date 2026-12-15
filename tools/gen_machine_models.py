@@ -202,6 +202,7 @@ def nw(name):
 
 
 def write(name, data):
+    (MODELS / f"{name}.json").parent.mkdir(parents=True, exist_ok=True)  # copper_tank_join/ has a folder of its own
     (MODELS / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -636,6 +637,64 @@ def copper_tank_states():
     return {"multipart": parts}
 
 
+def copper_tank_join():
+    """
+    The Copper Tank's body joined to the tanks over and under it (client/render/CopperTankJoinModel; tanks one on another
+    are one tank, CopperTankColumn): its vessel as copper_tank draws it, on its own textures; its plinth only at a
+    column's foot, its lid only at its top; and where two tanks meet a collar of riveted copper a half pixel proud of the
+    vessel - its upper three pixels on the tank above, its lip under them on the tank below (copper_tank_joint: lit edge,
+    rivets, shade, the seam, the lower lip) - so a column reads as one tall tank whose courses are bolted together. The
+    sight glass is the gauge models', left as it is. Made first for nookTechnology (its gen_models.copper_tank_join,
+    2026-10-31), moved here when the tanks were joined without it (2026-12-01).
+    """
+    textures = {"side": nw("copper_tank_side"), "up": nw("copper_tank_top"), "down": nw("machine_bottom"),
+                "joint": nw("copper_tank_joint"), "particle": nw("copper_tank_side")}
+    vessel_boxes = ((1, 5, 15, 11), (2, 3, 14, 13), (3, 2, 13, 14), (5, 1, 11, 15))
+    lid_boxes = ((2, 5, 14, 11), (3, 3, 13, 13), (5, 2, 11, 14))
+    sides = ("north", "south", "west", "east")
+
+    def plinth():
+        return {"from": [0, 0, 0], "to": [16, 3, 16], "name": "plinth", "faces": {
+            **{d: {"texture": "#side", "cullface": d} for d in sides}, "up": {"texture": "#up"}, "down": {"texture": "#down", "cullface": "down"}}}
+
+    def vessel(top):
+        out = []
+        for x0, z0, x1, z1 in vessel_boxes:
+            faces = {d: {"texture": "#side"} for d in sides}
+            if top:
+                faces["up"] = {"texture": "#up"}
+            out.append({"from": [x0, 3, z0], "to": [x1, 15, z1], "name": "vessel", "faces": faces})
+        return out
+
+    def lid():
+        return [{"from": [x0, 15, z0], "to": [x1, 16, z1], "name": "lid", "faces": {**{d: {"texture": "#side"} for d in sides}, "up": {"texture": "#up"}}}
+                for x0, z0, x1, z1 in lid_boxes]
+
+    def collar(y0, y1, v0, v1, open_face):
+        """The collar's part on one tank, y0..y1 high, its sides on the joint sheet's rows v0..v1; open where it meets the other."""
+        out = []
+        for x0, z0, x1, z1 in vessel_boxes:
+            x0, z0, x1, z1 = x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5
+            faces = {"north": {"texture": "#joint", "uv": [16 - x1, v0, 16 - x0, v1]}, "south": {"texture": "#joint", "uv": [x0, v0, x1, v1]},
+                     "west": {"texture": "#joint", "uv": [z0, v0, z1, v1]}, "east": {"texture": "#joint", "uv": [16 - z1, v0, 16 - z0, v1]}}
+            # the ledge it makes over (or under) the vessel, on the sheet's plain copper (rows 4-15) at one texel to a pixel
+            # (AssetAudit: the add-on's squeezed it to half along z); one deeper than the plain rows lies turned
+            ring = "down" if open_face == "up" else "up"
+            if z1 - z0 <= 12:
+                faces[ring] = {"texture": "#joint", "uv": [x0, 16 - (z1 - z0), x1, 16]}
+            else:
+                faces[ring] = {"texture": "#joint", "uv": [z0, 16 - (x1 - x0), z1, 16], "rotation": 90}
+            out.append({"from": [x0, y0, z0], "to": [x1, y1, z1], "name": "collar", "faces": faces})
+        return out
+
+    upper = collar(0, 3, 0, 3, "down")  # on the tank above: its open face down, against the lip under it
+    lower = collar(15, 16, 3, 4, "up")  # on the tank below: its lip, open up
+    bodies = {"bottom": [plinth()] + vessel(False) + lower,
+              "middle": upper + vessel(False) + lower,
+              "top": upper + vessel(True) + lid()}
+    return {name: {"parent": "minecraft:block/block", "textures": textures, "elements": elements} for name, elements in bodies.items()}
+
+
 def stub(z0, z1, end):
     """A short length of the Copper Pipe's barrel running out of a fitting's end, north-south, to meet the line. Its
     open end (on side {@code end}) shows the pipe's bore: with no pipe beside it, that end is seen."""
@@ -747,6 +806,8 @@ def write_line():
             write(f"sight_glass_liquid_h_{content}_{level}", sight_glass_liquid(content, level, False))
             write(f"sight_glass_liquid_v_{content}_{level}", sight_glass_liquid(content, level, True))
     write_state("copper_tank", copper_tank_states())
+    for name, data in copper_tank_join().items():
+        write(f"copper_tank_join/{name}", data)
     write("sight_glass", sight_glass_model())
     write_state("sight_glass", sight_glass_states())
     write("valve", valve_model(True))

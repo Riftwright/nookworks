@@ -25,7 +25,6 @@ import dev.nookworks.mercury.StirringTankBlockEntity;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -132,9 +131,9 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
             // made, so basalt is shown and the choice waits for water (the user, the same day: 「玄武岩作ってるのに、
             // 「作るもの：丸石」って表示されてるの、なんか変な感じするな」, and of the ways offered, the one showing what it makes)
             this.tabs.addSetting(this.addRenderableWidget(new ItemChoiceButton(0, 0, Component.translatable("gui.nookworks.stone_maker.makes.title"),
-                    this::stoneMakerChoice, () -> java.util.List.of(
-                            Component.translatable(this.stoneMakerIced() ? "gui.nookworks.stone_maker.makes.water" : "gui.nookworks.stone_maker.makes.click"),
-                            Component.translatable("gui.nookworks.stone_maker.makes.basalt")),
+                    // the button says what it makes; only why it takes no click now needs words
+                    this::stoneMakerChoice, () -> this.stoneMakerIced()
+                            ? List.of(Component.translatable("gui.nookworks.stone_maker.makes.water")) : List.of(),
                     () -> this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, MachineMenu.BUTTON_OPTION),
                     () -> !this.stoneMakerIced())),
                     () -> Component.translatable("gui.nookworks.stone_maker.makes", this.stoneMakerChoice().getHoverName()));
@@ -261,6 +260,54 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
         if (layout.belowX() >= 0) {
             MachineStyle.below(g, x + layout.belowX(), y + layout.belowY());
         }
+        this.markCause(g, x, y, layout);
+    }
+
+    /** Frames the part of the bay a stopped machine's status is about: where to look, before what to read. */
+    private void markCause(GuiGraphicsExtractor g, int x, int y, MachineLayout layout) {
+        MachineStatus status = this.menu.status();
+        switch (status) {
+            case NO_POWER -> MachineStyle.mark(g, x + ENERGY_X, y + GAUGE_Y, 10, GAUGE_H, status.tone());
+            case LOW_WATER -> this.markTank(g, x, y, layout, GuiTank.Kind.WATER);
+            case LOW_OIL -> this.markTank(g, x, y, layout, GuiTank.Kind.VEGETABLE_OIL);
+            case LOW_METHANOL -> this.markTank(g, x, y, layout, GuiTank.Kind.METHANOL);
+            case NO_MERCURY, MERCURY_FULL -> this.markTank(g, x, y, layout, GuiTank.Kind.MERCURY);
+            case TANK_FULL -> {
+                // what it makes has nowhere to go: the fullest of the tanks that empty into the pipes
+                int fullest = -1;
+                float most = 0.0F;
+                for (int i = 0; i < layout.tanks().size(); i++) {
+                    MachineLayout.Flow flow = layout.tanks().get(i).flow();
+                    float full = (float) this.menu.tankAmount(i) / Math.max(1, this.menu.tankCapacity(i));
+                    if ((flow == MachineLayout.Flow.OUT || flow == MachineLayout.Flow.UP) && full > most) {
+                        fullest = i;
+                        most = full;
+                    }
+                }
+                if (fullest >= 0) {
+                    MachineStyle.mark(g, x + layout.tanks().get(fullest).x(), y + GAUGE_Y, TANK_W, GAUGE_H, status.tone());
+                }
+            }
+            case OUTPUT_BLOCKED, NO_REAGENT -> {
+                boolean outputs = status == MachineStatus.OUTPUT_BLOCKED;
+                for (int i = 0; i < layout.slotCount(); i++) {
+                    MachineLayout.Spot spot = layout.spots().get(i);
+                    Slot slot = this.menu.slots.get(i);
+                    if (spot.output() == outputs && !spot.fitting() && slot.hasItem() == outputs) {
+                        MachineStyle.mark(g, x + slot.x - 1, y + slot.y - 1, 18, 18, status.tone());
+                    }
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private void markTank(GuiGraphicsExtractor g, int x, int y, MachineLayout layout, GuiTank.Kind kind) {
+        for (int i = 0; i < layout.tanks().size(); i++) {
+            if (this.menu.tankKind(i) == kind) {
+                MachineStyle.mark(g, x + layout.tanks().get(i).x(), y + GAUGE_Y, TANK_W, GAUGE_H, this.menu.status().tone());
+            }
+        }
     }
 
     private static MachineStyle.Icon icon(GuiTank.Kind kind) {
@@ -313,6 +360,10 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
         }
         MachineStatus status = this.menu.status();
         int room = this.imageWidth - 2 * DISPLAY_X - 14;
+        if (this.statusDetail() != null) {
+            MachineStyle.more(g, this.font, DISPLAY_X, MachineLayout.STATUS_Y, this.imageWidth - 2 * DISPLAY_X);
+            room -= MachineStyle.MORE_W;
+        }
         this.statusCut = MachineStyle.fitText(g, this.font, this.statusLine(), DISPLAY_X + 11, MachineLayout.STATUS_Y + 2, room,
                 MachineStyle.toneColour(status.tone()), false);
     }
@@ -331,13 +382,17 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
             return Component.translatable("gui.nookworks.machine.running_percent", MachineTuning.percent(this.menu.progress(), this.menu.progressMax()));
         }
         if (status == MachineStatus.NO_MERCURY && this.layout() == MachineLayout.ELECTROLYTIC_CELL) {
-            // A mercury cell runs on a pool of mercury standing in it and loses only a little of it a run: say both, or
-            // "not enough mercury" reads as though a run took the whole 250 mB.
-            var recipe = Electrolysis.of(this.menu.slots.get(0).getItem());
+            // How much it wants standing in it; that a run loses only a little of that is told on hovering (statusDetail).
             return Component.translatable("gui.nookworks.machine.status.no_mercury.cell",
-                    Math.max(ElectrolyticCellBlockEntity.MERCURY_NEEDED, recipe == null ? 0 : recipe.mercury()), recipe == null ? 0 : recipe.mercury());
+                    Math.max(ElectrolyticCellBlockEntity.MERCURY_NEEDED, this.mercuryARun()));
         }
         return Component.translatable(status.translationKey());
+    }
+
+    /** On an Electrolytic Cell: what a run of what lies in it uses up of the mercury. */
+    private int mercuryARun() {
+        var recipe = Electrolysis.of(this.menu.slots.get(0).getItem());
+        return recipe == null ? 0 : recipe.mercury();
     }
 
     /** More about the status than its line has room for, shown when the pointer is on it; null for most. */
@@ -373,6 +428,10 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
         if (this.menu.status() == MachineStatus.LOW_OIL) {
             // how much a batch takes, as the cell says how much mercury it wants
             return Component.translatable("gui.nookworks.machine.status.low_oil.detail", StirringTankBlockEntity.OIL_PER_BATCH);
+        }
+        if (this.menu.status() == MachineStatus.NO_MERCURY && this.layout() == MachineLayout.ELECTROLYTIC_CELL) {
+            // "not enough mercury" alone read as though a run took the whole 250 mB
+            return Component.translatable("gui.nookworks.machine.status.no_mercury.cell.detail", this.mercuryARun());
         }
         if (this.menu.status() == MachineStatus.LOW_METHANOL) {
             return Component.translatable("gui.nookworks.machine.status.low_methanol.detail", StirringTankBlockEntity.METHANOL_PER_BATCH);
@@ -419,6 +478,16 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
         return this.menu.getCarried().isEmpty() && !this.tooltipAt(mouseX, mouseY).isEmpty();
     }
 
+    /**
+     * That a tank's pipe goes on top is drawn nowhere, so it is said. Into it or out of it the arrow at the gauge shows, and
+     * the Liquids tab stands open to see: a tank's hover said all of that too, four paragraphs of it (until 1.13).
+     */
+    private static void flowUp(List<Component> lines, MachineLayout.TankSpot spot) {
+        if (spot.flow() == MachineLayout.Flow.UP) {
+            lines.add(Component.translatable("gui.nookworks.machine.flow.up").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
     private List<Component> tooltipAt(int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>(this.tabs.tooltip(mouseX, mouseY));
         if (!lines.isEmpty()) {
@@ -461,12 +530,7 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
                     lines.add(Component.translatable(k + "tank", Component.translatable(this.menu.tankKind(i).translationKey()),
                             number(this.menu.tankAmount(i)), number(this.menu.tankCapacity(i))));
                 }
-                if (spot.flow() != MachineLayout.Flow.NONE) {
-                    lines.add(Component.translatable(k + "flow." + spot.flow().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GRAY));
-                }
-                if (this.menu.tankKind(i) != GuiTank.Kind.NETHER_AIR) {
-                    lines.add(Component.translatable(k + "pour").withStyle(ChatFormatting.GRAY));
-                }
+                flowUp(lines, spot);
                 String hint = "gui.nookworks.machine.hint." + layout.name().toLowerCase(Locale.ROOT) + "." + i;
                 if (Language.getInstance().has(hint)) {
                     lines.add(Component.translatable(hint).withStyle(ChatFormatting.GRAY));
@@ -479,12 +543,7 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
             MachineLayout.TankSpot spot = layout.addOnTanks().get(i);
             if (gauge != null && this.isHovering(spot.x(), ICON_Y, TANK_W, GAUGE_Y + GAUGE_H - ICON_Y, mouseX, mouseY)) {
                 lines.add(Component.translatable(k + "tank", gauge.name(), number(gauge.amount(this.menu)), number(gauge.capacity(this.menu))));
-                if (spot.flow() != MachineLayout.Flow.NONE) {
-                    lines.add(Component.translatable(k + "flow." + spot.flow().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GRAY));
-                }
-                if (gauge.inLiquidsTab()) {
-                    lines.add(Component.translatable(k + "pour").withStyle(ChatFormatting.GRAY));
-                }
+                flowUp(lines, spot);
                 Component hint = gauge.hint();
                 if (hint != null) {
                     lines.add(hint.copy().withStyle(ChatFormatting.GRAY));
@@ -501,9 +560,11 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
         Component detail = this.statusDetail();
         if ((this.statusCut || detail != null)
                 && this.isHovering(DISPLAY_X, MachineLayout.STATUS_Y, this.imageWidth - 2 * DISPLAY_X, DISPLAY_H, mouseX, mouseY)) {
-            lines.add(this.statusLine());
+            if (this.statusCut) {
+                lines.add(this.statusLine()); // what the display already says in full is not said again
+            }
             if (detail != null) {
-                lines.add(detail.copy().withStyle(ChatFormatting.GRAY));
+                lines.add(this.statusCut ? detail.copy().withStyle(ChatFormatting.GRAY) : detail);
             }
             return lines;
         }
@@ -524,6 +585,12 @@ public class MachineScreen extends dev.nookworks.port.gui.PortContainerScreen<Ma
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         return this.tabs.mouseClicked(event) || super.mouseClicked(event, doubleClick);
+    }
+
+    /** The release of a press a tab took is the tab's: the tab shut, it may come up outside the screen. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return this.tabs.mouseReleased(event) || super.mouseReleased(event);
     }
 
     /** The Stone Maker's choice, as the block: stone or cobblestone. */

@@ -43,7 +43,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import dev.nookworks.port.storage.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -436,7 +435,7 @@ final class FixTests {
     }
 
     /**
-     * A player sits at the usual height in a room two blocks high (sat, their head is 1.62 over the floor); under a top
+     * A player sits at the usual height in a room two blocks high (sat, their head is 1.8 over the floor); under a top
      * slab, 1.5 up, a little lower, their head clear of it - measured where the game really sets a rider, its feet
      * 0.6 under the seat; under a full block straight above the chair, not at all.
      */

@@ -53,7 +53,8 @@ public final class ModCooking {
     public static final DeferredBlock<dev.nookworks.cooking.KitchenTapBlock> KITCHEN_TAP = ModBlocks.BLOCKS.registerBlock("kitchen_tap",
             dev.nookworks.cooking.KitchenTapBlock::new, Props.block(p -> p.mapColor(MapColor.GOLD).strength(1.5F).sound(SoundType.COPPER)
                     .noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
-    public static final DeferredItem<BlockItem> KITCHEN_TAP_ITEM = ModItems.ITEMS.registerSimpleBlockItem(KITCHEN_TAP);
+    public static final DeferredItem<dev.nookworks.cooking.KitchenTapItem> KITCHEN_TAP_ITEM = ModItems.ITEMS.registerItem("kitchen_tap",
+            p -> new dev.nookworks.cooking.KitchenTapItem(KITCHEN_TAP.get(), p), Props.item(p -> p));
     public static final DeferredBlock<NukadokoBlock> NUKADOKO = ModBlocks.BLOCKS.registerBlock("nukadoko",
             NukadokoBlock::new, Props.block(p -> p.mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(1.5F).sound(SoundType.WOOD).noOcclusion()));
     public static final DeferredItem<BlockItem> NUKADOKO_ITEM = ModItems.ITEMS.registerSimpleBlockItem(NUKADOKO);

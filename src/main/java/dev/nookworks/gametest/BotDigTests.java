@@ -37,6 +37,32 @@ final class BotDigTests {
         test("bot_dig_looks_for_lava_and_water", BotDigTests::hazards);
         test("bot_dig_ores_in_the_walls", BotDigTests::ores);
         test("bot_dig_trips_go_by_its_own_ways", BotDigTests::ways);
+        test("bot_dig_stair_off_a_knoll_first", BotDigTests::knoll);
+    }
+
+    /** Fault 9 (solo trial 3): a stair begun on a knoll's top would come out of its side at the second step; begun in a
+     *  hill, it stays in. A dip of two is a floor to set, not a way out; a side of the tread over a drop is. */
+    private static void knoll(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        // a hill: all stone to y 7, the stair south (+z) from a hole at the top
+        fill(helper, 0, 1, 0, 6, 7, 6, stone);
+        BlockPos top = helper.absolutePos(new BlockPos(3, 8, 0));
+        check(helper, Stairs.firstOut(level, Stairs.Kind.STAIR, top, Direction.SOUTH, 5) == 0, "in a hill: five steps in the ground");
+        fill(helper, 3, 3, 3, 3, 4, 3, air); // the third step's floor (y 4) and the cell under it: a pocket of two
+        check(helper, Stairs.firstOut(level, Stairs.Kind.STAIR, top, Direction.SOUTH, 5) == 0, "a pocket of two under a floor: still in");
+        fill(helper, 3, 3, 3, 3, 4, 3, stone);
+        fill(helper, 4, 2, 3, 4, 4, 3, air); // the tread's east side at the third step: three open, a drop
+        check(helper, Stairs.firstOut(level, Stairs.Kind.STAIR, top, Direction.SOUTH, 5) == 3, "the tread's side over a drop at step 3: out at 3");
+        // a knoll: a stone column 3x3 to y 6 in open air, the stair south from its top
+        fill(helper, 0, 1, 0, 6, 7, 6, air);
+        fill(helper, 2, 1, 0, 4, 6, 2, stone);
+        BlockPos knollTop = helper.absolutePos(new BlockPos(3, 7, 1));
+        check(helper, Stairs.firstOut(level, Stairs.Kind.STAIR, knollTop, Direction.SOUTH, Stairs.KNOLL_LOOK) == 2,
+                "on the knoll: out over its edge at the second step (" + Stairs.firstOut(level, Stairs.Kind.STAIR, knollTop, Direction.SOUTH, Stairs.KNOLL_LOOK) + ")");
+        check(helper, Stairs.firstOut(level, Stairs.Kind.STAIR, knollTop, Direction.WEST, Stairs.KNOLL_LOOK) > 0, "and west too: a knoll every way");
+        helper.succeed();
     }
 
     private static void fill(GameTestHelper helper, int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {

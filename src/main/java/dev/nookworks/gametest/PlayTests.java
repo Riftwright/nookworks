@@ -132,6 +132,7 @@ final class PlayTests {
         NookworksGameTests.test("barrel_sorts_in_the_order_chosen", PlayTests::barrelSortsInTheOrderChosen);
         NookworksGameTests.test("barrel_keeps_its_sort_order", PlayTests::barrelKeepsItsSortOrder);
         NookworksGameTests.test("lode_pearls_bind_to_a_lodestone_and_stack", PlayTests::lodePearlsBindAndStack);
+        NookworksGameTests.test("lode_pearls_give_none_in_creative", 120, PlayTests::lodePearlsGiveNoneInCreative);
         NookworksGameTests.test("a_lode_pearl_takes_you_to_its_lodestone", PlayTests::aLodePearlTakesYouHome);
         NookworksGameTests.test("a_lode_pearl_in_the_void_still_takes_you", PlayTests::aLodePearlInTheVoid);
         NookworksGameTests.test("a_lode_pearl_without_its_lodestone_stays_a_pearl", PlayTests::aLodePearlWithoutItsLodestone);
@@ -508,13 +509,50 @@ final class PlayTests {
         }
         check(helper, bound == 1, "one stack of Lode Pearls, found " + bound);
         check(helper, helper.getLevel().getEntitiesOfClass(ThrownLodePearl.class,
-                new AABB(helper.absolutePos(lodestone)).inflate(8)).isEmpty()
+                RopeTests.near(helper)).isEmpty()
                 && helper.getLevel().getEntitiesOfClass(ThrownEnderpearl.class,
-                new AABB(helper.absolutePos(lodestone)).inflate(8)).isEmpty(), "nothing was thrown");
+                RopeTests.near(helper)).isEmpty(), "nothing was thrown");
         ItemStack elsewhere = LodePearlItem.bound(global(helper, new BlockPos(5, 1, 5)));
         check(helper, !ItemStack.isSameItemSameComponents(elsewhere, LodePearlItem.bound(global(helper, lodestone))),
                 "a pearl bound to another lodestone does not stack with them");
         helper.succeed();
+    }
+
+    /**
+     * A Lode Pearl that could not take its thrower: in creative, where the throw spent none, nothing is given - not the
+     * pearl and not an ender pearl for it - whether the lodestone is gone or the thrower asleep; in survival an ender pearl
+     * comes back for the first and the pearl itself for the second (r28).
+     */
+    private static void lodePearlsGiveNoneInCreative(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(5, 1, 5), Blocks.STONE);
+        throwsOnePearl(helper, GameType.CREATIVE, new BlockPos(2, 1, 2), false, () ->
+                throwsOnePearl(helper, GameType.CREATIVE, new BlockPos(5, 1, 5), true, () ->
+                        throwsOnePearl(helper, GameType.SURVIVAL, new BlockPos(2, 1, 2), false, () ->
+                                throwsOnePearl(helper, GameType.SURVIVAL, new BlockPos(5, 1, 5), true, helper::succeed))));
+    }
+
+    private static void throwsOnePearl(GameTestHelper helper, GameType mode, BlockPos floor, boolean asleep, Runnable then) {
+        ServerPlayer player = survivor(helper, Vec3.atBottomCenterOf(floor.above()));
+        player.setGameMode(mode);
+        player.getInventory().clearContent();
+        player.setXRot(90.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, LodePearlItem.bound(global(helper, new BlockPos(0, 5, 0)))); // no lodestone there
+        player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        boolean spent = mode == GameType.SURVIVAL;
+        check(helper, player.getMainHandItem().isEmpty() == spent, mode + ": the throw spends " + (spent ? "one" : "none"));
+        if (asleep) {
+            player.setSleepingPos(helper.absolutePos(floor.above()));
+        }
+        helper.runAfterDelay(15, () -> {
+            check(helper, helper.getLevel().getEntitiesOfClass(ThrownLodePearl.class, RopeTests.near(helper)).isEmpty(), "it has landed");
+            int bound = player.getInventory().countItem(ModItems.LODE_PEARL.get());
+            int plain = player.getInventory().countItem(Items.ENDER_PEARL);
+            check(helper, bound == (spent && !asleep ? 0 : 1) && plain == (spent && !asleep ? 1 : 0),
+                    mode + (asleep ? ", asleep" : "") + ": " + bound + " Lode Pearls and " + plain + " ender pearls in hand");
+            player.clearSleepingPos();
+            then.run();
+        });
     }
 
     /** {@code player} setting {@code stack} - a lodestone - down on top of {@code floor}, as a click with it does. */
@@ -840,12 +878,12 @@ final class PlayTests {
         var menu = (PrintingPressMenu) press.createMenu(1, player.getInventory(), player);
         int hotbar0 = PrintingPressBlockEntity.SLOTS + 27; // not the menu's end: an add-on's fitting may follow
         List<ResourceLocation> designs = menu.designs();
-        int poster = designs.indexOf(designs.get(2)) + 1; // labels and a photo come first
+        int poster = PrintingPressMenu.designButton(2); // labels and a photo come first
         menu.clickMenuButton(player, poster);
         menu.quickMoveStack(player, hotbar0);
         check(helper, press.getItem(PrintingPressBlockEntity.SAMPLE).isEmpty(), "set to a poster, it takes no sample");
         check(helper, player.getInventory().getItem(9).getCount() == 5, "but moves the cobblestone up from the hotbar");
-        menu.clickMenuButton(player, designs.indexOf(PrintingPressBlockEntity.LABEL) + 1);
+        menu.clickMenuButton(player, PrintingPressMenu.designButton(designs.indexOf(PrintingPressBlockEntity.LABEL)));
         check(helper, menu.printingLabels(), "labels chosen");
         menu.quickMoveStack(player, PrintingPressBlockEntity.SLOTS); // the inventory's slot 9
         check(helper, press.getItem(PrintingPressBlockEntity.SAMPLE).is(Items.COBBLESTONE)

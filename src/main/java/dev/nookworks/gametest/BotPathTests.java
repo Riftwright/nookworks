@@ -34,11 +34,23 @@ final class BotPathTests {
 
     static void register() {
         test("bot_path_walks_round_a_wall", BotPathTests::aroundWall);
+        test("bot_path_wall_cells_are_no_floor", BotPathTests::wallNoFloor);
+        test("bot_path_ghost_floor_and_seen_empty", BotPathTests::ghostFloor);
+        // the walker's natural ground (client Bot.natural): PORT, #dirt, which holds grass blocks in 1.21.1 (26.3: #substrate_overworld)
+        test("bot_path_ground_tag_holds_grass", h -> {
+            for (var b : new net.minecraft.world.level.block.Block[] {Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MYCELIUM,
+                    Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, Blocks.MUD, Blocks.MOSS_BLOCK}) {
+                check(h, b.defaultBlockState().is(BlockTags.DIRT), b + " is natural ground to dig through");
+            }
+            h.succeed();
+        });
         test("bot_path_climbs_a_ladder", BotPathTests::ladder);
+        test("bot_path_steps_up_diagonally", BotPathTests::diagonalUp);
         test("bot_path_swims_across_deep_water", BotPathTests::swim);
         test("bot_path_jumps_up_block_steps", BotPathTests::steps);
         test("bot_path_walks_slabs_without_jumping", BotPathTests::slabs);
         test("bot_path_never_falls_too_far", BotPathTests::longFall);
+        test("bot_path_goes_round_a_drop_that_hurts", BotPathTests::hurtingDrop);
         test("bot_path_falls_into_water_from_any_height", BotPathTests::fallIntoWater);
         test("bot_path_pillars_up_with_blocks_only", BotPathTests::pillar);
         test("bot_path_bridges_a_gap", BotPathTests::bridge);
@@ -50,6 +62,43 @@ final class BotPathTests {
         test("bot_path_any_height_means_the_surface", BotPathTests::surface);
         test("bot_path_stopped_search_gives_a_leg", BotPathTests::stoppedLeg);
         test("bot_path_no_long_swim_without_air", BotPathTests::floodedTunnel);
+        test("bot_path_failure_says_what_shut_it", BotPathTests::whyNot);
+    }
+
+    /**
+     * A search that finds no way says what shut the ways off: blocks not its to break, the bounds it keeps to (the hall's
+     * grounds). In solo trial 2 (2026-12-10) a goto to the surface failed with "no way there (4473 places tried)" alone:
+     * the hall's grounds held it below y 63, long after the room was done - they hold now only for the hall's work.
+     */
+    private static void whyNot(GameTestHelper helper) {
+        // a shaft walled and capped with planks: none of them its to break
+        fill(helper, 0, 1, 0, 6, 4, 6, Blocks.STONE.defaultBlockState());
+        fill(helper, 2, 1, 2, 4, 4, 4, Blocks.OAK_PLANKS.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 3, 3, Blocks.AIR.defaultBlockState());
+        Pathfinder walled = search(helper, naturalDigger(), new BlockPos(3, 1, 3), new BlockPos(5, 5, 5));
+        check(helper, walled.runToEnd() == Pathfinder.Status.FAILED && walled.whyNot().contains("not its to break - oak_planks"),
+                "walled in by planks: says so (" + walled.whyNot() + ")");
+        // control: the same shaft in stone is dug out of
+        fill(helper, 2, 1, 2, 4, 4, 4, Blocks.STONE.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 3, 3, Blocks.AIR.defaultBlockState());
+        Pathfinder stone = search(helper, naturalDigger(), new BlockPos(3, 1, 3), new BlockPos(5, 5, 5));
+        check(helper, stone.runToEnd() == Pathfinder.Status.FOUND, "in stone: dug out of, " + show(helper, stone.path()));
+        // a dug stair up, open all the way, past the top of the grounds it keeps to
+        fill(helper, 0, 1, 0, 6, 4, 6, Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < 4; i++) {
+            fill(helper, 1 + i, 1, 3, 1 + i, 1 + i, 3, Blocks.STONE.defaultBlockState());
+        }
+        Abilities kept = Abilities.walkOnly();
+        kept.bounds = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(0, 0, 0)), helper.absolutePos(new BlockPos(6, 3, 6)));
+        kept.boundsWhat = "the hall's grounds";
+        Pathfinder low = new Pathfinder(new PathWorld(helper.getLevel(), kept), helper.absolutePos(new BlockPos(0, 1, 3)),
+                Goal.at(helper.absolutePos(new BlockPos(4, 5, 3))));
+        check(helper, low.runToEnd() != Pathfinder.Status.FOUND && low.whyNot().contains("outside the hall's grounds"),
+                "kept below the top: says it was the hall's grounds (" + low.whyNot() + ")");
+        expect(helper, Abilities.walkOnly(), new BlockPos(0, 1, 3), new BlockPos(4, 5, 3), true); // control: up the stair
+        check(helper, dev.nookworks.dev.bot.BotRules.keepToHall(true) && !dev.nookworks.dev.bot.BotRules.keepToHall(false),
+                "the hall's grounds held only for its own dig or resume");
+        helper.succeed();
     }
 
     // ---- courses
@@ -87,6 +136,52 @@ final class BotPathTests {
         fill(helper, 1, 1, 0, 6, 2, 0, Blocks.AIR.defaultBlockState());
         fill(helper, 6, 1, 1, 6, 2, 5, Blocks.AIR.defaultBlockState());
         expect(helper, Abilities.walkOnly(), new BlockPos(0, 1, 0), new BlockPos(6, 1, 6), true);
+        helper.succeed();
+    }
+
+    /**
+     * A wall cell (Abilities.wall: the hall's end wall row over a dug-out section) is no way in and no floor: a platform's
+     * edge with air past it, the air marked wall, is not a place to stand. As bedrock it was a floor, and NookAI walked
+     * out over the dug-out section and fell (2026-11-22).
+     */
+    private static void wallNoFloor(GameTestHelper helper) {
+        fill(helper, 0, 1, 0, 6, 3, 2, Blocks.STONE.defaultBlockState()); // the platform, its top at y 3, its edge at z 2
+        int wallZ = helper.absolutePos(new BlockPos(0, 0, 3)).getZ();
+        Abilities ab = Abilities.walkOnly();
+        ab.wall = p -> p.getZ() == wallZ;
+        expect(helper, ab, new BlockPos(3, 4, 1), new BlockPos(3, 4, 3), false); // over the marked air: nowhere to stand
+        // control: a real block there is a floor, unmarked
+        helper.setBlock(new BlockPos(3, 3, 3), Blocks.STONE);
+        expect(helper, Abilities.walkOnly(), new BlockPos(3, 4, 1), new BlockPos(3, 4, 3), true);
+        helper.succeed();
+    }
+
+    /**
+     * The eyes' test hook and what their refusal leaves: a phantom floor (Abilities.ghost) over a trench is walked over by
+     * the planner - #3's wrong rule (a floor where there was none) made on purpose - and the trench's cells walled off, as
+     * a step refused for the eyes walls them, send it round again.
+     */
+    private static void ghostFloor(GameTestHelper helper) {
+        fill(helper, 0, 3, 0, 6, 3, 6, Blocks.STONE.defaultBlockState()); // the floor, its top at y 4
+        fill(helper, 1, 1, 3, 5, 3, 3, Blocks.AIR.defaultBlockState()); // a trench across it at z 3, open at x 0 and 6
+        java.util.Set<BlockPos> floorCells = new java.util.HashSet<>();
+        java.util.Set<BlockPos> feetCells = new java.util.HashSet<>();
+        for (int x = 1; x <= 5; x++) {
+            floorCells.add(helper.absolutePos(new BlockPos(x, 3, 3)));
+            feetCells.add(helper.absolutePos(new BlockPos(x, 4, 3)));
+        }
+        java.util.function.Predicate<List<Step>> overTrench = path -> path.stream().anyMatch(st -> feetCells.contains(st.to()));
+        List<Step> round = expect(helper, Abilities.walkOnly(), new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, !overTrench.test(round), "no phantom: round the trench's end, " + show(helper, round));
+        Abilities wrong = Abilities.walkOnly();
+        wrong.ghost = floorCells::contains;
+        List<Step> over = expect(helper, wrong, new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, overTrench.test(over), "the phantom floor: straight over the trench, " + show(helper, over));
+        Abilities seen = Abilities.walkOnly();
+        seen.ghost = floorCells::contains;
+        seen.wall = feetCells::contains;
+        List<Step> refused = expect(helper, seen, new BlockPos(3, 4, 1), new BlockPos(3, 4, 5), true);
+        check(helper, !overTrench.test(refused), "the cells the eyes saw empty walled: round again, " + show(helper, refused));
         helper.succeed();
     }
 
@@ -170,6 +265,35 @@ final class BotPathTests {
         helper.succeed();
     }
 
+    /**
+     * Down off a ledge four high (one block past the safe fall), with a slow way round by a ledge half way down: the way
+     * round, not the drop that hurts. At full health the planner may fall 11 (Bot.abilities), and in trial 4 an ordinary
+     * walk down a mountain's side took drops of 4-5 blocks three times, 20 to 17 health, a fall's hurt then costing
+     * 8.6 blocks' walk.
+     */
+    private static void hurtingDrop(GameTestHelper helper) {
+        fill(helper, 0, 1, 0, 6, 4, 2, Blocks.STONE.defaultBlockState()); // the ledge, its top at 4
+        fill(helper, 1, 4, 0, 6, 4, 2, Blocks.SOUL_SAND.defaultBlockState()); // slow going along its top
+        fill(helper, 1, 0, 3, 6, 0, 6, Blocks.SOUL_SAND.defaultBlockState()); // and along the ground below it
+        helper.setBlock(new BlockPos(6, 1, 3), Blocks.STONE); // half way down at the far end: down 3, then 1
+        Abilities ab = Abilities.walkOnly();
+        ab.safeFall = 3.0;
+        ab.maxFall = 11.0; // as at full health
+        List<Step> path = expect(helper, ab, new BlockPos(0, 5, 1), new BlockPos(0, 1, 5), true);
+        double feet = helper.absolutePos(new BlockPos(0, 5, 1)).getY(); // PORT: 1.21.1's test floor is not at 0
+        double worst = 0.0;
+        for (Step s : path) {
+            worst = Math.max(worst, feet - s.standY());
+            feet = s.standY();
+        }
+        check(helper, worst <= 3.0 + 1e-3, "round by the ledge, no fall past 3 (fell " + worst + "): " + show(helper, path));
+        // control: with no way round, the drop is still taken
+        helper.setBlock(new BlockPos(6, 1, 3), Blocks.AIR);
+        List<Step> only = expect(helper, ab, new BlockPos(0, 5, 1), new BlockPos(0, 1, 5), true);
+        check(helper, only.stream().anyMatch(s -> s.move() == Move.DESCEND), "no way round: down the drop, " + show(helper, only));
+        helper.succeed();
+    }
+
     private static void fallIntoWater(GameTestHelper helper) {
         fill(helper, 0, 1, 0, 6, 6, 2, Blocks.STONE.defaultBlockState());
         helper.setBlock(new BlockPos(1, 1, 3), Blocks.WATER);
@@ -199,6 +323,28 @@ final class BotPathTests {
         List<Step> path = expect(helper, ab, new BlockPos(3, 6, 1), new BlockPos(3, 6, 5), true);
         check(helper, path.stream().filter(s -> s.placesBlock() && s.move() == Move.WALK).count() == 3, "bridged: " + show(helper, path));
         check(helper, path.stream().allMatch(s -> rel(helper, s.to()).getY() == 6), "never down in the gap: " + show(helper, path));
+        helper.succeed();
+    }
+
+    /** A hillside rising across the grid: with diagonalUp the steps up go across the corners, as a person goes up it;
+     *  never past a corner with no room at the step's height (a wall two high beside it). */
+    private static void diagonalUp(GameTestHelper helper) {
+        fill(helper, 2, 1, 2, 2, 1, 2, Blocks.STONE.defaultBlockState());
+        fill(helper, 3, 1, 3, 3, 2, 3, Blocks.STONE.defaultBlockState());
+        Abilities plain = Abilities.walkOnly();
+        Pathfinder zig = search(helper, plain, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3));
+        check(helper, zig.runToEnd() != Pathfinder.Status.FOUND, "steps only corner to corner: no way up without diagonals");
+        Abilities ab = Abilities.walkOnly();
+        ab.diagonalUp = true;
+        List<Step> path = expect(helper, ab, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3), true);
+        check(helper, path.size() == 2 && path.stream().allMatch(s -> s.move() == Move.ASCEND), "two steps up across the corners: "
+                + show(helper, path));
+        // a wall two high beside the first corner: that step up is taken straight
+        fill(helper, 2, 1, 1, 2, 3, 1, Blocks.STONE.defaultBlockState());
+        List<Step> round = expect(helper, ab, new BlockPos(1, 1, 1), new BlockPos(3, 3, 3), true);
+        BlockPos first = round.stream().filter(s -> s.move() == Move.ASCEND).map(s -> rel(helper, s.to())).findFirst().orElse(null);
+        check(helper, new BlockPos(2, 2, 2).equals(first) && round.stream().anyMatch(s -> rel(helper, s.to()).equals(new BlockPos(1, 1, 2))),
+                "past the wall's corner straight, from beside it: " + show(helper, round));
         helper.succeed();
     }
 

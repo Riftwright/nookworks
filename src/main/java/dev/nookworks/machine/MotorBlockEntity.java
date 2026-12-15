@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import dev.nookworks.block.MotorBlock;
+import dev.nookworks.cooking.HandQuernBlock;
 import dev.nookworks.drive.DriveNetwork;
 import dev.nookworks.drive.DriveWheelBlockEntity;
 import dev.nookworks.feature.DrawRights;
@@ -336,7 +337,9 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
                 : shafts && giving ? MachineStatus.TURNING_CREATE
                 : shafts ? (against ? MachineStatus.CREATE_AGAINST : another ? MachineStatus.ANOTHER_MOTOR : MachineStatus.IDLING)
                 : !spins || !wanting.isEmpty() || !outputs.isEmpty() ? MachineStatus.NO_POWER
-                : another ? MachineStatus.ANOTHER_MOTOR : MachineStatus.IDLING;
+                : another ? MachineStatus.ANOTHER_MOTOR
+                : level.isLoaded(target) && !MotorBlock.drives(level, target, level.getBlockState(target), facing) ? MachineStatus.NOTHING_ON_SHAFT
+                : MachineStatus.IDLING;
         if (!outputs.isEmpty()) {
             // the budget: eight machines' worth, less one for each machine of ours on its line, shared by its shafts
             int present = wheels.isEmpty() ? 0 : DriveNetwork.machines(level, wheels,
@@ -377,7 +380,7 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             } else {
                 this.payWork(IDLE_FE_PER_TICK);
             }
-            savePower(this);
+            // (saved by onEnergyChanged when it takes any: nothing else to save)
             return; // the turn counts only the ticks it turns a machine on
         }
         if (paidFe > 0.0) {
@@ -445,13 +448,21 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
 
     @Override
     public Component status() {
-        return Component.translatable("nookworks.machine.motor", this.energyText(), Component.translatable(this.status.translationKey()));
+        return Component.translatable("nookworks.machine.motor", this.energyText(), this.doing());
+    }
+
+    /** Its state in words; with a Hand Quern before a shaft that lies flat, why that stands still (played from nothing, 2026-12-14). */
+    private Component doing() {
+        Direction shaft = this.getBlockState().getValue(MotorBlock.FACING);
+        return this.status == MachineStatus.NOTHING_ON_SHAFT && shaft.getAxis().isHorizontal() && this.level != null
+                && this.level.getBlockState(this.worldPosition.relative(shaft)).getBlock() instanceof HandQuernBlock
+                ? Component.translatable("nookworks.motor.quern_from_side") : Component.translatable(this.status.translationKey());
     }
 
     /** To Jade, only what it is doing: its power Jade shows itself. */
     @Override
     public void jade(java.util.function.Consumer<Component> lines) {
-        lines.accept(Component.translatable(this.status.translationKey()));
+        lines.accept(this.doing());
     }
 
     @Override

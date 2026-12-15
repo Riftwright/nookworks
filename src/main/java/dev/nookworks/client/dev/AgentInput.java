@@ -22,6 +22,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.rope.HungItemEntity;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
@@ -101,11 +102,16 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *   hud on|off          show or hide the HUD outright (F1 only flips it, and a flip lost along the way leaves every
  *                       shot after it the wrong way round)
  *   fov DEGREES         the field of view, as the slider sets it (30-110)
+ *   orbit YAW [PITCH]|off  in third person, the camera swung that far round the player from behind them (180: their
+ *                       face), who goes on looking where they look: a pose seen from the side
  *   player on|off       on: a person plays in this window - its focus and the mouse behave as in a normal game
  *                       (the cursor captured on a click, looking round with the mouse); off (the default) frees them
  *   lid X Y Z open|shut open or shut a chest's lid (a vanilla chest, a Repair Box) on this client only, as when someone
  *                       has it open, with no screen in front of it
  *   bot COMMAND...      the agent's own player: walks, mines, builds, crafts, fights (see client.dev.bot.Bot)
+ *   vision on [HZ]|off  stream the frame, its depth and what the game knows of it to vision/stream.bin for the
+ *                       watching process (client.dev.vision.VisionStream); vision alone: how it goes, in
+ *                       vision_status.txt
  *   botwait [TICKS]     hold the queue until the bot has done what it was given
  *   settings            open the mod's settings screen (Mods > Nookworks > Config)
  *   newworld NAME...    make and open a fresh 1.21.1 world: creative, superflat, commands allowed, peaceful, no
@@ -142,6 +148,8 @@ public final class AgentInput {
     /** Whether {@code agent_ready.txt} says a world is joined. */
     private static boolean toldReady;
     private static int waitTicks;
+    /** The camera's turn round the player in third person and its pitch (orbit); null: where the game has it. */
+    private static float @Nullable [] orbit;
     /** Ticks left to wait for the bot to be idle (botwait); 0: not waiting. */
     private static int botWait;
     /** Ticks left of a held attack, for breaking a block. */
@@ -275,6 +283,11 @@ public final class AgentInput {
             botWait = 0;
         }
         String line = nextLine(dir.resolve("agent_input.txt"));
+        if (line != null && line.trim().equals(dev.nookworks.dev.bot.BotRules.BATCH)) {
+            batches = true;
+            dev.nookworks.client.dev.bot.Bot.batchBegins(); // what is queued now is what a now in this call drops
+            return;
+        }
         if (line != null && !line.isBlank()) {
             try {
                 run(mc, line.trim().split("\\s+"));
@@ -382,6 +395,13 @@ public final class AgentInput {
             case "wait" -> waitTicks = Integer.parseInt(a[1]);
             // the agent's own player (dev.nookworks.client.dev.bot.Bot): bot <command...>
             case "bot" -> dev.nookworks.client.dev.bot.Bot.command(mc, Arrays.copyOfRange(a, 1, a.length));
+            // NookAI's eyes: the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            // (dev.nookworks.client.dev.vision): vision on [HZ] | off | (nothing: how it is going, in vision_status.txt)
+            case "vision" -> {
+                String said = dev.nookworks.client.dev.vision.VisionStream.command(a);
+                Nookworks.LOGGER.info("[vision] {}", said);
+                write(mc.gameDirectory.toPath().resolve("vision_status.txt"), said + "\n", false);
+            }
             // the queue held until the bot has done all it was given (or TICKS have gone by): botwait [TICKS]
             case "botwait" -> botWait = a.length > 1 ? Integer.parseInt(a[1]) : 72000;
             case "state" -> Nookworks.LOGGER.info("[agent-input] state: focused={} grabbed={} screen={} jumpDown={} shiftDown={} onGround={} fps={} windowHidden={}",
@@ -390,6 +410,8 @@ public final class AgentInput {
                     mc.getFps(), GLFW.glfwGetWindowAttrib(handle, GLFW.GLFW_VISIBLE) == 0);
             // the field of view for the shots that follow (degrees, 30-110), as the slider sets it: fov <degrees>
             case "fov" -> mc.options.fov().set(Integer.parseInt(a[1]));
+            case "orbit" -> orbit = a[1].equals("off") ? null
+                    : new float[] {Float.parseFloat(a[1]), a.length > 2 ? Float.parseFloat(a[2]) : 0.0F};
             // Standing Mirrors under a shader pack, whose light they measure (MirrorLight): mirrorlight off|on|show|auto
             // (off: lit by the game's own table; show: the measuring board left showing; auto: the player's setting)
             case "mirrorlight" -> dev.nookworks.client.render.MirrorLight.set(a[1]);
@@ -419,6 +441,7 @@ public final class AgentInput {
                 org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
                 Nookworks.LOGGER.info("[agent-input] mixin audit done");
             }
+            case "hints" -> dev.nookworks.client.HintTooltips.heldForAgent = a[1].equals("on"); // the Shift texts, as if it were held
             // the window shown (GLFW_FOCUS_ON_SHOW is off in this run: no focus taken) or hidden again
             case "window" -> {
                 keepHidden = switch (a[1]) {
@@ -442,9 +465,6 @@ public final class AgentInput {
                     mc.options.hideGui = hide;
                 }
             }
-            // the mod's settings, as Mods > Nookworks > Config opens them
-            case "settings" -> mc.setScreen(new dev.nookworks.client.gui.NookworksSettingsScreen(
-                    net.neoforged.fml.ModList.get().getModContainerById(Nookworks.MODID).orElseThrow(), mc.screen));
             // newworld NAME: creative, superflat; newworld normal NAME: the same on default terrain (a Nether with fortresses)
             case "newworld" -> {
                 boolean normal = a.length > 2 && a[1].equals("normal");
@@ -461,6 +481,21 @@ public final class AgentInput {
             case "reload" -> mc.reloadResourcePacks();
             // the world's parts list, as Mods > Nookworks > Config > This World's Parts... opens it
             case "parts" -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.nookworks.NookworksNetwork.AskWorldParts());
+            // the mod's settings screen on one of its groups, as Mods > Nookworks > Config > Settings opens it, in a world
+            // or on the title screen: settings [GROUP] (the group's id, "parts" for Modpack Parts)
+            case "settings" -> net.neoforged.fml.ModList.get().getModContainerById(Nookworks.MODID).ifPresent(container -> mc.setScreen(
+                    new dev.nookworks.client.gui.NookworksConfigScreen(container, mc.screen).showing(a.length > 1 ? a[1] : "")));
+            // out of the world, to the title screen (settings is checked there too: no world's config, no items to draw);
+            // create: the Create World screen from it; newparts: the parts of the world being made, over that screen
+            case "title" -> { // PORT: as 1.21.1's pause screen leaves a world
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                    mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.translatable("menu.savingLevel")));
+                    mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+                }
+            }
+            case "create" -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, null);
+            case "newparts" -> mc.setScreen(dev.nookworks.client.gui.WorldFeaturesScreen.creating(mc.screen));
             // every item of the creative tab on a flat colour, for the guide site's icons (IconSheetScreen)
             // iconsheet [list] <page> [green]
             case "iconsheet" -> {
@@ -628,6 +663,10 @@ public final class AgentInput {
             yaw = (float) (turnFrom[0] + (turnTo[0] - turnFrom[0]) * k);
             pitch = (float) (turnFrom[1] + (turnTo[1] - turnFrom[1]) * k);
         } else {
+            if (orbit != null && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                event.setYaw(event.getYaw() + orbit[0]);
+                event.setPitch(orbit[1]);
+            }
             return;
         }
         aim(mc.player, yaw, pitch);
@@ -697,6 +736,9 @@ public final class AgentInput {
      * unrun (written to agent_output as failed, skipped), and a wait or botwait under way ends. Before, a "now" sent
      * behind a botwait waited for the very jobs it was meant to replace.
      */
+    /** Whether the input's calls open with a #batch line (tools/mcwin.ps1 writes one): read once one is seen. */
+    private static boolean batches;
+
     private static void jumpToNow(Path dir) {
         Path file = dir.resolve("agent_input.txt");
         if (readOffset < 0 || !Files.exists(file)) {
@@ -725,7 +767,7 @@ public final class AgentInput {
         } catch (IOException e) {
             return;
         }
-        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines);
+        int at = dev.nookworks.dev.bot.BotRules.jumpTo(lines, batches);
         if (at < 0 || at == 0 && waitTicks == 0 && botWait == 0) {
             return;
         }

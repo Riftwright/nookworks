@@ -13,7 +13,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "nookworks:noodle_maker"
+          "name": "nookworks:noodle_maker",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_name"
+              ]
+            }
+          ]
         }
       ]
     }

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "east=false,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/kilim_0"
+    },
+    "east=false,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/kilim_1"
+    },
+    "east=true,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/kilim_2"
+    },
+    "east=true,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/kilim_3"
+    },
+    "east=false,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/kilim_4"
+    },
+    "east=false,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/kilim_5"
+    },
+    "east=true,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/kilim_6"
+    },
+    "east=true,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/kilim_7"
+    },
+    "east=false,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/kilim_8"
+    },
+    "east=false,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/kilim_9"
+    },
+    "east=true,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/kilim_10"
+    },
+    "east=true,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/kilim_11"
+    },
+    "east=false,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/kilim_12"
+    },
+    "east=false,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/kilim_13"
+    },
+    "east=true,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/kilim_14"
+    },
+    "east=true,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/kilim_15"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/terracotta_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:terracotta_bed",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "nookworks:terracotta_bed",
+              "properties": {
+                "part": "head"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

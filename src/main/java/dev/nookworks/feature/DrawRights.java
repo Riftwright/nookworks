@@ -2,6 +2,7 @@ package dev.nookworks.feature;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  */
 public final class DrawRights {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Nookworks.MODID);
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Nookworks.MODID);
     /**
      * Who set down a vanilla dispenser (or dropper), as {@link #ownerOf} says: a block of no owner of ours that moves
      * liquid on its own (LiquidDispensing), asked about as them ({@link #mayReach}). Unset on one set down before 1.5.
@@ -194,7 +195,10 @@ public final class DrawRights {
 
     /**
      * Whoever sets one down owns it, as {@link #ownerOf} says (a player's placing, a wand's, a known player's Deployer) -
-     * not this mod's own asking.
+     * not this mod's own asking. Its item may carry another's name in the block's data (picked in creative with Ctrl held,
+     * or written by a command), and the block came up as that player's: their receivers took what it sent, and it asked
+     * their claims as them (found by Nook Technology, 2026-12-15). A block where none with data of its own stood is new
+     * there, so the name it came with is not kept; one changed where it stands - waxed, turned - keeps its owner.
      */
     @EventBusSubscriber(modid = Nookworks.MODID)
     static final class Placing {
@@ -205,16 +209,21 @@ public final class DrawRights {
             }
             UUID owner = ownerOf(event.getEntity());
             LevelAccessor level = event.getLevel();
-            if (owner != null && !level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof Owned owned && owned.owner() == null) {
+            boolean fresh = !event.getBlockSnapshot().getState().hasBlockEntity();
+            if (!level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof Owned owned
+                    && (fresh ? !Objects.equals(owner, owned.owner()) : owner != null && owned.owner() == null)) {
                 owned.setOwner(owner);
             }
             if (!level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof dev.nookworks.machine.MachineBlockEntity machine
                     && machine.takeRecovered()) {
                 ModAdvancements.quest(event.getEntity() instanceof net.minecraft.world.entity.player.Player player ? player : null, "moved_machine");
             }
-            if (owner != null && !level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof DispenserBlockEntity dispenser
-                    && !dispenser.hasData(PLACED_BY)) {
-                dispenser.setData(PLACED_BY, owner);
+            if (!level.isClientSide() && level.getBlockEntity(event.getPos()) instanceof DispenserBlockEntity dispenser) {
+                if (owner != null && (fresh || !dispenser.hasData(PLACED_BY))) {
+                    dispenser.setData(PLACED_BY, owner);
+                } else if (fresh && owner == null) {
+                    dispenser.removeData(PLACED_BY);
+                }
             }
         }
 

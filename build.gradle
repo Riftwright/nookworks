@@ -146,6 +146,11 @@ neoForge {
                 systemProperty 'mixin.debug.countInjections', 'true'
             }
             // -PagentWindow=1280x720 opens a bigger window, for listing screenshots; the default stays small.
+            // -PagentVision=HZ starts NookAI's eyes with the game (dev.nookworks.client.dev.vision.VisionStream):
+            // the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
+            if (project.hasProperty('agentVision')) {
+                systemProperty 'nookworks.vision', project.property('agentVision').toString()
+            }
             if (project.hasProperty('agentWindow')) {
                 def size = project.property('agentWindow').toString().split('x')
                 programArguments.addAll '--width', size[0], '--height', size[1]
@@ -212,6 +217,14 @@ neoForge {
             }
             if (project.hasProperty('repeatTests')) {
                 systemProperty 'nookworks.repeatTests', project.property('repeatTests').toString()
+            }
+            // -PmenuFuzzRounds=200 -PonlyTests=menu_fuzz_ clicks each screen at random for that many rounds (6 in the suite)
+            if (project.hasProperty('menuFuzzRounds')) {
+                systemProperty 'nookworks.menuFuzzRounds', project.property('menuFuzzRounds').toString()
+            }
+            // -PperfJfr (with -PonlyTests=perf_): a flight recording of the run, sampled every millisecond, into build/perf.jfr
+            if (project.hasProperty('perfJfr')) {
+                jvmArguments.add '-XX:StartFlightRecording:settings=profile,jdk.ExecutionSample#period=1ms,dumponexit=true,filename=' + project.file('build/perf.jfr').absolutePath
             }
         }
 

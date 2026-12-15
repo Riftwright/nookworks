@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -22,6 +21,7 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -42,6 +42,12 @@ public class WallSconceBlock extends WallTorchBlock {
     public WallSconceBlock(BlockBehaviour.Properties properties) {
         super(ParticleTypes.SMALL_FLAME, properties);
         this.registerDefaultState(this.defaultBlockState().setValue(SconceBlock.LIT, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override
@@ -75,8 +81,8 @@ public class WallSconceBlock extends WallTorchBlock {
     }
 
     /**
-     * A burning arrow lights it as it passes through: a sconce has nothing to hit (an arrow flies through it as through a
-     * torch), so the hit below never comes from one.
+     * A burning arrow lights it as it passes through its block; one that hits its body (it has had one since 1.12) lights
+     * it by the hit below.
      */
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {

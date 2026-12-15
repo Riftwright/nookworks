@@ -28,6 +28,12 @@ public interface ValueInput {
     /** As {@link #list}, or an empty list. */
     <T> TypedInputList<T> listOrEmpty(String name, Codec<T> codec);
 
+    /** The field as a list of objects (an element that is none left out), if it is a list. */
+    Optional<ValueInputList> childrenList(String name);
+
+    /** As {@link #childrenList}, or an empty list. */
+    ValueInputList childrenListOrEmpty(String name);
+
     boolean getBooleanOr(String name, boolean defaultValue);
 
     byte getByteOr(String name, byte defaultValue);
@@ -54,6 +60,13 @@ public interface ValueInput {
 
     /** The registries the codecs read against. */
     HolderLookup.Provider lookup();
+
+    /** A list of objects. */
+    interface ValueInputList extends Iterable<ValueInput> {
+        boolean isEmpty();
+
+        Stream<ValueInput> stream();
+    }
 
     /** A list of decoded values. */
     interface TypedInputList<T> extends Iterable<T> {

@@ -9,7 +9,6 @@ import dev.nookworks.mixin.CreativeModeTabAccessor;
 import dev.nookworks.poster.PosterItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
@@ -56,8 +55,12 @@ public final class ModCreativeTabs {
                             output.accept(ModWoods.DESK_ITEMS.get(wood).get());
                             output.accept(ModWoods.WALL_SHELF_ITEMS.get(wood).get());
                         });
+                        ModRugs.RUG_ITEMS.forEach(rug -> output.accept(rug.get()));
+                        ModRugs.PLAIN_ITEMS.forEach(carpet -> output.accept(carpet.get()));
+                        ModRugs.BED_ITEMS.forEach(bed -> output.accept(bed.get()));
                         output.accept(ModItems.SCONCE.get());
                         output.accept(ModItems.OIL_LAMP.get());
+                        output.accept(ModItems.GAS_LAMP.get());
                         output.accept(ModItems.BOOKEND.get());
                         output.accept(ModItems.STANDING_MIRROR.get());
                         output.accept(ModItems.UNLIT_LANTERN.get());
@@ -114,6 +117,11 @@ public final class ModCreativeTabs {
                         output.accept(ModCooking.KITCHEN_TAP_ITEM.get());
                         output.accept(ModItems.WINE_GLASS.get());
                         output.accept(ModItems.MUG.get());
+                        // a cut flower of each flower, to stand in the glasses, mugs and bottles beside them
+                        parameters.holders().lookupOrThrow(net.minecraft.core.registries.Registries.ITEM)
+                                .get(net.minecraft.tags.ItemTags.FLOWERS)
+                                .ifPresent(flowers -> flowers.forEach(flower -> output.accept(dev.nookworks.decor.CutFlowers.of(flower.value()))));
+                        output.accept(ModItems.DEAD_TWIG.get());
                         output.accept(ModVentilation.RANGE_HOOD_ITEM.get());
                         output.accept(ModVentilation.VENT_FAN_ITEM.get());
                         output.accept(ModVentilation.DUCT_ITEM.get());
@@ -191,6 +199,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.VELARIUM_CHESTPLATE.get());
                         output.accept(ModItems.VELARIUM_LEGGINGS.get());
                         output.accept(ModItems.VELARIUM_BOOTS.get());
+                        output.accept(ModItems.VELARIUM_HORSE_ARMOR.get());
                         output.accept(ModItems.WRENCH.get());
                         output.accept(ModItems.BUILDING_WAND.get());
                         output.accept(ModItems.REINFORCED_BUILDING_WAND.get());

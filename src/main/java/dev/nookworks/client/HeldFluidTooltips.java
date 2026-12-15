@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * What a broken machine's item still holds (its power, and its mercury, oil, fuel or water; a Stirring Tank's caustic
- * soda already taken in), and an Oil Lamp's oil, under its name.
+ * soda already taken in), an Oil Lamp's oil, and what a glass or mug taken up from a table holds, under its name.
  */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class HeldFluidTooltips {
@@ -45,6 +45,12 @@ public final class HeldFluidTooltips {
         if (brews != null && brews > 0) {
             event.getToolTip().add(Math.min(at++, event.getToolTip().size()),
                     Component.translatable("tooltip.nookworks.brews_left", brews).withStyle(ChatFormatting.GRAY));
+        }
+        var poured = stack.get(ModDataComponents.POURED.get());
+        if (poured != null) {
+            event.getToolTip().add(Math.min(at++, event.getToolTip().size()),
+                    Component.translatable("tooltip.nookworks.poured", poured.value().getFluidType().getDescription())
+                            .withStyle(ChatFormatting.GRAY));
         }
         var held = stack.get(ModDataComponents.HELD_FLUIDS.get());
         if (held == null) {

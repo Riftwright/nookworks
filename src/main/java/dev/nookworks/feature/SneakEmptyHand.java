@@ -7,6 +7,7 @@ import dev.nookworks.cooking.IronPotBlock;
 import dev.nookworks.cooking.NukadokoBlock;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.crop.RicePolisherBlock;
+import dev.nookworks.decor.TablewareBlock;
 import dev.nookworks.oil.OilPressBlock;
 import net.neoforged.neoforge.common.util.TriState;
 import net.minecraft.world.InteractionHand;
@@ -18,7 +19,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * Sneaking with an empty hand is how the kitchen and the hand machines give things back: the last ingredient out of an
- * Iron Pot, everything off a Grill or a Plate or out of a Nukadoko, a Tray lifted with what is on it, what a Hand Quern,
+ * Iron Pot, everything off a Grill or a Plate or out of a Nukadoko, a Tray lifted with what is on it, a Wine Glass or a
+ * Mug (or an add-on's vessel) taken up with what is in it, what a Hand Quern,
  * Noodle Maker, Rice Polisher or Oil Press has made. Vanilla skips a block's use for a sneaking player with anything in either hand - so a shield or a
  * torch held in the other hand, as everyone does, made all of these do nothing. With the main hand empty, the click
  * goes to these blocks whatever the other hand holds.
@@ -40,7 +42,7 @@ public final class SneakEmptyHand {
         return block instanceof IronPotBlock || block instanceof GrillBlock
                 || block instanceof TrayBlock || block instanceof dev.nookworks.cooking.PlateBlock || block instanceof NukadokoBlock
                 || block instanceof HandMachineBlock || block instanceof RicePolisherBlock
-                || block instanceof OilPressBlock;
+                || block instanceof OilPressBlock || block instanceof TablewareBlock;
     }
 
     private SneakEmptyHand() {}

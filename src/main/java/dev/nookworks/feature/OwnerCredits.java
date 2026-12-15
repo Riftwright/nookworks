@@ -40,9 +40,10 @@ import org.jspecify.annotations.Nullable;
  * player).
  * <p>
  * Kept while they are away: every statistic in full; every advancement's criterion once; and of the events, what can
- * still earn something - each different job once (the machine, the recipe and the kinds of thing in and out), up to
- * {@link #MOST_JOBS}; the most machines one Motor turned at once; and each network seen that no other seen beats, up to
- * {@link #MOST_NETWORKS}.
+ * still earn something - each different job once (the machine, the recipe and the kinds of thing used up; with every
+ * kind of thing such a job made, so a Sifter's varying finds are one job to each thing sifted and not one to each list
+ * of finds, which took every place from the owner's other machines), up to {@link #MOST_JOBS}; the most machines one
+ * Motor turned at once; and each network seen that no other seen beats, up to {@link #MOST_NETWORKS}.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class OwnerCredits {
@@ -106,7 +107,18 @@ public final class OwnerCredits {
             return;
         }
         Owed owed = Pending.of(level.getServer()).owed(owner);
-        if (owed.jobs.size() < MOST_JOBS && owed.jobs.stream().noneMatch(kept -> kept.sameAs(job))) {
+        for (int i = 0; i < owed.jobs.size(); i++) {
+            QuestTriggers.Job kept = owed.jobs.get(i);
+            if (kept.sameAs(job)) { // the same work: one job kept, with every kind of thing it has made
+                QuestTriggers.Job both = kept.withMade(job);
+                if (both != kept) {
+                    owed.jobs.set(i, both);
+                    Pending.of(level.getServer()).setDirty();
+                }
+                return;
+            }
+        }
+        if (owed.jobs.size() < MOST_JOBS) {
             owed.jobs.add(job);
             Pending.of(level.getServer()).setDirty();
         }
@@ -177,6 +189,12 @@ public final class OwnerCredits {
         for (QuestTriggers.Network network : owed.networks) {
             QuestTriggers.POWER_NETWORK.get().trigger(player, network);
         }
+    }
+
+    /** The jobs kept for {@code owner} now. For tests. */
+    public static List<QuestTriggers.Job> keptJobs(MinecraftServer server, UUID owner) {
+        Owed owed = Pending.of(server).byOwner.get(owner);
+        return owed == null ? List.of() : List.copyOf(owed.jobs);
     }
 
     /** Whether anything is kept for {@code owner}. For tests. */

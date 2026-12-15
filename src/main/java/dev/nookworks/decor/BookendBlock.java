@@ -6,6 +6,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -327,6 +328,9 @@ public class BookendBlock extends BaseEntityBlock implements RemovalHooks {
                 || books.count() == 0
                 || !level.isClientSide() && !mayChange(level, pos, end, player)) {
             return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide()) {
             ItemStack taken = books.take();

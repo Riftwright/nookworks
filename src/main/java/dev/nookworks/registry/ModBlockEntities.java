@@ -165,8 +165,16 @@ public final class ModBlockEntities {
                     ModBlocks.BOOK_ROW.get()));
     public static final Supplier<BlockEntityType<dev.nookworks.decor.StandingMirrorBlockEntity>> STANDING_MIRROR = BLOCK_ENTITY_TYPES.register(
             "standing_mirror", () -> BlockEntityTypeOf.create(dev.nookworks.decor.StandingMirrorBlockEntity::new, ModBlocks.STANDING_MIRROR.get()));
+    /** The empty one in the upper half of a two-block block whose own is the lower half's (dev.nookworks.block.entity.UpperHalfBlockEntity). */
+    public static final Supplier<BlockEntityType<dev.nookworks.block.entity.UpperHalfBlockEntity>> UPPER_HALF = BLOCK_ENTITY_TYPES.register(
+            "upper_half", () -> BlockEntityTypeOf.create(dev.nookworks.block.entity.UpperHalfBlockEntity::new, ModBlocks.STANDING_MIRROR.get(),
+                    ModTravel.IF_MIRROR.get(), ModTravel.DAEMON_DOOR.get(), ModRecycling.RECYCLER.get()));
     public static final Supplier<BlockEntityType<PlacedBottlesBlockEntity>> PLACED_BOTTLES = BLOCK_ENTITY_TYPES.register(
             "placed_bottles", () -> BlockEntityTypeOf.create(PlacedBottlesBlockEntity::new, ModBlocks.PLACED_BOTTLES.get()));
+    /** The flowers standing in wine glasses and mugs (dev.nookworks.decor.TablewareBlockEntity). */
+    public static final Supplier<BlockEntityType<dev.nookworks.decor.TablewareBlockEntity>> TABLEWARE = BLOCK_ENTITY_TYPES.register(
+            "tableware", () -> BlockEntityTypeOf.create(dev.nookworks.decor.TablewareBlockEntity::new, ModBlocks.WINE_GLASS.get(),
+                    ModBlocks.MUG.get()));
     public static final Supplier<BlockEntityType<TrayBlockEntity>> TRAY = BLOCK_ENTITY_TYPES.register(
             "wooden_tray", () -> BlockEntityTypeOf.create(TrayBlockEntity::new, ModKitchen.WOODEN_TRAY.get()));
     public static final Supplier<BlockEntityType<PlateBlockEntity>> PLATE = BLOCK_ENTITY_TYPES.register(

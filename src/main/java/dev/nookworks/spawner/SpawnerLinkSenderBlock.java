@@ -21,7 +21,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -174,7 +173,7 @@ public class SpawnerLinkSenderBlock extends Block implements RemovalHooks, Entit
             stack.set(ModDataComponents.SPAWNER_LINK.get(), GlobalPos.of(level.dimension(), pos));
             stack.set(ModDataComponents.SPAWNER_LINK_STAMP.get(), sender == null ? 0L : sender.stamp());
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
-            player.displayClientMessage(Component.translatable("message.nookworks.spawner_link.paired", pos.getX(), pos.getY(), pos.getZ()), true);
+            player.displayClientMessage(Component.translatable("message.nookworks.spawner_link.paired"), true);
         }
         return ItemInteractionResult.SUCCESS;
     }

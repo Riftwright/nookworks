@@ -932,6 +932,15 @@
       }
     ]
   },
+  "block.gas_lamp.turn": {
+    "subtitle": "subtitles.nookworks.block.gas_lamp.turn",
+    "sounds": [
+      {
+        "name": "nookworks:block.kitchen_tap.turn",
+        "type": "event"
+      }
+    ]
+  },
   "block.kitchen_tap.pour": {
     "subtitle": "subtitles.nookworks.block.kitchen_tap.pour",
     "sounds": [

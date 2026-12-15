@@ -37,15 +37,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.nookworks.port.transfer.Capabilities;
+import dev.nookworks.port.transfer.ResourceHandler;
 import dev.nookworks.port.transfer.ItemAccess;
 import dev.nookworks.port.transfer.FluidResource;
 import dev.nookworks.port.transfer.FluidUtil;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import dev.nookworks.block.BodyShapes;
 import net.minecraft.world.ItemInteractionResult;
 import dev.nookworks.port.core.ItemInteractions;
 import dev.nookworks.port.core.BlockRemoval;
@@ -55,11 +55,15 @@ import dev.nookworks.port.core.BlockCodecs;
 
 /**
  * Copper Tank (see {@link CopperTankBlockEntity}): a banded copper vessel on a frame plinth, its sight glasses
- * showing what is in it. A bucket or a bottle of water, oil, biodiesel, methanol or wood vinegar pours in; an empty one draws out.
+ * showing what is in it. A bucket or a bottle of water, oil, biodiesel, methanol or wood vinegar pours in; an empty one
+ * draws out - at a tank of a column ({@link CopperTankColumn}), into and out of the column, as a pipe there does.
  */
 public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
-    /** The plinth, and the vessel on it (tools/gen_machine_models.py). */
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(1, 3, 1, 15, 16, 15));
+    /**
+     * What the tank supports, as its shape was until 1.12: the plinth and a square vessel on it. Its shape now follows the
+     * round vessel ({@link BodyShapes#COPPER_TANK}).
+     */
+    private static final VoxelShape SUPPORT = Shapes.or(Block.box(0, 0, 0, 16, 3, 16), Block.box(1, 3, 1, 15, 16, 15));
 
     public CopperTankBlock(Properties properties) {
         super(properties);
@@ -109,7 +113,12 @@ public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return BodyShapes.COPPER_TANK;
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return SUPPORT;
     }
 
     @Override
@@ -127,6 +136,7 @@ public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
             return ItemInteractions.of(Clicks.REFUSED);
         }
         Fluid poured = bottleOf(stack);
+        ResourceHandler<FluidResource> whole = tank.whole(); // the column it stands in, or itself
         if (level.isClientSide() && (poured != null || stack.is(Items.GLASS_BOTTLE)
                 || ItemAccess.forPlayerInteraction(player, hand).getCapability(Capabilities.Fluid.ITEM) != null)) {
             // The client does not know what the tank holds: the click ends here and the server decides. Had it gone
@@ -136,7 +146,7 @@ public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
         // a bottle: a quarter of a bucket in or out
         if (poured != null) {
             if (!level.isClientSide()) {
-                if (Move.insertExactly(tank.fluidHandler(), FluidResource.of(poured), OilFluids.BOTTLE)) {
+                if (Move.insertExactly(whole, FluidResource.of(poured), OilFluids.BOTTLE)) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                     level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.0F);
                 } else {
@@ -147,19 +157,19 @@ public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
             return ItemInteractionResult.SUCCESS;
         }
         if (stack.is(Items.GLASS_BOTTLE)) {
-            ItemStack filled = filledBottle(tank.resource().getFluid());
-            if (tank.amount() < OilFluids.BOTTLE || filled.isEmpty()) {
+            ItemStack filled = filledBottle(whole.getResource(0).getFluid());
+            if (whole.getAmountAsLong(0) < OilFluids.BOTTLE || filled.isEmpty()) {
                 player.displayClientMessage(Component.translatable("message.nookworks.copper_tank.too_little"), true);
                 return ItemInteractions.of(Clicks.REFUSED);
             }
-            if (!level.isClientSide() && Move.extractExactly(tank.fluidHandler(), tank.resource(), OilFluids.BOTTLE)) {
+            if (!level.isClientSide() && Move.extractExactly(whole, whole.getResource(0), OilFluids.BOTTLE)) {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
                 level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return ItemInteractionResult.SUCCESS;
         }
         // a bucket, or anything else that holds fluid: the fluid item capability, as any tank takes it
-        if (FluidUtil.interactWithFluidHandler(player, hand, pos, tank.fluidHandler(), null)) {
+        if (FluidUtil.interactWithFluidHandler(player, hand, pos, whole, null)) {
             return ItemInteractionResult.SUCCESS;
         }
         var held = ItemAccess.forPlayerInteraction(player, hand).getCapability(Capabilities.Fluid.ITEM);
@@ -208,11 +218,26 @@ public class CopperTankBlock extends BaseEntityBlock implements RemovalHooks {
         return Bottles.filled(fluid);
     }
 
-    /** Comparators reading it through a block hear that it is gone, as with vanilla's containers. */
+    /**
+     * Comparators reading it through a block hear that it is gone, as with vanilla's containers; and the pipes at the
+     * tanks over and under it ask again, as when one is set down ({@link CopperTankBlockEntity#onLoad}): one left alone
+     * is handed its own tank once more.
+     */
     @Override
     public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         // PORT: vanilla's part of affectNeighborsAfterRemoval runs in 1.21.1's super.onRemove
         Containers.updateNeighboursAfterDestroy(state, level, pos);
+        CopperTankColumn.neighboursAskAgain(level, pos);
+        CopperTankColumn.comparatorsAlong(level, pos);
+    }
+
+    /** Set down on or under other tanks: the comparators at the column it joins read again ({@link CopperTankColumn#comparatorsAlong}). */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide() && !oldState.is(this)) {
+            CopperTankColumn.comparatorsAlong(level, pos);
+        }
     }
 
     @Override

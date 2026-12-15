@@ -1,5 +1,6 @@
 package dev.nookworks.travel;
 
+import dev.nookworks.menu.DataMenuProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
@@ -13,9 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -114,11 +113,17 @@ public class DaemonPanelBlock extends HorizontalDirectionalBlock {
                         : Component.translatable("message.nookworks.destination_panel.leads_home", DaemonDestinations.name(home.dimension())), true);
             } else {
                 List<ResourceKey<Level>> choices = DaemonDestinations.choices(serverPlayer, server.dimension());
-                serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos),
-                        this.getName()), buf -> DaemonPanelMenu.write(buf, choices));
+                serverPlayer.openMenu(new DataMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos, serverPlayer.serverLevel()),
+                        this.getName(), buf -> DaemonPanelMenu.write(buf, choices)));
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Whether the door beside {@code panel} stands where its wall is not whole: full blocks all round its doorway are what makes it a gate. */
+    static boolean gap(ServerLevel level, BlockPos panel) {
+        BlockPos door = door(level, panel);
+        return door != null && !DaemonDoorBlock.framed(level, door, level.getBlockState(door).getValue(DaemonDoorBlock.FACING));
     }
 
     /** The Dock-a-Daemon Door this panel is beside (its lower half), the nearest if more stand near; or null. */

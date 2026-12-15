@@ -47,7 +47,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import dev.nookworks.port.render.RegisterConditionalItemModelPropertyEvent;
 import dev.nookworks.port.render.RegisterSpecialModelRendererEvent;
 import dev.nookworks.port.render.FluidTintSource;
-import dev.nookworks.client.gui.NookworksSettingsScreen;
+import dev.nookworks.client.gui.NookworksConfigScreen;
 import dev.nookworks.client.gui.WorldFeaturesScreen;
 import dev.nookworks.feature.WorldPartsEditing;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -108,11 +108,13 @@ public class NookworksClient {
                 }
             }
         };
+        // carpets laid under things: a chunk's list arriving draws its sections again
+        dev.nookworks.client.CarpetUnderlayClient.install();
         // lodestones' names: the box to rename one, and another world's names forgotten on leaving
         LodestoneNames.editor = pos -> Minecraft.getInstance().setScreen(new LodestoneNameScreen(pos));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> LodestoneNames.clientForget());
         // Mods > Nookworks > Config: the configs (labels from nookworks.configuration.* lang keys) and, in a world, its parts
-        container.registerExtensionPoint(IConfigScreenFactory.class, NookworksSettingsScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class, NookworksConfigScreen::new);
         WorldPartsEditing.shown = view -> {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.setScreen(WorldFeaturesScreen.playing(minecraft.screen, view,

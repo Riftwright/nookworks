@@ -6,11 +6,14 @@ import java.util.List;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 
+import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
 import dev.nookworks.port.storage.ProblemReporter;
@@ -18,6 +21,7 @@ import net.minecraft.util.RandomSource;
 import dev.nookworks.port.storage.ContainerHelper;
 import dev.nookworks.port.core.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,7 +36,7 @@ import dev.nookworks.port.storage.ValueIO;
  * written book its pages), and each as it fell: turned, and set off from the block's middle. The client is sent the
  * books and how they lie, to draw them.
  */
-public class PlacedBooksBlockEntity extends BlockEntity implements PreRemoveSideEffects {
+public class PlacedBooksBlockEntity extends BlockEntity implements PreRemoveSideEffects, Readout {
     /** How far a book may lie off the middle, in pixels, either way. */
     public static final float REACH = 1.5F;
     /** How far a book laid down now lies off the middle at most, in pixels: its weight over the pile's foot. */
@@ -75,6 +79,20 @@ public class PlacedBooksBlockEntity extends BlockEntity implements PreRemoveSide
             n++;
         }
         return n;
+    }
+
+    /**
+     * A written book, and one named at an anvil, by its name, the top one first: lying there it shows only its cover, and a diary left out to be
+     * found read as "Book" (a player walked past one, 2026-12-14). Plain and enchanted books say nothing.
+     */
+    @Override
+    public void readout(java.util.function.Consumer<Component> lines) {
+        for (int place = this.count() - 1; place >= 0; place--) {
+            ItemStack book = this.books.get(place);
+            if (book.is(Items.WRITTEN_BOOK) || book.has(DataComponents.CUSTOM_NAME)) {
+                lines.accept(book.getHoverName());
+            }
+        }
     }
 
     /**

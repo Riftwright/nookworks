@@ -46,14 +46,14 @@ public final class TapStream extends AbstractTickableSoundInstance {
     /** Dying away, to stop when it is silent. */
     private boolean leaving;
 
-    private TapStream(Level level, BlockPos pos, Fluid fluid) {
+    private TapStream(Level level, BlockPos pos, Fluid fluid, int fell) {
         super(ModSounds.KITCHEN_TAP_POUR.get(), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
         this.level = level;
         this.pos = pos;
         this.looping = true;
         this.delay = 0;
         this.x = pos.getX() + 0.5;
-        this.y = pos.getY() + 0.1; // where the stream lands, more than where it leaves
+        this.y = pos.getY() + 0.1 - fell; // where the stream lands, more than where it leaves - a block lower across air
         this.z = pos.getZ() + 0.5;
         this.volume = 0.0F; // faded in from nothing (canStartSilent)
         this.pitch = pitchOf(fluid);
@@ -84,8 +84,11 @@ public final class TapStream extends AbstractTickableSoundInstance {
         return true;
     }
 
-    /** From a tap's client tick: its stream's sound started, if it pours and the player is near. */
-    public static void keep(Level level, BlockPos pos, BlockState state, Fluid fluid) {
+    /**
+     * From a tap's client tick: its stream's sound started, if it pours and the player is near - heard where it lands,
+     * {@code fell} blocks of air under the spout's block.
+     */
+    public static void keep(Level level, BlockPos pos, BlockState state, Fluid fluid, int fell) {
         if (!pours(state) || fluid == Fluids.EMPTY) {
             return;
         }
@@ -109,7 +112,7 @@ public final class TapStream extends AbstractTickableSoundInstance {
         }
         TRIED.keySet().removeIf(other -> !PLAYING.containsKey(other) && !other.equals(pos));
         TRIED.put(pos.immutable(), now);
-        TapStream stream = new TapStream(level, pos.immutable(), fluid);
+        TapStream stream = new TapStream(level, pos.immutable(), fluid, fell);
         PLAYING.put(stream.pos, stream);
         mc.getSoundManager().play(stream);
     }

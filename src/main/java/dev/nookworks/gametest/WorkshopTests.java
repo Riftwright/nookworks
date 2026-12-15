@@ -46,9 +46,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.VillagerTrades;
@@ -92,6 +90,7 @@ final class WorkshopTests {
         NookworksGameTests.test("smoke_goes_up_through_a_flue_in_the_roof", WorkshopTests::smokeThroughFlue);
         NookworksGameTests.test("smoke_goes_in_only_at_a_mouth", WorkshopTests::smokeOnlyAtAMouth);
         NookworksGameTests.test("smoke_ducts_and_chimneys_parted_with_the_wrench", WorkshopTests::ductsPartedWithTheWrench);
+        NookworksGameTests.test("smoke_ducts_join_only_what_the_duct_joins_tag_names", WorkshopTests::ductJoinsTag);
         NookworksGameTests.test("motor_shows_a_socket_where_a_cable_joins_its_side", WorkshopTests::motorSockets);
         NookworksGameTests.test("motor_set_down_points_its_shaft_at_what_it_drives", WorkshopTests::motorShaftWay);
     }
@@ -597,7 +596,7 @@ final class WorkshopTests {
         helper.setBlock(pot.above(3), ModVentilation.BRICK_FLUE.get());
         helper.setBlock(pot.above(4), ModVentilation.STONE_BRICK_CHIMNEY.get());
         helper.setBlock(pot.above(5), ModVentilation.STONE_BRICK_CHIMNEY.get());
-        BlockPos other = new BlockPos(6, 2, 2);
+        BlockPos other = new BlockPos(5, 2, 2); // the duct set beside its flue inside the arena (7 by 7), not at x 7 in the gap
         helper.setBlock(other, ModCooking.IRON_POT.get());
         helper.setBlock(other.above(2), ModVentilation.RANGE_HOOD.get());
         helper.setBlock(other.above(3), ModVentilation.DUCT.get());
@@ -627,6 +626,29 @@ final class WorkshopTests {
         BlockPos flue = helper.absolutePos(other.above(4));
         var sideways = new Ventilation.Intake(flue.west(), Vec3.atCenterOf(flue.west()), flue, Direction.EAST);
         check(helper, Ventilation.outlets(level, sideways).isEmpty(), "nor does a fan blowing into its side send smoke up it");
+        helper.succeed();
+    }
+
+    /**
+     * {@code #nookworks:duct_joins}, for add-ons (nookTechnology's Lime Kiln and the Stirring Tank): it loads, and a duct
+     * joins a Stirring Tank exactly when the tag holds it - in Nookworks alone (empty) the duct beside it stays apart, as
+     * before. What an add-on puts in it a duct joins on any face; the add-on's own GameTest sees its kiln joined.
+     */
+    private static void ductJoinsTag(GameTestHelper helper) {
+        var named = helper.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK).get(DuctBlock.JOINS);
+        check(helper, named.isPresent(), "the tag loads");
+        BlockPos tank = new BlockPos(1, 2, 1);
+        BlockPos duct = tank.east();
+        helper.setBlock(tank, ModBlocks.STIRRING_TANK.get());
+        helper.setBlock(duct, ModVentilation.DUCT.get());
+        BlockPos at = helper.absolutePos(duct);
+        ServerLevel level = helper.getLevel();
+        level.setBlock(at, Block.updateFromNeighbourShapes(level.getBlockState(at), level, at), 3);
+        BlockState tankState = helper.getBlockState(tank);
+        check(helper, tankState.is(DuctBlock.JOINS) == DuctBlock.joins(tankState, Direction.WEST),
+                "a duct joins the Stirring Tank exactly when the tag holds it");
+        check(helper, tankState.is(DuctBlock.JOINS) || !DuctBlock.connections(helper.getBlockState(duct)).contains(Direction.WEST),
+                "with no add-on filling the tag, the duct beside the tank stays apart from it");
         helper.succeed();
     }
 

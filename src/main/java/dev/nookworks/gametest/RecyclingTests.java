@@ -28,7 +28,6 @@ import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -71,6 +70,7 @@ final class RecyclingTests {
 
     static void register() {
         test("compressor_packs_nine_into_one", RecyclingTests::compressorPacksNine);
+        test("scrap_is_waxed_at_the_crafting_table", RecyclingTests::waxedAtTheTable);
         test("compressor_waits_for_nine", 400, RecyclingTests::compressorWaitsForNine);
         test("compressor_takes_other_kinds_beside_a_few_waiting", 400, RecyclingTests::compressorFourKinds);
         test("recycler_takes_nookworks_metal_things", RecyclingTests::recyclerTakesOurs);
@@ -102,6 +102,23 @@ final class RecyclingTests {
         var energy = machine.energy();
         energy.set((int) energy.getCapacityAsLong());
         return machine;
+    }
+
+    /** Every bale and bare sheet a honeycomb waxes in the world is waxed with one at the crafting table, as vanilla's copper. */
+    private static void waxedAtTheTable(GameTestHelper helper) {
+        int waxed = 0;
+        for (String thing : List.of("scrap_bale", "corrugated_sheet")) {
+            for (String age : List.of("", "exposed_", "weathered_", "oxidized_")) {
+                List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+                grid.set(0, new ItemStack(BuiltInRegistries.ITEM.get(Nookworks.id(age + thing))));
+                grid.set(4, new ItemStack(Items.HONEYCOMB));
+                ItemStack made = MercuryTests.craft(helper, grid);
+                check(helper, made.is(BuiltInRegistries.ITEM.get(Nookworks.id("waxed_" + age + thing))) && made.getCount() == 1, age + thing + " waxed: " + made);
+                waxed++;
+            }
+        }
+        check(helper, waxed == 8, "all eight: " + waxed);
+        helper.succeed();
     }
 
     /** Eighteen iron nuggets in: two ingots out, below. */
@@ -276,7 +293,7 @@ final class RecyclingTests {
         check(helper, helper.getBlockState(b.above()).isAir(), "breaking the body should take the intake with it");
         helper.succeedWhen(() -> {
             int dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8),
+                    RopeTests.near(helper),
                     e -> e.getItem().is(ModRecycling.RECYCLER_ITEM.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, dropped == 2, "each Recycler should drop itself once, dropped " + dropped);
         });
@@ -284,7 +301,7 @@ final class RecyclingTests {
 
     private static int droppedRecyclers(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(8),
+                RopeTests.near(helper),
                 e -> e.getItem().is(ModRecycling.RECYCLER_ITEM.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
     }
 

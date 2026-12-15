@@ -8,7 +8,6 @@ import dev.nookworks.block.entity.NestedTimerBlockEntity;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.menu.NestedTimerMenu;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -78,7 +77,7 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
     }
 
     private Component status() {
-        return this.overflow() ? Component.translatable(K + "status.overflow")
+        return this.overflow() ? Component.translatable(K + "status.overflow.short") // the one warning here: never cut off (2026-12-14)
                 : Component.translatable(K + (this.menu.held() ? "status.held" : "status.running"));
     }
 
@@ -103,8 +102,9 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
                     mouseX, mouseY);
             return;
         }
-        if (this.statusCut && this.isHovering(7, STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(this.font, List.of(this.status()), Optional.empty(), mouseX, mouseY);
+        if ((this.statusCut || this.overflow()) && this.isHovering(7, STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
+            graphics.setTooltipForNextFrame(this.font, List.of(this.overflow() ? Component.translatable(K + "status.overflow") : this.status()),
+                    Optional.empty(), mouseX, mouseY);
             return;
         }
         super.extractTooltip(graphics, mouseX, mouseY);

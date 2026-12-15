@@ -55,6 +55,34 @@ public final class Ways {
         this.ways.remove(name);
     }
 
+    private java.util.@Nullable Set<BlockPos> room;
+    private int roomOf = -1;
+
+    /**
+     * Whether a cell is in the room of one of its ways: a cell its feet went through, or one of the two over it (the head,
+     * and the head's room on a step down). What stands there now - a seal it set down, gravel fallen in - is in its way
+     * out: in solo trial 1 (2026-12-09) the seals of the hall it dug next shut the stair it came down, and no order got
+     * it out.
+     */
+    public boolean onWay(BlockPos p) {
+        int n = 0;
+        for (List<BlockPos> cells : this.ways.values()) {
+            n += cells.size();
+        }
+        if (this.room == null || n != this.roomOf) {
+            this.roomOf = n;
+            this.room = new java.util.HashSet<>();
+            for (List<BlockPos> cells : this.ways.values()) {
+                for (BlockPos c : cells) {
+                    this.room.add(c);
+                    this.room.add(c.above());
+                    this.room.add(c.above(2));
+                }
+            }
+        }
+        return this.room.contains(p);
+    }
+
     public void clear() {
         this.ways.clear();
     }

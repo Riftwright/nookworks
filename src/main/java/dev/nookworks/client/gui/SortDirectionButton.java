@@ -9,7 +9,6 @@ import dev.nookworks.storage.SortOrder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import dev.nookworks.port.gui.InputWithModifiers;
 import dev.nookworks.port.gui.RenderPipelines;
@@ -62,8 +61,7 @@ public final class SortDirectionButton extends dev.nookworks.port.gui.PortButton
             Minecraft mc = Minecraft.getInstance();
             graphics.setTooltipForNextFrame(mc.font, List.of(this.getMessage().getVisualOrderText(),
                     Component.translatable(this.order.get().translationKey(this.reversed.getAsBoolean())).withStyle(ChatFormatting.GRAY)
-                            .getVisualOrderText(),
-                    Component.translatable("gui.nookworks.storage.direction.hint").withStyle(ChatFormatting.GRAY).getVisualOrderText()),
+                            .getVisualOrderText()),
                     mouseX, mouseY);
         }
     }

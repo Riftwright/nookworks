@@ -1,7 +1,6 @@
 package dev.nookworks.mobcapture;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -13,7 +12,6 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
-import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.barter.PiglinShelter;
 import dev.nookworks.feature.Permission;
@@ -319,7 +317,10 @@ public class MobBottleItem extends Item {
                 target.ejectPassengers();
                 target.stopRiding();
                 if (target instanceof Leashable leashed && leashed.isLeashed()) {
+                    // bottled as it is once the lead is off: on a lead a mob has a home by whatever holds it (vanilla
+                    // saves it), and let out elsewhere it kept to that place, or kept heading back to it, for good
                     leashed.dropLeash(true, true); // (26.3's dropLeash(): told to clients, the lead dropped)
+                    filled = filled(target);
                 }
                 if (target instanceof LivingEntity sleeper && sleeper.isSleeping()) {
                     sleeper.stopSleeping(); // its bed comes free, as it does when one dies in it
@@ -437,6 +438,8 @@ public class MobBottleItem extends Item {
         if (player == null || !player.hasInfiniteMaterials()) {
             stack.remove(ModDataComponents.CAPTURED_ENTITY.get());
             stack.remove(ModDataComponents.CAPTURED_DATA.get());
+            // and where it was bottled, as emptied() leaves one: kept, the empty bottle stacked with no bottle never used
+            stack.remove(ModDataComponents.BOTTLED_IN.get());
             stack.set(DataComponents.MAX_STACK_SIZE, stack.getPrototype().getOrDefault(DataComponents.MAX_STACK_SIZE, 1));
         }
         return InteractionResult.SUCCESS;
@@ -569,14 +572,15 @@ public class MobBottleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipLines, TooltipFlag flag) {
         Consumer<Component> builder = tooltipLines::add;
         // an add-on's stronger bottle says it takes a mob at any health (r21: it said both, half health and any)
-        builder.accept(Component.translatable(captured(stack) != null ? "tooltip.nookworks.mob_bottle.filled"
-                : takesAnyHealth(stack) ? "tooltip.nookworks.mob_bottle.empty.any_health" : "tooltip.nookworks.mob_bottle.empty")
-                .withStyle(ChatFormatting.GRAY));
+        if (captured(stack) == null) {
+            builder.accept(Component.translatable(takesAnyHealth(stack) ? "tooltip.nookworks.mob_bottle.empty.any_health"
+                    : "tooltip.nookworks.mob_bottle.empty").withStyle(ChatFormatting.GRAY));
+        }
         CompoundTag data = capturedData(stack);
         if (data == null) {
             return;
         }
-        // Who is in it: the name it was given, how it is, and for a villager what it does.
+        // What tells one bottle of a kind from another: the name it was given, what a villager does, a young one.
         var registries = context.registries();
         if (registries != null && data.contains("CustomName")) {
             ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE),
@@ -598,8 +602,6 @@ public class MobBottleItem extends Item {
         if (Nbt.getIntOr(data, "Age", 0) < 0) {
             builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.baby").withStyle(ChatFormatting.GRAY));
         }
-        Nbt.getFloat(data, "Health").ifPresent(health -> builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.health",
-                Decimals.fixed(health, 1)).withStyle(ChatFormatting.GRAY)));
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();

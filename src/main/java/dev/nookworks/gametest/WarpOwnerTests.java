@@ -26,6 +26,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -169,6 +170,14 @@ final class WarpOwnerTests {
                 "a receiver of one's own says so");
         check(helper, says(level, helper.getBlockEntity(theirs, HorizontalItemWarpReceiverBlockEntity.class), player).equals("message.nookworks.horizontal_item_warp.theirs"),
                 "someone else's says it takes from their senders only");
+        // and what a sender does: what goes in, and with something in it and nobody on its line, that it has nowhere to send it
+        check(helper, sender.says(level).equals(Component.translatable("message.nookworks.item_warp.sender")), "a sender says what it sends");
+        BlockPos alone = new BlockPos(0, 4, 0);
+        placeHorizontalWarp(helper, ModBlocks.HORIZONTAL_ITEM_WARP_SENDER.get(), alone, Direction.EAST);
+        var lone = helper.getBlockEntity(alone, HorizontalItemWarpSenderBlockEntity.class);
+        lone.setOwner(UUID.randomUUID()); // of nobody with a receiver, in this test or the next one over
+        lone.setItem(0, new ItemStack(Items.STONE));
+        check(helper, lone.says(level).equals(Component.translatable("message.nookworks.item_warp.no_receiver")), "one with no receiver on its line says so");
         sender.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
         helper.succeedWhen(() -> {
             check(helper, countIn(helper.getBlockEntity(mine.east(), ChestBlockEntity.class), Items.IRON_INGOT) == 5,

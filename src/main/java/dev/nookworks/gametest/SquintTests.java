@@ -25,6 +25,7 @@ final class SquintTests {
         test("squinting_arithmetic", SquintTests::arithmetic);
         test("squint_stands_aside_for_another_zoom_on_its_key", SquintTests::zoomClash);
         test("squint_stands_aside_only_for_held_things_named_for_it", SquintTests::heldThings);
+        test("squint_leaves_a_raised_shield_where_it_guards", SquintTests::handAtWork);
     }
 
     /** Off to begin with; on and off at the player's word; not saved with the player (nor so carried through death). */
@@ -98,6 +99,23 @@ final class SquintTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
         Squinting.set(player, true);
         check(helper, Squinting.of(player), "a bow in hand: the player's word is still taken");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    /** The off hand goes up to the brow with what it holds, but not while that is in use: a shield raised. The main hand's work is its own. */
+    private static void handAtWork(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        check(helper, !Squinting.handAtWork(player), "empty hands");
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_APPLE));
+        check(helper, !Squinting.handAtWork(player), "a shield only held goes up with the hand");
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        check(helper, player.isUsingItem() && Squinting.handAtWork(player), "raised, it stays where it guards");
+        player.stopUsingItem();
+        check(helper, !Squinting.handAtWork(player), "lowered: free again");
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        check(helper, player.isUsingItem() && !Squinting.handAtWork(player), "the main hand eats: the off hand is free");
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
     }

@@ -14,10 +14,8 @@ import dev.nookworks.rope.RopeKnotEntity;
 import dev.nookworks.rope.ThinChainItem;
 import dev.nookworks.rope.TiedLoadEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.syncher.EntityDataSerializer;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.food.FoodProperties;
@@ -106,7 +104,7 @@ public final class ModRope {
      */
     public static final DeferredBlock<dev.nookworks.block.WindChimeBlock> WIND_CHIME_BLOCK = ModBlocks.BLOCKS.registerBlock("wind_chime",
             dev.nookworks.block.WindChimeBlock::new, Props.block(p -> p.mapColor(MapColor.WOOD).strength(0.3F).sound(SoundType.BAMBOO_WOOD)
-                    .noCollission().noOcclusion().pushReaction(PushReaction.DESTROY)));
+                    .noOcclusion().pushReaction(PushReaction.DESTROY))); // bumped into, and rung, since 1.12
     public static final DeferredItem<BlockItem> WIND_CHIME = ModItems.ITEMS.registerSimpleBlockItem(WIND_CHIME_BLOCK);
 
     /**

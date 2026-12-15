@@ -37,15 +37,12 @@ import dev.nookworks.registry.ModWoods;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import dev.nookworks.port.storage.ProblemReporter;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeColor;
@@ -73,6 +70,7 @@ import dev.nookworks.port.storage.ValueIO;
 final class FeatureTests {
     static void register() {
         NookworksGameTests.test("oil_lamp_burns_its_oil_down_and_goes_out", FeatureTests::oilLampBurnsDown);
+        NookworksGameTests.test("oil_lamp_dry_sets_no_fire_beside_it", FeatureTests::dryOilLampSetsNoFire);
         NookworksGameTests.test("flour_coats_what_is_fried", FeatureTests::flourCoatsWhatIsFried);
         NookworksGameTests.test("wood_vinegar_keeps_rabbits_off_a_field", FeatureTests::woodVinegarKeepsRabbitsOff);
         NookworksGameTests.test("archaeology_gives_nothing_of_ours", FeatureTests::archaeologyGivesNothingOfOurs);
@@ -209,15 +207,16 @@ final class FeatureTests {
     private static void dawnwoodSignsShelfBoats(GameTestHelper helper) {
         var woods = List.of(ModWoods.DAWNWOOD_SIGN, ModWoods.DAWNWOOD_WALL_SIGN,
                 ModWoods.DAWNWOOD_HANGING_SIGN, ModWoods.DAWNWOOD_WALL_HANGING_SIGN); // PORT: no Dawnwood shelf in 1.21.1 (no shelves)
-        int x = 0;
+        int i = 0;
         for (var block : woods) {
-            BlockPos pos = new BlockPos(x, 2, 1);
+            // four to a row, two rows, inside the arena (7 by 7): in one row the fifth stood at x 8, in the gap beside it
+            BlockPos pos = new BlockPos(i % 4 * 2, 2, 1 + i / 4 * 3);
             helper.setBlock(pos.above(), Blocks.OAK_PLANKS); // for the hanging sign to hang from
             helper.setBlock(pos.north(), Blocks.OAK_PLANKS); // and the wall ones to stand against
             helper.setBlock(pos, block.get().defaultBlockState());
             var entity = helper.getLevel().getBlockEntity(helper.absolutePos(pos));
             check(helper, entity != null && entity.getType().isValid(helper.getBlockState(pos)), block.getId() + " has its block entity");
-            x += 2;
+            i++;
         }
         var level = helper.getLevel();
         var boat = ModEntities.DAWNWOOD_BOAT.get().create(level);
@@ -539,34 +538,77 @@ final class FeatureTests {
     }
 
     /**
-     * Oil poured in a bottle at a time, up to four; lit, each bottle's worth burns down in its turn, and the dish goes
-     * out when it is dry. It needs something to stand on.
+     * Flint and steel on a dry dish's side: told there is no oil, and no fire set on the square beside it (it was, on the
+     * wooden table, 2026-12-14); with oil in, the same click lights the dish.
+     */
+    private static void dryOilLampSetsNoFire(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 2, 2);
+        for (BlockPos floor : BlockPos.betweenClosed(1, 1, 1, 3, 1, 3)) {
+            helper.setBlock(floor, Blocks.OAK_PLANKS);
+        }
+        helper.setBlock(pos, ModBlocks.OIL_LAMP.get());
+        java.util.List<net.minecraft.network.chat.Component> said = new java.util.ArrayList<>();
+        var player = MockPlayers.hearing(helper, GameType.SURVIVAL, said);
+        Vec3 near = helper.absoluteVec(new Vec3(4.5, 2, 2.5));
+        player.moveTo(near.x, near.y, near.z);
+        Runnable light = () -> {
+            ItemStack flint = new ItemStack(Items.FLINT_AND_STEEL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, flint);
+            BlockPos at = helper.absolutePos(pos);
+            player.gameMode.useItemOn(player, helper.getLevel(), flint, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(at).add(0.25, -0.4, 0), Direction.EAST, at, false));
+        };
+        light.run();
+        check(helper, helper.getBlockState(pos.east()).isAir(), "no fire beside a dry dish: " + helper.getBlockState(pos.east()));
+        check(helper, said.size() == 1 && !helper.getBlockState(pos).getValue(OilLampBlock.LIT), "it says there is no oil, once: " + said);
+        helper.setBlock(pos, helper.getBlockState(pos).setValue(OilLampBlock.OIL, OilLampBlock.BOTTLE));
+        light.run();
+        check(helper, helper.getBlockState(pos).getValue(OilLampBlock.LIT) && helper.getBlockState(pos.east()).isAir() && said.size() == 1,
+                "with oil in, the same click lights it");
+        helper.succeed();
+    }
+
+    /**
+     * Two bottles of oil fill the dish, and another goes in once there is room for a whole one (the user, 2026-12-04);
+     * lit, a bottle burns ten minutes, half at a time, a full dish a day, and the dish goes out when it is dry. It needs
+     * something to stand on.
      */
     private static void oilLampBurnsDown(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
         helper.setBlock(pos.below(), Blocks.STONE);
         helper.setBlock(pos, ModBlocks.OIL_LAMP.get());
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        for (int i = 0; i < 2; i++) {
+        java.util.function.Supplier<ItemStack> pour = () -> {
             ItemStack bottle = new ItemStack(ModOil.VEGETABLE_OIL_BOTTLE.get());
             player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
             helper.getBlockState(pos).useItemOn(bottle, helper.getLevel(), player, InteractionHand.MAIN_HAND, hitTop(helper, pos));
-        }
-        check(helper, helper.getBlockState(pos).getValue(OilLampBlock.OIL) == 2, "two bottles in");
-        check(helper, player.getMainHandItem().is(Items.GLASS_BOTTLE), "and the bottle comes back empty");
+            return player.getMainHandItem();
+        };
+        Runnable burnHalf = () -> {
+            for (int step = 0; step < OilLampBlock.STEPS; step++) {
+                helper.getBlockState(pos).tick(helper.getLevel(), helper.absolutePos(pos), helper.getLevel().getRandom());
+            }
+        };
+        java.util.function.IntSupplier oil = () -> helper.getBlockState(pos).getValue(OilLampBlock.OIL);
+        check(helper, OilLampBlock.BOTTLE * OilLampBlock.BURN == 12_000 && OilLampBlock.FULL * OilLampBlock.BURN == 24_000,
+                "a bottle burns ten minutes, a full dish a day");
+        check(helper, pour.get().is(Items.GLASS_BOTTLE) && oil.getAsInt() == OilLampBlock.BOTTLE, "a bottle in, and the bottle comes back empty");
+        check(helper, pour.get().is(Items.GLASS_BOTTLE) && oil.getAsInt() == OilLampBlock.FULL, "two bottles fill the dish");
+        check(helper, pour.get().is(ModOil.VEGETABLE_OIL_BOTTLE.get()) && oil.getAsInt() == OilLampBlock.FULL, "a third is refused");
         helper.setBlock(pos, helper.getBlockState(pos).setValue(OilLampBlock.LIT, true));
         check(helper, helper.getLevel().getBlockTicks().hasScheduledTick(helper.absolutePos(pos), ModBlocks.OIL_LAMP.get()),
                 "lit, it starts to burn down");
-        for (int step = 0; step < OilLampBlock.STEPS; step++) {
-            helper.getBlockState(pos).tick(helper.getLevel(), helper.absolutePos(pos), helper.getLevel().getRandom());
+        burnHalf.run();
+        check(helper, oil.getAsInt() == OilLampBlock.FULL - 1 && pour.get().is(ModOil.VEGETABLE_OIL_BOTTLE.get()),
+                "half a bottle burnt: no room for a whole one yet, so none goes in");
+        burnHalf.run();
+        check(helper, pour.get().is(Items.GLASS_BOTTLE) && oil.getAsInt() == OilLampBlock.FULL, "a bottle burnt: another tops it up");
+        for (int half = 0; half < OilLampBlock.FULL - 1; half++) {
+            burnHalf.run();
         }
-        check(helper, helper.getBlockState(pos).getValue(OilLampBlock.OIL) == 1 && helper.getBlockState(pos).getValue(OilLampBlock.LIT),
-                "a bottle burnt, still alight");
-        for (int step = 0; step < OilLampBlock.STEPS; step++) {
-            helper.getBlockState(pos).tick(helper.getLevel(), helper.absolutePos(pos), helper.getLevel().getRandom());
-        }
-        check(helper, helper.getBlockState(pos).getValue(OilLampBlock.OIL) == 0 && !helper.getBlockState(pos).getValue(OilLampBlock.LIT),
-                "dry, it goes out");
+        check(helper, oil.getAsInt() == 1 && helper.getBlockState(pos).getValue(OilLampBlock.LIT), "half a bottle left, still alight");
+        burnHalf.run();
+        check(helper, oil.getAsInt() == 0 && !helper.getBlockState(pos).getValue(OilLampBlock.LIT), "dry, it goes out");
         helper.setBlock(pos.below(), Blocks.AIR);
         check(helper, helper.getBlockState(pos).isAir(), "with nothing under it, it falls");
         helper.succeed();

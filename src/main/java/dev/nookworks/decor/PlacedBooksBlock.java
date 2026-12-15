@@ -6,6 +6,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -220,6 +221,9 @@ public class PlacedBooksBlock extends BaseEntityBlock implements RemovalHooks {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || !player.mayBuild() || !(level.getBlockEntity(pos) instanceof PlacedBooksBlockEntity books)) {
             return InteractionResult.PASS; // not in adventure mode: books set out are decoration there (the user, 2026-10-20)
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide()) {
             ItemStack taken = books.take();

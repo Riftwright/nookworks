@@ -1,5 +1,6 @@
 package dev.nookworks.machine;
 
+import dev.nookworks.menu.DataMenuProvider;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.barter.BarterTerminalBlockEntity;
@@ -21,7 +22,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -119,13 +119,13 @@ public class MachineMenu extends AbstractContainerMenu implements TabbedMenu {
         };
     }
 
-    /** Opens the machine's screen for {@code player}. */
+    /** Opens the machine's screen for {@code player}, under the name the machine was given, if any. */
     public static <T extends BlockEntity & MachineInfo> void open(Player player, T machine) {
         MachineLayout layout = machine.layout();
-        Component title = machine.getBlockState().getBlock().getName();
-        player.openMenu(new SimpleMenuProvider(
-                (id, inventory, p) -> new MachineMenu(id, inventory, layout, machine.slots(), data(machine), machine), title),
-                buf -> buf.writeVarInt(layout.ordinal()));
+        Component title = machine.getName();
+        player.openMenu(new DataMenuProvider(
+                (id, inventory, p) -> new MachineMenu(id, inventory, layout, machine.slots(), data(machine), machine), title,
+                buf -> buf.writeVarInt(layout.ordinal())));
     }
 
     public MachineMenu(int containerId, Inventory inventory, MachineLayout layout, Container container, ContainerData data,

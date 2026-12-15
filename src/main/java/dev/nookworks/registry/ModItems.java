@@ -41,6 +41,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.item.AnimalArmorItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoeItem;
@@ -57,11 +58,13 @@ import dev.nookworks.port.core.Props;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Nookworks.MODID);
 
-    public static final DeferredItem<BlockItem> ROPE = ITEMS.registerSimpleBlockItem(ModBlocks.ROPE);
+    public static final DeferredItem<dev.nookworks.rope.RopeItem> ROPE = ITEMS.registerItem("rope",
+            p -> new dev.nookworks.rope.RopeItem(ModBlocks.ROPE.get(), p), Props.item(p -> p));
     public static final DeferredItem<ThinRopeItem> THIN_ROPE = ITEMS.registerItem("thin_rope",
             p -> new ThinRopeItem(ModBlocks.THIN_ROPE.get(), p), Props.item(p -> p));
 
     public static final DeferredItem<BlockItem> OIL_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.OIL_LAMP);
+    public static final DeferredItem<BlockItem> GAS_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.GAS_LAMP);
     public static final DeferredItem<BlockItem> BOOKEND = ITEMS.registerSimpleBlockItem(ModBlocks.BOOKEND);
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> STANDING_MIRROR = ITEMS.registerItem("standing_mirror",
             p -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.STANDING_MIRROR.get(), p), Props.item(p -> p));
@@ -188,10 +191,22 @@ public final class ModItems {
             NookDowsingRodItem::new, Props.item(p -> p.durability(64)));
     /** Takes photos to print as posters: see {@link CameraItem}. */
     public static final DeferredItem<CameraItem> CAMERA = ITEMS.registerItem("camera", CameraItem::new, Props.item(p -> p.stacksTo(1)));
-    /** Shears a sheep and leaves its lead alone, now and then a wool more; cuts a vine so it stops spreading: see {@link WoolShearsItem}. */
+    /**
+     * Vanilla's shears made better: all they do but cut a lead, longer lasting; a sheep on a lead shorn, now and then a
+     * wool more; a vine cut so it stops spreading: see {@link WoolShearsItem}. Mines as vanilla's shears (their tool).
+     */
     // 1.21.1 has no repairable / enchantable properties: mending with #c:ingots/brass and enchantability 10 are the item's
     public static final DeferredItem<WoolShearsItem> WOOL_SHEARS = ITEMS.registerItem("wool_shears", WoolShearsItem::new,
-            Props.item(p -> p.durability(320)));
+            Props.item(p -> p.durability(320)
+                    .component(net.minecraft.core.component.DataComponents.TOOL, net.minecraft.world.item.ShearsItem.createToolProperties())));
+    /**
+     * A flower cut from a planted one with the Fine Shears, to stand in a vase (dev.nookworks.decor.CutFlowers): which
+     * flower it is, how far its stem is cut back and how fresh it is ride on it. It is planted nowhere.
+     */
+    public static final DeferredItem<dev.nookworks.decor.CutFlowerItem> CUT_FLOWER = ITEMS.registerItem("cut_flower",
+            dev.nookworks.decor.CutFlowerItem::new);
+    /** What a cut flower comes to, wilted in a vase with no water, or at once in anything but water. */
+    public static final DeferredItem<Item> DEAD_TWIG = ITEMS.registerSimpleItem("dead_twig");
     /** An ender pearl bound to a lodestone: thrown, it takes you there. Cools down as an ender pearl does. */
     // 1.21.1 has no useCooldown property: the 1 s cooldown is the item's
     public static final DeferredItem<LodePearlItem> LODE_PEARL = ITEMS.registerItem("lode_pearl",
@@ -291,6 +306,10 @@ public final class ModItems {
     public static final DeferredItem<Item> VELARIUM_CHESTPLATE = armor("velarium_chestplate", ArmorItem.Type.CHESTPLATE);
     public static final DeferredItem<Item> VELARIUM_LEGGINGS = armor("velarium_leggings", ArmorItem.Type.LEGGINGS);
     public static final DeferredItem<Item> VELARIUM_BOOTS = armor("velarium_boots", ArmorItem.Type.BOOTS);
+    // 1.21.1 has no spears and no nautilus: of the three 26.3 added to the set, the horse's armor is here
+    public static final DeferredItem<Item> VELARIUM_HORSE_ARMOR = ITEMS.registerItem("velarium_horse_armor",
+            p -> new AnimalArmorItem(VelariumGear.ARMOR, AnimalArmorItem.BodyType.EQUESTRIAN, false, p),
+            Props.item(p -> p.stacksTo(1).fireResistant()));
 
     // 1.21.1: the durability goes on the properties (26.3's humanoidArmor took it from the material)
     private static DeferredItem<Item> armor(String name, ArmorItem.Type type) {

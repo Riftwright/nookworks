@@ -51,6 +51,43 @@ public final class ResourceHandlerUtil {
     }
 
     /**
+     * Moves up to {@code amount} of whatever {@code from} holds that passes {@code filter} into {@code to}, index by index,
+     * of as many resources as it takes; each index in a transaction of its own under {@code transaction} (a root if null),
+     * committed only when the extract gives exactly what the insert took. Returns how much moved.
+     */
+    public static <T extends Resource> int move(@Nullable ResourceHandler<T> from, @Nullable ResourceHandler<T> to,
+            Predicate<T> filter, int amount, @Nullable TransactionContext transaction) {
+        Objects.requireNonNull(filter, "filter");
+        TransferPreconditions.checkNonNegative(amount);
+        if (from == null || to == null || amount == 0) {
+            return 0;
+        }
+        int moved = 0;
+        for (int i = 0, n = from.size(); i < n && moved < amount; i++) {
+            T resource = from.getResource(i);
+            if (resource.isEmpty() || !filter.test(resource)) {
+                continue;
+            }
+            int available;
+            try (Transaction probe = Transaction.open(transaction)) {
+                available = from.extract(i, resource, amount - moved, probe);
+            }
+            if (available == 0) {
+                continue;
+            }
+            try (Transaction step = Transaction.open(transaction)) {
+                int taken = to.insert(resource, available, step);
+                if (taken == 0 || from.extract(i, resource, taken, step) != taken) {
+                    continue; // nothing fits, or the source will not give exactly that: this index is left as it was
+                }
+                step.commit();
+                moved += taken;
+            }
+        }
+        return moved;
+    }
+
+    /**
      * Puts up to {@code amount} of {@code resource} into {@code handler} as a player's inventory takes a stack: first
      * into the indices that already hold something (topping up those of the same resource), then into the empty ones,
      * each in index order. Done in a transaction of its own under {@code transaction} (a root if null), committed

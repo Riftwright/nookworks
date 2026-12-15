@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -41,6 +40,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -87,7 +87,8 @@ public class KitchenTapBlock extends BaseEntityBlock implements RemovalHooks {
 
     // facing north, set on the block to the south: the flange in the middle of that block's face and the neck out of it,
     // the body, the bonnet and its cross handle either way it is turned, the spout down to its nozzle
-    // (tools/textures/gen_kitchen_tap.py draws them)
+    // (tools/textures/gen_kitchen_tap.py draws them). Bumped into as drawn since 1.12 (the user, 2026-12-06): it had
+    // no collision, reached past rather than bumped into, and a tap one walked through felt like nothing there
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
             Block.box(4, 4, 15, 12, 12, 16),
             Block.box(6.5, 6, 10, 9.5, 10, 15),
@@ -100,6 +101,12 @@ public class KitchenTapBlock extends BaseEntityBlock implements RemovalHooks {
                 .setValue(POWERED, false).setValue(POURING, false));
     }
 
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, OPEN, POWERED, POURING);
@@ -108,11 +115,6 @@ public class KitchenTapBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPES.get(state.getValue(FACING));
-    }
-
-    @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Shapes.empty(); // a tap is reached past, not bumped into
     }
 
     /** Set on the side of what it is clicked against, if that holds a liquid; shut, a signal there or not. */
@@ -245,7 +247,6 @@ public class KitchenTapBlock extends BaseEntityBlock implements RemovalHooks {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
             turn(level, pos, state.setValue(OPEN, open));
-            player.displayClientMessage(Component.translatable(open ? "message.nookworks.kitchen_tap.open" : "message.nookworks.kitchen_tap.shut"), true);
         }
         return InteractionResult.SUCCESS;
     }

@@ -427,12 +427,16 @@ def main():
     write_json(ASSETS / "models/block/motor_shaft.json", shaft_model())
     write_json(ASSETS / "models/block/motor_item.json", motor_model(False, shaft=True))
     rotations = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
-    variants = {}
+    parts = []
     for facing, rot in rotations.items():
         for powered in ("false", "true"):
-            variants[f"facing={facing},powered={powered}"] = dict(
-                {"model": "nookworks:block/motor_on" if powered == "true" else "nookworks:block/motor"}, **rot)
-    write_json(ASSETS / "blockstates/motor.json", {"variants": variants})
+            parts.append({"when": {"facing": facing, "powered": powered},
+                          "apply": dict({"model": "nookworks:block/motor_on" if powered == "true" else "nookworks:block/motor"}, **rot)})
+    # a socket across the gap to a cable joined on that world side (block/MotorBlock, socket_*; the user, 2026-11-23: a
+    # gap between the Motor and its cables): models/block/motor_cable_socket, drawn to the north, turned to each side
+    for side, rot in rotations.items():
+        parts.append({"when": {f"socket_{side}": "true"}, "apply": dict({"model": "nookworks:block/motor_cable_socket"}, **rot)})
+    write_json(ASSETS / "blockstates/motor.json", {"multipart": parts})
     write_json(ASSETS / "items/motor.json", {"model": {"type": "minecraft:model", "model": "nookworks:block/motor_item"}})
 
     write_json(ASSETS / "models/item/oil_cake.json", {"parent": "minecraft:item/generated",

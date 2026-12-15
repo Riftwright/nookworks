@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-import dev.nookworks.block.EnergyCableBlock;
 import dev.nookworks.cooking.IronPotBlock;
 import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.cooking.PotRecipe;
@@ -137,8 +136,8 @@ final class LowItemTests {
 
     /**
      * R4: a stranger's Recycler in open land whose intake alone touches a claimed cable gets none of the claim's power,
-     * as its body touching it gets none; the claim's owner's, set the same way, is powered. (The intake has no block
-     * entity: it was asked as nobody's, and let through.)
+     * as its body touching it gets none; the claim's owner's, set the same way, is powered. (The intake had no block
+     * entity, and has an empty one since 2026-12-09: either way it was asked as nobody's, and let through.)
      */
     private static void recyclerIntake(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

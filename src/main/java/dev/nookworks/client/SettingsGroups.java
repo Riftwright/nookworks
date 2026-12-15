@@ -2,83 +2,56 @@ package dev.nookworks.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.TreeSet;
 
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.feature.Features;
+import dev.nookworks.client.settings.SettingsModel.Entry;
+import dev.nookworks.client.settings.SettingsModel.Group;
+import dev.nookworks.client.settings.SettingsModel.Header;
+import dev.nookworks.client.settings.SettingsModel.Link;
+import dev.nookworks.client.settings.SettingsModel.Opt;
+import dev.nookworks.client.settings.SettingsModel.Scope;
+import dev.nookworks.client.settings.SettingsModel.Unit;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * What the mod's settings screen ({@code client.gui.NookworksConfigScreen}) shows, kept apart from the screen so the
- * GameTests can read it on a server: every setting of the three configs in its group, with its row's picture and how
- * its number is shown, and the round steps a number is chosen from.
+ * GameTests can read it on a server: every setting of the three configs in its group ({@link
+ * dev.nookworks.client.settings.SettingsModel}), and the pictures some explanations have.
  */
 public final class SettingsGroups {
     private SettingsGroups() {}
-
-    /** Which config a setting is kept in, which says who may change it and when it takes hold. */
-    public enum Scope { WORLD, CLIENT, STARTUP }
-
-    /** How a number is shown. */
-    public enum Unit { PLAIN, BLOCKS, TIMES, PERCENT, CHANCE, TICKS, STACKS }
-
-    /** A row of a group: a heading over the settings after it, or a setting. */
-    public sealed interface Entry permits Header, Opt {}
-
-    /** A heading, with the picture of what the settings under it are about. */
-    public record Header(String key, @Nullable String icon) implements Entry {}
-
-    /** One setting: its value, its config, its row's picture (an item id, or none) and how a number of it is shown. */
-    public record Opt(ModConfigSpec.ConfigValue<?> value, Scope scope, @Nullable String icon, Unit unit) implements Entry {
-        public String key() {
-            return this.value.getSpec().getTranslationKey();
-        }
-
-        public ModConfigSpec spec() {
-            return switch (this.scope) {
-                case WORLD -> NookworksConfig.SPEC;
-                case CLIENT -> NookworksClientConfig.SPEC;
-                case STARTUP -> NookworksStartupConfig.SPEC;
-            };
-        }
-    }
-
-    /** A group of settings, under an item's picture: its rows, headings among them. */
-    public record Group(String id, String icon, List<Entry> entries) {
-        public List<Opt> opts() {
-            return this.entries.stream().filter(e -> e instanceof Opt).map(e -> (Opt) e).toList();
-        }
-    }
 
     private static Header head(String key, @Nullable String icon) {
         return new Header(key, icon);
     }
 
     private static Opt world(ModConfigSpec.ConfigValue<?> value) {
-        return new Opt(value, Scope.WORLD, null, Unit.PLAIN);
+        return new Opt(value, NookworksConfig.SPEC, Scope.WORLD, null, Unit.PLAIN);
     }
 
     private static Opt world(ModConfigSpec.ConfigValue<?> value, Unit unit) {
-        return new Opt(value, Scope.WORLD, null, unit);
+        return new Opt(value, NookworksConfig.SPEC, Scope.WORLD, null, unit);
     }
 
     private static Opt world(ModConfigSpec.ConfigValue<?> value, @Nullable String icon, Unit unit) {
-        return new Opt(value, Scope.WORLD, icon, unit);
+        return new Opt(value, NookworksConfig.SPEC, Scope.WORLD, icon, unit);
     }
 
     private static Opt client(ModConfigSpec.ConfigValue<?> value) {
-        return new Opt(value, Scope.CLIENT, null, Unit.PLAIN);
+        return new Opt(value, NookworksClientConfig.SPEC, Scope.CLIENT, null, Unit.PLAIN);
     }
 
     private static Opt client(ModConfigSpec.ConfigValue<?> value, Unit unit) {
-        return new Opt(value, Scope.CLIENT, null, unit);
+        return new Opt(value, NookworksClientConfig.SPEC, Scope.CLIENT, null, unit);
     }
 
     private static Opt startup(ModConfigSpec.ConfigValue<?> value, @Nullable String icon) {
-        return new Opt(value, Scope.STARTUP, icon, Unit.PLAIN);
+        return new Opt(value, NookworksStartupConfig.SPEC, Scope.STARTUP, icon, Unit.PLAIN);
     }
 
     /**
@@ -97,6 +70,21 @@ public final class SettingsGroups {
             java.util.Map.entry("nookworks.configuration.inventory.chestSortOrder", "@chest_sort"),
             java.util.Map.entry("nookworks.configuration.inventory.chestSortReversed", "@chest_sort"),
             java.util.Map.entry("nookworks.configuration.worldMenu", "@world_menu"));
+
+    /** The parts whose explanation says more than the line on what they are: what goes with them, or stays without. */
+    public static final java.util.Set<String> MORE = java.util.Set.of("kitchen", "magnets", "hammers", "mob_bottle", "liquid_experience",
+            "printing", "if_world", "velarium", "recycling", "carpet_underlay");
+
+    /** What a part is, in a line; where it is worth knowing what goes with it, its start-up setting's words, which say both. */
+    public static Component partNote(String part) {
+        return Component.translatable(MORE.contains(part) ? PART_KEY + part + ".tooltip" : "nookworks.world_features." + part);
+    }
+
+    /** A part's start-up setting's name, before the part's own. */
+    public static final String PART_KEY = "nookworks.configuration.features.";
+
+    /** The row that opens this world's own choice of parts (the server's to give). */
+    public static final String WORLD_PARTS = "nookworks.settings.world_parts";
 
     private static final String C = "nookworks.configuration.";
     private static final String H = "nookworks.settings.header.";
@@ -196,6 +184,7 @@ public final class SettingsGroups {
                 world(NookworksConfig.WAND_CONFLICTS))));
         // the parts a pack switches off for every world, in the parts list's groups, each with the first of its items
         List<Entry> parts = new ArrayList<>();
+        parts.add(new Link(WORLD_PARTS, "minecraft:grass_block")); // this world's own choice first: what most come here for
         Features.GROUPS.forEach((group, members) -> {
             parts.add(head("nookworks.world_features.group." + group, null));
             for (String part : members) {
@@ -206,50 +195,7 @@ public final class SettingsGroups {
                 }
             }
         });
-        groups.add(new Group("parts", "nookworks:machine_chassis", parts));
+        groups.add(new Group("parts", "nookworks:machine_chassis", parts, true));
         return groups;
     }
-
-    /** Round values from a setting's least to its most: whole steps for a short range, 1-2-5 for a long one. */
-    public static List<Double> steps(Opt opt) {
-        ModConfigSpec.Range<?> range = opt.value().getSpec().getRange();
-        double min = ((Number) range.getMin()).doubleValue();
-        double max = ((Number) range.getMax()).doubleValue();
-        boolean whole = opt.value() instanceof ModConfigSpec.IntValue;
-        TreeSet<Double> out = new TreeSet<>();
-        out.add(min);
-        out.add(max);
-        out.add(((Number) opt.value().getDefault()).doubleValue());
-        if (opt.spec().isLoaded()) {
-            out.add(((Number) opt.value().get()).doubleValue()); // (a client config is not loaded on a server)
-        }
-        if (opt.unit() == Unit.CHANCE) {
-            for (int i = 0; i <= 20; i++) {
-                out.add(min + (max - min) * i / 20.0);
-            }
-        } else if (whole && max - min <= 40) {
-            for (double v = min; v <= max; v++) {
-                out.add(v);
-            }
-        } else if (opt.unit() == Unit.PERCENT) {
-            for (double v = Math.ceil(min / 5) * 5; v <= max; v += 5) {
-                out.add(v);
-            }
-        } else if (!whole && max / Math.max(min, 1e-9) <= 4) {
-            for (double v = Math.ceil(min * 4) / 4; v <= max + 1e-9; v += 0.25) {
-                out.add(Math.round(v * 100) / 100.0);
-            }
-        } else {
-            for (double decade = 1e-2; decade <= max * 10; decade *= 10) {
-                for (double m : new double[] {1, 1.5, 2, 3, 5, 7.5}) {
-                    double v = m * decade;
-                    if (v >= min && v <= max && (!whole || v == Math.rint(v))) {
-                        out.add(v);
-                    }
-                }
-            }
-        }
-        return new ArrayList<>(out);
-    }
-
 }

@@ -121,7 +121,9 @@ public final class Belts {
         }
         STARTED.remove(player);
         Component refused = tie(level, first, wheel, kind, player, stack);
-        player.displayClientMessage(refused != null ? refused : Component.translatable("block.nookworks.drive_wheel.tied"), true);
+        if (refused != null) {
+            player.displayClientMessage(refused, true);
+        }
     }
 
     /** Ties a belt of {@code kind} from {@code a} to {@code b}, paid from the player's rope or chain; why not, if not. */

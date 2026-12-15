@@ -1,5 +1,6 @@
 package dev.nookworks.decor;
 
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
@@ -10,10 +11,10 @@ import com.google.common.collect.HashBiMap;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.rope.HeldClick;
+import dev.nookworks.rope.HookBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,7 +47,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * steel or a fire charge lights it again. The unlit one is vanilla's own lantern with cold, clouded glass over its
  * flame (blockstates/unlit_*lantern.json), so the two match - but for the unlit Lantern, which stands in the Soul
  * Lantern's dark frame (the user, 2026-11-14: its own orange one read as lit); a copper one keeps its weathering and
- * its wax either way.
+ * its wax either way. The same for one hung on a {@link HookBlock}, where the hook's state says which hangs there.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class Lanterns {
@@ -70,6 +72,18 @@ public final class Lanterns {
         return UNLIT.get().inverse().get(unlit);
     }
 
+    /**
+     * {@code state} with its lantern put out ({@code to} is {@link #unlit}) or lit ({@link #lit}): a lantern as it stands
+     * or hangs, or the one on a Hook. Null when there is none there to put out, or to light.
+     */
+    private static @Nullable BlockState other(BlockState state, Function<Block, @Nullable Block> to) {
+        if (state.getBlock() instanceof HookBlock) {
+            return HookBlock.withLantern(state, to);
+        }
+        Block other = to.apply(state.getBlock());
+        return other == null ? null : swap(state, other);
+    }
+
     /** {@code to}'s default state with the hanging and waterlogged {@code from} had. */
     private static BlockState swap(BlockState from, Block to) {
         return to.defaultBlockState().setValue(LanternBlock.HANGING, from.getValue(LanternBlock.HANGING))
@@ -91,22 +105,27 @@ public final class Lanterns {
         if (player.isSpectator() || !level.mayInteract(player, pos)) {
             return;
         }
-        Block out = unlit(state.getBlock());
+        BlockState out = other(state, Lanterns::unlit);
         if (out != null && event.getHand() == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive()
                 && player.mayBuild() && event.getUseBlock() != TriState.FALSE) {
             if (level instanceof ServerLevel server) {
-                server.setBlock(pos, swap(state, out), Block.UPDATE_ALL);
+                server.setBlock(pos, out, Block.UPDATE_ALL);
                 server.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
-                server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.1, 0.1, 0.1, 0.01);
+                boolean onHook = out.getBlock() instanceof HookBlock;
+                Vec3 at = onHook ? out.getShape(level, pos).bounds().getCenter().add(Vec3.atLowerCornerOf(pos)) : Vec3.atCenterOf(pos);
+                server.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.01);
+                if (onHook) {
+                    HeldClick.mark(player); // unlit, the same click would take it off the hook
+                }
             }
             done(event);
             return;
         }
-        Block in = lit(state.getBlock());
+        BlockState in = other(state, Lanterns::lit);
         if (in != null && lighter(held) && event.getUseItem() != TriState.FALSE
                 && event.getFace() != null && player.mayUseItemAt(pos.relative(event.getFace()), event.getFace(), held)) {
             if (level instanceof ServerLevel server) {
-                server.setBlock(pos, swap(state, in), Block.UPDATE_ALL);
+                server.setBlock(pos, in, Block.UPDATE_ALL);
                 server.playSound(null, pos, useLighter(held, player, event.getHand()), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
             done(event);
@@ -122,10 +141,9 @@ public final class Lanterns {
     @SubscribeEvent
     static void onToolModify(BlockEvent.BlockToolModificationEvent event) {
         if (event.getItemAbility() == ItemAbilities.FIRESTARTER_LIGHT) {
-            BlockState state = event.getState();
-            Block in = lit(state.getBlock());
+            BlockState in = other(event.getState(), Lanterns::lit);
             if (in != null) {
-                event.setFinalState(swap(state, in));
+                event.setFinalState(in);
             }
         }
     }

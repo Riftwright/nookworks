@@ -25,16 +25,20 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A Kitchen Tap's stream while it pours: a thin column of what it pours, in that liquid's own picture and colour, from
- * the spout's mouth down into the vessel under it - as far as a pot's water is, near enough, half a block into it.
+ * the spout's mouth down into the vessel under it - as far as a pot's water is, near enough, half a block into it; a
+ * block longer when it pours across a block of air ({@link KitchenTapBlockEntity#fell}).
  */
 public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEntity, KitchenTapRenderer.State> {
     /** Half the stream's width, and where it ends below the tap's block, in blocks. */
     private static final float HALF = 0.75F / 16;
     private static final float FOOT = -0.55F;
+    /** The longest piece of stream drawn as one strip, in blocks: its picture runs half a block down in it at most. */
+    private static final float SEGMENT = 0.75F;
 
     public static final class State extends BlockEntityRenderState {
         boolean pouring;
         Direction facing = Direction.NORTH;
+        int fell;
         @Nullable TextureAtlasSprite sprite;
         int tint = -1;
         double ticks;
@@ -55,6 +59,7 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
         Fluid fluid = tap.poured();
         state.pouring = block.getValue(KitchenTapBlock.POURING) && block.getValue(KitchenTapBlock.OPEN) && fluid != Fluids.EMPTY;
         state.facing = block.getValue(KitchenTapBlock.FACING);
+        state.fell = tap.fell();
         state.ticks = tap.getLevel() == null ? 0 : tap.getLevel().getGameTime() + (double) partialTicks;
         state.sprite = null;
         if (state.pouring) {
@@ -85,7 +90,7 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
         int light = state.lightCoords;
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(sprite.atlasLocation()), (p, buffer) -> {
             for (Direction side : Direction.Plane.HORIZONTAL) {
-                face(p, buffer, sprite, side, x, z, top, FOOT, scroll, colour, light);
+                face(p, buffer, sprite, side, x, z, top, FOOT - state.fell, scroll, colour, light);
             }
         });
     }
@@ -102,12 +107,25 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
         float az = nx * HALF;
         float u0 = sprite.getU(0.45F);
         float u1 = sprite.getU(0.55F);
-        float v0 = sprite.getV(scroll * 0.5F);
-        float v1 = sprite.getV(scroll * 0.5F + (top - foot) * 0.5F);
-        vertex(buffer, pose, ox - ax, top, oz - az, u0, v0, colour, light, nx, nz);
-        vertex(buffer, pose, ox - ax, foot, oz - az, u0, v1, colour, light, nx, nz);
-        vertex(buffer, pose, ox + ax, foot, oz + az, u1, v1, colour, light, nx, nz);
-        vertex(buffer, pose, ox + ax, top, oz + az, u1, v0, colour, light, nx, nz);
+        // in pieces of at most SEGMENT, each going on down the picture where the last left it (a flowing picture
+        // repeats every half of its height, a block of fall), so a long stream never runs off the picture's foot
+        for (float from = top; from > foot + 1.0E-4F; ) {
+            float to = Math.max(foot, from - SEGMENT);
+            float start = (scroll * 0.5F + (top - from) * 0.5F) % 0.5F;
+            float v0 = sprite.getV(start);
+            float v1 = sprite.getV(start + (from - to) * 0.5F);
+            vertex(buffer, pose, ox - ax, from, oz - az, u0, v0, colour, light, nx, nz);
+            vertex(buffer, pose, ox - ax, to, oz - az, u0, v1, colour, light, nx, nz);
+            vertex(buffer, pose, ox + ax, to, oz + az, u1, v1, colour, light, nx, nz);
+            vertex(buffer, pose, ox + ax, from, oz + az, u1, v0, colour, light, nx, nz);
+            from = to;
+        }
+    }
+
+    /** The tap's block and the blocks its stream may fall through, under it. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(KitchenTapBlockEntity tap) {
+        return new net.minecraft.world.phys.AABB(tap.getBlockPos()).expandTowards(0, -1 - KitchenTapBlockEntity.REACH, 0);
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v, int colour,

@@ -5,13 +5,14 @@
     "industry": ["machine_chassis", "generators", "sifter", "crusher", "retort", "stirring_tank", "distiller", "electrolytic_cell", "oil_press", "electric_furnace", "stone_maker", "water_pump", "planter", "motor", "recycling", "liquid_experience"],
     "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter"],
     "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl"],
-    "living": ["kitchen", "printing"],
+    "living": ["kitchen", "printing", "carpet_underlay"],
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
   },
   "_needs": {
-    "_comment": "A part, or a single item, that needs another part on as well: with that part off it goes too. The Barter Terminal's piglin goes in by a Mob Bottle; the Absorption Pad is made with a Magnet; the Reinforced Building Wand, Velarium Hammer, Sorter Gear, Storage Barrel and Upgrade are made of velarium.",
+    "_comment": "A part, or a single item, that needs another part on as well: with that part off it goes too. The Barter Terminal's piglin goes in by a Mob Bottle; the Absorption Pad is made with a Magnet; the Reinforced Building Wand, Velarium Hammer, Sorter Gear, Storage Barrel and Upgrade are made of velarium; the Camera's photos are seen only printed (it is in no part of its own).",
     "barter_terminal": ["mob_bottle"],
     "nookworks:absorption_pad": ["magnets"],
+    "nookworks:camera": ["printing"],
     "nookworks:reinforced_building_wand": ["velarium"],
     "nookworks:velarium_hammer": ["velarium"],
     "nookworks:velarium_sorter_gear": ["velarium"],
@@ -61,6 +62,7 @@
     "nookworks:experience_bucket", "nookworks:liquid_experience_bottle"
   ],
   "printing": ["nookworks:printing_press", "nookworks:poster", "nookworks:label"],
+  "carpet_underlay": [],
   "dark_matter": ["nookworks:dark_matter", "nookworks:warp_anchor"],
   "lode_pearl": ["nookworks:lode_pearl"],
   "daemon_door": ["nookworks:daemon_door", "nookworks:destination_panel"],
@@ -99,7 +101,8 @@
     "nookworks:stone_maker"
   ],
   "velarium": [
-    "nookworks:velarium_ingot", "nookworks:velarium_nugget", "nookworks:velarium_block", "nookworks:red_hot_velarium_ingot", "nookworks:tempered_velarium_ingot", "nookworks:velarium_pickaxe", "nookworks:velarium_axe", "nookworks:velarium_shovel", "nookworks:velarium_hoe", "nookworks:velarium_sword", "nookworks:velarium_helmet", "nookworks:velarium_chestplate", "nookworks:velarium_leggings", "nookworks:velarium_boots"
+    "nookworks:velarium_ingot", "nookworks:velarium_nugget", "nookworks:velarium_block", "nookworks:red_hot_velarium_ingot", "nookworks:tempered_velarium_ingot", "nookworks:velarium_pickaxe", "nookworks:velarium_axe", "nookworks:velarium_shovel", "nookworks:velarium_hoe", "nookworks:velarium_sword", "nookworks:velarium_helmet", "nookworks:velarium_chestplate", "nookworks:velarium_leggings", "nookworks:velarium_boots",
+    "nookworks:velarium_horse_armor"
   ],
   "machine_chassis": [
     "nookworks:machine_chassis",

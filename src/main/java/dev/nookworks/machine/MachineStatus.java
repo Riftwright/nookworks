@@ -87,7 +87,9 @@ public enum MachineStatus {
      * way: it gives nothing there and stands by, nothing broken (the port's Create part; never without such an add-on -
      * Nookworks' own Motor follows the network's way).
      */
-    CREATE_AGAINST(Tone.QUIET);
+    CREATE_AGAINST(Tone.QUIET),
+    /** A Motor turning with nothing its shaft can turn set on it: a wheel on its back, say (it said no more than "idling"; last here: the numbers before it are the port's own). */
+    NOTHING_ON_SHAFT(Tone.QUIET);
 
     public enum Tone {
         GOOD, QUIET, WARN, BAD

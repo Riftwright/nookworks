@@ -1,0 +1,604 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "nookworks:block/copper_tank_side",
+    "up": "nookworks:block/copper_tank_top",
+    "down": "nookworks:block/machine_bottom",
+    "joint": "nookworks:block/copper_tank_joint",
+    "particle": "nookworks:block/copper_tank_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0.5,
+        0,
+        4.5
+      ],
+      "to": [
+        15.5,
+        3,
+        11.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            0,
+            15.5,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            0,
+            15.5,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            9.0,
+            15.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        0,
+        2.5
+      ],
+      "to": [
+        14.5,
+        3,
+        13.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            0,
+            13.5,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            0,
+            13.5,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            5.0,
+            14.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        0,
+        1.5
+      ],
+      "to": [
+        13.5,
+        3,
+        14.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            0,
+            13.5,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            0,
+            13.5,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            0,
+            14.5,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            5.0,
+            14.5,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        0,
+        0.5
+      ],
+      "to": [
+        11.5,
+        3,
+        15.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            0,
+            15.5,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            0,
+            15.5,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            9.0,
+            15.5,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        3,
+        5
+      ],
+      "to": [
+        15,
+        15,
+        11
+      ],
+      "name": "vessel",
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        3
+      ],
+      "to": [
+        14,
+        15,
+        13
+      ],
+      "name": "vessel",
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        2
+      ],
+      "to": [
+        13,
+        15,
+        14
+      ],
+      "name": "vessel",
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        1
+      ],
+      "to": [
+        11,
+        15,
+        15
+      ],
+      "name": "vessel",
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        15,
+        4.5
+      ],
+      "to": [
+        15.5,
+        16,
+        11.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            3,
+            15.5,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            3,
+            15.5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            3,
+            11.5,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            3,
+            11.5,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            9.0,
+            15.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        15,
+        2.5
+      ],
+      "to": [
+        14.5,
+        16,
+        13.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            3,
+            14.5,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            3,
+            14.5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            3,
+            13.5,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            3,
+            13.5,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            5.0,
+            14.5,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        15,
+        1.5
+      ],
+      "to": [
+        13.5,
+        16,
+        14.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            3,
+            13.5,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            2.5,
+            3,
+            13.5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            3,
+            14.5,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            3,
+            14.5,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#joint",
+          "uv": [
+            1.5,
+            5.0,
+            14.5,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        15,
+        0.5
+      ],
+      "to": [
+        11.5,
+        16,
+        15.5
+      ],
+      "name": "collar",
+      "faces": {
+        "north": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            3,
+            11.5,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#joint",
+          "uv": [
+            4.5,
+            3,
+            11.5,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            3,
+            15.5,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            3,
+            15.5,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#joint",
+          "uv": [
+            0.5,
+            9.0,
+            15.5,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

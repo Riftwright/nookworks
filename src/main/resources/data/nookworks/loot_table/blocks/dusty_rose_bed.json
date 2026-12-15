@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "nookworks:blocks/dusty_rose_bed",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nookworks:dusty_rose_bed",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "nookworks:dusty_rose_bed",
+              "properties": {
+                "part": "head"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

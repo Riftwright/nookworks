@@ -898,7 +898,7 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
         PotRecipe.Liquid held = this.liquid();
         // with a dish waiting too: what lies beside it cooks on now, and what cannot is told why
         if (this.level == null || this.count() == 0 || held == null
-                || !IronPotBlock.heated(this.level, this.worldPosition)
+                || !this.onHeat()
                 || PotRecipe.findTurn(this.level, this.contents, held, this.amount(), this.pan()) != null) {
             return null;
         }
@@ -925,7 +925,26 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
             return Component.translatable(held == PotRecipe.Liquid.WATER ? "nookworks.iron_pot.cooks_in_oil"
                     : "nookworks.iron_pot.cooks_in_water").withColor(0xE0A548);
         }
-        return Component.translatable("nookworks.iron_pot.no_recipe").withColor(0xE0A548);
+        // beside a finished dish it speaks of what is left over: "nothing can be made of these", in warning orange under "ready",
+        // read as if the cooking had failed (played from nothing, 2026-12-14)
+        return this.dish.isEmpty() ? Component.translatable("nookworks.iron_pot.no_recipe").withColor(0xE0A548)
+                : Component.translatable("nookworks.iron_pot.no_recipe.left").withColor(0xA3A9B2);
+    }
+
+    /**
+     * Whether the pot stands on heat, as its words go: heated, or on an Electric Stove with power - which lights only
+     * while the pot has something to cook, so a pot that cooks nothing there was "not on the heat", on a stove full of
+     * power, and never said what it was short of.
+     */
+    private boolean onHeat() {
+        if (this.level == null) {
+            return false;
+        }
+        if (IronPotBlock.heated(this.level, this.worldPosition)) {
+            return true;
+        }
+        ElectricStoveBlockEntity stove = stoveUnder(this.level, this.worldPosition);
+        return stove != null && stove.ready();
     }
 
     /** Whether every thing in the pot belongs to some part of {@code recipe}, however many of each. */
@@ -984,7 +1003,7 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
         int percent = this.percent();
         if (percent >= 0) {
             lines.accept(Component.translatable("nookworks.iron_pot.cooking", percent).withColor(0x7EDC7E));
-        } else if ((this.dish.isEmpty() || this.count() > 0) && this.level != null && !IronPotBlock.heated(this.level, this.worldPosition)) {
+        } else if ((this.dish.isEmpty() || this.count() > 0) && this.level != null && !this.onHeat()) {
             if (this.level.getBlockState(this.worldPosition.below()).is(BlockTags.CAMPFIRES)
                     && !this.getBlockState().getValue(IronPotBlock.ON_GRILL)) {
                 // set straight on a campfire, as looks natural: say what is missing, full or empty (on its grill over a
@@ -994,8 +1013,11 @@ public class IronPotBlockEntity extends BlockEntity implements PreRemoveSideEffe
                 lines.accept(Component.translatable("nookworks.iron_pot.cold").withColor(0xA3A9B2));
             }
         } else if (this.count() > 0 && this.liquid() == null) {
+            if (!this.dish.isEmpty()) {
+                return; // the dish took the last of it, as it does every time: no fault to speak of under "ready"
+            }
             // over the fire with things in it and nothing to cook them in: it said nothing at all (the kitchen play-test)
-            lines.accept(Component.translatable("nookworks.iron_pot.dry").withColor(0xE0A548));
+            lines.accept(Component.translatable(this.pan() ? "nookworks.frying_pan.dry" : "nookworks.iron_pot.dry").withColor(0xE0A548));
         } else {
             Component why = this.stuck();
             if (why != null) {

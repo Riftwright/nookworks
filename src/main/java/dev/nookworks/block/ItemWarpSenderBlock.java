@@ -5,9 +5,10 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.block.entity.ItemWarpSenderBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import dev.nookworks.port.core.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import dev.nookworks.port.core.BaseEntityBlock;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import dev.nookworks.port.core.BlockRemoval;
 import dev.nookworks.port.core.RemovalHooks;
 import com.mojang.serialization.MapCodec;
@@ -36,6 +38,22 @@ public class ItemWarpSenderBlock extends BaseEntityBlock implements RemovalHooks
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null
                 : createTickerHelper(type, ModBlockEntities.ITEM_WARP_SENDER.get(), ItemWarpSenderBlockEntity::serverTick);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return say(level, pos, player);
+    }
+
+    /** An empty hand on a sender, either kind: what it sends, or why it does not ({@link ItemWarpSenderBlockEntity#says}). */
+    static InteractionResult say(Level level, BlockPos pos, Player player) {
+        if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof ItemWarpSenderBlockEntity sender)) {
+            return InteractionResult.PASS; // something in hand is used as it would be anywhere
+        }
+        if (level instanceof ServerLevel server) {
+            player.displayClientMessage(sender.says(server), true);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     /** Comparators reading it through a block hear that it is gone, as with vanilla's containers. */

@@ -59,7 +59,7 @@ public final class TableLots {
         event.register(PLATE, SimpleUnbakedStandaloneModel.simpleModelWrapper(Nookworks.id("block/plate")));
     }
 
-    enum Kind { ITEM, DOUGH, RISEN, DISH, PLATE }
+    enum Kind { ITEM, DOUGH, RISEN, DISH, PLATE, VESSEL }
 
     /** How much smaller than the plate itself food is drawn on it, and the room on a plate, in pixels at the plate's own size. */
     public static final float ON_PLATE = 0.85F;
@@ -100,11 +100,21 @@ public final class TableLots {
         lot.room = serving.room();
         lot.leaning = serving.leaning();
         lot.kind = stack.is(ModKitchen.BREAD_DOUGH.get()) ? Kind.DOUGH : stack.is(ModKitchen.RISEN_DOUGH.get()) ? Kind.RISEN
-                : lot.dish != null ? Kind.DISH : Kind.ITEM;
-        if (lot.kind == Kind.ITEM) {
-            itemModels.updateForTopItem(lot.item, stack, ItemDisplayContext.FIXED, level, null, seed);
+                : lot.dish != null ? Kind.DISH : vessel(stack) ? Kind.VESSEL : Kind.ITEM;
+        if (lot.kind == Kind.ITEM || lot.kind == Kind.VESSEL) {
+            // a vessel's model as it is, its foot at the board, where an item's is shrunk to sit in a frame
+            itemModels.updateForTopItem(lot.item, stack, lot.kind == Kind.VESSEL ? ItemDisplayContext.NONE : ItemDisplayContext.FIXED,
+                    level, null, seed);
         }
         return lot;
+    }
+
+    /**
+     * A Wine Glass, a Mug or an add-on's vessel ({@link dev.nookworks.decor.TablewareBlock}): taken up with its drink, it
+     * stands on a tray as on the table, at its own size, the drink in it (the drinks add-on, 2026-12-08).
+     */
+    private static boolean vessel(ItemStack stack) {
+        return stack.getItem() instanceof net.minecraft.world.item.BlockItem block && block.getBlock() instanceof dev.nookworks.decor.TablewareBlock;
     }
 
     /**
@@ -145,6 +155,14 @@ public final class TableLots {
         switch (lot.kind) {
             case DOUGH, RISEN -> ball(lot, scale, turn, light, pose, collector);
             case ITEM -> item(lot, scale, turn, light, pose, collector);
+            case VESSEL -> {
+                // as on the table: its model's own size, centred, its foot on the board, the drink in it tinted
+                pose.pushPose();
+                dev.nookworks.port.render.Poses.rotate(pose, Axis.YP.rotationDegrees(turn));
+                pose.translate(0, 0.5F, 0);
+                lot.item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, 0);
+                pose.popPose();
+            }
             case PLATE -> {
                 // the plate as large as its room lets it be, and its food on it as on a plate on the table
                 float plate = plateScale(scale, roomW, roomD);

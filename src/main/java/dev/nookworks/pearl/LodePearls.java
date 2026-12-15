@@ -1,7 +1,6 @@
 package dev.nookworks.pearl;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.network.chat.Component;
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Features;
 import dev.nookworks.registry.ModItems;
@@ -58,7 +57,7 @@ public final class LodePearls {
             player.drop(bound, false);
         }
         level.playSound(null, event.getPos(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 1.0F);
-        player.displayClientMessage(Component.translatable("message.nookworks.lode_pearl.bound", LodestoneNames.ensure((ServerLevel) level, event.getPos())), true);
+        LodestoneNames.ensure((ServerLevel) level, event.getPos()); // the pearl carries its name
     }
 
     private LodePearls() {}

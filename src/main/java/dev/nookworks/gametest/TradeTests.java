@@ -37,12 +37,10 @@ import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.EnchantedBookItem;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.ItemCost;
@@ -448,6 +446,12 @@ final class TradeTests {
         BlockPos at = helper.absolutePos(COUNTER);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at).relative(Direction.UP, 0.5), Direction.UP, at, false);
 
+        player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
+        player.gameMode.useItemOn(player, helper.getLevel(), bottle, InteractionHand.MAIN_HAND, hit);
+        check(helper, helper.getEntities(EntityType.VILLAGER).isEmpty() && MobBottleItem.captured(player.getMainHandItem()) == EntityType.VILLAGER,
+                "in adventure mode the bottle lets no one out here either");
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
         player.gameMode.useItemOn(player, helper.getLevel(), bottle, InteractionHand.MAIN_HAND, hit);
         Villager behind = TradingCounterBlockEntity.behind(helper.getLevel(), at, counter.getBlockState());

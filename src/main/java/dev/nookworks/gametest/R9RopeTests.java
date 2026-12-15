@@ -190,7 +190,11 @@ final class R9RopeTests {
     static void onceLoaded(GameTestHelper helper, BlockPos from, BlockPos to, Runnable then) {
         ServerLevel level = helper.getLevel();
         helper.startSequence().thenWaitUntil(() -> check(helper, NookworksGameTests.inTime(() -> RopeKnotEntity.entitiesLoadedRound(level, from)
-                && RopeKnotEntity.entitiesLoadedRound(level, to)), "the area's entities have loaded")).thenExecute(then);
+                && RopeKnotEntity.entitiesLoadedRound(level, to)
+                // PORT: and round the two other corners: a post between the two reaches chunks round neither of them
+                && RopeKnotEntity.entitiesLoadedRound(level, new BlockPos(from.getX(), from.getY(), to.getZ()))
+                && RopeKnotEntity.entitiesLoadedRound(level, new BlockPos(to.getX(), to.getY(), from.getZ()))),
+                "the area's entities have loaded")).thenExecute(then);
     }
 
     private static void knotGoesAtOnceLoaded(GameTestHelper helper, BlockPos[] posts) {

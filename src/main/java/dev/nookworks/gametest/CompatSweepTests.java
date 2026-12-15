@@ -24,10 +24,8 @@ import dev.nookworks.registry.ModWoods;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.vehicle.ChestBoat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,6 +46,7 @@ final class CompatSweepTests {
     private CompatSweepTests() {}
 
     static void register() {
+        test("our_fuels_burn_as_long_as_what_they_are_likened_to", CompatSweepTests::fuels);
         test("compat_a_machine_asked_from_no_side_gives_only_its_output", CompatSweepTests::sideless);
         test("compat_dawnwood_chest_boat_reaches_other_mods_automation", CompatSweepTests::chestBoat);
         test("compat_earthmover_is_offered_only_with_the_hammers", CompatSweepTests::earthmover);
@@ -56,6 +55,41 @@ final class CompatSweepTests {
         test("mixin_hooks_are_counted_in_test_runs", CompatSweepTests::hooks);
         test("compat_hammers_do_not_stand_down_for_ftb_ultimine", CompatSweepTests::ultimine);
         test("parts_of_1_2_go_with_what_needs_them", CompatSweepTests::newParts);
+    }
+
+    /** What burns burns as long as the vanilla thing it is said to burn as: the Dead Twig took three sticks' time. */
+    private static void fuels(GameTestHelper helper) {
+        java.util.Map<String, String> like = new java.util.LinkedHashMap<>();
+        like.put("dead_twig", "stick");
+        like.put("wood_chips", "bamboo");
+        like.put("rare_seed", "oak_sapling");
+        like.put("dawnwood_log", "oak_log");
+        like.put("dawnwood_planks", "oak_planks");
+        like.put("dawnwood_slab", "oak_slab");
+        like.put("dawnwood_door", "oak_door");
+        like.put("dawnwood_sign", "oak_sign");
+        like.put("dawnwood_hanging_sign", "oak_hanging_sign");
+        like.put("dawnwood_boat", "oak_boat");
+        like.put("dawnwood_button", "oak_button");
+        like.put("oak_support", "oak_fence");
+        like.put("oak_chair", "crafting_table");
+        like.put("trading_counter", "crafting_table");
+        like.put("vegetable_oil_bucket", "coal_block");
+        like.put("biodiesel_bucket", "coal_block");
+        like.put("kilim_rug", "white_carpet");
+        like.put("beige_carpet", "white_carpet"); // PORT: no cushions in 1.21.1
+        like.forEach((ours, vanillas) -> {
+            int burns = fuel(dev.nookworks.Nookworks.id(ours));
+            int as = fuel(net.minecraft.resources.ResourceLocation.withDefaultNamespace(vanillas));
+            check(helper, burns > 0 && burns == as, ours + " burns as " + vanillas + " does: " + burns + ", " + as);
+        });
+        helper.succeed();
+    }
+
+    /** PORT: how long a furnace burns it (NeoForge's data map and vanilla's table; 26.3 has a component for it). */
+    private static int fuel(net.minecraft.resources.ResourceLocation id) {
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("no item " + id))).getBurnTime(null);
     }
 
     /** A Planter's seeds and a Crusher's ore stay in from no side; the Crusher's output still comes out. */
@@ -101,15 +135,18 @@ final class CompatSweepTests {
         Set<Holder<Enchantment>> off;
         try {
             hammers.set(true);
+            hammers.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
             on = EnchantmentHelper.getAvailableEnchantmentResults(30, new ItemStack(Items.BOOK), Stream.of(earthmover)).stream()
                     .map(e -> e.enchantment).collect(Collectors.toSet());
             hammers.set(false);
+            hammers.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
             off = EnchantmentHelper.getAvailableEnchantmentResults(30, new ItemStack(Items.BOOK), Stream.of(earthmover)).stream()
                     .map(e -> e.enchantment).collect(Collectors.toSet());
         } finally {
             hammers.set(was);
+            hammers.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
         }
         check(helper, on.contains(earthmover), "with the hammers on, a book can get Earthmover");
@@ -126,13 +163,16 @@ final class CompatSweepTests {
         boolean cornOff;
         try {
             kitchen.set(true);
+            kitchen.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
             cornOn = EndSeedPlant.fitting(helper.getLevel(), at).stream().anyMatch(e -> e.state().is(ModKitchen.CORN_CROP.get()));
             kitchen.set(false);
+            kitchen.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
             cornOff = EndSeedPlant.fitting(helper.getLevel(), at).stream().anyMatch(e -> e.state().is(ModKitchen.CORN_CROP.get()));
         } finally {
             kitchen.set(was);
+            kitchen.clearCache(); // start-up values wait for a restart: taken up at once here
             dev.nookworks.feature.WorldFeatures.changed(); // what parts switched off take along is worked out again
         }
         check(helper, cornOn, "with the kitchen on, an End Seed may grow corn");

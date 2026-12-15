@@ -13,7 +13,6 @@ import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import dev.nookworks.port.gui.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -117,7 +116,12 @@ public class RepairBoxScreen extends dev.nookworks.port.gui.PortContainerScreen<
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 19, MachineStyle.TITLE, true); // to the bracket on the corner
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
-        this.statusCut = MachineStyle.fitText(graphics, this.font, this.statusLine(), 18, MachineLayout.STATUS_Y + 2, this.imageWidth - 28,
+        int room = this.imageWidth - 28;
+        if (this.status() == MachineStatus.NO_EXPERIENCE) {
+            MachineStyle.more(graphics, this.font, 7, MachineLayout.STATUS_Y, this.imageWidth - 14);
+            room -= MachineStyle.MORE_W;
+        }
+        this.statusCut = MachineStyle.fitText(graphics, this.font, this.statusLine(), 18, MachineLayout.STATUS_Y + 2, room,
                 MachineStyle.toneColour(this.status().tone()), false);
     }
 
@@ -138,7 +142,10 @@ public class RepairBoxScreen extends dev.nookworks.port.gui.PortContainerScreen<
                             RepairBoxBlockEntity.MB_PER_STEP, RepairBoxBlockEntity.REPAIR_PER_STEP).withStyle(ChatFormatting.GRAY));
         } else if (this.isHovering(TANK_X, ICON_Y, 14, GAUGE_Y + GAUGE_H - ICON_Y, mouseX, mouseY)) {
             lines = List.of(Component.translatable("gui.nookworks.repair_box.experience", number(this.menu.experience()),
-                    number(this.tankCapacity())), Component.translatable(k + "flow.in").withStyle(ChatFormatting.GRAY));
+                    number(this.tankCapacity())));
+        } else if (this.status() == MachineStatus.NO_EXPERIENCE && this.isHovering(7, MachineLayout.STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
+            // a full Experience Tank two blocks off gave nothing, and nothing said why: it pushes nothing (played from nothing, 2026-12-14)
+            lines = List.of(Component.translatable("gui.nookworks.machine.status.no_experience.detail"));
         } else if (this.statusCut && this.isHovering(7, MachineLayout.STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
             lines = List.of(this.statusLine());
         }
@@ -167,5 +174,11 @@ public class RepairBoxScreen extends dev.nookworks.port.gui.PortContainerScreen<
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         return this.tabs.mouseClicked(event) || super.mouseClicked(event, doubleClick);
+    }
+
+    /** The release of a press a tab took is the tab's: the tab shut, it may come up outside the screen. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return this.tabs.mouseReleased(event) || super.mouseReleased(event);
     }
 }

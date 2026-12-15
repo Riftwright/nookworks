@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -280,6 +281,26 @@ public final class MachineStyle {
         g.fill(x + 4, cy - 2, x + 8, cy + 2, darker(lamp));
         g.fill(x + 5, cy - 1, x + 7, cy + 1, lamp);
         g.fill(x + 5, cy - 1, x + 6, cy, 0xFFFFFFFF & (lamp | 0xFF606060));
+    }
+
+    /** At the display's right end, when a hover over it says more than its line does: a question mark, {@link #MORE_W} wide. */
+    public static final int MORE_W = 9;
+
+    public static void more(GuiGraphicsExtractor g, Font font, int x, int y, int w) {
+        g.text(font, "?", x + w - 9, y + 2, DIM, false);
+    }
+
+    /**
+     * A frame around the part a stopped machine's status is about - the tank that is short, the outputs that are full -
+     * in the status's colour, breathing: "Not enough water in the tank" left it to be worked out which of five tanks.
+     */
+    public static void mark(GuiGraphicsExtractor g, int x, int y, int w, int h, MachineStatus.Tone tone) {
+        double breath = 0.5 + 0.5 * Math.sin(Util.getMillis() / 1600.0 * 2 * Math.PI);
+        int colour = (0x60 + (int) (0x9F * breath)) << 24 | toneColour(tone) & 0xFFFFFF;
+        g.fill(x, y, x + w, y + 1, colour);
+        g.fill(x, y + h - 1, x + w, y + h, colour);
+        g.fill(x, y + 1, x + 1, y + h - 1, colour);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, colour);
     }
 
     private static int darker(int argb) {

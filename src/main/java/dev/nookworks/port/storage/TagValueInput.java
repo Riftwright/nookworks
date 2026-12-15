@@ -126,6 +126,47 @@ public class TagValueInput implements ValueInput {
         return this.decoded(name, tag == null ? new ListTag() : tag, codec);
     }
 
+    @Override
+    public Optional<ValueInputList> childrenList(String name) {
+        ListTag tag = this.typed(name, ListTag.TYPE);
+        return tag == null ? Optional.empty() : Optional.of(this.children(name, tag));
+    }
+
+    @Override
+    public ValueInputList childrenListOrEmpty(String name) {
+        ListTag tag = this.typed(name, ListTag.TYPE);
+        return this.children(name, tag == null ? new ListTag() : tag);
+    }
+
+    private ValueInputList children(String name, ListTag tag) {
+        List<ValueInput> values = new ArrayList<>(tag.size());
+        for (int i = 0; i < tag.size(); i++) {
+            if (tag.get(i) instanceof CompoundTag child) {
+                values.add(this.wrap(name + "[" + i + "]", child));
+            } else {
+                int index = i;
+                this.problemReporter.report(() -> "Expected list '" + name + "' to contain at index " + index + " value of type "
+                        + CompoundTag.TYPE.getName() + ", but got " + tag.get(index).getType().getName());
+            }
+        }
+        return new ValueInputList() {
+            @Override
+            public boolean isEmpty() {
+                return values.isEmpty();
+            }
+
+            @Override
+            public Stream<ValueInput> stream() {
+                return values.stream();
+            }
+
+            @Override
+            public Iterator<ValueInput> iterator() {
+                return values.iterator();
+            }
+        };
+    }
+
     /** The list decoded at once (26.3 decodes as it is walked; the values and the problems reported are the same). */
     private <T> TypedInputList<T> decoded(String name, ListTag tag, Codec<T> codec) {
         List<T> values = new ArrayList<>(tag.size());

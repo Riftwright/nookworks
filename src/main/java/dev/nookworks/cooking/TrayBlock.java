@@ -7,13 +7,13 @@ import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModKitchen;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -138,6 +138,9 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
         if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof TrayBlockEntity tray) || tray.isEmpty()) {
             return InteractionResult.PASS;
         }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
+        }
         if (player.isSecondaryUseActive()) {
             if (!player.mayBuild()) {
                 return InteractionResult.PASS;
@@ -156,7 +159,7 @@ public class TrayBlock extends BaseEntityBlock implements RemovalHooks {
             return InteractionResult.SUCCESS;
         }
         if (!level.isClientSide()) {
-            ItemStack off = tray.take();
+            ItemStack off = tray.takeAt(hit.getLocation()); // the lot clicked
             if (!player.getInventory().add(off)) {
                 player.drop(off, false);
             }

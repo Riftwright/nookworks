@@ -81,6 +81,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -89,6 +92,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -130,6 +134,8 @@ final class MercuryTests {
         test("mercury_tank_buckets_and_no_foreign_capability", MercuryTests::mercuryTankBuckets);
         test("velarium_only_from_distilling", MercuryTests::velariumOnlyFromDistilling);
         test("velarium_gear_beats_netherite", MercuryTests::velariumGearBeatsNetherite);
+        // PORT: 26.3's spear and nautilus armour are left out (1.21.1 has neither spears nor nautiluses)
+        test("a_horse_wears_velarium", MercuryTests::horsesWearVelarium);
         test("sulfur_makes_gunpowder", MercuryTests::sulfurMakesGunpowder);
         test("brine_makes_caustic_soda", MercuryTests::brineMakesCausticSoda);
         test("logs_become_fine_paper", MercuryTests::logsBecomeFinePaper);
@@ -1447,6 +1453,41 @@ final class MercuryTests {
         check(helper, chest.is(ItemTags.CHEST_ARMOR), "and the armour is in the armour tags");
         check(helper, new ItemStack(ModItems.VELARIUM_HAMMER.get()).is(Hammers.TAG), "the hammer is a hammer");
         helper.succeed();
+    }
+
+    private static double attribute(ItemStack stack, Holder<Attribute> attribute) {
+        return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                .filter(e -> e.attribute().equals(attribute)).mapToDouble(e -> e.modifier().amount()).sum();
+    }
+
+    /**
+     * A horse wears the horse armour, which guards more than a diamond one (1.21.1 has no netherite's, nor a nautilus) and
+     * does not burn. The pictures of what is worn are there too: no model names them, so a missing sheet showed nowhere but
+     * in the game.
+     */
+    private static void horsesWearVelarium(GameTestHelper helper) {
+        Horse horse = helper.spawnWithNoFreeWill(EntityType.HORSE, new BlockPos(2, 1, 2));
+        horse.setTamed(true);
+        ItemStack barding = new ItemStack(ModItems.VELARIUM_HORSE_ARMOR.get());
+        check(helper, horse.isBodyArmorItem(barding) && !horse.isBodyArmorItem(new ItemStack(ModItems.VELARIUM_CHESTPLATE.get())),
+                "a horse wears the horse armour");
+        double bare = horse.getAttributeValue(Attributes.ARMOR);
+        horse.setBodyArmorItem(new ItemStack(Items.DIAMOND_HORSE_ARMOR));
+        helper.runAfterDelay(2, () -> {
+            double diamond = horse.getAttributeValue(Attributes.ARMOR);
+            horse.setBodyArmorItem(barding);
+            helper.runAfterDelay(2, () -> {
+                check(helper, diamond > bare && horse.getAttributeValue(Attributes.ARMOR) > diamond,
+                        "and is guarded by it more than by diamond's: " + bare + ", " + diamond + ", " + horse.getAttributeValue(Attributes.ARMOR));
+                check(helper, horse.getAttributeValue(Attributes.ARMOR_TOUGHNESS) > 0 && horse.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) > 0,
+                        "toughness and knockback too");
+                check(helper, barding.has(DataComponents.FIRE_RESISTANT), "it does not burn");
+                for (String sheet : List.of("models/armor/velarium_layer_1", "models/armor/velarium_layer_2", "entity/horse/armor/horse_armor_velarium")) {
+                    check(helper, Nookworks.class.getResource("/assets/nookworks/textures/" + sheet + ".png") != null, "the sheet " + sheet + " is there");
+                }
+                helper.succeed();
+            });
+        });
     }
 
     private MercuryTests() {}

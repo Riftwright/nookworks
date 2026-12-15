@@ -39,7 +39,10 @@ public final class Pathfinder {
     static final double DOOR = 8.0;
     static final double UNDERWATER = 7.0;
     static final double FALL_PER_BLOCK = 1.2;
-    static final double HURT_PER_BLOCK = 40.0;
+    /** Each block of a fall past the safe 3: about 43 blocks' walk, so a drop that hurts is a way down only where there
+     *  is no other near. At 40 (8.6 blocks' walk) an ordinary walk down a mountain's side dropped 4-5 blocks three times
+     *  rather than go round, 20 to 17 health (trial 4). */
+    static final double HURT_PER_BLOCK = 200.0;
     /** Weight on the estimate: a little greedy, for speed, at a small cost in path length. */
     static final double GREED = 1.25;
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
@@ -130,6 +133,11 @@ public final class Pathfinder {
         return this.status;
     }
 
+    /** What shut the ways off (PathWorld.whyNot): for a failed search's message. */
+    public String whyNot() {
+        return this.world.whyNot();
+    }
+
     public int expanded() {
         return this.expanded;
     }
@@ -175,7 +183,8 @@ public final class Pathfinder {
             boolean straight = dx == 0 || dz == 0;
             int nx = x + dx;
             int nz = z + dz;
-            if (!straight && !(w.bodyFits(x + dx, z, feet) && w.bodyFits(x, z + dz, feet))) {
+            boolean cornersClear = straight || w.bodyFits(x + dx, z, feet) && w.bodyFits(x, z + dz, feet);
+            if (!cornersClear && !w.ab.diagonalUp) {
                 continue; // no cutting corners past a block
             }
             double flat = straight ? 1.0 : Math.sqrt(2.0);
@@ -190,20 +199,31 @@ public final class Pathfinder {
                 double to = w.feet(nx, ny, nz, kind, false);
                 double rise = to - feet;
                 if (rise <= PathWorld.STEP + 1e-3 && rise >= -0.5) {
+                    if (!cornersClear) {
+                        continue; // (a diagonal past a block: only a step up, below)
+                    }
                     double cost = (kind == PathWorld.Kind.WATER ? SWIM : WALK) * flat * this.slowness(nx, ny, nz, kind)
                             + this.doorCost(nx, ny, nz);
                     this.offer(n, nx, ny, nz, kind, to, false, kind == PathWorld.Kind.WATER || inWater ? Move.SWIM : Move.WALK,
                             cost, List.of(), null, null, null);
                     levelDone = true;
                 } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && straight
-                        && w.bodyFits(x, z, feet, PathWorld.HEIGHT + rise + 0.05)) {
+                        && this.jumpRoom(x, z, feet, rise)) {
                     this.offer(n, nx, ny, nz, kind, to, false, Move.ASCEND,
                             WALK * this.slowness(nx, ny, nz, kind) + JUMP + this.doorCost(nx, ny, nz), List.of(), null, null, null);
                     levelDone = true;
+                } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && !straight && w.ab.diagonalUp && onGround
+                        && this.jumpRoom(x, z, feet, rise)
+                        && w.bodyFits(x + dx, z, to) && w.bodyFits(x, z + dz, to)) {
+                    // a step up across a hillside's corner: the body passes over both cells beside it, room in each at
+                    // the step's height
+                    this.offer(n, nx, ny, nz, kind, to, false, Move.ASCEND,
+                            WALK * flat * this.slowness(nx, ny, nz, kind) + JUMP + this.doorCost(nx, ny, nz), List.of(), null, null, null);
+                    levelDone = true;
                 }
             }
-            if (levelDone) {
-                continue;
+            if (levelDone || !cornersClear) {
+                continue; // (past a blocked corner nothing but a step up)
             }
 
             // off the edge: drop to the first floor below (any height into water)
@@ -252,6 +272,22 @@ public final class Pathfinder {
         if (onGround && w.ab.canBreak) {
             this.digDown(n);
         }
+    }
+
+    /**
+     * Room over the body for a jump of {@code rise}: the cells above the body's own only. Those it stands in are free by
+     * the node's making - dug on the way, maybe, while the world still has them: from a stair dug up to the surface, the
+     * last step out onto open ground (nothing left to break) was refused for the stone of its own cell (2026-12-10).
+     */
+    private boolean jumpRoom(int x, int z, double feet, double rise) {
+        PathWorld w = this.world;
+        double top = feet + PathWorld.HEIGHT + rise + 0.05;
+        for (int y = (int) Math.floor(feet + PathWorld.HEIGHT - 1e-3) + 1; y <= (int) Math.floor(top - 1e-3); y++) {
+            if (!w.known(x, y, z) || !w.passable(x, y, z, feet, top)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private double slowness(int x, int y, int z, PathWorld.Kind kind) {

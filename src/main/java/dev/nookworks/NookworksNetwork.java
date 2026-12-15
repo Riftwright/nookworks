@@ -428,8 +428,15 @@ public final class NookworksNetwork {
         // Motor have new block-state properties (the Wrench's parted sides, the Motor's cable sockets), so block-state ids
         // differ between 1.7 and 1.8 and a 1.7 client on a 1.8 server would show the wrong blocks. "7" since 1.9: the Item
         // Sorter's menu holds five slots, where a 1.8 client's holds one. "8" since 1.9.1: Supports can be waterlogged, a
-        // new block-state property, so block-state ids differ between 1.9.0 and 1.9.1.
-        var registrar = event.registrar("8");
+        // new block-state property, so block-state ids differ between 1.9.0 and 1.9.1. "9" after 1.10.0: Hanging
+        // Planters can be trimmed with shears, set-down bottles show which has a flower in it, and Wine Glasses and
+        // Mugs hold water - new block-state properties all. "10" since 1.12.1: the Printing Press's design buttons
+        // are numbered from 1000 (two posters were the tabs' buttons): a 1.12.0 client on a 1.12.1 server could not
+        // choose its posters. "11" since 1.13.0: rugs, carpets and beds in new colours (new blocks, so block-state ids
+        // differ), the cushion entity, and the list of carpets under furniture each chunk sends.
+        // "12" since the drinks API (2026-12-08): Wine Glasses and Mugs hold an add-on's liquid (a new value of their drink
+        // properties), so block-state ids differ from 1.13.0's.
+        var registrar = event.registrar("12");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {

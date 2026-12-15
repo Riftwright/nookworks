@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
@@ -34,11 +35,17 @@ import dev.nookworks.port.storage.ValueIO;
  * has no hitbox to speak of and cannot be hurt, pushed or targeted - the chair is what you interact with.
  */
 public class SeatEntity extends Entity {
-    /** How high above the block's floor the rider sits; the chair's seat plate is at 9/16. */
-    public static final double SEAT_HEIGHT = 0.42;
+    /**
+     * How high above the block's floor the rider sits; the chair's seat plate is at 9/16. A sitting player's thighs reach
+     * forward from their hips (0.7 over their feet, 0.6 under this) and dip a little toward the knee, each a quarter of
+     * a block thick: at 0.6 they rest on the plate, less than a pixel over it at the hip and in it at its front edge.
+     * Until 1.12.0 it was 0.42, and the thighs sat two or three pixels down in the seat (the user, 2026-12-06:
+     * 「椅子に座ったらめり込む気がする」).
+     */
+    public static final double SEAT_HEIGHT = 0.6;
     /**
      * The lowest the seat goes to keep a rider's head under a low ceiling: a top slab over the chair has its underside
-     * 1.5 above the floor, and sat at the usual height a player's head would reach 1.62, into the slab. A rider's feet
+     * 1.5 above the floor, and sat at the usual height a player's head would reach 1.8, into the slab. A rider's feet
      * are 0.6 under the seat and their head 1.8 over their feet, so under the slab they sit at 0.28 (a hair's room left).
      */
     public static final double LOW_SEAT = 0.25;
@@ -123,6 +130,40 @@ public class SeatEntity extends Entity {
             }
         }
         return false;
+    }
+
+    /** The way the chair under this faces, or null where there is no back to lean on (a stool, a bench). */
+    private @Nullable Direction front() {
+        BlockState state = this.level().getBlockState(this.blockPosition());
+        return state.getBlock() instanceof ChairBlock && !(state.getBlock() instanceof StoolBlock) ? state.getValue(ChairBlock.FACING) : null;
+    }
+
+    /**
+     * Whoever sits down on a chair is turned to its front, once, as a boat turns whoever boards it; from there they look where they like. A chair
+     * is set down facing one and clicked from there, so every first sitting was back to front, the knees through the backrest (a player's first
+     * hour, 2026-12-14). Each side turns its own: another player's turn comes with their own movements.
+     */
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        Direction front = this.front();
+        if (front != null && passenger instanceof Player player && (!this.level().isClientSide() || player.isLocalPlayer())) {
+            float yaw = front.toYRot();
+            player.yRotO = yaw;
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(yaw);
+        }
+    }
+
+    /** On a chair the body stays the way the chair faces while its rider looks to either side; only one who looks right round turns in it. */
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        super.positionRider(passenger, move);
+        Direction front = this.front();
+        if (front != null && Math.abs(Mth.wrapDegrees(passenger.getYRot() - front.toYRot())) <= 90.0F) {
+            passenger.setYBodyRot(front.toYRot());
+        }
     }
 
     @Override

@@ -23,18 +23,27 @@ public final class Abilities {
     public boolean canBreak;
     public BiPredicate<BlockState, BlockPos> mayBreak = (state, pos) -> false;
     public ToDoubleBiFunction<BlockState, BlockPos> breakTicks = (state, pos) -> Double.POSITIVE_INFINITY;
+    /** Why {@link #mayBreak} said no to a block, for a failed search's message ("someone's build over it", "kept dry");
+     *  null: the block's name alone. */
+    public java.util.function.@Nullable BiFunction<BlockState, BlockPos, String> whyNotBreak;
     /** How many blocks there are to build with on the way (bridges, pillars); none: never planned. */
     public int placeBlocks;
     /** Whether the walker may sprint (food to spare): needed for the longer jumps. */
     public boolean canSprint = true;
     /** Whether jumps over gaps are planned at all. */
     public boolean parkour = true;
+    /** Whether a step up may be taken diagonally (the body with room over both cells beside it at the new height), as
+     *  a person goes up a hillside with the forward key and a side key. Off, a slope rising across the grid is gone up
+     *  in a zigzag of one-block jogs, and the view turned at each (A6's walks). */
+    public boolean diagonalUp;
     /** A fall up to this many blocks costs nothing but time (three is safe at full health in vanilla). */
     public double safeFall = 3.0;
     /** The most it may fall at all, hurting itself beyond {@link #safeFall} (none when its health is low). */
     public double maxFall = 3.0;
-    /** Only search inside this box, when set (a test's arena, a building site). */
+    /** Only search inside this box, when set (a test's arena, a building site); {@link #boundsWhat} names it in a
+     *  failed search's message. */
     public @Nullable BoundingBox bounds;
+    public String boundsWhat = "the bounds it keeps to";
     /** The most nodes one search may open before it settles for the best partial path. */
     public int maxNodes = 80_000;
     /** The most cells in a row with the head under water (a breath's worth, with room to spare; more when the way is
@@ -43,6 +52,9 @@ public final class Abilities {
     /** Cells to take for rock, whatever is there (null: none): the edge of a hall's section already dug out, which it
      *  walked off again and again (2026-11-22). */
     public java.util.function.@Nullable Predicate<BlockPos> wall;
+    /** Cells the planner takes for solid rock whatever is there (null: none) - a test of the eyes only: the wrong rule of
+     *  #3 (unknown and wall cells as bedrock, a floor where there was none) made on purpose ({@code bot set ghost}). */
+    public java.util.function.@Nullable Predicate<BlockPos> ghost;
     /** Places to keep clear of: a hostile mob, a creeper about to go off. */
     public final List<Avoid> avoid = new ArrayList<>();
 

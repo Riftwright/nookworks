@@ -40,10 +40,23 @@ public interface ValueOutput {
     /** A new list under the name, its elements encoded with the codec. */
     <T> TypedOutputList<T> list(String name, Codec<T> codec);
 
+    /** A new list of objects under the name, each written into as it is added. */
+    ValueOutputList childrenList(String name);
+
     /** Takes the field out again. */
     void discard(String name);
 
     boolean isEmpty();
+
+    /** A list of objects being written. */
+    interface ValueOutputList {
+        /** A new object at the list's end, to write into. */
+        ValueOutput addChild();
+
+        void discardLast();
+
+        boolean isEmpty();
+    }
 
     /** A list being written. */
     interface TypedOutputList<T> {

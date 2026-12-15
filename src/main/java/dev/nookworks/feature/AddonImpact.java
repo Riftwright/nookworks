@@ -35,7 +35,8 @@ import net.neoforged.neoforgespi.language.IModInfo;
  * it, and with the Motor or the Machine Chassis off most of nookTechnology goes. It is allowed, a pack's say, but said
  * (the user, 2026-11-03: 「Tech入れている環境で、機械の機能をオフにしようとしたら、Tech使えなくなるよ?的な警告」, as Nook of
  * the Dead's If is, {@code NookOfTheDeadWarning}): the parts list counts, by mod, the recipes a change stops before it
- * is saved ({@code PartsLossScreen}), and a world whose parts already stop some says so in the log as the server starts
+ * is saved ({@code PartsLossScreen}), as does the settings screen as a part's start-up switch is turned off (2026-12-04:
+ * Velarium off with nookTechnology in), and a world whose parts already stop some says so in the log as the server starts
  * and to an operator or the single-player world's owner as they join.
  * <p>
  * Read from the other mods' own jars (every {@code data/<ns>/recipe/} file naming one of our conditions), once, so it

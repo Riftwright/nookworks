@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
@@ -30,6 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.ItemInteractionResult;
+import dev.nookworks.port.core.ItemInteractions;
 
 /**
  * A kitchen machine with a handle ({@link HandMachineBlockEntity}): right-click with what it works to load it, with an
@@ -119,7 +118,7 @@ public abstract class HandMachineBlock extends MachineBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
         ItemInteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
-        return result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && !stack.isEmpty() ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : result;
+        return ItemInteractions.of(dev.nookworks.machine.HandTurns.held(result, stack, level, pos, player, hand, hit));
     }
 
     /** A hand machine stands over a step high: no way through for mobs. (DECISIONS, "Mobs' way through") */

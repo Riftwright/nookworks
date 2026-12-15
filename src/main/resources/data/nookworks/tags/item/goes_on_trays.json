@@ -5,6 +5,8 @@
     "nookworks:udon_dough",
     "nookworks:raw_udon",
     "nookworks:pancake_batter",
-    "minecraft:cake"
+    "minecraft:cake",
+    "nookworks:wine_glass",
+    "nookworks:mug"
   ]
 }

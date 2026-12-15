@@ -1,0 +1,80 @@
+{
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "glass": "nookworks:block/bottle_glass",
+    "liquid": "nookworks:block/bottle_liquid",
+    "cork": "nookworks:block/bottle_cork",
+    "particle": "nookworks:block/bottle_glass"
+  },
+  "elements": [
+    {
+      "from": [
+        4.4,
+        4.5,
+        4.4
+      ],
+      "to": [
+        5.6,
+        5.25,
+        5.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.2,
+            0.75
+          ],
+          "texture": "#cork"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.2,
+            0.75
+          ],
+          "texture": "#cork"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1.2,
+            0.75
+          ],
+          "texture": "#cork"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1.2,
+            0.75
+          ],
+          "texture": "#cork"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            1.2,
+            2.2
+          ],
+          "texture": "#cork"
+        },
+        "down": {
+          "uv": [
+            0,
+            1,
+            1.2,
+            2.2
+          ],
+          "texture": "#cork"
+        }
+      }
+    }
+  ]
+}

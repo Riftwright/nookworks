@@ -4,18 +4,15 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.drive.DriveWheelBlockEntity;
-import dev.nookworks.feature.Lubrication;
 import dev.nookworks.machine.Crankable;
 import dev.nookworks.machine.MotorBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
-import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import dev.nookworks.port.transfer.Capabilities;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import java.util.EnumMap;
 import java.util.Map;
@@ -189,6 +186,29 @@ public class MotorBlock extends MachineBlock {
             }
         }
         return !faced;
+    }
+
+    private boolean drivesAnything(BlockState state, Level level, BlockPos pos) {
+        Direction shaft = state.getValue(FACING);
+        BlockPos at = pos.relative(shaft);
+        return drives(level, at, level.getBlockState(at), shaft);
+    }
+
+    /**
+     * Turns the shaft of the Motor at {@code pos} to {@code side}, where something it can turn has just been set against it - unless
+     * the shaft has something to turn already. A Motor set down on open ground points away from whoever set it down, so the wheel
+     * they then put on it was on its back: it looked joined, and nothing turned (played from nothing, 2026-12-14). As a Motor set
+     * down beside a wheel turns its shaft there ({@link #shaftFor}). Who set it there is asked by {@link MotorTurns}.
+     */
+    public static void turnTo(Level level, BlockPos pos, Direction side) {
+        if (wouldTurnTo(level, pos, side)) {
+            level.setBlock(pos, level.getBlockState(pos).setValue(FACING, side), Block.UPDATE_ALL); // its sockets follow (onPlace)
+        }
+    }
+
+    static boolean wouldTurnTo(Level level, BlockPos pos, Direction side) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof MotorBlock motor && state.getValue(FACING) != side && !motor.drivesAnything(state, level, pos);
     }
 
     /** The Direction properties a tagged part names the faces it takes a shaft on by. */

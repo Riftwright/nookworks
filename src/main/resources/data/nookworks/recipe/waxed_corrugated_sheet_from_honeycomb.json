@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:waxed_corrugated_sheet",
+        "nookworks:corrugated_sheet"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "nookworks:corrugated_sheet"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "nookworks:waxed_corrugated_sheet"
+  },
+  "group": "waxed_corrugated_sheet"
+}

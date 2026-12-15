@@ -71,7 +71,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -411,6 +410,12 @@ final class SaveCompat {
             // loads - and with no owner, every sender of no owner sends to it as before
             now.addProperty("entity", Nookworks.MODID + ":item_warp_receiver");
         }
+        if (state.matches(Nookworks.MODID + ":(standing_mirror|if_mirror|daemon_door|recycler)\\[.*half=upper.*") && !now.has("entity")) {
+            // after 1.12.0.1 (2026-12-09): the upper half of these two-block blocks has an empty block entity
+            // (block/entity/UpperHalfBlockEntity), so world generation's placeholder there finds one; one from before had
+            // none, and is given it as it loads - holding nothing, it changes nothing else
+            now.addProperty("entity", Nookworks.MODID + ":upper_half");
+        }
         String furniture = now.get("state").getAsString();
         String[] apart = furniture.matches(Nookworks.MODID + ":[a-z_]+_desk\\[.*") ? new String[] {"east_apart", "north_apart", "south_apart", "west_apart"}
                 : furniture.matches(Nookworks.MODID + ":[a-z_]+_(bench|wall_shelf)\\[.*") ? new String[] {"left_apart", "right_apart"} : new String[0];
@@ -536,6 +541,38 @@ final class SaveCompat {
             // and loads so
             now.addProperty("state", support.substring(0, support.length() - 1) + ",waterlogged=false]");
         }
+        String planter = now.get("state").getAsString();
+        if (planter.matches(Nookworks.MODID + ":hanging_planter_(green|pink)")) {
+            // after 1.10 (the user, 2026-11-29): shears trim a Hanging Planter (furniture/HangingPlanterBlock, trimmed); one
+            // from before was never cut, and loads so
+            now.addProperty("state", planter + "[trimmed=false]");
+        }
+        String bottles = now.get("state").getAsString();
+        if (bottles.startsWith(Nookworks.MODID + ":placed_bottles[") && !bottles.contains("flower_0")) {
+            // after 1.10 (the user, 2026-11-30: 一輪挿し): a flower can stand in a set-down bottle, which then has no cork
+            // (decor/PlacedBottlesBlock, flower_0..3); bottles set down before held none, and load so
+            now.addProperty("state", bottles.substring(0, bottles.length() - 1)
+                    + ",flower_0=false,flower_1=false,flower_2=false,flower_3=false]");
+        }
+        String glowing = now.get("state").getAsString();
+        if (glowing.startsWith(Nookworks.MODID + ":placed_bottles[") && !glowing.contains("lit=")) {
+            // after 1.10 (the user, 2026-12-01): bottles of experience give light (decor/PlacedBottlesBlock, lit); the
+            // fixtures' bottles hold nothing that glows, and load unlit (one that glows is lit as its chunk loads)
+            now.addProperty("state", glowing.substring(0, glowing.length() - 1) + ",lit=false]");
+        }
+        String tableware = now.get("state").getAsString();
+        if (tableware.matches(Nookworks.MODID + ":(mug|wine_glass)\\[.*") && !tableware.contains("drink_0")) {
+            // after 1.10 (the user, 2026-12-01): water can be poured into a wine glass or a mug (decor/TablewareBlock,
+            // drink_0..3); one set down before held nothing, and loads so
+            int count = tableware.indexOf("count=");
+            now.addProperty("state", tableware.substring(0, count + 7)
+                    + ",drink_0=empty,drink_1=empty,drink_2=empty,drink_3=empty" + tableware.substring(count + 7));
+        }
+        if (tableware.matches(Nookworks.MODID + ":(mug|wine_glass)\\[.*") && !now.has("entity")) {
+            // after 1.10 (the user, 2026-12-01): a cut flower can stand in a wine glass or a mug (decor/TablewareBlockEntity);
+            // one set down before has the block entity, with nothing in it
+            now.addProperty("entity", Nookworks.MODID + ":tableware");
+        }
         return now;
     }
 
@@ -560,6 +597,23 @@ final class SaveCompat {
             return out;
         }
         out.addProperty("entity", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType()).toString());
+        if (entity instanceof dev.nookworks.block.entity.UpperHalfBlockEntity) {
+            return out; // it holds nothing: what its block's handlers show is the lower half's, described there
+        }
+        if (entity instanceof dev.nookworks.block.entity.Named named && named.getCustomName() != null) {
+            out.addProperty("name", named.getCustomName().getString()); // from 1.14: a machine named at an anvil
+        }
+        if (entity instanceof dev.nookworks.decor.TablewareBlockEntity vessels) {
+            JsonArray drinks = new JsonArray(); // from 1.14: an add-on's drink, its state saying only that there is one
+            for (int i = 0; i < vessels.count(); i++) {
+                if (vessels.liquid(i) != null) {
+                    drinks.add(i + " " + BuiltInRegistries.FLUID.getKey(vessels.liquid(i)));
+                }
+            }
+            if (!drinks.isEmpty()) {
+                out.add("drinks", drinks);
+            }
+        }
         TreeMap<String, Long> items = new TreeMap<>();
         if (entity instanceof dev.nookworks.decor.PlacedBooksBlockEntity pile) {
             for (int i = 0; i < pile.count(); i++) {
@@ -836,6 +890,9 @@ final class SaveCompat {
         force(level, AT, size, true);
         AfterTest.undo(helper, () -> force(level, AT, size, false));
         BlockPos scene = AT.offset(0, 0, sceneZ);
+        Fluid drink = dev.nookworks.oil.OilFluids.METHANOL.get(); // stands in for an add-on's drink: served while this is made
+        dev.nookworks.decor.TablewareDrinks.register(drink, (who, liquid, vessels) -> true);
+        AfterTest.undo(helper, () -> dev.nookworks.decor.TablewareDrinks.unregister(drink));
         whenReady(helper, AT, size, System.nanoTime() + WAIT_NANOS, () -> {
             clearAll(level, AT, size);
             setScene(helper, level, scene);
@@ -1054,6 +1111,44 @@ final class SaveCompat {
         level.addFreshEntity(boat);
         level.addFreshEntity(chestBoat);
 
+        // from 1.14: a lit lantern on a hook under a ceiling (PORT: a soul lantern, 1.21.1 having no copper ones), one gone out on a hook on a wall; three wine glasses,
+        // one of water, one of an add-on's drink and one empty; a machine named at an anvil
+        BlockPos under = s.offset(29, 2, 4);
+        level.setBlockAndUpdate(under.above(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(under, ModRope.HOOK.get().defaultBlockState()
+                .setValue(dev.nookworks.rope.HookBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.CEILING)
+                .setValue(dev.nookworks.rope.HookBlock.SPRIG, dev.nookworks.rope.HookBlock.Sprig.SOUL_LANTERN));
+        BlockPos onWall = s.offset(31, 2, 5);
+        level.setBlockAndUpdate(onWall.south(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(onWall, ModRope.HOOK.get().defaultBlockState()
+                .setValue(dev.nookworks.rope.HookBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                .setValue(dev.nookworks.rope.HookBlock.FACING, Direction.NORTH)
+                .setValue(dev.nookworks.rope.HookBlock.SPRIG, dev.nookworks.rope.HookBlock.Sprig.UNLIT_SOUL_LANTERN));
+        BlockPos glasses = s.offset(29, 1, 6);
+        BlockPos crusher = s.offset(32, 1, 3);
+        for (BlockPos b : List.of(glasses, crusher)) {
+            level.setBlockAndUpdate(b.below(), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(crusher, ModBlocks.CRUSHER.get().defaultBlockState());
+        ItemStack namedCrusher = new ItemStack(ModBlocks.CRUSHER.get());
+        namedCrusher.set(DataComponents.CUSTOM_NAME, Component.literal("Gravel"));
+        level.getBlockEntity(crusher).applyComponentsFromItemStack(namedCrusher);
+        ItemStack water = new ItemStack(ModBlocks.WINE_GLASS.get());
+        water.set(dev.nookworks.registry.ModDataComponents.POURED.get(), BuiltInRegistries.FLUID.wrapAsHolder(net.minecraft.world.level.material.Fluids.WATER));
+        ItemStack drink = new ItemStack(ModBlocks.WINE_GLASS.get());
+        drink.set(dev.nookworks.registry.ModDataComponents.POURED.get(), BuiltInRegistries.FLUID.wrapAsHolder(dev.nookworks.oil.OilFluids.METHANOL.get()));
+        for (ItemStack glass : List.of(water, drink, new ItemStack(ModBlocks.WINE_GLASS.get()))) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glass);
+            boolean first = level.getBlockState(glasses).isAir();
+            BlockPos on = first ? glasses.below() : glasses;
+            net.minecraft.world.item.context.UseOnContext use = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+            glass.useOn(use);
+        }
+        check(helper, level.getBlockEntity(glasses) instanceof dev.nookworks.decor.TablewareBlockEntity vessels && vessels.count() == 3
+                && vessels.liquid(1) == dev.nookworks.oil.OilFluids.METHANOL.get(), "three glasses, one of a drink: " + level.getBlockState(glasses));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
         // a Motor's wheel belted on to a second with rope, the second on to a third with chain
         BlockPos motor = s.offset(27, 2, 0);
         BlockPos w1 = s.offset(27, 2, 1);
@@ -1097,8 +1192,8 @@ final class SaveCompat {
     /** Things put in what takes them: a few kinds of item, a fluid, energy - each by the block's own rules. */
     private static void fill(ServerLevel level, BlockPos pos) {
         BlockEntity entity = level.getBlockEntity(pos);
-        if (entity == null) {
-            return;
+        if (entity == null || entity instanceof dev.nookworks.block.entity.UpperHalfBlockEntity) {
+            return; // an upper half's handlers are the lower half's, filled there
         }
         List<Item> samples = samples();
         // books laid down or stood in a Bookend are no container: two books each, one of them named (1.1)

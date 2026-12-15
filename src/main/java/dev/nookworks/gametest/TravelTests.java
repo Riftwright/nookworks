@@ -54,6 +54,7 @@ final class TravelTests {
         test("daemon_door_return_door_stays_out_of_lava", 400, TravelTests::outOfLava);
         test("daemon_door_return_door_set_down_in_tall_grass_stands_whole", 200, TravelTests::inTallGrass);
         test("daemon_door_return_door_keeps_off_gravel_over_a_hollow", 200, TravelTests::offFallingGravel);
+        test("daemon_door_return_door_prefers_a_place_to_a_pocket", 200, TravelTests::offAPocket);
         test("daemon_door_ends_first_door_faces_the_platform", TravelTests::endLanding);
         test("daemon_door_comes_out_on_a_floor", TravelTests::comesOutOnAFloor);
         test("daemon_door_goes_nowhere_unless_set_into_a_wall", 400, TravelTests::onlyInAWall);
@@ -154,6 +155,12 @@ final class TravelTests {
                 "not over the wall on the other side");
         check(helper, DaemonLeaf.over(level, under, front.getOpposite()) == null, "nor over the wall's back");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Vec3 before = Vec3.atCenterOf(under).relative(front, 2);
+        player.moveTo(before.x, before.y - 1, before.z);
+        var blow = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(player, under, front,
+                net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(blow);
+        check(helper, blow.isCanceled(), "a blow there meets the leaf, not the wall behind it");
         var hit = new BlockHitResult(Vec3.atCenterOf(under).relative(front, 0.5), front, under, false);
         var click = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, under, hit);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(click);
@@ -383,6 +390,42 @@ final class TravelTests {
     }
 
     /**
+     * Where the two worlds' measure says where a return door goes, a place one can walk about in wins over a nearer pocket (played from
+     * nothing, 2026-12-14: a hole of six blocks over the Nether's lava sea). Built in the sky over the arena: a ledge of two by three at
+     * the very spot, and a floor of five by five eight blocks over it. Asked for where the player last was, the ledge is taken, as ever.
+     */
+    private static void offAPocket(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos spot = helper.absolutePos(new BlockPos(3, 44, 3));
+        BlockPos floor = spot.above(8);
+        Runnable clear = () -> BlockPos.betweenClosed(spot.offset(-6, -3, -6), spot.offset(6, 12, 6)).forEach(cell -> level.setBlock(cell,
+                Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        Runnable build = () -> {
+            clear.run();
+            BlockPos.betweenClosed(spot.offset(0, -1, 0), spot.offset(1, -1, 2)).forEach(cell -> level.setBlock(cell,
+                    Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+            BlockPos.betweenClosed(floor.offset(-2, -1, -2), floor.offset(2, -1, 2)).forEach(cell -> level.setBlock(cell,
+                    Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+        };
+        try {
+            build.run();
+            BlockPos near = DaemonTravel.setDown(level, spot, false, false, DaemonTravel.DOOR, null, null);
+            check(helper, near != null && near.getY() == spot.getY(), "the nearest spot, the ledge at " + spot + ": " + near);
+            build.run();
+            BlockPos roomy = DaemonTravel.setDown(level, spot, false, true, DaemonTravel.DOOR, null, null);
+            check(helper, roomy != null && roomy.getY() == floor.getY() && roomy.distManhattan(floor) <= 4,
+                    "a place to walk about in, the floor at " + floor + ": " + roomy);
+            Direction out = level.getBlockState(roomy).getValue(DoorBlock.FACING).getOpposite();
+            for (int on = 1; on <= 3; on++) {
+                check(helper, level.getBlockState(roomy.relative(out, on).below()).is(Blocks.STONE), "with floor before it, not its edge: " + on + " on from " + roomy);
+            }
+        } finally {
+            clear.run();
+        }
+        helper.succeed();
+    }
+
+    /**
      * Asked for under the Nether's lava sea (where a player who sank in it last was), a return door comes out dry: its
      * cell and the one in front of it free of anything that flows, on a floor that holds.
      */
@@ -535,6 +578,16 @@ final class TravelTests {
         end.removeBlock(elsewhere.above(), false);
         end.removeBlock(elsewhere, false);
         end.removeBlock(chest, false);
+        // the End is the whole server's: the ledge, and the frames and floors of the doors set down elsewhere, are taken
+        // away again, so that the test can be run again (-PrepeatTests: frame bricks left in the ledge's room were
+        // "someone's build" to the next run, whose first door then went elsewhere, facing another way; 2026-12-10)
+        for (BlockPos stood : new BlockPos[] {door, besideIt, elsewhere}) {
+            for (BlockPos cell : BlockPos.betweenClosed(stood.offset(-5, -2, -5), stood.offset(5, 4, 5))) {
+                if (end.getBlockState(cell).is(Blocks.STONE_BRICKS)) {
+                    end.removeBlock(cell, false);
+                }
+            }
+        }
         forgetAllDoors(helper.getLevel());
         helper.succeed();
     }

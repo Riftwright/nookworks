@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -190,7 +189,11 @@ public final class WandWork {
         if (placed >= budget && budget < targets.size()) {
             say(player, "worn", placed);
         } else if (stop == Step.NO_BLOCKS && placed < targets.size()) {
-            say(player, "out_of_blocks", placed);
+            if (placed > 0) {
+                say(player, "out_of_blocks", placed);
+            } else {
+                say(player, "no_blocks"); // it never began: "ran out after 0" read as if it had
+            }
         }
     }
 
@@ -308,7 +311,9 @@ public final class WandWork {
         wear(level, player, wand, replaced, last);
         if (replaced > 0) {
             level.playSound(null, clicked, template.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
-            say(player, ranOut ? "out_of_blocks" : replaced >= budget && budget < squares.size() ? "worn" : "replaced", replaced);
+            if (ranOut || replaced >= budget && budget < squares.size()) { // all of it done is plain to see
+                say(player, ranOut ? "out_of_blocks" : "worn", replaced);
+            }
         } else {
             fail(level, player, clicked, ranOut ? "no_blocks" : null);
         }
@@ -394,7 +399,9 @@ public final class WandWork {
             String end = work(job);
             if (end != null) {
                 it.remove();
-                say(job.player, end, job.placed);
+                if (!end.equals("done")) { // a box built whole is plain to see; one cut short is not
+                    say(job.player, end, job.placed);
+                }
                 if (job.placed > 0) {
                     job.level.playSound(null, job.player.blockPosition(), job.block.getSoundType().getPlaceSound(),
                             SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -487,7 +494,6 @@ public final class WandWork {
         }
         if (undone > 0) {
             level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.8F);
-            say(player, "undone", undone);
         } else {
             fail(level, player, player.blockPosition(), "nothing_to_undo");
         }

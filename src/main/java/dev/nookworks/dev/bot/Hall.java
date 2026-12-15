@@ -47,6 +47,12 @@ public final class Hall {
                     && p.getZ() <= this.z2;
         }
 
+        /** Whether the cell is in the box grown by {@code margin} every way. */
+        public boolean contains(int x, int y, int z, int margin) {
+            return x >= this.x1 - margin && x <= this.x2 + margin && y >= this.y1 - margin && y <= this.y2 + margin
+                    && z >= this.z1 - margin && z <= this.z2 + margin;
+        }
+
         public int sizeX() {
             return this.x2 - this.x1 + 1;
         }
@@ -251,13 +257,14 @@ public final class Hall {
         return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    /** Torch places along a side: every 12, 3 in from the start, and one more if the far end is left over 6 from one. */
+    /** Torch places along a side: every 9 (the lanes' 3 times 3), 3 in from the start, and one more if the far end is left over 6 from one (every
+     *  12, the hall's dark middles spawned the zombies that killed NookAI again and again, 2026-11-22). */
     static int[] spots(int n) {
         List<Integer> out = new ArrayList<>();
         int s = Math.min(3, (n - 1) / 2);
         while (s <= n - 1) {
             out.add(s);
-            s += 12;
+            s += 9;
         }
         int last = out.get(out.size() - 1);
         if (n - 1 - last > 6) {
@@ -508,6 +515,26 @@ public final class Hall {
      * in the end wall the way in comes through (its doorway, a stair dug along it to the floor).
      */
     public List<BlockPos> toSeal(BlockGetter level, Collection<BlockPos> opened) {
+        return this.toSeal(level, opened, p -> false);
+    }
+
+    /**
+     * As {@link #toSeal(BlockGetter, Collection)}, but never a hole or flowing water in a cell of {@code wayOut} - the
+     * stair or tunnel it came by (a source there is still filled: a block where a source stood is no worse a way). In
+     * solo trial 1 (2026-12-09) its stair ran down past the hall's ceiling; the cells of it over the box were "holes in
+     * the ceiling", filled, and it could not get out of its own dig by any order.
+     */
+    public List<BlockPos> toSeal(BlockGetter level, Collection<BlockPos> opened, java.util.function.Predicate<BlockPos> wayOut) {
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : this.toSealAll(level, opened)) {
+            if (!wayOut.test(p) || level.getFluidState(p).isSource()) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private List<BlockPos> toSealAll(BlockGetter level, Collection<BlockPos> opened) {
         Set<BlockPos> inOpen = Set.copyOf(opened);
         Set<BlockPos> lava = new LinkedHashSet<>();
         Set<BlockPos> water = new LinkedHashSet<>();

@@ -17,7 +17,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import dev.nookworks.port.storage.ContainerHelper;
 import net.minecraft.world.MenuProvider;
@@ -45,7 +44,7 @@ import dev.nookworks.port.storage.ValueIO;
  * its bottles where they were. Hoppers: top feeds bottles and eggs, the sides feed blaze powder, the bottom takes
  * spawn eggs and the emptied bottles.
  */
-public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, Readout, dev.nookworks.feature.DrawRights.Owned {
+public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.block.entity.Named, Readout, dev.nookworks.feature.DrawRights.Owned {
     public static final int BOTTLE = 0;
     public static final int EGG = 1;
     public static final int FUEL = 2;
@@ -259,7 +258,9 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
             return;
         }
         if (++brewer.progress < BREW_TIME) {
-            brewer.setChanged(); // so a save part way through keeps the progress
+            // so a save part way through keeps the progress - saved only: what it holds, all its comparator reading, did
+            // not change, so the blocks beside it are not told every tick of a brew (as the machines)
+            dev.nookworks.machine.MachineBlockEntity.savePower(brewer);
             return;
         }
         brewer.progress = 0;
@@ -288,7 +289,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return this.getName();
     }
 
     @Override

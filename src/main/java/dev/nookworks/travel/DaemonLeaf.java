@@ -3,6 +3,7 @@ package dev.nookworks.travel;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.feature.HitReach;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -77,7 +78,7 @@ public final class DaemonLeaf {
     @SubscribeEvent
     static void onHit(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && !event.getEntity().isSpectator()
-                && over(event.getLevel(), event.getPos(), event.getFace()) != null) {
+                && HitReach.holds(event) && over(event.getLevel(), event.getPos(), event.getFace()) != null) {
             event.setCanceled(true);
         }
     }

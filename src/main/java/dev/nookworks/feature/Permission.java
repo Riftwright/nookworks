@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -132,12 +131,13 @@ public final class Permission {
         if (!level.mayInteract(actor, pos)) {
             return false;
         }
+        boolean outer = asking; // put back as found: asked inside another question, that one is still asking (r27)
         asking = true;
         if (!level.isLoaded(pos)) {
             try { // asked as it stands, not changed for the asking (the snapshot reads the block, which loads the chunk: callers load it first)
                 return !EventHooks.onBlockPlace(actor, BlockSnapshot.create(level.dimension(), level, pos), against);
             } finally {
-                asking = false;
+                asking = outer;
             }
         }
         // PORT: the cell is changed in its chunk section and put back there, so that no block's code runs at all. 26.3
@@ -162,7 +162,7 @@ public final class Permission {
             return !EventHooks.onBlockPlace(actor, empty, against);
         } finally {
             section.setBlockState(x, y, z, before);
-            asking = false;
+            asking = outer;
         }
     }
 

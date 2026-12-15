@@ -141,6 +141,32 @@ public class TagValueOutput implements ValueOutput {
     }
 
     @Override
+    public ValueOutputList childrenList(String name) {
+        ListTag list = new ListTag();
+        this.output.put(name, list);
+        return new ValueOutputList() {
+            @Override
+            public ValueOutput addChild() {
+                CompoundTag child = new CompoundTag();
+                int index = list.size();
+                list.add(child);
+                ProblemReporter reporter = TagValueOutput.this.problemReporter.forChild(new ProblemReporter.FieldPathElement(name + "[" + index + "]"));
+                return new TagValueOutput(reporter, TagValueOutput.this.ops, TagValueOutput.this.lookup, child);
+            }
+
+            @Override
+            public void discardLast() {
+                list.removeLast();
+            }
+
+            @Override
+            public boolean isEmpty() {
+                return list.isEmpty();
+            }
+        };
+    }
+
+    @Override
     public void discard(String name) {
         this.output.remove(name);
     }

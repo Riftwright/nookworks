@@ -10,9 +10,7 @@ import dev.nookworks.trading.TradingCounterMenu;
 import dev.nookworks.trading.TradingCounterView;
 import net.minecraft.ChatFormatting;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import dev.nookworks.port.gui.InputWithModifiers;
 import dev.nookworks.port.gui.MouseButtonEvent;
 import dev.nookworks.port.gui.RenderPipelines;
@@ -267,8 +265,9 @@ public class TradingCounterScreen extends dev.nookworks.port.gui.PortContainerSc
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        boolean bar = this.draggingBar;
         this.draggingBar = false;
-        return super.mouseReleased(event);
+        return bar || super.mouseReleased(event); // the bar let go of: no click outside the screen (it threw the stack carried) or on a slot
     }
 
     @Override
@@ -450,7 +449,7 @@ public class TradingCounterScreen extends dev.nookworks.port.gui.PortContainerSc
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
-        g.text(this.font, this.title, this.titleLabelX, this.titleLabelY, LABEL, false);
+        MachineStyle.fitText(g, this.font, this.title, this.titleLabelX, this.titleLabelY, 111, LABEL, false); // up to the re-roll button
         g.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL, false);
         TradingCounterView view = this.view();
         // the villager: its name and level, as its own screen titles it
@@ -503,7 +502,6 @@ public class TradingCounterScreen extends dev.nookworks.port.gui.PortContainerSc
                 return;
             }
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable(this.ticked(row) ? "gui.nookworks.trading_counter.ticked" : "gui.nookworks.trading_counter.tick"));
             int left = Math.max(0, offer.getMaxUses() - offer.getUses());
             lines.add(left == 0 ? Component.translatable("gui.nookworks.trading_counter.sold_out").withStyle(ChatFormatting.RED)
                     : Component.translatable("gui.nookworks.trading_counter.stock", left, offer.getMaxUses()).withStyle(ChatFormatting.GRAY));
@@ -511,14 +509,10 @@ public class TradingCounterScreen extends dev.nookworks.port.gui.PortContainerSc
             return;
         }
         if (this.onPause(mouseX, mouseY) && this.menu.getCarried().isEmpty()) {
-            // what each way does, the one it is set to in white
-            boolean on = this.view().pauseWhenDear();
             List<FormattedCharSequence> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.nookworks.trading_counter.pause_when_dear").getVisualOrderText());
             lines.addAll(this.font.split(Component.translatable("gui.nookworks.trading_counter.pause_when_dear.on")
-                    .withStyle(on ? ChatFormatting.WHITE : ChatFormatting.GRAY), TIP_W));
-            lines.addAll(this.font.split(Component.translatable("gui.nookworks.trading_counter.pause_when_dear.off")
-                    .withStyle(on ? ChatFormatting.GRAY : ChatFormatting.WHITE), TIP_W));
+                    .withStyle(ChatFormatting.GRAY), TIP_W));
             g.setTooltipForNextFrame(this.font, lines, mouseX, mouseY);
             return;
         }

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "east=false,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/bordered_0"
+    },
+    "east=false,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/bordered_1"
+    },
+    "east=true,north=false,south=false,west=false": {
+      "model": "nookworks:block/rug/bordered_2"
+    },
+    "east=true,north=true,south=false,west=false": {
+      "model": "nookworks:block/rug/bordered_3"
+    },
+    "east=false,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/bordered_4"
+    },
+    "east=false,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/bordered_5"
+    },
+    "east=true,north=false,south=true,west=false": {
+      "model": "nookworks:block/rug/bordered_6"
+    },
+    "east=true,north=true,south=true,west=false": {
+      "model": "nookworks:block/rug/bordered_7"
+    },
+    "east=false,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/bordered_8"
+    },
+    "east=false,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/bordered_9"
+    },
+    "east=true,north=false,south=false,west=true": {
+      "model": "nookworks:block/rug/bordered_10"
+    },
+    "east=true,north=true,south=false,west=true": {
+      "model": "nookworks:block/rug/bordered_11"
+    },
+    "east=false,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/bordered_12"
+    },
+    "east=false,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/bordered_13"
+    },
+    "east=true,north=false,south=true,west=true": {
+      "model": "nookworks:block/rug/bordered_14"
+    },
+    "east=true,north=true,south=true,west=true": {
+      "model": "nookworks:block/rug/bordered_15"
+    }
+  }
+}

@@ -46,7 +46,8 @@ import dev.nookworks.port.storage.ValueIO;
  * a redstone mode, saving, and a one-line status for the player. Subclasses define the slot rules and the tick,
  * and set {@link #status} as they go so the screen can say why a machine is not running.
  */
-public abstract class MachineBlockEntity extends BlockEntity implements PreRemoveSideEffects, WorldlyContainer, Readout, dev.nookworks.feature.DrawRights.Owned {
+public abstract class MachineBlockEntity extends BlockEntity implements PreRemoveSideEffects, WorldlyContainer, Readout, dev.nookworks.block.entity.Named,
+        dev.nookworks.feature.DrawRights.Owned {
     /** Who set it down; null for one set down before owners were kept. */
     protected @Nullable UUID owner;
     /** What its owner may take from and give into across a claim's edge, as last asked (power, mercury, liquids). */
@@ -212,16 +213,28 @@ public abstract class MachineBlockEntity extends BlockEntity implements PreRemov
         return !this.redstoneAllows();
     }
 
-    /** Idle - or, stopped by redstone with something made still in {@code slots}, held: the screen says why it waits. */
+    /**
+     * Idle - or, stopped by redstone with something made still in {@code slots}, held: the screen says why it waits. The
+     * redstone round it is read only with something in them: an idle machine read it every tick for nothing, twelve
+     * block lookups (the performance pass, 2026-12-10).
+     */
     protected MachineStatus idleOrHeld(int... slots) {
-        if (this.holdsOutput()) {
-            for (int slot : slots) {
-                if (!this.items.get(slot).isEmpty()) {
-                    return MachineStatus.REDSTONE;
-                }
+        for (int slot : slots) {
+            if (!this.items.get(slot).isEmpty()) {
+                return this.holdsOutput() ? MachineStatus.REDSTONE : MachineStatus.IDLE;
             }
         }
         return MachineStatus.IDLE;
+    }
+
+    /** Whether every one of {@code slots} is empty: nothing to put out, so no need to read the redstone round it. */
+    protected boolean allEmpty(int... slots) {
+        for (int slot : slots) {
+            if (!this.items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Why what is made waits in it: held by redstone ({@link #holdsOutput}), or no room where it goes. */

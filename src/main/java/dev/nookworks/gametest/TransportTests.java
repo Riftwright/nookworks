@@ -315,7 +315,8 @@ final class TransportTests {
         ItemEntity loose = new ItemEntity(helper.getLevel(), player.getX() + 4, player.getY(), player.getZ() + 4, new ItemStack(Items.APPLE), 0, 0, 0);
         ItemEntity fresh = new ItemEntity(helper.getLevel(), player.getX() + 4, player.getY(), player.getZ() - 1, new ItemStack(Items.BREAD), 0, 0, 0);
         fresh.setDefaultPickUpDelay();
-        ItemEntity far = new ItemEntity(helper.getLevel(), player.getX() + 20, player.getY(), player.getZ(), new ItemStack(Items.STICK), 0, 0, 0);
+        // out of reach straight up, over the arena: 20 blocks east it lay past the next arena, in a gap between arenas
+        ItemEntity far = new ItemEntity(helper.getLevel(), player.getX(), player.getY() + 12, player.getZ(), new ItemStack(Items.STICK), 0, 0, 0);
         helper.getLevel().addFreshEntity(loose);
         helper.getLevel().addFreshEntity(fresh);
         helper.getLevel().addFreshEntity(far);

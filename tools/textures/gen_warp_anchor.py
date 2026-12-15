@@ -96,6 +96,9 @@ def ring_elements(y=8.0, radius=7.0, width=1.5, thick=0.5):
         cx, cz = 8 + radius * math.sin(a), 8 - radius * math.cos(a)
         e = {"from": [cx - side / 2 - 0.15, y0, cz - width / 2], "to": [cx + side / 2 + 0.15, y1, cz + width / 2], "faces": faces}
         if angle % 90 == 45:
+            # the bars overlap at the octagon's corners: these four a hair thinner, or the two bars' broad faces lie in
+            # one plane there and flicker, gold through amethyst (tools/check_model_planes.py, 2026-12-12)
+            e["from"][1], e["to"][1] = y0 + 0.02, y1 - 0.02
             e["rotation"] = {"angle": -45 if angle in (45, 225) else 45, "axis": "y", "origin": [cx, y, cz]}
         elif angle % 180 == 90:
             e = {"from": [cx - width / 2, y0, cz - side / 2 - 0.15], "to": [cx + width / 2, y1, cz + side / 2 + 0.15], "faces": faces}

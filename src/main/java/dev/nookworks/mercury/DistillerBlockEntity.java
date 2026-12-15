@@ -95,7 +95,7 @@ import dev.nookworks.port.storage.ValueIO;
  * A shut side gives no water to what draws from it either (another mod's pipe that pulls). ({@link #lookAtSides} says
  * how it is looked at.)
  */
-public class DistillerBlockEntity extends MercuryMachineBlockEntity implements MachineInfo {
+public class DistillerBlockEntity extends MercuryMachineBlockEntity implements MachineInfo, dev.nookworks.machine.MachineAlerts.Tower {
     public static final int FE_PER_TICK = 60;
     public static final int TICKS = 120;
     public static final int COLUMN_SECTIONS = 2;
@@ -198,6 +198,16 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
     @Override
     public Role mercuryRole() {
         return Role.PRODUCER;
+    }
+
+    @Override
+    public int blocksOver() {
+        return COLUMN_SECTIONS + 1;
+    }
+
+    @Override
+    public boolean towerStands() {
+        return this.level != null && isFormed(this.level, this.worldPosition);
     }
 
     /** Whether the column sections and the condenser are stacked on top. */
@@ -327,8 +337,10 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
                 this.pushMethanol(level, pos);
             }
             this.flush(level, pos);
+            this.setChanged();
+        } else {
+            savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
-        this.setChanged();
     }
 
     static List<ItemStack> products(ServerLevel level, BlockPos pos, MercuryRecipes.Distillation recipe) {

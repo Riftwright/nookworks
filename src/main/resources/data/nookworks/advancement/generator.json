@@ -3,8 +3,7 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:diesel_generator",
-        "nookworks:generator"
+        "nookworks:machine_chassis"
       ],
       "any": true
     }
@@ -16,7 +15,7 @@
   },
   "display": {
     "icon": {
-      "id": "nookworks:generator"
+      "id": "nookworks:machine_chassis"
     },
     "title": {
       "translate": "advancements.nookworks.generator.title"

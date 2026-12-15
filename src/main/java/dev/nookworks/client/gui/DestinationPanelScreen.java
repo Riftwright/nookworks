@@ -12,7 +12,6 @@ import dev.nookworks.travel.DaemonPanelMenu;
 import dev.nookworks.travel.TravelLog;
 import net.minecraft.ChatFormatting;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import dev.nookworks.port.gui.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -142,7 +141,7 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
             g.fill(barX + 1, top + 1, barX + BAR_W - 1, top + thumb - 1, 0xFF6A717B);
         }
         MachineStyle.display(g, this.leftPos + 7, this.topPos + STATUS_Y, this.imageWidth - 14, STATUS_H,
-                chosen.isPresent() ? MachineStatus.Tone.GOOD : MachineStatus.Tone.QUIET);
+                chosen.isEmpty() ? MachineStatus.Tone.QUIET : this.menu.wallHasGap() ? MachineStatus.Tone.WARN : MachineStatus.Tone.GOOD);
     }
 
     /** Off's picture, in the window's place: the door itself, shut - Dawnwood, its glass slits dark, its zinc pull. */
@@ -174,10 +173,11 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
         Optional<ResourceKey<Level>> chosen = this.chosen();
         Component status = chosen.map(key -> Component.translatable(k + "opens_onto", DaemonDestinations.name(key)))
                 .orElse(Component.translatable(k + "nowhere"));
-        Component detail = Component.translatable(k + (chosen.isPresent() ? "walk_through" : "pick"));
+        boolean gap = chosen.isPresent() && this.menu.wallHasGap();
+        Component detail = Component.translatable(k + (gap ? "wall_gap" : chosen.isPresent() ? "walk_through" : "pick"));
         int width = this.imageWidth - 28;
         MachineStyle.fitText(g, this.font, status, 18, STATUS_Y + 3, width,
-                MachineStyle.toneColour(chosen.isPresent() ? MachineStatus.Tone.GOOD : MachineStatus.Tone.QUIET), false);
+                MachineStyle.toneColour(gap ? MachineStatus.Tone.WARN : chosen.isPresent() ? MachineStatus.Tone.GOOD : MachineStatus.Tone.QUIET), false);
         List<FormattedCharSequence> lines = this.font.split(detail, width);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             g.text(this.font, lines.get(i), 18, STATUS_Y + 12 + 9 * i, MachineStyle.DIM, false);

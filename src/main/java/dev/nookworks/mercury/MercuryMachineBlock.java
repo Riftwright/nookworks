@@ -21,7 +21,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -41,12 +40,15 @@ import dev.nookworks.port.transfer.ItemAccess;
 import dev.nookworks.port.transfer.FluidUtil;
 import dev.nookworks.fluid.PipePorts;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.block.BodyShapes;
+import dev.nookworks.port.core.Shapes;
 import net.minecraft.world.ItemInteractionResult;
 import dev.nookworks.port.core.ItemInteractions;
 import com.mojang.serialization.MapCodec;
@@ -227,6 +229,22 @@ public class MercuryMachineBlock extends MachineBlock {
             case STIRRING_TANK -> createTickerHelper(type, ModBlockEntities.STIRRING_TANK.get(), withLamp(StirringTankBlockEntity::serverTick));
             case DISTILLER -> createTickerHelper(type, ModBlockEntities.DISTILLER.get(), withLamp(DistillerBlockEntity::serverTick));
         };
+    }
+
+    /** The Stirring Tank and the Vacuum Distiller as drawn (BodyShapes); the Retort is a whole block. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (this.kind) {
+            case STIRRING_TANK -> BodyShapes.STIRRING_TANK;
+            case DISTILLER -> BodyShapes.DISTILLER;
+            case RETORT -> Shapes.block();
+        };
+    }
+
+    /** It holds up what it did as a whole block - a torch, a lantern, a plate set on it - as before its shape followed its look. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return BodyShapes.SUPPORT;
     }
 
     // PORT: 1.21.1 asks every block for a codec (26.3 has none); only the block-list data report reads it

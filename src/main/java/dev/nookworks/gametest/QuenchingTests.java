@@ -14,7 +14,6 @@ import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -261,6 +260,12 @@ final class QuenchingTests {
                 .filter(s -> s.is(ModItems.VELARIUM_PICKAXE.get())).isPresent(), "tempered ingots on reinforced rods make a pickaxe");
         check(helper, recipes.getRecipeFor(RecipeType.CRAFTING, plain, level).map(r -> r.value().assemble(plain, level.registryAccess()))
                 .filter(s -> s.is(ModItems.VELARIUM_PICKAXE.get())).isEmpty(), "plain ingots on sticks do not");
+        for (boolean hard : new boolean[] {true, false}) { // PORT: 26.3's spear and nautilus armour are left out
+            ItemStack m = hard ? t : v;
+            CraftingInput barding = CraftingInput.of(3, 3, List.of(m, none, m, m, m, m, m, none, m));
+            check(helper, hard == recipes.getRecipeFor(RecipeType.CRAFTING, barding, level).map(r -> r.value().assemble(barding, level.registryAccess()))
+                    .filter(s -> s.is(ModItems.VELARIUM_HORSE_ARMOR.get())).isPresent(), "the horse armour is made of tempered ingots, not of plain ones");
+        }
         CraftingInput rodGrid = CraftingInput.of(2, 2, List.of(new ItemStack(Items.BREEZE_ROD), new ItemStack(ModItems.BRASS_INGOT.get()),
                 new ItemStack(ModItems.BRASS_INGOT.get()), none));
         check(helper, recipes.getRecipeFor(RecipeType.CRAFTING, rodGrid, level).map(r -> r.value().assemble(rodGrid, level.registryAccess()))

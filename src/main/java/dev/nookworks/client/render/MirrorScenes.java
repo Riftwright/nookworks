@@ -37,6 +37,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.Util;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.ClientHooks;
 
 
 /**
@@ -194,6 +195,9 @@ public final class MirrorScenes {
 
     /** Every tick, mirrors drawn or not: what the workers finished taken in, and sections no mirror wants let go. */
     static void tick() {
+        if (level != null && level != Minecraft.getInstance().level) {
+            forget(); // another dimension, and no mirror drawn there yet: the world left was held, chunks and all
+        }
         if (sections.isEmpty() && done.isEmpty()) {
             return;
         }
@@ -264,8 +268,11 @@ public final class MirrorScenes {
         section.dirty = false;
         section.pending = true;
         working++;
+        // what is added to a section besides its blocks (our carpets under furniture, other mods' wires), gathered as the
+        // game gathers it for its own: on this thread, drawn on the worker's
+        var added = ClientHooks.gatherAdditionalRenderers(pos.origin(), world);
         // in the game's own vertex formats, which the mirrors draw with (Iris widens them while it draws the world)
-        CompletableFuture.supplyAsync(() -> IrisHooks.vanillaFormats(() -> compiler.compile(pos, region, sorting, pack, List.of())),
+        CompletableFuture.supplyAsync(() -> IrisHooks.vanillaFormats(() -> compiler.compile(pos, region, sorting, pack, added)),
                         Util.backgroundExecutor())
                 .whenComplete((results, failure) -> done.add(new Compiled(section, made, from, failure == null ? results : null, pack)));
     }

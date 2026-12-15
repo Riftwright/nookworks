@@ -76,6 +76,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import dev.nookworks.block.BodyShapes;
 import dev.nookworks.port.core.Props;
 
 public final class ModBlocks {
@@ -106,6 +107,12 @@ public final class ModBlocks {
             OilLampBlock::new, Props.block(p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.3F).noOcclusion()
                     .sound(SoundType.DECORATED_POT).pushReaction(PushReaction.DESTROY)
                     .lightLevel(state -> state.getValue(OilLampBlock.LIT) ? OilLampBlock.LIGHT_LEVEL : 0)));
+
+    /** Gas Lamp: glass in a black iron frame on a brass burner, a lantern's light; never goes out of itself. */
+    public static final DeferredBlock<dev.nookworks.block.GasLampBlock> GAS_LAMP = BLOCKS.registerBlock("gas_lamp",
+            dev.nookworks.block.GasLampBlock::new, Props.block(p -> p.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.5F)
+                    .noOcclusion().sound(SoundType.LANTERN).pushReaction(PushReaction.DESTROY)
+                    .lightLevel(dev.nookworks.block.GasLampBlock::light)));
     public static final DeferredBlock<WorkbenchBlock> IRON_WORKBENCH = BLOCKS.registerBlock("iron_workbench",
             WorkbenchBlock::new, Props.block(p -> p.mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
                     .requiresCorrectToolForDrops().noOcclusion()));
@@ -139,16 +146,16 @@ public final class ModBlocks {
             Props.block(p -> keeperProperties(p).lightLevel(state -> state.getValue(GeneratorBlock.LIT) ? GeneratorBlock.LIGHT_LEVEL : 0)));
     // No fire to light a room with: its lamp glows, as a quad of its own. Open, for the stack standing on its lid.
     public static final DeferredBlock<DieselGeneratorBlock> DIESEL_GENERATOR = BLOCKS.registerBlock("diesel_generator",
-            DieselGeneratorBlock::new, Props.block(p -> keeperProperties(p).noOcclusion()));
+            DieselGeneratorBlock::new, Props.block(p -> BodyShapes.solid(keeperProperties(p).noOcclusion())));
     // Creative mode's, as vanilla's command block is: no survival player breaks it (a creative one does at a touch), no
     // explosion, wither or dragon either, and it drops nothing.
     public static final DeferredBlock<CreativeGeneratorBlock> CREATIVE_GENERATOR = BLOCKS.registerBlock("creative_generator",
             CreativeGeneratorBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_PURPLE).strength(-1.0F, 3_600_000.0F)
                     .sound(SoundType.METAL).noLootTable()));
     public static final DeferredBlock<CrusherBlock> CRUSHER = BLOCKS.registerBlock("crusher", CrusherBlock::new,
-            Props.block(p -> machineProperties(p, true)));
+            Props.block(p -> BodyShapes.solid(machineProperties(p, true))));
     public static final DeferredBlock<PrintingPressBlock> PRINTING_PRESS = BLOCKS.registerBlock("printing_press",
-            PrintingPressBlock::new, Props.block(p -> machineProperties(p, true)));
+            PrintingPressBlock::new, Props.block(p -> BodyShapes.solid(machineProperties(p, true))));
     public static final DeferredBlock<ElectrolyticCellBlock> ELECTROLYTIC_CELL = BLOCKS.registerBlock("electrolytic_cell",
             ElectrolyticCellBlock::new, Props.block(p -> keeperProperties(p)));
     public static final DeferredBlock<ElectricFurnaceBlock> ELECTRIC_FURNACE = BLOCKS.registerBlock("electric_furnace",
@@ -185,7 +192,7 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(SpawnerLinkReceiverBlock.LIT) ? SpawnerLinkReceiverBlock.LIGHT_LEVEL : 0)));
     // The console model is a desk with a tilted screen, not a full cube, so it must not hide its neighbours' faces.
     public static final DeferredBlock<SpawnerControllerBlock> SPAWNER_CONTROLLER = BLOCKS.registerBlock("spawner_controller",
-            SpawnerControllerBlock::new, Props.block(p -> metalProperties(p).noOcclusion()
+            SpawnerControllerBlock::new, Props.block(p -> BodyShapes.solid(metalProperties(p).noOcclusion())
                     .lightLevel(state -> state.getValue(SpawnerControllerBlock.LIT) ? SpawnerControllerBlock.LIGHT_LEVEL : 0)));
 
     // ---- Mercury ----
@@ -204,15 +211,15 @@ public final class ModBlocks {
                             ? RetortBlock.LIGHT_LEVEL : 0)));
     public static final DeferredBlock<MercuryMachineBlock> STIRRING_TANK = BLOCKS.registerBlock("stirring_tank",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.STIRRING_TANK, p),
-            Props.block(p -> keeperProperties(p).noOcclusion()));
+            Props.block(p -> BodyShapes.solid(keeperProperties(p).noOcclusion())));
     public static final DeferredBlock<MercuryMachineBlock> DISTILLER = BLOCKS.registerBlock("distiller",
             p -> new MercuryMachineBlock(MercuryMachineBlock.Kind.DISTILLER, p),
-            Props.block(p -> keeperProperties(p).noOcclusion()));
-    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.registerSimpleBlock("distillation_column",
-            Props.block(p -> machineProperties(p, true)));
+            Props.block(p -> BodyShapes.solid(keeperProperties(p).noOcclusion())));
+    public static final DeferredBlock<Block> DISTILLATION_COLUMN = BLOCKS.<Block>registerBlock("distillation_column",
+            dev.nookworks.mercury.DistillationColumnBlock::new, Props.block(p -> BodyShapes.solid(machineProperties(p, true))));
     /** Kept a plain Block for what add-ons compiled against; its ports since 1.5 (dev.nookworks.mercury.CondenserBlock). */
     public static final DeferredBlock<Block> CONDENSER = BLOCKS.<Block>registerBlock("condenser", CondenserBlock::new,
-            Props.block(p -> machineProperties(p, true)));
+            Props.block(p -> BodyShapes.solid(machineProperties(p, true))));
     /** A small alarm bell fitted beside a machine: rings, and gives a signal, when the machine stops (MachineBellBlock). */
     public static final DeferredBlock<dev.nookworks.block.MachineBellBlock> MACHINE_BELL = BLOCKS.registerBlock("machine_bell",
             dev.nookworks.block.MachineBellBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_RED).strength(1.0F).sound(SoundType.COPPER)
@@ -244,7 +251,8 @@ public final class ModBlocks {
     /** Bottles set down on a block, up to four (dev.nookworks.decor.PlacedBottlesBlock); no item of its own. */
     public static final DeferredBlock<PlacedBottlesBlock> PLACED_BOTTLES = BLOCKS.registerBlock("placed_bottles",
             PlacedBottlesBlock::new, Props.block(p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.GLASS)
-                    .noOcclusion().pushReaction(PushReaction.DESTROY)));
+                    .noOcclusion().pushReaction(PushReaction.DESTROY)
+                    .lightLevel(state -> state.getValue(PlacedBottlesBlock.LIT) ? dev.nookworks.decor.BottleLook.LIGHT : 0)));
     /** A cauldron of vegetable oil, filled by bucket or pipe: Velarium is quenched in it (dev.nookworks.quench). */
     public static final DeferredBlock<dev.nookworks.quench.OilCauldronBlock> VEGETABLE_OIL_CAULDRON = BLOCKS.registerBlock(
             "vegetable_oil_cauldron", dev.nookworks.quench.OilCauldronBlock::new,
@@ -332,7 +340,7 @@ public final class ModBlocks {
             CopperTankBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_ORANGE).strength(3.0F, KEEPER_BLAST_RESISTANCE)
                     .sound(SoundType.COPPER).noOcclusion())); // a keeper (keeperProperties), in copper
     public static final DeferredBlock<WaterPumpBlock> WATER_PUMP = BLOCKS.registerBlock("water_pump",
-            WaterPumpBlock::new, Props.block(p -> machineProperties(p, true)));
+            WaterPumpBlock::new, Props.block(p -> BodyShapes.solid(machineProperties(p, true))));
     public static final DeferredBlock<ExperiencePipeBlock> EXPERIENCE_PIPE = BLOCKS.registerBlock("experience_pipe",
             ExperiencePipeBlock::new,
             Props.block(p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(1.5F)
@@ -352,9 +360,9 @@ public final class ModBlocks {
             WarpAnchorBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_CYAN).strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
                     .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(WarpAnchorBlock.ON) ? WarpAnchorBlock.LIGHT : 0)));
     /** Tableware for decor, up to four to a block (dev.nookworks.decor.TablewareBlock): a glass's ring and a mug's clink. */
-    public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", TablewareBlock::new,
+    public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", p -> new TablewareBlock(p, TablewareBlock.Vessel.GLASS),
             Props.block(p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));
-    public static final DeferredBlock<TablewareBlock> MUG = BLOCKS.registerBlock("mug", TablewareBlock::new,
+    public static final DeferredBlock<TablewareBlock> MUG = BLOCKS.registerBlock("mug", p -> new TablewareBlock(p, TablewareBlock.Vessel.MUG),
             Props.block(p -> p.mapColor(MapColor.QUARTZ).strength(0.2F).sound(SoundType.DECORATED_POT).noOcclusion().pushReaction(PushReaction.DESTROY)));
     public static final DeferredBlock<TrashCanBlock> TRASH_CAN = BLOCKS.registerBlock("trash_can",
             TrashCanBlock::new, Props.block(p -> metalProperties(p).noOcclusion()));
@@ -440,7 +448,7 @@ public final class ModBlocks {
     }
 
     private static BlockBehaviour.Properties sconceProperties(BlockBehaviour.Properties p) {
-        return p.noCollission().strength(0.5F)
+        return p.strength(0.5F) // bumped into since 1.12, as a candle is (the user, 2026-12-06)
                 .lightLevel(state -> state.getValue(SconceBlock.LIT) ? SconceBlock.LIGHT_LEVEL : 0).sound(SoundType.LANTERN)
                 .pushReaction(PushReaction.DESTROY);
     }

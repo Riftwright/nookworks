@@ -5,7 +5,6 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -71,7 +70,6 @@ public class ValveBlock extends CopperFittingBlock {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
             turn(level, pos, state.setValue(OPEN, open), player);
-            player.displayClientMessage(Component.translatable(open ? "message.nookworks.valve.open" : "message.nookworks.valve.shut"), true);
         }
         return InteractionResult.SUCCESS;
     }

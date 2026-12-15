@@ -76,6 +76,51 @@
     "nookworks:biodiesel_bucket": {
       "burn_time": 16000
     },
+    "nookworks:dead_twig": {
+      "burn_time": 100
+    },
+    "nookworks:medallion_rug": {
+      "burn_time": 67
+    },
+    "nookworks:kilim_rug": {
+      "burn_time": 67
+    },
+    "nookworks:floral_rug": {
+      "burn_time": 67
+    },
+    "nookworks:striped_rug": {
+      "burn_time": 67
+    },
+    "nookworks:gingham_rug": {
+      "burn_time": 67
+    },
+    "nookworks:bordered_rug": {
+      "burn_time": 67
+    },
+    "nookworks:beige_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:terracotta_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:navy_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:wine_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:sage_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:mustard_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:dusty_rose_carpet": {
+      "burn_time": 67
+    },
+    "nookworks:slate_carpet": {
+      "burn_time": 67
+    },
     "nookworks:oak_support": {
       "burn_time": 300
     },

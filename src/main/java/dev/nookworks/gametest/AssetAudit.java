@@ -1,7 +1,9 @@
 package dev.nookworks.gametest;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipFile;
+import javax.imageio.ImageIO;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -84,10 +87,15 @@ public final class AssetAudit {
      * The models no blockstate or item definition names: each dish as it lies on a Plate, a Wooden Tray or the Grill,
      * in an Iron Pot and in a Frying Pan (client/render/DishModels finds them by file, {@code models/dish/<namespace>/
      * <item>}), every one for an item that exists; and the pot's liquids (IronPotRenderer). The cooking review,
-     * 2026-11-14: a hundred models only a client reads.
+     * 2026-11-14: a hundred models only a client reads. The flowers in bud vases are found the same way (2026-11-30),
+     * each cut back two steps, and the eyeblossom's glow. And the Copper Tank's bodies joined to the tanks over and under
+     * it (2026-12-01).
      */
     private void dishModels() {
-        for (String dir : List.of("dish", "dish_in_pot", "dish_in_pan")) {
+        List<String> dirs = new ArrayList<>(List.of("dish", "dish_in_pot", "dish_in_pan"));
+        dirs.addAll(dev.nookworks.decor.VaseFlowers.folders());
+        dirs.removeIf(dir -> dir.startsWith("vase_flower_glow_")); // PORT: the open eyeblossom's alone, which 1.21.1 lacks
+        for (String dir : dirs) {
             List<String> found = new ArrayList<>();
             String prefix = "assets/" + Nookworks.MODID + "/models/" + dir + "/";
             try {
@@ -129,6 +137,9 @@ public final class AssetAudit {
         }
         for (String liquid : List.of("pot_water", "pot_oil", "pot_broth", "pan_oil")) {
             model(Nookworks.MODID + ":block/" + liquid, "the liquid in a pot or pan");
+        }
+        for (String join : List.of("bottom", "middle", "top")) { // client/render/CopperTankJoinModel's, of stacked tanks
+            model(Nookworks.MODID + ":block/copper_tank_join/" + join, "a Copper Tank joined to the one over or under it");
         }
     }
 
@@ -231,6 +242,56 @@ public final class AssetAudit {
             this.fitsItsSlot(model, "item " + item.getPath());
             this.heldAsItShouldBe(model, "item " + item.getPath());
         }
+        this.layersShownAlike(json, "item " + item.getPath());
+    }
+
+    /**
+     * Every model of a composite is shown with its first's transforms: the game draws each with its own, so a layer
+     * without them is drawn elsewhere and at another size (a Wine Glass taken up with its wine showed the wine as a block
+     * in its stem under the empty bowl: the Nook Drink review, 2026-12-08, N-1). tools/gen_item_displays.py copies them.
+     */
+    void layersShownAlike(@Nullable JsonElement element, String usedBy) {
+        if (element == null || !(element.isJsonObject() || element.isJsonArray())) {
+            return;
+        }
+        if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(child -> this.layersShownAlike(child, usedBy));
+            return;
+        }
+        JsonObject node = element.getAsJsonObject();
+        if (node.has("type") && node.get("type").getAsString().replace("minecraft:", "").equals("composite") && node.has("models")) {
+            List<String> refs = new ArrayList<>();
+            for (JsonElement model : node.getAsJsonArray("models")) {
+                if (model.isJsonObject() && model.getAsJsonObject().has("model")
+                        && model.getAsJsonObject().get("type").getAsString().replace("minecraft:", "").equals("model")) {
+                    refs.add(model.getAsJsonObject().get("model").getAsString());
+                }
+            }
+            for (int i = 1; i < refs.size(); i++) {
+                if (!Objects.equals(this.displayOf(refs.get(0)), this.displayOf(refs.get(i)))) {
+                    problems.add(usedBy + ": " + refs.get(i) + " is drawn over " + refs.get(0) + " with other transforms "
+                            + "(run tools/gen_item_displays.py)");
+                }
+            }
+        }
+        node.entrySet().forEach(entry -> this.layersShownAlike(entry.getValue(), usedBy));
+    }
+
+    /** The display transforms a model is drawn with: its own, else its nearest parent's; null for vanilla's defaults. */
+    private @Nullable JsonObject displayOf(String modelId) {
+        String current = modelId;
+        Set<String> seen = new HashSet<>();
+        while (current != null && !isBuiltin(current) && seen.add(current)) {
+            JsonObject json = asset(modelPath(current));
+            if (json == null) {
+                return null;
+            }
+            if (json.has("display")) {
+                return json.getAsJsonObject("display");
+            }
+            current = json.has("parent") ? json.get("parent").getAsString() : null;
+        }
+        return null;
     }
 
     /**
@@ -462,8 +523,9 @@ public final class AssetAudit {
                 continue;
             }
             String png = "assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png";
-            if (!has(png)) {
-                problems.add(usedBy + " -> " + modelId + ": texture " + texture + " does not exist (" + png + ")");
+            String recolour = has(png) ? null : recolourFault(id);
+            if (recolour != null) {
+                problems.add(usedBy + " -> " + modelId + ": texture " + texture + " does not exist (" + png + ")" + recolour);
             }
         }
     }
@@ -516,13 +578,19 @@ public final class AssetAudit {
                 String ref = face.get("texture").getAsString();
                 String texture = ref.startsWith("#") ? resolve(ref.substring(1), textures, new HashSet<>()) : ref;
                 ResourceLocation id = texture == null ? null : ResourceLocation.tryParse(texture);
-                int size = id == null ? 16 : pngWidth("assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png");
-                float scale = size / 16F;
+                String png = id == null ? null : "assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png";
+                float scale = (png == null ? 16 : pngWidth(png)) / 16F;
+                float scaleDown = (png == null ? 16 : pngFrameHeight(png)) / 16F;
                 float across = uw * scale / w;
-                float down = vh * scale / h;
+                float down = vh * scaleDown / h;
+                if (modelId.contains(":vase_flower") && Math.abs(across - 2) < 0.01F && Math.abs(down - 2) < 0.01F) {
+                    // a cut flower in a bud vase is drawn at two texels to a pixel, evenly both ways: in proportion to a
+                    // bottle three pixels across, at the block's own grain a bloom would be a few texels (2026-11-30)
+                    continue;
+                }
                 if (Math.abs(across - 1) > 0.34F || Math.abs(down - 1) > 0.34F) {
                     problems.add(String.format(Locale.ROOT, "%s -> %s: a %s face %.1fx%.1f px shows %.1fx%.1f texels of %s",
-                            usedBy, modelId, entry.getKey(), w, h, uw * scale, vh * scale, texture));
+                            usedBy, modelId, entry.getKey(), w, h, uw * scale, vh * scaleDown, texture));
                 }
             }
         }
@@ -592,13 +660,34 @@ public final class AssetAudit {
 
     /** A PNG's width, from its header; 16 when it cannot be read (a missing one is reported on its own). */
     private static int pngWidth(String path) {
+        return pngSide(path, 16);
+    }
+
+    /**
+     * The height a uv's v runs over: a PNG's own height, as a picture taller than wide is (a vase flower, 16 x 32) - but
+     * an animated one is a strip of square frames, and its v runs over one frame, as wide as it is.
+     */
+    private static int pngFrameHeight(String path) {
+        try (InputStream meta = open(path + ".mcmeta")) {
+            if (meta != null && com.google.gson.JsonParser.parseString(new String(meta.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject().has("animation")) {
+                return pngWidth(path); // a .mcmeta only for its mipmapping (a flower's) leaves the picture whole
+            }
+        } catch (IOException | RuntimeException e) {
+            return pngWidth(path);
+        }
+        return pngSide(path, 20);
+    }
+
+    /** The width (header byte 16) or height (20) of a PNG; 16 when it cannot be read. */
+    private static int pngSide(String path, int at) {
         try (InputStream in = open(path)) {
             if (in == null) {
                 return 16;
             }
             byte[] head = in.readNBytes(24);
             return head.length < 24 ? 16
-                    : (head[16] & 0xFF) << 24 | (head[17] & 0xFF) << 16 | (head[18] & 0xFF) << 8 | head[19] & 0xFF;
+                    : (head[at] & 0xFF) << 24 | (head[at + 1] & 0xFF) << 16 | (head[at + 2] & 0xFF) << 8 | head[at + 3] & 0xFF;
         } catch (IOException e) {
             return 16;
         }
@@ -642,12 +731,90 @@ public final class AssetAudit {
         }
     }
 
+    /** A JSON asset of ours or the game's (a blockstate, a model), or null where there is none: for {@link ShapeAudit}. */
+    static @Nullable JsonObject asset(String path) {
+        try (InputStream stream = open(path)) {
+            return stream == null ? null
+                    : JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The asset path of a model id, as a blockstate names it. */
+    static String modelAsset(String modelId) {
+        return modelPath(modelId);
+    }
+
     /** Sanity check: without vanilla assets the audit would pass by seeing nothing. */
     public static boolean vanillaAssetsVisible() {
         return has("assets/minecraft/textures/block/stone.png") && has("assets/minecraft/models/block/cube.json");
     }
 
     /** Is there a resource at this path, in our jar or in the game's? */
+    /**
+     * What is wrong with a texture no file holds, as one an atlas of ours makes when the game loads: another picture with
+     * its colours changed (the Velarium horse and nautilus armour's icons, off vanilla's diamond ones). Null when it is
+     * whole. Every colour of that picture must be named in the palette: one that is not, as after vanilla redraws it,
+     * would stay as it was, a patch of diamond in the violet.
+     */
+    private static @Nullable String recolourFault(ResourceLocation id) {
+        try {
+            for (var atlases = AssetAudit.class.getClassLoader().getResources("assets/minecraft/atlases/blocks.json"); atlases.hasMoreElements();) {
+                try (InputStream in = atlases.nextElement().openStream()) {
+                    for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("sources")) {
+                        JsonObject source = e.getAsJsonObject();
+                        if (!source.get("type").getAsString().equals("minecraft:paletted_permutations")) {
+                            continue;
+                        }
+                        for (JsonElement texture : source.getAsJsonArray("textures")) {
+                            for (var palette : source.getAsJsonObject("permutations").entrySet()) {
+                                if (id.equals(ResourceLocation.parse(texture.getAsString() + "_" + palette.getKey()))) {
+                                    return paletteFault(texture.getAsString(), source.get("palette_key").getAsString(), palette.getValue().getAsString());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            return ": " + e;
+        }
+        return ", and no atlas makes it";
+    }
+
+    private static @Nullable String paletteFault(String texture, String key, String palette) throws IOException {
+        var pictures = new ArrayList<BufferedImage>();
+        for (String each : List.of(texture, key, palette)) {
+            ResourceLocation id = ResourceLocation.parse(each);
+            // PORT: 1.21.1 names a palette as any texture, its folder in the id (26.3 leaves textures/palettes/ out of it)
+            try (InputStream in = open("assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png")) {
+                if (in == null) {
+                    return ": its atlas names " + each + ", which is not there";
+                }
+                pictures.add(ImageIO.read(in));
+            }
+        }
+        BufferedImage from = pictures.get(1);
+        if (from.getWidth() != pictures.get(2).getWidth() || from.getHeight() != pictures.get(2).getHeight()) {
+            return ": " + key + " and " + palette + " differ in size";
+        }
+        var named = new HashSet<Integer>();
+        for (int x = 0; x < from.getWidth(); x++) {
+            named.add(from.getRGB(x, 0));
+        }
+        BufferedImage base = pictures.getFirst();
+        for (int y = 0; y < base.getHeight(); y++) {
+            for (int x = 0; x < base.getWidth(); x++) {
+                int colour = base.getRGB(x, y);
+                if (colour >>> 24 != 0 && !named.contains(colour | 0xFF000000)) {
+                    return ": " + texture + " has a colour " + key + " does not name, " + Integer.toHexString(colour);
+                }
+            }
+        }
+        return null;
+    }
+
     static boolean has(String path) {
         if (AssetAudit.class.getResource("/" + path) != null) {
             return true;

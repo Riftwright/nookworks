@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -493,6 +494,15 @@ public final class GuiGraphicsExtractor {
         if (!lines.isEmpty()) {
             List<? extends FormattedCharSequence> kept = List.copyOf(lines);
             this.defer(() -> this.graphics.renderTooltip(font, kept, xo, yo));
+        }
+    }
+
+    /** Placed by {@code positioner}; the last word (whether it takes a tooltip set before it) is as everywhere here: the first stays. */
+    public void setTooltipForNextFrame(Font font, List<FormattedCharSequence> lines, ClientTooltipPositioner positioner, int xo, int yo,
+            boolean replace) {
+        if (!lines.isEmpty()) {
+            List<FormattedCharSequence> kept = List.copyOf(lines);
+            this.defer(() -> this.graphics.renderTooltip(font, kept, positioner, xo, yo));
         }
     }
 

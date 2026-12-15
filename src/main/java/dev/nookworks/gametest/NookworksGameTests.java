@@ -87,10 +87,13 @@ public final class NookworksGameTests {
         BotRulesTests.register();
         BotDigTests.register();
         BotHallTests.register();
+        BotTrialTests.register();
+        BotFoodTests.register();
         LineTests.register();
         FeatureTests.register();
         PlayTests.register();
         ClickTests.register();
+        HookTests.register();
         ReviewThreeTests.register();
         ReviewFourTests.register();
         CompatTests.register();
@@ -146,6 +149,7 @@ public final class NookworksGameTests {
         RecipeChoiceTests.register();
         CameraTests.register();
         FrameTests.register();
+        BugHunt3Tests.register();
         BiodieselTests.register();
         EndSeedTests.register();
         WarpAnchorTests.register();
@@ -173,6 +177,7 @@ public final class NookworksGameTests {
         R15LateAuditTests.register();
         R15PlaythroughTests.register();
         WarpOwnerTests.register();
+        TrustTests.register();
         R16FixTests.register();
         R16FixcheckTests.register();
         StructureCopyTests.register();
@@ -215,7 +220,19 @@ public final class NookworksGameTests {
         }
         AdvancementTests.register();
         QuestSupportTests.register();
+        CopperTankColumnTests.register();
+        R27FixTests.register();
+        Bug2KitchenTests.register();
+        MenuFuzzTests.register();
         SettingsScreenTests.register();
+        B1BugTests.register();
+        B4HuntTests.register();
+        B6HuntTests.register();
+        H1TwoBlockTests.register();
+        MachineNameTests.register();
+        PerfTests.register(); // benchmarks: run only when -PonlyTests names them (perf_)
+        B7ClientTests.register();
+        CarpetUnderlayTests.register();
     }
 
     public static void register(IEventBus modEventBus) {
@@ -228,6 +245,7 @@ public final class NookworksGameTests {
         OtherModCableTests.listen(modEventBus); // stand-ins for another mod's cables, stores and tanks
         CarryTests.listen(modEventBus); // a stand-in block entity that wants a word in being carried
         FunnelAuditTests.listen(modEventBus); // which blocks of ours have an item handler, for the funnel audit
+        PerfTests.listen(modEventBus); // the benchmarks' timers, in a run that names them only
         modEventBus.addListener(NookworksGameTests::onRegisterTests);
         NeoForge.EVENT_BUS.addListener(NookworksGameTests::watchdog);
         NeoForge.EVENT_BUS.addListener(NookworksGameTests::rulesAs26);
@@ -313,10 +331,17 @@ public final class NookworksGameTests {
         needs(() -> Features.enabled("kitchen"), CookingTurnsTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), TableSettingTests.NEED_KITCHEN);
         needs(() -> Features.enabled("kitchen"), KitchenTapTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("kitchen"), R27FixTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("kitchen"), Bug2KitchenTests.NEED_KITCHEN);
+        needs(() -> Features.enabled("liquid_experience"), R27FixTests.NEED_LIQUID_EXPERIENCE);
+        needs(() -> Features.enabled("mob_bottle"), B4HuntTests.NEED_MOB_BOTTLE);
         needs(() -> Features.enabled("kitchen"), "an_egg_fries_in_a_furnace_smoker_or_the_frying_pan",
                 "the_iron_pot_boils_eggs_and_the_pan_rolls_tamagoyaki", "egg_dishes_fill_as_the_table_says");
         needs(() -> Features.enabled("dark_matter"), "cooked_food_chars_into_dark_matter");
         needs(() -> Features.enabled("recycling"), RecyclingTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("recycling"), B1BugTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("recycling"), H1TwoBlockTests.NEED_RECYCLING);
+        needs(() -> Features.enabled("carpet_underlay"), CarpetUnderlayTests.NEED_PART);
         // the Crusher grinds wheat and bread into the kitchen's flour and breadcrumbs only with the kitchen on
         needs(() -> Features.enabled("kitchen"), "sorting_tags_match_the_machines",
                 "compressor_takes_any_ninefold_recipe"); // brown rice packs into a Rice Bale, the kitchen's
@@ -331,12 +356,15 @@ public final class NookworksGameTests {
         needs(NookworksConfig.TIMBER_ENABLED, "timber_fells_tree", "timber_spares_a_cabin_against_the_tree",
                 "timber_spares_a_village_house", "timber_fells_a_tree_by_the_road", "a_tree_grown_by_bone_meal_fells_from_the_bottom",
                 "an_old_marked_stump_still_fells", "timber_leaves_decay_fast_but_spare_other_trees",
-                "conflicting_mods_stand_our_features_down", "timber_fells_a_huge_fungus", "timber_spares_a_built_stem_wall");
+                "conflicting_mods_stand_our_features_down", "timber_fells_a_huge_fungus", "timber_spares_a_built_stem_wall",
+                "timber_a_vined_tree_is_heard_as_a_few_breaks");
         needs(NookworksConfig.FAST_LEAF_DECAY, "timber_leaves_decay_fast_but_spare_other_trees",
                 "timber_with_silk_touch_drops_the_leaves", "timber_leaves_can_go_at_once");
         needs(NookworksConfig.TIMBER_ENABLED, "timber_with_silk_touch_drops_the_leaves", "timber_leaves_can_go_at_once",
                 "silk_touch_leaves_stop_before_the_axe_breaks");
         needs(NookworksConfig.FAST_LEAF_DECAY, "silk_touch_leaves_stop_before_the_axe_breaks");
+        needs(NookworksConfig.TIMBER_ENABLED, "timber_leaves_at_once_take_their_vines_quietly");
+        needs(NookworksConfig.FAST_LEAF_DECAY, "timber_leaves_at_once_take_their_vines_quietly");
         needs(NookworksConfig.PROTECT_TOOLS, "silk_touch_leaves_stop_before_the_axe_breaks");
         needs(NookworksConfig.TIMBER_ENABLED, "a_silk_touch_axe_switches_its_leaf_gathering", "a_silk_touch_axe_with_leaf_gathering_off_leaves_the_leaves");
         needs(NookworksConfig.FAST_LEAF_DECAY, "a_silk_touch_axe_switches_its_leaf_gathering", "a_silk_touch_axe_with_leaf_gathering_off_leaves_the_leaves");
@@ -410,6 +438,9 @@ public final class NookworksGameTests {
             if (!onlyPrefixes.isEmpty() && onlyPrefixes.stream().noneMatch(name::startsWith)) {
                 return;
             }
+            if (name.startsWith(PerfTests.PREFIX) && !PerfTests.wanted()) {
+                return; // a benchmark, not a check: only when named (-PonlyTests=perf_)
+            }
             if (repeats > 1) {
                 for (int i = 0; i < repeats; i++) {
                     String copy = name + "_again_" + i;
@@ -420,7 +451,8 @@ public final class NookworksGameTests {
             // Where the Dock-a-Daemon Doors stand, and the If, are the whole server's, as are the recipes the recipe choice's
             // test adds for a while: each of their tests runs alone, in a batch of its own.
             boolean own = name.startsWith("daemon_door_") || name.startsWith("if_") || name.startsWith("recipe_choice_")
-                    || name.startsWith("xmod_loop_"); // (a ring of two mods' cables measures the tick time)
+                    || name.startsWith("xmod_loop_") // (a ring of two mods' cables measures the tick time)
+                    || name.startsWith(PerfTests.PREFIX);
             String batch = own ? Nookworks.id(name).toString()
                     : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners
                     : name.startsWith("dark_matter_") ? dark

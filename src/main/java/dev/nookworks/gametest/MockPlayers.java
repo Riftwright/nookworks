@@ -55,9 +55,19 @@ public final class MockPlayers {
         return join(helper, mode, said, UUID.randomUUID());
     }
 
+    /** {@link #hearing}, with each line of the game's that it is shown in the chat put into {@code chat}. */
+    public static ServerPlayer hearing(GameTestHelper helper, GameType mode, List<Component> said, List<Component> chat) {
+        return join(helper, mode, said, chat, UUID.randomUUID());
+    }
+
     /** {@link #inLevel}, as the player of {@code id} joining: one who was away, coming back (what was kept for them is given). */
     public static ServerPlayer joining(GameTestHelper helper, GameType mode, UUID id) {
         return join(helper, mode, null, id);
+    }
+
+    /** PORT: how many sleep, told everyone in the world as another test's player lies down: no test's own line. */
+    private static boolean ofSleepers(Component message) {
+        return message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line && line.getKey().startsWith("sleep.");
     }
 
     private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said) {
@@ -65,6 +75,10 @@ public final class MockPlayers {
     }
 
     private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said, UUID id) {
+        return join(helper, mode, said, null, id);
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said, @Nullable List<Component> chat, UUID id) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "test-mock-player"), false);
         ServerPlayer player = said == null ? new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation())
@@ -72,22 +86,23 @@ public final class MockPlayers {
                     // 1.21.1 has no sendOverlayMessage: a line over the hotbar is a client message sent as an overlay
                     @Override
                     public void displayClientMessage(Component message, boolean overlay) {
-                        if (overlay) {
+                        if (overlay && !ofSleepers(message)) {
                             said.add(message);
                         }
                         super.displayClientMessage(message, overlay);
                     }
+
+                    @Override
+                    public void sendSystemMessage(Component message) {
+                        if (chat != null) {
+                            chat.add(message);
+                        }
+                        super.sendSystemMessage(message);
+                    }
                 };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        // PORT: NeoForge 21.1 sends a joining player its synced attachments without asking whether the connection takes
-        // them, and a connection that negotiated nothing refuses every payload but vanilla's. This one says it takes
-        // NeoForge's own, and still none of any mod's - so the mod's own "has this client our channel" checks answer
-        // no, as they do for a mock player on 26.3.
-        net.neoforged.neoforge.network.registration.ChannelAttributes.setPayloadSetup(connection,
-                new net.neoforged.neoforge.network.registration.NetworkPayloadSetup(java.util.Map.of(
-                        net.minecraft.network.ConnectionProtocol.PLAY, NEOFORGE_ONLY,
-                        net.minecraft.network.ConnectionProtocol.CONFIGURATION, NEOFORGE_ONLY)));
+        takesNeoForgesOwn(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(mode);
         AfterTest.undo(helper, () -> {
@@ -96,6 +111,19 @@ public final class MockPlayers {
             }
         });
         return player;
+    }
+
+    /**
+     * PORT: NeoForge 21.1 sends a joining player its synced attachments without asking whether the connection takes them,
+     * and a connection that negotiated nothing refuses every payload but vanilla's. {@code connection}, a mock player's
+     * with its channel made, says from now on that it takes NeoForge's own, and still none of any mod's - so the mod's own
+     * "has this client our channel" checks answer no, as they do for a mock player on 26.3.
+     */
+    static void takesNeoForgesOwn(Connection connection) {
+        net.neoforged.neoforge.network.registration.ChannelAttributes.setPayloadSetup(connection,
+                new net.neoforged.neoforge.network.registration.NetworkPayloadSetup(java.util.Map.of(
+                        net.minecraft.network.ConnectionProtocol.PLAY, NEOFORGE_ONLY,
+                        net.minecraft.network.ConnectionProtocol.CONFIGURATION, NEOFORGE_ONLY)));
     }
 
     /**

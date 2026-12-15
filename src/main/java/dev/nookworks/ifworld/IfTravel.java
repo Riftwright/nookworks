@@ -5,6 +5,7 @@ import java.util.WeakHashMap;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModTravel;
 import dev.nookworks.travel.DaemonTravel;
 import dev.nookworks.travel.TravelLog;
@@ -18,7 +19,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -100,6 +104,7 @@ public final class IfTravel {
                 carried.shrink(1);
             }
             IfMirrors.placed(target, there);
+            clearRound(target, there, player);
         }
         DimensionTransition arrival = arriveAt(target, there);
         if (arrival == null) {
@@ -149,6 +154,23 @@ public final class IfTravel {
         }
         Direction facing = stand.equals(mirror.relative(out.getOpposite())) ? out.getOpposite() : out;
         return new DimensionTransition(level, Vec3.atBottomCenterOf(stand), Vec3.ZERO, facing.toYRot(), 0.0F, DimensionTransition.DO_NOTHING);
+    }
+
+    /**
+     * The grass round a mirror the trip has just set down at {@code mirror}, where one is about to stand and a step round that,
+     * cleared away: come out in tall grass, a traveller could not see the way home beside them, and their clicks on it struck the
+     * grass they stood in (played from nothing, 2026-12-14). Only plants that anything may be set down over; not where a claim says no.
+     */
+    public static void clearRound(ServerLevel level, BlockPos mirror, ServerPlayer player) {
+        Direction out = level.getBlockState(mirror).getValue(IfMirrorBlock.FACING);
+        Direction along = out.getClockWise();
+        for (BlockPos cell : BlockPos.betweenClosed(mirror.relative(out, 2).relative(along), mirror.relative(along.getOpposite()).above())) {
+            BlockState state = level.getBlockState(cell);
+            if (state.is(BlockTags.REPLACEABLE_BY_TREES) && state.canBeReplaced() && state.getFluidState().isEmpty()
+                    && state.getCollisionShape(level, cell).isEmpty() && Permission.mayPlace(level, cell.immutable(), Direction.UP, player)) {
+                level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
     }
 
     /** The If's mirror, its glass towards {@code out}. */

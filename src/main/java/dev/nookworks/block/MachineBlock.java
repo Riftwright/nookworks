@@ -7,7 +7,6 @@ import dev.nookworks.machine.MachineInfo;
 import dev.nookworks.machine.MachineMenu;
 import dev.nookworks.mercury.MercuryNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.world.ItemInteractionResult;
@@ -50,6 +50,12 @@ public abstract class MachineBlock extends BaseEntityBlock implements RemovalHoo
 
     protected MachineBlock(BlockBehaviour.Properties properties) {
         super(properties);
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     /** What the machine sounds of now and then while it works, as its block state shows; null while it stands. */

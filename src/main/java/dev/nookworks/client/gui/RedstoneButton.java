@@ -8,7 +8,6 @@ import dev.nookworks.machine.RedstoneMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import dev.nookworks.port.gui.InputWithModifiers;
 import net.minecraft.network.chat.Component;
@@ -43,8 +42,7 @@ public class RedstoneButton extends dev.nookworks.port.gui.PortButton {
         if (this.isHovered()) {
             g.setTooltipForNextFrame(Minecraft.getInstance().font, List.of(
                     Component.translatable("gui.nookworks.redstone"),
-                    Component.translatable(current.translationKey()).withStyle(ChatFormatting.RED),
-                    Component.translatable("gui.nookworks.redstone.click").withStyle(ChatFormatting.GRAY)),
+                    Component.translatable(current.translationKey()).withStyle(ChatFormatting.RED)),
                     Optional.empty(), mouseX, mouseY);
         }
     }

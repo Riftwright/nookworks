@@ -58,7 +58,7 @@ public class ElectrolysisCategory extends AbstractRecipeCategory<ElectrolysisCat
         }
         int y = 25;
         for (Component line : lines) {
-            builder.addText(line.copy().withStyle(ChatFormatting.DARK_GRAY), 120, 10).setPosition(1, y).setColor(0xFF404040);
+            JeiPlace.at(builder.addText(line.copy().withStyle(ChatFormatting.DARK_GRAY), 120, 10), 1, y).setColor(0xFF404040);
             y += 9;
         }
     }

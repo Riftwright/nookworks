@@ -1,3 +1,17 @@
 {
-  "parent": "nookworks:block/wine_glass_1"
+  "parent": "nookworks:block/wine_glass_1",
+  "overrides": [
+    {
+      "predicate": {
+        "nookworks:poured": 0.5
+      },
+      "model": "nookworks:item/wine_glass_water"
+    },
+    {
+      "predicate": {
+        "nookworks:poured": 1
+      },
+      "model": "nookworks:item/wine_glass_liquid"
+    }
+  ]
 }

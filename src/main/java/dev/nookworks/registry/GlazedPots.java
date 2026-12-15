@@ -3,9 +3,12 @@ package dev.nookworks.registry;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import dev.nookworks.Nookworks;
 import dev.nookworks.furniture.HangingPlanterBlock;
 import dev.nookworks.furniture.TrailingPlantBlock;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -13,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,6 +24,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.nookworks.port.core.BlockShapes;
 import dev.nookworks.port.core.Props;
 
 /**
@@ -38,7 +46,7 @@ import dev.nookworks.port.core.Props;
 public final class GlazedPots {
     // 1.21.1: an empty pot is one with no empty pot of its own (it then keeps the map of its full ones)
     public static final DeferredBlock<FlowerPotBlock> EMPTY = ModBlocks.BLOCKS.registerBlock("glazed_flower_pot",
-            p -> new FlowerPotBlock(null, () -> Blocks.AIR, p), Props.block(GlazedPots::properties));
+            GlazedPot::new, Props.block(GlazedPots::properties));
     public static final DeferredItem<BlockItem> ITEM = ModItems.ITEMS.registerSimpleBlockItem(EMPTY);
 
     /** The strands each hanging planter grows down below itself. */
@@ -88,11 +96,30 @@ public final class GlazedPots {
     }
 
     /**
-     * A full glazed pot, named as the clay one with the same plant (26.3: the properties' overrideDescription, which
-     * 1.21.1 lacks).
+     * A glazed pot, empty or planted: vanilla's pot but for its shape, its own taller and wider (BodyShapes#GLAZED_FLOWER_POT),
+     * so one stood on it stands on its rim rather than a pixel down in it. It holds up what vanilla's does.
+     * <p>
+     * PORT: a full one is named here as the clay one with the same plant (26.3: the properties' overrideDescription,
+     * which 1.21.1 lacks).
      */
     static final class GlazedPot extends FlowerPotBlock {
-        private final String description;
+        private static final VoxelShape VANILLA = BlockShapes.column(6.0, 0.0, 6.0);
+        private final @Nullable String description;
+
+        GlazedPot(BlockBehaviour.Properties properties) {
+            super(null, () -> Blocks.AIR, properties);
+            this.description = null;
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return dev.nookworks.block.BodyShapes.GLAZED_FLOWER_POT;
+        }
+
+        @Override
+        protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+            return VANILLA;
+        }
 
         GlazedPot(java.util.function.Supplier<? extends Block> plant, String description, BlockBehaviour.Properties properties) {
             super(EMPTY, plant, properties);
@@ -101,7 +128,7 @@ public final class GlazedPots {
 
         @Override
         public String getDescriptionId() {
-            return this.description;
+            return this.description == null ? super.getDescriptionId() : this.description;
         }
     }
 

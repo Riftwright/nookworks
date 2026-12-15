@@ -16,6 +16,7 @@ import org.joml.Vector3f;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModKitchen;
@@ -30,12 +31,12 @@ import dev.nookworks.rope.RopeKnotEntity;
 import dev.nookworks.rope.RopeSpans;
 import dev.nookworks.rope.SpanMaterial;
 import dev.nookworks.wood.SupportBlock;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import dev.nookworks.port.storage.ProblemReporter;
@@ -171,7 +172,7 @@ final class RopeTests {
         player.moveTo(target.x, target.y - 1.62, target.z - 2.0, 0.0F, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
         BlockTests.underClaim(UUID.randomUUID(), () -> check(helper,
-                RopeHanging.onSpan(level, player, player.getMainHandItem()) == InteractionResult.FAIL && player.getMainHandItem().getCount() == 1,
+                RopeHanging.onSpan(level, player, player.getMainHandItem()) == Clicks.REFUSED && player.getMainHandItem().getCount() == 1,
                 "someone else's claim: refused, the bottle still in hand"));
         BlockTests.underClaim(player.getUUID(), () -> check(helper,
                 RopeHanging.onSpan(level, player, player.getMainHandItem()) == InteractionResult.SUCCESS && player.getMainHandItem().isEmpty(),
@@ -324,6 +325,9 @@ final class RopeTests {
         check(helper, level.getBlockState(b).useItemOn(berries, level, player, InteractionHand.MAIN_HAND, atHook).consumesAction()
                 && level.getBlockState(b).getValue(HookBlock.SPRIG) == HookBlock.Sprig.SWEET_BERRIES && berries.getCount() == 1
                 && level.getBlockState(b).getLightEmission() == 0, "sweet berries hang on it");
+        check(helper, level.getBlockState(b).getBlockPathType(level, b, null) == net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER
+                && ceilingHook.getBlockPathType(level, b, null) != net.minecraft.world.level.pathfinder.PathType.DAMAGE_OTHER,
+                "mobs keep out of the sprig as out of the bush, not out of a bare hook");
         var spider = helper.spawn(EntityType.SPIDER, underCeiling);
         spider.setNoAi(true);
         float health = spider.getHealth();
@@ -637,7 +641,7 @@ final class RopeTests {
         helper.runAfterDelay(25, () -> {
             RopeKnotEntity far = RopeKnotEntity.at(level, b);
             check(helper, knot.isRemoved() && (far == null || !far.ties(a)), "its brace gone, the rope comes away");
-            int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(a).inflate(8)).stream()
+            int dropped = level.getEntitiesOfClass(ItemEntity.class, near(helper)).stream()
                     .filter(e -> e.getItem().is(ModItems.THIN_ROPE.get())).mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, dropped == spent, "and drops: " + dropped);
             level.getServer().getPlayerList().remove(player);
@@ -805,7 +809,7 @@ final class RopeTests {
             check(helper, knot.isRemoved(), "struck, the knot on the rod comes undone");
             check(helper, bottle.isRemoved(), "and the bottle hung by it is knocked down");
             check(helper, !beside.isRemoved() && beside.ties(fence), "the rope on the post beside the rod stays tied");
-            AABB round = new AABB(rod).inflate(10);
+            AABB round = near(helper);
             int ropes = level.getEntitiesOfClass(ItemEntity.class, round).stream()
                     .filter(e -> e.getItem().is(ModItems.THIN_ROPE.get())).mapToInt(e -> e.getItem().getCount()).sum();
             int bottles = level.getEntitiesOfClass(ItemEntity.class, round).stream()
@@ -877,6 +881,16 @@ final class RopeTests {
     static HungItemEntity bearing(HungItemEntity vine) {
         vine.setVineBerries(0, true);
         return vine;
+    }
+
+    /**
+     * Where a test of ours looks for what it dropped: its own arena and two blocks round it, for a drop that rolls off.
+     * Test arenas stand five blocks apart, so a box much wider than this (one 8 blocks out from a post was) reaches into
+     * the next tests' and counts or clears their things too - it passed or failed by which tests were batched beside it
+     * (the 1.20.1 port, 2026-11-30: "and drops: 12").
+     */
+    static AABB near(GameTestHelper helper) {
+        return helper.getBounds().inflate(2);
     }
 
     static BlockPos[] posts(GameTestHelper helper, int z, int apart) {
@@ -973,7 +987,7 @@ final class RopeTests {
         helper.setBlock(posts[1], Blocks.AIR);
         helper.runAfterDelay(45, () -> {
             check(helper, !knot.ties(b), "its far post gone, the span is gone");
-            int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(a).inflate(8)).stream()
+            int dropped = level.getEntitiesOfClass(ItemEntity.class, near(helper)).stream()
                     .filter(e -> e.getItem().is(ModItems.THIN_ROPE.get())).mapToInt(e -> e.getItem().getCount()).sum();
             check(helper, dropped == spent, "and its rope dropped: " + dropped);
             level.getServer().getPlayerList().remove(player);
@@ -1001,7 +1015,13 @@ final class RopeTests {
         check(helper, fish.hangPoint().distanceTo(point) < 1.0E-6 && fish.getBoundingBox().maxY < point.y, "it hangs below the rope");
         fish.dry(level, 20_000, false);
         check(helper, fish.item().is(Items.COD), "in the shade it does not dry");
-        fish.dry(level, 12_000, true);
+        fish.dry(level, 6_000, true);
+        List<Component> said = new ArrayList<>();
+        fish.jade(said::add); // what Jade is told: how far it has come, in the sun or out of it
+        check(helper, said.size() == 1 && said.getFirst().getContents() instanceof TranslatableContents words && words.getKey().startsWith("nookworks.hung.")
+                && Integer.valueOf(50).equals(words.getArgs()[0]), "half a day of sun, half dry: " + said);
+        check(helper, fish.getName().equals(new ItemStack(Items.COD).getHoverName()), "it goes by the fish's name: " + fish.getName());
+        fish.dry(level, 6_000, true);
         check(helper, fish.item().is(ModRope.DRIED_FISH.get()), "a day of sun, and it is Dried Fish: " + fish.item());
 
         // looking at the rope a quarter of the way along, with a bottle
@@ -1018,7 +1038,7 @@ final class RopeTests {
         Vec3 low = RopeSpans.at(a, b, 0.75);
         player.moveTo(low.x, low.y - 1.62, low.z - 2.0, 0.0F, 0.0F);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));
-        check(helper, RopeHanging.onSpan(level, player, player.getMainHandItem()) == InteractionResult.FAIL
+        check(helper, RopeHanging.onSpan(level, player, player.getMainHandItem()) == Clicks.REFUSED
                 && player.getMainHandItem().getCount() == 1, "over a slab there is no room, and the bottle stays in hand");
 
         // from the end of a rope let down from a block

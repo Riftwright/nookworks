@@ -17,7 +17,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -47,13 +46,15 @@ import dev.nookworks.port.core.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.world.ItemInteractionResult;
 import dev.nookworks.port.core.ItemInteractions;
 import com.mojang.serialization.MapCodec;
 import dev.nookworks.port.core.BlockCodecs;
 
 /**
- * See {@link OilPressBlockEntity}. Right-click with seeds to load it, with a glass bottle or a bucket to pour oil off,
+ * See {@link OilPressBlockEntity}. Right-click with seeds to load it (seeds it does not press, it says so), with a glass
+ * bottle or a bucket to pour oil off,
  * and with an empty hand to turn the handle (sneak to take the oil cakes out, or just to look at how it is doing).
  */
 public class OilPressBlock extends MachineBlock {
@@ -130,16 +131,25 @@ public class OilPressBlock extends MachineBlock {
         ItemStack filled = stack.is(Items.GLASS_BOTTLE) ? new ItemStack(ModOil.VEGETABLE_OIL_BOTTLE.get())
                 : stack.is(Items.BUCKET) ? new ItemStack(ModOil.VEGETABLE_OIL_BUCKET.get()) : ItemStack.EMPTY;
         if (filled.isEmpty()) {
+            if (stack.is(Tags.Items.SEEDS) && !press.canPlaceItem(OilPressBlockEntity.INPUT, stack)) {
+                // seeds it presses no oil from (wheat, beetroot): said, where the click did nothing and said nothing and the
+                // press looked broken (a review, 2026-12-10). Seeds only: anything else held is none of the press's business.
+                if (!level.isClientSide()) {
+                    player.displayClientMessage(Component.translatable("nookworks.oil_press.seeds_do_not_press"), true);
+                }
+                return ItemInteractions.of(Clicks.REFUSED);
+            }
             // Seeds go in; anything else in hand is used as on any block, and the handle is left alone.
             ItemInteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
-            return result == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && !stack.isEmpty() ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : result;
+            return ItemInteractions.of(dev.nookworks.machine.HandTurns.held(result, stack, level, pos, player, hand, hit));
         }
         if (level.isClientSide()) {
             // The client does not know how much oil there is: the click ends here and the server decides. Had it gone
             // on, the bucket the server had just filled would be poured out in front of the press.
             return ItemInteractionResult.SUCCESS;
         }
-        int amount = stack.is(Items.BUCKET) ? 1_000 : OilFluids.BOTTLE;
+        boolean bucket = stack.is(Items.BUCKET); // asked before it is filled: a single one is gone from the hand by then
+        int amount = bucket ? 1_000 : OilFluids.BOTTLE;
         if (press.stored() < amount) {
             if (!level.isClientSide()) {
                 player.displayClientMessage(Component.translatable("nookworks.oil_press.too_little", press.stored(), amount)
@@ -150,8 +160,7 @@ public class OilPressBlock extends MachineBlock {
         if (!level.isClientSide()) {
             press.pour(amount);
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
-            level.playSound(null, pos, stack.is(Items.BUCKET) ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL,
-                    SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return ItemInteractionResult.SUCCESS;
     }

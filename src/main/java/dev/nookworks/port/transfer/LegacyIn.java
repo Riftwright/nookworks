@@ -42,13 +42,15 @@ import net.neoforged.neoforge.items.IItemHandler;
  * <li>Each slot (each fluid) is simulated on its own. A storage whose slots share one capacity (a network, a drawer
  *     controller) may take less, when the root commits, than the simulations promised: what an item insert has left
  *     over is offered to the handler's other slots, then dropped at the block (or entity) - never lost; a fluid or
- *     energy insert's rest is lost, and logged. An extract that comes up short when the root commits cannot be taken
- *     back from where it went (logged).</li>
+ *     energy insert's rest is lost, and logged. An extract that comes up short when the root commits is made up from
+ *     the handler's other slots of that item; what is still missing is logged, and told to one who commits through
+ *     {@link Shortfalls#commit}, for nothing here can take it back from where it went.</li>
  * <li>A fluid handler is filled and drained as a whole (1.21.1 cannot aim at one tank): an indexed insert or extract
  *     goes to the handler, and the tanks shown in the transaction carry the pending amounts on the first tank of that
  *     fluid (or the first empty one).</li>
  * <li>Two wrappers of one storage in one transaction (two lookups whose handlers are different objects) do not see
- *     each other's pending amounts. One wrapper is kept per handler object, so a handler a block entity keeps is shared.</li>
+ *     each other's pending amounts, and each promises the whole. One wrapper is kept per handler object, so a handler a
+ *     block entity keeps is shared. Whoever takes from several stores in one transaction commits by {@link Shortfalls}.</li>
  * </ul>
  */
 final class LegacyIn {
@@ -252,11 +254,16 @@ final class LegacyIn {
                 Pending p = e.getValue();
                 if (p.delta() < 0) {
                     ItemStack got = this.real.extractItem(slot, -p.delta(), false);
-                    if (!p.resource().matches(got) || got.getCount() < -p.delta()) {
-                        LOGGER.warn("{} gave {} out of slot {} where {} x{} was taken in a transaction", this.real, got, slot, p.resource(), -p.delta());
-                        if (!got.isEmpty() && !p.resource().matches(got)) {
+                    int came = p.resource().matches(got) ? got.getCount() : 0;
+                    if (came < -p.delta()) {
+                        if (!got.isEmpty() && came == 0) {
                             place(slot, got); // not what was taken: put it back
                         }
+                        came += takeElsewhere(slot, p.resource(), -p.delta() - came);
+                    }
+                    if (came < -p.delta()) {
+                        LOGGER.warn("{} gave {} of the {} x{} taken out of slot {} in a transaction", this.real, came, p.resource(), -p.delta(), slot);
+                        Shortfalls.add(p.resource(), -p.delta() - came);
                     }
                 }
             }
@@ -266,6 +273,17 @@ final class LegacyIn {
                     place(e.getKey(), p.resource().toStack(p.delta()));
                 }
             }
+        }
+
+        /** Up to {@code amount} of {@code resource} for real, out of any slot but {@code slot} (a store may move its slots up as one empties). */
+        private int takeElsewhere(int slot, ItemResource resource, int amount) {
+            int came = 0;
+            for (int i = 0; i < this.real.getSlots() && came < amount; i++) {
+                if (i != slot && resource.matches(this.real.getStackInSlot(i)) && resource.matches(this.real.extractItem(i, amount - came, true))) {
+                    came += this.real.extractItem(i, amount - came, false).getCount();
+                }
+            }
+            return came;
         }
 
         /** Puts a stack in for real: its slot, then any other, then onto the ground. */

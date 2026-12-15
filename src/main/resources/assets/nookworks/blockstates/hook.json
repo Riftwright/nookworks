@@ -33,6 +33,46 @@
     {
       "when": {
         "face": "wall",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
         "facing": "east",
         "sprig": "none"
       },
@@ -66,6 +106,50 @@
     {
       "when": {
         "face": "wall",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
         "facing": "south",
         "sprig": "none"
       },
@@ -93,6 +177,50 @@
       },
       "apply": {
         "model": "nookworks:block/hook_wall_glow_berries",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
         "y": 180
       }
     },
@@ -126,6 +254,50 @@
       },
       "apply": {
         "model": "nookworks:block/hook_wall_glow_berries",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
         "y": 270
       }
     },
@@ -162,6 +334,46 @@
     {
       "when": {
         "face": "ceiling",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
         "facing": "east",
         "sprig": "none"
       },
@@ -195,6 +407,50 @@
     {
       "when": {
         "face": "ceiling",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
         "facing": "south",
         "sprig": "none"
       },
@@ -222,6 +478,50 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
         "y": 180
       }
     },
@@ -255,6 +555,50 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
         "y": 270
       }
     },
@@ -297,6 +641,54 @@
     {
       "when": {
         "face": "floor",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
         "facing": "east",
         "sprig": "none"
       },
@@ -326,6 +718,54 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
         "x": 180,
         "y": 270
       }
@@ -369,6 +809,54 @@
     {
       "when": {
         "face": "floor",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
         "facing": "west",
         "sprig": "none"
       },
@@ -398,6 +886,54 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
         "x": 180,
         "y": 90
       }

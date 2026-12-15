@@ -9,7 +9,6 @@ import dev.nookworks.pearl.ThrownLodePearl;
 import dev.nookworks.poster.NookItemFrame;
 import dev.nookworks.poster.PosterEntity;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.vehicle.Boat;
