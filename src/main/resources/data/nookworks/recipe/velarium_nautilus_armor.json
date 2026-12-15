@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:velarium_nautilus_armor"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:nautilus_shell",
+    "X": "#nookworks:repairs_velarium_armor"
+  },
+  "pattern": [
+    "XXX",
+    "XNX"
+  ],
+  "result": {
+    "id": "nookworks:velarium_nautilus_armor"
+  }
+}

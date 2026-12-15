@@ -7,6 +7,9 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.NookworksConfig;
+import dev.nookworks.block.StorageBlock;
+import dev.nookworks.compat.FeatureGate;
 import dev.nookworks.registry.ModBarter;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
@@ -14,10 +17,13 @@ import dev.nookworks.registry.ModRope;
 import dev.nookworks.registry.ModTrading;
 import dev.nookworks.registry.ModTravel;
 import dev.nookworks.compat.jei.CjkLines;
+import dev.nookworks.item.Hammers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -70,11 +76,14 @@ public final class HintTooltips {
             new Hint(ModItems.NESTED_TIMER, "nested_timer"),
             new Hint(ModItems.SIFTER, "sifter"),
             new Hint(ModRope.HOOK_ITEM, "hook"),
+            new Hint(ModItems.BOOKEND, "bookend"),
             new Hint(ModRope.THIN_CHAIN, "thin_chain"),
             new Hint(ModItems.UNLIT_LANTERN, "unlit_lantern"),
             new Hint(ModItems.UNLIT_SOUL_LANTERN, "unlit_lantern"),
             new Hint(ModOil.DRIVE_WHEEL_ITEM, "drive_wheel"),
             new Hint(ModOil.OIL_CAKE, "oil_cake"),
+            new Hint(ModItems.WARP_ANCHOR, "warp_anchor"),
+            new Hint(ModItems.PRINTING_PRESS, "printing_press"),
             new Hint(ModItems.TRASH_CAN, "trash_can"),
             new Hint(ModItems.CREATIVE_GENERATOR, "creative_generator")));
 
@@ -86,11 +95,16 @@ public final class HintTooltips {
     /** How wide a hint's lines run: vanilla's {@code Tooltip.create}. */
     public static final int WIDTH = 170;
     public static final String SHIFT_KEY = "tooltip.nookworks.hint.shift";
+    private static final String BARREL_KEY = "tooltip.nookworks.hint.storage_barrel";
+    private static final String HAMMER_KEY = "tooltip.nookworks.hint.hammer";
+
+    /** The agent client's "hints on": as if Shift were held. A key it sends does not count as held (nobody driving it saw a hint). */
+    public static boolean heldForAgent;
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
-        String key = hintKey(event.getItemStack());
-        if (key == null) {
+        Component hint = hint(event.getItemStack());
+        if (hint == null) {
             return;
         }
         List<Component> lines = event.getToolTip();
@@ -99,22 +113,31 @@ public final class HintTooltips {
             // read for a search, not shown: the creative search builds its index with no player and no Shift held (on a
             // thread of its own: nothing measured here), a recipe viewer asks for everything - and a hint's own words
             // found nothing, only "Shift" (r23 self-review)
-            lines.add(at, Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            lines.add(at, hint.copy().withStyle(ChatFormatting.GRAY));
             return;
         }
-        if (!Minecraft.getInstance().hasShiftDown()) {
+        if (!Minecraft.getInstance().hasShiftDown() && !heldForAgent) {
             lines.add(at, Component.translatable(SHIFT_KEY).withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
         Font font = Minecraft.getInstance().font;
-        for (String line : wrap(Component.translatable(key).getString(), font::width)) {
+        for (String line : wrap(hint.getString(), font::width)) {
             lines.add(at++, Component.literal(line).withStyle(ChatFormatting.GRAY));
         }
     }
 
     /** Whether {@code stack} has a hint of ours (a vanilla lodestone or campfire among them): {@link TooltipRoom}'s too. */
     public static boolean hinted(net.minecraft.world.item.ItemStack stack) {
-        return hintKey(stack) != null;
+        return hint(stack) != null;
+    }
+
+    /** The hint for {@code stack}, or null for a thing with none. A Storage Barrel's names its slots and what each of them holds. */
+    private static @org.jspecify.annotations.Nullable Component hint(net.minecraft.world.item.ItemStack stack) {
+        if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof StorageBlock barrel) {
+            return Component.translatable(BARREL_KEY, barrel.tier.slots, barrel.tier.slotCapacity(1));
+        }
+        String key = hintKey(stack);
+        return key == null ? null : Component.translatable(key);
     }
 
     /** The hint's lang key for {@code stack}, or null for a thing with none. */
@@ -122,6 +145,11 @@ public final class HintTooltips {
         // a campfire item while campfires are set down unlit (r20: nothing in the game said why a new one is out)
         if (dev.nookworks.feature.UnlitCampfires.unlit(stack)) {
             return "tooltip.nookworks.hint.unlit_campfire";
+        }
+        if (stack.is(Hammers.TAG) && BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(Nookworks.MODID)) {
+            // swung first at the wall of one's own house, it took nine blocks of it (played from nothing, 2026-12-14)
+            return NookworksConfig.SPEC.isLoaded() && FeatureGate.hammer()
+                    && NookworksConfig.HAMMER_ACTIVATION.get() == NookworksConfig.Activation.NOT_SNEAKING ? HAMMER_KEY : null; // as it is written
         }
         for (Hint hint : HINTS) {
             if (stack.is(hint.item().get())) {
@@ -164,7 +192,7 @@ public final class HintTooltips {
 
     /** Every hint's lang key, for the test that checks each is written. */
     public static List<String> keys() {
-        return Stream.concat(HINTS.stream().map(HintTooltips::key), Stream.of("tooltip.nookworks.hint.unlit_campfire", SHIFT_KEY)).toList();
+        return Stream.concat(HINTS.stream().map(HintTooltips::key), Stream.of("tooltip.nookworks.hint.unlit_campfire", BARREL_KEY, HAMMER_KEY, SHIFT_KEY)).toList();
     }
 
     private HintTooltips() {}

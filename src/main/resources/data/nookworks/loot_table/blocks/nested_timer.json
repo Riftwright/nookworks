@@ -11,7 +11,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "nookworks:nested_timer"
+          "name": "nookworks:nested_timer",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "source": "block_entity",
+            "include": [
+              "minecraft:custom_name"
+            ]
+          }
         }
       ]
     }

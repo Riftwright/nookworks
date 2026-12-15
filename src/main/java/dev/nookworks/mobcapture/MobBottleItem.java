@@ -13,7 +13,6 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
-import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.barter.PiglinShelter;
 import dev.nookworks.feature.Permission;
@@ -564,14 +563,15 @@ public class MobBottleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder,
             TooltipFlag flag) {
         // an add-on's stronger bottle says it takes a mob at any health (r21: it said both, half health and any)
-        builder.accept(Component.translatable(captured(stack) != null ? "tooltip.nookworks.mob_bottle.filled"
-                : takesAnyHealth(stack) ? "tooltip.nookworks.mob_bottle.empty.any_health" : "tooltip.nookworks.mob_bottle.empty")
-                .withStyle(ChatFormatting.GRAY));
+        if (captured(stack) == null) {
+            builder.accept(Component.translatable(takesAnyHealth(stack) ? "tooltip.nookworks.mob_bottle.empty.any_health"
+                    : "tooltip.nookworks.mob_bottle.empty").withStyle(ChatFormatting.GRAY));
+        }
         CompoundTag data = capturedData(stack);
         if (data == null) {
             return;
         }
-        // Who is in it: the name it was given, how it is, and for a villager what it does.
+        // What tells one bottle of a kind from another: the name it was given, what a villager does, a young one.
         var registries = context.registries();
         if (registries != null && data.contains("CustomName")) {
             ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE),
@@ -593,8 +593,6 @@ public class MobBottleItem extends Item {
         if (data.getIntOr("Age", 0) < 0) {
             builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.baby").withStyle(ChatFormatting.GRAY));
         }
-        data.getFloat("Health").ifPresent(health -> builder.accept(Component.translatable("tooltip.nookworks.mob_bottle.health",
-                Decimals.fixed(health, 1)).withStyle(ChatFormatting.GRAY)));
     }
 
     private static final Logger LOGGER = LogUtils.getLogger();

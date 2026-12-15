@@ -64,7 +64,7 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
                 () -> Component.translatable("gui.nookworks.sorter.picker.register"),
                 () -> Component.translatable("gui.nookworks.sorter.picker.full"),
                 () -> Component.translatable("gui.nookworks.sorter.picker.taken"));
-        // the Keep Out row's sign beside its words, so it reads as that row's; what it does said on hover
+        // the Keep Out row's sign beside its words, so it reads as that row's
         TagPickerView.Destination keepOut = new TagPickerView.Destination(
                 () -> Component.translatable(this.row("gui.nookworks.sorter.picker.deny")),
                 new TagPickerView.Sign() {
@@ -78,7 +78,7 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
                         SorterScreen.this.drawKeepOut(g, x, y);
                     }
                 },
-                () -> Component.translatable(this.row("gui.nookworks.sorter.picker.deny.tooltip")),
+                null, // what the row does is said on the row itself
                 () -> Component.translatable(this.row("gui.nookworks.sorter.picker.deny_full")),
                 () -> Component.translatable(this.row("gui.nookworks.sorter.picker.taken_deny")));
         this.picker = menu.tier().configurable
@@ -215,6 +215,9 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (this.tabs.mouseReleased(event)) { // a tab shut under the pointer: no click outside the screen
+            return true;
+        }
         if (this.picker != null && this.picker.mouseReleased(event)) {
             return true;
         }
@@ -320,13 +323,16 @@ public class SorterScreen extends AbstractContainerScreen<SorterMenu> implements
             String rowKey = this.row("gui.nookworks.sorter.deny");
             List<Component> lines = new ArrayList<>(List.of(Component.translatable(rowKey),
                     Component.translatable(rowKey + ".tooltip").withStyle(ChatFormatting.GRAY)));
-            if (this.menu.tier().configurable) { // a whole tag or mod, from the picker
-                lines.add(Component.translatable(rowKey + ".tooltip.tags").withStyle(ChatFormatting.GRAY));
-            }
             if (onMark) { // the sign turns the row round
                 lines.add(Component.translatable(rowKey + ".switch").withStyle(ChatFormatting.YELLOW));
             }
             graphics.setTooltipForNextFrame(this.font, lines, Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        if (!this.menu.picking() && this.menu.getCarried().isEmpty() && this.hoveredSlot != null && !this.hoveredSlot.hasItem()
+                && this.hoveredSlot.index < this.menu.tier().filterSlots) {
+            // the row one must use was the only thing here that said nothing of itself (played from nothing, 2026-12-14)
+            graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, List.of(Component.translatable("gui.nookworks.sorter.filter.tooltip"))), mouseX, mouseY);
             return;
         }
         List<ItemStack> heldStacks = this.menu.held();

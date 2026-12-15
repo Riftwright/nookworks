@@ -4,6 +4,7 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.List;
+import java.util.Map;
 
 import dev.nookworks.mercury.MercuryRecipes;
 import dev.nookworks.oil.OilFluids;
@@ -269,6 +270,19 @@ final class QuenchingTests {
         var armour = new ItemStack(ModItems.VELARIUM_CHESTPLATE.get()).get(DataComponents.REPAIRABLE);
         check(helper, repair != null && repair.isValidRepairItem(t) && !repair.isValidRepairItem(v)
                 && armour != null && armour.isValidRepairItem(t) && !armour.isValidRepairItem(v), "mended with tempered ingots, not plain");
+        // the spear stands on its point's corner as vanilla's do, the beasts' armour is of seven, and of five round a nautilus shell
+        for (boolean hard : new boolean[] {true, false}) {
+            ItemStack m = hard ? t : v;
+            for (var made : List.of(
+                    Map.entry(ModItems.VELARIUM_SPEAR.get(), CraftingInput.of(3, 3, List.of(none, none, m, none, rod, none, rod, none, none))),
+                    Map.entry(ModItems.VELARIUM_HORSE_ARMOR.get(), CraftingInput.of(3, 3, List.of(m, none, m, m, m, m, m, none, m))),
+                    Map.entry(ModItems.VELARIUM_NAUTILUS_ARMOR.get(),
+                            CraftingInput.of(3, 2, List.of(m, m, m, m, new ItemStack(Items.NAUTILUS_SHELL), m))))) {
+                boolean out = recipes.getRecipeFor(RecipeType.CRAFTING, made.getValue(), level).map(r -> r.value().assemble(made.getValue()))
+                        .filter(s -> s.is(made.getKey())).isPresent();
+                check(helper, out == hard, made.getKey() + (hard ? " is made of tempered ingots" : " is not made of plain ones"));
+            }
+        }
         CraftingInput block = CraftingInput.of(3, 3, List.of(v, v, v, v, v, v, v, v, v));
         check(helper, recipes.getRecipeFor(RecipeType.CRAFTING, block, level).map(r -> r.value().assemble(block))
                 .filter(s -> s.is(ModItems.VELARIUM_BLOCK.get())).isPresent(), "the block is still of plain ingots");

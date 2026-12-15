@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import dev.nookworks.block.BodyShapes;
@@ -32,6 +33,12 @@ public class CondenserBlock extends Block {
     public CondenserBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(PipePorts.none(this.stateDefinition.any()));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override

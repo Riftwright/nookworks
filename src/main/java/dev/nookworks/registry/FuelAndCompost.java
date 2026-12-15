@@ -39,7 +39,7 @@ public final class FuelAndCompost {
         burns(event, ContextIntProviders.COOKING_TIME_HANGING_SIGNS, "dawnwood_hanging_sign");
         burns(event, ContextIntProviders.COOKING_TIME_BOATS, "dawnwood_boat", "dawnwood_chest_boat");
         burns(event, ContextIntProviders.COOKING_TIME_WOOD_ITEMS_EXTRA_SMALL, "dawnwood_button");
-        burns(event, ContextIntProviders.COOKING_TIME_DRY_PLANTS, "rare_seed"); // a sapling's
+        burns(event, ContextIntProviders.COOKING_TIME_DRY_PLANTS, "rare_seed", "dead_twig"); // a sapling's, a stick's
         for (String wood : ModWoods.SUPPORT_WOODS) {
             if (!wood.equals("crimson") && !wood.equals("warped")) { // #nookworks:burnable_supports
                 burns(event, ContextIntProviders.COOKING_TIME_WOOD_BLOCKS, wood + "_support", wood + "_chair", wood + "_stool",
@@ -50,7 +50,6 @@ public final class FuelAndCompost {
         burns(event, ContextIntProviders.COOKING_TIME_WOOD_SLABS, "wooden_tray");
         burns(event, ContextIntProviders.COOKING_TIME_BAMBOO, "wood_chips");
         burns(event, ContextIntProviders.COOKING_TIME_COAL_BLOCK, "vegetable_oil_bucket", "biodiesel_bucket");
-        burns(event, ContextIntProviders.COOKING_TIME_WOOD_ITEMS_SMALL, "dead_twig"); // a stick's
         burns(event, ContextIntProviders.COOKING_TIME_WOOL_CARPETS, "medallion_rug", "kilim_rug", "floral_rug", "striped_rug",
                 "gingham_rug", "bordered_rug", "beige_carpet", "terracotta_carpet", "navy_carpet", "wine_carpet", "sage_carpet",
                 "mustard_carpet", "dusty_rose_carpet", "slate_carpet"); // vanilla's carpets'

@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -40,6 +41,12 @@ public class WallSconceBlock extends WallTorchBlock {
     public WallSconceBlock(BlockBehaviour.Properties properties) {
         super(ParticleTypes.SMALL_FLAME, properties);
         this.registerDefaultState(this.defaultBlockState().setValue(SconceBlock.LIT, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override

@@ -80,7 +80,12 @@ import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.nautilus.Nautilus;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -89,10 +94,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -128,6 +135,8 @@ final class MercuryTests {
         test("mercury_tank_buckets_and_no_foreign_capability", MercuryTests::mercuryTankBuckets);
         test("velarium_only_from_distilling", MercuryTests::velariumOnlyFromDistilling);
         test("velarium_gear_beats_netherite", MercuryTests::velariumGearBeatsNetherite);
+        test("a_velarium_spear_is_a_spear_past_netherites", MercuryTests::velariumSpear);
+        test("a_horse_and_a_nautilus_wear_velarium", MercuryTests::beastsWearVelarium);
         test("sulfur_makes_gunpowder", MercuryTests::sulfurMakesGunpowder);
         test("brine_makes_caustic_soda", MercuryTests::brineMakesCausticSoda);
         test("logs_become_fine_paper", MercuryTests::logsBecomeFinePaper);
@@ -1441,6 +1450,74 @@ final class MercuryTests {
         check(helper, new ItemStack(ModItems.VELARIUM_HAMMER.get()).is(Hammers.TAG), "the hammer is a hammer");
         helper.succeed();
     }
+
+    /** The spear: vanilla's tag (its enchantments and animations hang on it), and each figure the step past netherite's. */
+    private static void velariumSpear(GameTestHelper helper) {
+        ItemStack spear = new ItemStack(ModItems.VELARIUM_SPEAR.get());
+        ItemStack netherite = new ItemStack(Items.NETHERITE_SPEAR);
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        check(helper, spear.is(ItemTags.SPEARS) && spear.is(Tags.Items.MELEE_WEAPON_TOOLS), "it is in the spears' tag and the melee weapons'");
+        for (var enchantment : List.of(Enchantments.LUNGE, Enchantments.SHARPNESS, Enchantments.MENDING)) {
+            check(helper, enchantments.getOrThrow(enchantment).value().canEnchant(spear), "it takes " + enchantment.identifier());
+        }
+        var ours = spear.get(DataComponents.KINETIC_WEAPON);
+        var theirs = netherite.get(DataComponents.KINETIC_WEAPON);
+        check(helper, ours != null && spear.has(DataComponents.PIERCING_WEAPON) && spear.has(DataComponents.ATTACK_RANGE), "it thrusts and charges");
+        check(helper, ours.damageMultiplier() > theirs.damageMultiplier() && ours.delayTicks() < theirs.delayTicks(),
+                "a charge hits harder and is ready sooner: x" + ours.damageMultiplier() + " after " + ours.delayTicks());
+        check(helper, ours.damageConditions().orElseThrow().maxDurationTicks() < theirs.damageConditions().orElseThrow().maxDurationTicks(),
+                "but is held for less long, as vanilla's are the better they get");
+        check(helper, attribute(spear, Attributes.ATTACK_DAMAGE) == attribute(netherite, Attributes.ATTACK_DAMAGE) + 1.5, "a thrust does 1.5 more: "
+                + attribute(spear, Attributes.ATTACK_DAMAGE));
+        check(helper, attribute(spear, Attributes.ATTACK_SPEED) < attribute(netherite, Attributes.ATTACK_SPEED), "and comes slower");
+        check(helper, spear.getMaxDamage() > netherite.getMaxDamage() && spear.has(DataComponents.DAMAGE_RESISTANT), "it lasts longer and does not burn");
+        helper.succeed();
+    }
+
+    private static double attribute(ItemStack stack, Holder<Attribute> attribute) {
+        return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                .filter(e -> e.attribute().equals(attribute)).mapToDouble(e -> e.modifier().amount()).sum();
+    }
+
+    /**
+     * A tamed horse takes the horse armour and a tamed nautilus the nautilus's, neither the other's, and each guards more
+     * than netherite's does. Their pictures are there too: what a beast wears is drawn from the equipment file, which no
+     * model names, so a missing sheet showed nowhere but in the game.
+     */
+    private static void beastsWearVelarium(GameTestHelper helper) {
+        Horse horse = helper.spawnWithNoFreeWill(EntityTypes.HORSE, new BlockPos(2, 1, 2));
+        Nautilus nautilus = helper.spawnWithNoFreeWill(EntityTypes.NAUTILUS, new BlockPos(5, 1, 5));
+        horse.setTamed(true);
+        nautilus.setTame(true, false);
+        ItemStack barding = new ItemStack(ModItems.VELARIUM_HORSE_ARMOR.get());
+        ItemStack shell = new ItemStack(ModItems.VELARIUM_NAUTILUS_ARMOR.get());
+        check(helper, horse.isEquippableInSlot(barding, EquipmentSlot.BODY) && !horse.isEquippableInSlot(shell, EquipmentSlot.BODY),
+                "a horse wears the horse armour only");
+        check(helper, nautilus.isEquippableInSlot(shell, EquipmentSlot.BODY) && !nautilus.isEquippableInSlot(barding, EquipmentSlot.BODY),
+                "a nautilus wears the nautilus armour only");
+        for (Pair pair : List.of(new Pair(barding, Items.NETHERITE_HORSE_ARMOR), new Pair(shell, Items.NETHERITE_NAUTILUS_ARMOR))) {
+            ItemStack netherite = new ItemStack(pair.netherite());
+            for (var attribute : List.of(Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS, Attributes.KNOCKBACK_RESISTANCE)) {
+                check(helper, attribute(pair.ours(), attribute) > attribute(netherite, attribute), pair.ours() + " guards more than netherite: " + attribute.getRegisteredName());
+            }
+            check(helper, pair.ours().has(DataComponents.DAMAGE_RESISTANT), pair.ours() + " does not burn");
+        }
+        check(helper, barding.is(Tags.Items.ARMORS_HORSE) && shell.is(Tags.Items.ARMORS_NAUTILUS), "and they are in the common tags");
+        try (var in = Nookworks.class.getResourceAsStream("/assets/nookworks/equipment/velarium.json")) {
+            var layers = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("layers");
+            check(helper, layers.keySet().containsAll(List.of("horse_body", "nautilus_body", "humanoid", "humanoid_baby", "humanoid_leggings")),
+                    "every wearer has its layer: " + layers.keySet());
+            for (String layer : layers.keySet()) {
+                check(helper, Nookworks.class.getResource("/assets/nookworks/textures/entity/equipment/" + layer + "/velarium.png") != null,
+                        "the sheet for " + layer + " is there");
+            }
+        } catch (IOException e) {
+            check(helper, false, "the equipment file reads: " + e);
+        }
+        helper.succeed();
+    }
+
+    private record Pair(ItemStack ours, Item netherite) {}
 
     private MercuryTests() {}
 }

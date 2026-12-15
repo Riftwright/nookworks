@@ -22,11 +22,15 @@ public final class BodyShapes {
 
     /**
      * The properties of a block that was a whole block before it had a shape of its own, kept as they were: it conducts
-     * redstone, a chest under it stays shut, and one caught inside it suffocates. The game reads these off the shape unless
-     * told, and a machine that stopped a signal or let a chest open under it would break what players built.
+     * redstone, and a chest under it stays shut. The game reads that off the shape unless told, and a machine that stopped a
+     * signal or let a chest open under it would break what players built.
+     * <p>
+     * Not that it suffocates: the game takes that for "no room here" and pushes a player standing on the machine's lower
+     * part off it, its taller part being in the same block as their feet, and it darkens the view beside a round column
+     * (1.12 to 1.13). Left to the shape, as the Copper Tank's is.
      */
     public static BlockBehaviour.Properties solid(BlockBehaviour.Properties properties) {
-        return properties.isRedstoneConductor((state, level, pos) -> true).isSuffocating((state, level, pos) -> true);
+        return properties.isRedstoneConductor((state, level, pos) -> true);
     }
 
     /** The wide round body most vessels share - 14 across, its corners cut in steps - from {@code y0} to {@code y1}. */

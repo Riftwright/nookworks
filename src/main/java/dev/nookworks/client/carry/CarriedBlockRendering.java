@@ -122,7 +122,11 @@ public final class CarriedBlockRendering {
                     BlockEntityRenderState drawn = renderer.createRenderState();
                     renderer.extractRenderState(entity, drawn, partialTick, camera.pos, null);
                     drawn.lightCoords = light;
-                    dispatcher.submit(drawn, pose, collector, camera);
+                    // a stack of its own: one that throws half-way leaves its pushes there, not in the world's (the game
+                    // stops on a stack not emptied)
+                    PoseStack own = new PoseStack();
+                    own.last().set(pose.last());
+                    dispatcher.submit(drawn, own, collector, camera);
                 } catch (RuntimeException e) {
                     Nookworks.LOGGER.warn("Could not draw a carried {}; drawing its block alone", state, e);
                     entities.set(i, Optional.empty());

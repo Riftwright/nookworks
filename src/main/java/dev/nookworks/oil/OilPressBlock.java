@@ -140,14 +140,15 @@ public class OilPressBlock extends MachineBlock {
             }
             // Seeds go in; anything else in hand is used as on any block, and the handle is left alone.
             InteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
-            return result instanceof InteractionResult.TryEmptyHandInteraction && !stack.isEmpty() ? InteractionResult.PASS : result;
+            return dev.nookworks.machine.HandTurns.held(result, stack, level, pos, player, hand, hit);
         }
         if (level.isClientSide()) {
             // The client does not know how much oil there is: the click ends here and the server decides. Had it gone
             // on, the bucket the server had just filled would be poured out in front of the press.
             return InteractionResult.SUCCESS;
         }
-        int amount = stack.is(Items.BUCKET) ? 1_000 : OilFluids.BOTTLE;
+        boolean bucket = stack.is(Items.BUCKET); // asked before it is filled: a single one is gone from the hand by then
+        int amount = bucket ? 1_000 : OilFluids.BOTTLE;
         if (press.stored() < amount) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.translatable("nookworks.oil_press.too_little", press.stored(), amount)
@@ -158,8 +159,7 @@ public class OilPressBlock extends MachineBlock {
         if (!level.isClientSide()) {
             press.pour(amount);
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
-            level.playSound(null, pos, stack.is(Items.BUCKET) ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL,
-                    SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return InteractionResult.SUCCESS;
     }

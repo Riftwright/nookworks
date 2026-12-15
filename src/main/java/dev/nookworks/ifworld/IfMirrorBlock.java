@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.decor.ChevalMirrorBlock;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
@@ -108,14 +109,21 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements EntityBlock {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
             BlockHitResult hit) {
         if (!stack.is(ModItems.DICE.get())) {
-            // through the glass with an empty hand only: a block held is set down against it, not a trip
-            return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
+            // through the glass with an empty hand only: a block held is set down against it, not a trip. Anything else held, that is said
+            // (the glass had just broken into the picture, and a click with a thing in hand did nothing: played from nothing, 2026-12-14)
+            if (stack.isEmpty()) {
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
+            }
+            if (level instanceof ServerLevel server && hand == InteractionHand.MAIN_HAND && !Clicks.setsDown(stack, player, hand, hit)) {
+                player.sendOverlayMessage(handsFirst(server));
+            }
+            return InteractionResult.PASS;
         }
         if (level instanceof ServerLevel server) {
             IfWorld world = IfWorld.get(server.getServer());
             BlockPos lower = lower(state, pos);
             if (world.rolled()) {
-                player.sendOverlayMessage(Component.translatable("message.nookworks.if_mirror.number", world.number()));
+                player.sendOverlayMessage(handsFirst(server)); // the Dice are still in hand when the sixth has fallen
             } else if (server.dimension().equals(IfWorld.KEY) || !IfMirrors.isHome(server, lower)) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.if_mirror.not_home"));
             } else {
@@ -137,6 +145,14 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements EntityBlock {
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** To a click with something in hand: how one goes through, and where to; or what it waits for. */
+    private static Component handsFirst(ServerLevel level) {
+        IfWorld world = IfWorld.get(level.getServer());
+        return !world.rolled() ? Component.translatable("message.nookworks.if_mirror.throw")
+                : level.dimension().equals(IfWorld.KEY) ? Component.translatable("message.nookworks.if_mirror.empty_hand.home")
+                : Component.translatable("message.nookworks.if_mirror.empty_hand", world.number());
     }
 
     /** With an empty hand: through the glass, once the If is rolled. */

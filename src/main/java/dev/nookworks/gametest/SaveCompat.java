@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0", "1_14_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -585,6 +585,20 @@ final class SaveCompat {
         if (entity instanceof dev.nookworks.block.entity.UpperHalfBlockEntity) {
             return out; // it holds nothing: what its block's handlers show is the lower half's, described there
         }
+        if (entity instanceof dev.nookworks.block.entity.Named named && named.getCustomName() != null) {
+            out.addProperty("name", named.getCustomName().getString()); // from 1.14: a machine named at an anvil
+        }
+        if (entity instanceof dev.nookworks.decor.TablewareBlockEntity vessels) {
+            JsonArray drinks = new JsonArray(); // from 1.14: an add-on's drink, its state saying only that there is one
+            for (int i = 0; i < vessels.count(); i++) {
+                if (vessels.liquid(i) != null) {
+                    drinks.add(i + " " + BuiltInRegistries.FLUID.getKey(vessels.liquid(i)));
+                }
+            }
+            if (!drinks.isEmpty()) {
+                out.add("drinks", drinks);
+            }
+        }
         TreeMap<String, Long> items = new TreeMap<>();
         if (entity instanceof dev.nookworks.decor.PlacedBooksBlockEntity pile) {
             for (int i = 0; i < pile.count(); i++) {
@@ -864,6 +878,9 @@ final class SaveCompat {
         force(level, AT, size, true);
         AfterTest.undo(helper, () -> force(level, AT, size, false));
         BlockPos scene = AT.offset(0, 0, sceneZ);
+        Fluid drink = dev.nookworks.oil.OilFluids.METHANOL.get(); // stands in for an add-on's drink: served while this is made
+        dev.nookworks.decor.TablewareDrinks.register(drink, (who, liquid, vessels) -> true);
+        AfterTest.undo(helper, () -> dev.nookworks.decor.TablewareDrinks.unregister(drink));
         whenReady(helper, AT, size, System.nanoTime() + WAIT_NANOS, () -> {
             clearAll(level, AT, size);
             setScene(helper, level, scene);
@@ -1090,6 +1107,44 @@ final class SaveCompat {
         cushion.setShade(navy);
         cushion.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 3.5, 0.0F, 0.0F);
         level.addFreshEntity(cushion);
+
+        // from 1.14: a lit copper lantern on a hook under a ceiling, one gone out on a hook on a wall; three wine glasses,
+        // one of water, one of an add-on's drink and one empty; a machine named at an anvil
+        BlockPos under = s.offset(29, 2, 4);
+        level.setBlockAndUpdate(under.above(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(under, ModRope.HOOK.get().defaultBlockState()
+                .setValue(dev.nookworks.rope.HookBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.CEILING)
+                .setValue(dev.nookworks.rope.HookBlock.SPRIG, dev.nookworks.rope.HookBlock.Sprig.WAXED_EXPOSED_COPPER_LANTERN));
+        BlockPos onWall = s.offset(31, 2, 5);
+        level.setBlockAndUpdate(onWall.south(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(onWall, ModRope.HOOK.get().defaultBlockState()
+                .setValue(dev.nookworks.rope.HookBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                .setValue(dev.nookworks.rope.HookBlock.FACING, Direction.NORTH)
+                .setValue(dev.nookworks.rope.HookBlock.SPRIG, dev.nookworks.rope.HookBlock.Sprig.UNLIT_SOUL_LANTERN));
+        BlockPos glasses = s.offset(29, 1, 6);
+        BlockPos crusher = s.offset(32, 1, 3);
+        for (BlockPos b : List.of(glasses, crusher)) {
+            level.setBlockAndUpdate(b.below(), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(crusher, ModBlocks.CRUSHER.get().defaultBlockState());
+        ItemStack namedCrusher = new ItemStack(ModBlocks.CRUSHER.get());
+        namedCrusher.set(DataComponents.CUSTOM_NAME, Component.literal("Gravel"));
+        level.getBlockEntity(crusher).applyComponentsFromItemStack(namedCrusher);
+        ItemStack water = new ItemStack(ModBlocks.WINE_GLASS.get());
+        water.set(dev.nookworks.registry.ModDataComponents.POURED.get(), BuiltInRegistries.FLUID.wrapAsHolder(net.minecraft.world.level.material.Fluids.WATER));
+        ItemStack drink = new ItemStack(ModBlocks.WINE_GLASS.get());
+        drink.set(dev.nookworks.registry.ModDataComponents.POURED.get(), BuiltInRegistries.FLUID.wrapAsHolder(dev.nookworks.oil.OilFluids.METHANOL.get()));
+        for (ItemStack glass : List.of(water, drink, new ItemStack(ModBlocks.WINE_GLASS.get()))) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glass);
+            boolean first = level.getBlockState(glasses).isAir();
+            BlockPos on = first ? glasses.below() : glasses;
+            net.minecraft.world.item.context.UseOnContext use = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+            glass.useOn(use);
+        }
+        check(helper, level.getBlockEntity(glasses) instanceof dev.nookworks.decor.TablewareBlockEntity vessels && vessels.count() == 3
+                && vessels.liquid(1) == dev.nookworks.oil.OilFluids.METHANOL.get(), "three glasses, one of a drink: " + level.getBlockState(glasses));
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         // a Motor's wheel belted on to a second with rope, the second on to a third with chain
         BlockPos motor = s.offset(27, 2, 0);

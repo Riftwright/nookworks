@@ -18,7 +18,7 @@ packs that ship with your pack. No scripting mod is needed.
 
 ### Switching parts off
 
-`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 35 parts:
+`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 36 parts:
 
 ```toml
 [features]
@@ -44,7 +44,7 @@ in a world stay and keep working.
   whatever their own config says.
 
 The parts: `kitchen`, `storage`, `sorting`, `warps`, `elevator`, `magnets`, `hammers`, `building_wand`,
-`spawner_control`, `mob_bottle`, `laser`, `liquid_experience`, `printing`, `dark_matter`, `lode_pearl`, `daemon_door`,
+`spawner_control`, `mob_bottle`, `laser`, `liquid_experience`, `printing`, `carpet_underlay`, `dark_matter`, `lode_pearl`, `daemon_door`,
 `if_world`, `barter_terminal`, `trading_counter`, `recycling`, `generators`, `electric_furnace`, `planter`,
 `water_pump`, `motor`, `electrolytic_cell`, `stone_maker`, `velarium`, `machine_chassis`, `sifter`, `crusher`,
 `retort`, `stirring_tank`, `distiller`, `oil_press`. [`features.json`](src/main/resources/nookworks/features.json)

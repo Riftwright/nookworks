@@ -86,6 +86,10 @@ new icon to keep goes in that list as well as here.
 | `velarium_pickaxe.png` | Velarium Pickaxe | the author (from the script's arc, the handle wound in teal) | `gen_velarium_gear.py` |
 | `cream_stew.png` | Cream Stew | the author | `gen_kitchen.py` |
 | `udon.png` | Udon | the author | `gen_kitchen.py` |
+| `corn.png` | Corn | the author (2026-12-12: a plump cob in a dark green husk, clear of the slot's edges) | `gen_kitchen.py` |
+| `corn_kernels.png` | Corn Kernels | the author (2026-12-12: three glossy kernels) | `gen_kitchen.py` |
+| `grilled_corn.png` | Grilled Corn | the author (2026-12-12; one pixel, at 15,5, was at alpha 225: set to 255 with their leave, its colour untouched) | `gen_kitchen.py` |
+| `onion.png` | Onion | the author (2026-12-12: a golden bulb with a green shoot and its roots; came as onion2.png) | `gen_kitchen.py` |
 | `stone_hammer.png` | Stone Hammer | the author (redrawn three times the same day: a thicker handle, a darker mottled head so it reads apart from iron, then less gloss so it reads as stone) | `gen_hammers.py` (retired to `retired/`, writes nothing) |
 | `copper/iron/golden/diamond/netherite/velarium_hammer.png` | the other hammers | Grok's heads; the handle and grip copied pixel for pixel from the author's Stone Hammer (the author asked for the handles to match), the handle's end in the head's eye at 10,5 filled with the head's middle shade as the author's has none | `gen_hammers.py` (retired) |
 | `*_bottle_fill.png`, `methanol_fill.png`, `wood_vinegar_fill.png`, `*_bucket_fill.png` | the liquids in a glass bottle or a bucket (the models lay them under the vanilla bottle or over the vanilla bucket) | Gemini | `gen_oil.py`, `gen_experience.py`, `gen_mercury.py` |

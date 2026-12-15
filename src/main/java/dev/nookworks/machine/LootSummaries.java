@@ -9,11 +9,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
@@ -31,6 +34,10 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.loot.AddTableLootModifier;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import net.neoforged.neoforge.resource.NeoForgeReloadListeners;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What the loot tables our recipe pages show can give, and at what odds: the Sifter's tables (ordinary and through
@@ -127,25 +134,64 @@ public final class LootSummaries {
                 put(tables, resources, distil.lootTable().get().identifier());
             }
         });
+        added(tables, modifiers(server), server.registryAccess().createSerializationContext(JsonOps.INSTANCE), key -> read(resources, key));
         return tables;
+    }
+
+    private static Iterable<IGlobalLootModifier> modifiers(MinecraftServer server) {
+        return server.getServerResources().managers().getListener(NeoForgeReloadListeners.LOOT_MODIFIERS_KEY).getSortedModifiers();
+    }
+
+    /**
+     * Adds to {@code tables} what other mods and packs put into them the way NeoForge has it done, a
+     * {@code neoforge:add_table} modifier on that table and nothing more: an add-on's seeds come out of the Sifter by one,
+     * and its page is where a player looks for where they come from. One with other conditions (a biome, a tool) is left
+     * out, as the page could not say when. Public for tests.
+     */
+    public static void added(Map<Identifier, List<Drop>> tables, Iterable<IGlobalLootModifier> modifiers, DynamicOps<JsonElement> ops,
+            Function<Identifier, List<Drop>> read) {
+        for (IGlobalLootModifier modifier : modifiers) {
+            if (!(modifier instanceof AddTableLootModifier adding)) {
+                continue;
+            }
+            Identifier into = IGlobalLootModifier.DIRECT_CODEC.encodeStart(ops, modifier).result().map(LootSummaries::onlyTable).orElse(null);
+            List<Drop> held = into == null ? null : tables.get(into);
+            if (held != null) {
+                List<Drop> all = new ArrayList<>(held);
+                all.addAll(read.apply(adding.table().identifier()));
+                tables.put(into, all.size() > MOST_DROPS ? List.copyOf(all.subList(0, MOST_DROPS)) : List.copyOf(all));
+            }
+        }
+    }
+
+    /** The table a written loot modifier's one condition names, or null when it has another. */
+    private static @Nullable Identifier onlyTable(JsonElement modifier) {
+        return modifier.getAsJsonObject().get("condition") instanceof JsonObject condition && condition.has("loot_table_id")
+                && condition.has("type") && "neoforge:loot_table_id".equals(condition.get("type").getAsString())
+                        ? Identifier.tryParse(condition.get("loot_table_id").getAsString()) : null;
     }
 
     private static void put(Map<Identifier, List<Drop>> tables, ResourceManager resources, Identifier key) {
         if (tables.size() >= MOST_TABLES || tables.containsKey(key)) {
             return;
         }
+        List<Drop> drops = read(resources, key);
+        if (!drops.isEmpty()) {
+            tables.put(key, drops.size() > MOST_DROPS ? List.copyOf(drops.subList(0, MOST_DROPS)) : drops);
+        }
+    }
+
+    private static List<Drop> read(ResourceManager resources, Identifier key) {
         Optional<Resource> file = resources.getResource(
                 Identifier.fromNamespaceAndPath(key.getNamespace(), "loot_table/" + key.getPath() + ".json"));
         if (file.isEmpty()) {
-            return;
+            return List.of();
         }
         try (Reader reader = file.get().openAsReader()) {
-            List<Drop> drops = parse(JsonParser.parseReader(reader).getAsJsonObject());
-            if (!drops.isEmpty()) {
-                tables.put(key, drops.size() > MOST_DROPS ? List.copyOf(drops.subList(0, MOST_DROPS)) : drops);
-            }
+            return parse(JsonParser.parseReader(reader).getAsJsonObject());
         } catch (Exception e) {
             Nookworks.LOGGER.warn("Could not read loot table {} for the recipe pages", key, e);
+            return List.of();
         }
     }
 

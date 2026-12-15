@@ -43,8 +43,7 @@ public class RedstoneButton extends AbstractButton {
         if (this.isHovered()) {
             g.setTooltipForNextFrame(Minecraft.getInstance().font, List.of(
                     Component.translatable("gui.nookworks.redstone"),
-                    Component.translatable(current.translationKey()).withStyle(ChatFormatting.RED),
-                    Component.translatable("gui.nookworks.redstone.click").withStyle(ChatFormatting.GRAY)),
+                    Component.translatable(current.translationKey()).withStyle(ChatFormatting.RED)),
                     Optional.empty(), mouseX, mouseY);
         }
     }

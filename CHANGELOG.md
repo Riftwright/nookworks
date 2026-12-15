@@ -1,5 +1,98 @@
 # Changelog
 
+## 1.14.0 (2026-12-15)
+- 1.14.0: the Velarium set is complete, lanterns hang on Hooks, the settings screen is made anew, a stopped machine shows where, fewer words on the screens, and a long list of fixes. Wine Glasses and Mugs can hold an add-on's drink. 1.14.0 clients and servers join only each other (the network version is 12)
+- Added: the Velarium Spear, Velarium Horse Armor and Velarium Nautilus Armor, which the Velarium set lacked. The spear is one Tempered Velarium Ingot on two Reinforced Rods, laid as vanilla's spears are; the horse's armor is seven ingots, the nautilus's five round a nautilus shell. Each is the step past netherite's: a thrust of the spear does 1.5 more, and its charge hits harder and is ready sooner, but comes slower and is held for less long, as vanilla's spears are the better they get.
+- Added: a lantern hangs on a Hook, on a wall or under a ceiling, by its ring: vanilla's Lantern, Soul Lantern and copper lanterns, and each of them gone out. It gives its own light there, goes out and is lit as one set down does, and comes off into an empty hand.
+- Added: five posters - Puppy, Long Skirt, Monochrome, Glitch and Pianist.
+- Changed: new icons for Corn, Corn Kernels, Grilled Corn and the Onion.
+- Changed: the Velarium Sword, Axe, Spear, Helmet, Chestplate, Leggings and Boots are drawn anew to go with the Pickaxe, and so is the armor as it is worn.
+- Changed: a machine named at an anvil keeps its name - over its screen, so that two Sorters named for what they sort are told apart, and on the item when it is broken. One named and set down before this has its name back.
+- Changed: a redstone signal at a Recycler's upper block, its intake, counts as one at its lower block does, as at either half of a door. It did nothing: a Recycler with a signal there ran on, and now stops.
+- Changed: a Machine Bell beside a Distillation Column or a Condenser rings for the Vacuum Distiller they stand on. Only one beside the Distiller itself did.
+- Changed: the settings screen (Mods > Nookworks > Config) is made anew. About twice as many settings show at once; on and off is a switch, the whole row its button; a number is a slider beside its value; a small arrow beside anything changed puts it back to its default; and a search box over the groups finds a setting by its name, its explanation or its name in the config file. It opens straight away, without the screen of two buttons before it. Choosing a world's parts, there and while creating a world, has the same look, two parts abreast.
+- Changed: less is said that is plain to see. A machine's tank no longer explains its pipes and buckets in four paragraphs, buttons no longer say that they can be clicked, and turning a valve or a tap, joining a fence with the Wrench or placing blocks with the Building Wand no longer puts a line over the hotbar. JEI's pages are shorter and in paragraphs, as are the settings' explanations.
+- Changed: a machine that has stopped shows where. The tank that is short of water, oil or mercury, the energy gauge, the outputs that are full or the slot still empty is framed in the status's colour on the screen, where the line under it named only the trouble; and a "?" at that line's end marks the ones a hover says more about. A poster on the Printing Press lists the dyes it lacks in one line, not four.
+- Changed: on the Spawner Controller's screen a setting with two states is a button that says its state, in place of a "Change" button beside it, and the controls stand in one column.
+- Changed (English): what each world can leave out is called Nookworks Features, on the Create World screen's button, its list and in the settings. It said Nookworks Parts.
+- Changed: a few words are the same everywhere now - a machine or a Trading Counter held by redstone says "Stopped by redstone", and the settings' own list is sorted into My Settings, World Settings and Startup Settings.
+- Changed: squinting (C), a shield raised guards where it always does, and food in the off hand goes to the mouth; the view stays near. Raised to the brow with the hand, the shield covered the upper half of the view and the crosshair.
+- Changed: sitting down on a chair turns you to its front, as a boat turns who boards it; you look round as you like from there. Clicked from the front, as everyone clicks one, it had you sit facing its back, knees through the slats. Stools and benches have no back and turn nobody.
+- Changed: a chair set down beside a desk faces the desk. It looked at you, its back to the desk, and had to be turned with the Wrench.
+- Changed (with Jade): a written book lying on a pile of books, or one named at an anvil, is called by its title.
+- Changed (with Jade): what hangs on a rope goes by its own name, and one that dries says how far along it is, or that it is not in the sun. It said "Hung Item", and nothing showed that a fish was drying.
+- Changed: a Vacuum Distiller whose methanol has nowhere to go says what the methanol needs: a pipe from the Condenser to a tank that is empty or holds methanol. A tank set right beside the Distiller fills with the water it leaves, and takes none after that; the recipe viewer's page says so now. With Jade, the methanol waiting in it is shown.
+- Changed: a Drive Wheel or a hand machine (or an add-on's shaft) set against a Motor whose shaft has nothing to turn brings the shaft round to itself. Set on a Motor's back, as anyone does whose Motor points away from them, a wheel looked joined and nothing turned. A Motor with nothing to turn says so, too.
+- Changed: a Thin Rope used on a Drive Wheel says that a belt takes a Rope or a Thin Chain. It did nothing, and said nothing.
+- Added: the recipe viewer tells, on the Bottle o' Enchanting itself, how a Liquid Experience Bottle becomes one; only our own bottle's page did. The Experience Tank's and Pipe's own pages come before the liquid's.
+- Changed: a bucket or a bottle put into a machine's Liquids tab to be filled takes what the machine makes, until you pick another. A Stirring Tank full of biodiesel gave its water first.
+- Changed: an Iron Pot with a dish ready says that what is left over beside it makes nothing yet. It said so of "these", as if the dish had failed, or that it had no water, which the dish had just taken.
+- Changed: a water bucket that does not fit into an Iron Pot or a Frying Pan with some room left is told that a bottle does.
+- Changed: coming out of the If Mirror into the If, the tall grass round the mirror there is cleared away. One could not see the way home, and clicks on it struck the grass one stood in.
+- Added: the Warp Anchor and the Printing Press say what they do under their names (with Shift), and the recipe viewer finds the Printing Press by "poster", the Rare Seed by "dawnwood" and the desks by "table".
+- Changed: a Building Wand used with none of the block in your inventory says that, not that it ran out after 0.
+- Changed: the Wrench used on an empty pipe or a cable without sneaking, which does nothing there, says that sneaking changes how the side joins.
+- Changed: a Storage Barrel says under its name (with Shift) and on its page in the recipe viewer how many slots it has and how many stacks each of them holds. Opened for the first time, an iron one looked no bigger than a barrel.
+- Changed: the recipe viewer shows every log in the Sealed Retort on one page, where there were twenty-two alike, and says how much wood vinegar and vegetable oil comes out. On the Vacuum Distiller's pages the mercury you get back stands with the results; it looked like something to put in.
+- Added: the recipe viewer has a page for biodiesel made in the Stirring Tank. Only the Iron Pot's showed. The pages that give a liquid are found from its bucket and its bottle, too.
+- Added: Scrap Bales and bare Corrugated Sheets are waxed at the crafting table as well, with a Honeycomb, as copper is.
+- Added: the recipe viewer tells how Dawnwood is grown on its log and leaves, too.
+- Changed: a Barter Terminal that finds no Ventilation Fan says which way the fan has to face, and that the Wrench turns it.
+- Changed: the mark under a machine's outputs names a barrel or a hopper to stand below it, no longer any container. A chest there fills, but as vanilla has it does not open with a solid block on its lid.
+- Changed: the settings screen says of a part that is on for every world, but off in the one you are playing, that it is. It showed as on.
+- Changed: a click on a loaded Hand Quern, Noodle Maker, Rice Polisher or Oil Press with something in hand says that the handle takes an empty hand. Nothing moved, and nothing said why.
+- Changed: a click on the If Mirror with something in hand, the Dice too, says that one goes through with an empty hand.
+- Changed: the Precision Sorter's list of tags says what each line holds with a stack on the pointer too, as the sample is right after it is given. Two lines of one name could not be told apart.
+- Added: an Item Warp Sender says to an empty hand what it sends (what is dropped on it or put in by a hopper), or that no receiver is within reach. The horizontal one's page in the recipe viewer says it too: it looked as if it drew from the chest behind it.
+- Added: a hammer says with Shift held that it mines a 3x3 square. The recipe viewer finds the Standing Mirror and the Wooden Tray by their other names.
+- Changed: a Motor with a Hand Quern at its side says that the quern is turned from above or below, where it said it had nothing to turn.
+- Changed: the Laser's page in the recipe viewer begins with what it does, not with what it costs.
+- Changed: while a pot of Fireproof Coating is held, coated blocks sparkle on every face that can be seen. They did on top only, so a wall showed its top row alone.
+- Changed: the lines by which a machine's screen says why it stands still are short enough to be read whole; what was cut off behind "..." is told on hovering. So at the Electrolytic Cell, the Planter, the Barter Terminal, the Motor, the Printing Press and the Laser.
+- Changed: "Cold Pressed" comes with the first oil out of an Oil Press, to whoever turned it (or set it down, with a Motor at the handle). It came only once a bottle was filled.
+- Changed: text: "First Spark" names what to make a machine from; a dozen English lines read more naturally; Brown Rice is found in the recipe viewer by the plant's name; a rice plant that has headed is not "mature" on Jade while its ears are green.
+- Added: a Repair Box short of experience says on hovering where it comes from, and that a pipe must be set to pull from an Experience Tank.
+- Added: the Destination Panel says when the wall round its door has a gap, and so leads nowhere; it went on in green.
+- Added: Rope used on a post says that Thin Rope is what is strung between posts; "On the Line" names it.
+- Changed: the words beside the redstone button in a machine's Settings tab press it too. Jade says "Not printing" of a Printing Press waiting to be told to, not that materials are lacking.
+- Fixed: the Crusher's page said stone becomes gravel; it becomes cobblestone first. Jade says of a dry Frying Pan that it wants vegetable oil, not water.
+- Changed: a machine without power says what it wants: a Generator against it or an Energy Cable, as machines do not pass power on to each other.
+- Fixed: in creative, a Lode Pearl that could not take you (refused, its lodestone gone, or you asleep) left one pearl more each time.
+- Fixed: a machine's open tab shut by its right end with a stack on the pointer threw the stack on the ground. So did letting go of the scroll bar of a Storage Barrel, the Printing Press or a Trading Counter outside the screen.
+- Fixed: a machine, a tank, a pipe, an Item Warp or a dispenser set down from an item copied in creative (Ctrl and the pick key) belonged to whoever owned the one copied, not to whoever set it down.
+- Fixed: on a server, a changed client that hit a block far away had the land there loaded, or made.
+- Fixed: a Dead Twig burns as long as a stick, as the recipe viewer says of it. It burned three times as long.
+- Fixed: a Standing Mirror shows the carpet under a chair, a bed or a desk. In the glass the thing stood on bare floor.
+- Fixed (with shader packs): a Standing Mirror's picture stays in its frame. Seen from aside, a thin line of it lay along the inside of the frame; and while walking, with View Bobbing on, the whole picture swung out of the frame and a brown strip showed beside it. The Building Wand's and the Planter's outlines swung off the blocks in the same way.
+- Added: an empty filter slot of a Sorter says how an item is registered.
+- Added: the Bookend says behind Shift what it is for.
+- Changed: the Printing Press's display shows the Fine Paper itself where that is what is short, as it does an ink, and no ink where it waits for a label's sample: both lines were cut off.
+- Changed: the Printing Press's box for a label's letters says which it takes. Anything else was left out without a word.
+- Added: Jade says whether a Warp Anchor is on.
+- Changed: an empty bucket used on an Iron Pot or a Frying Pan with less than a bucketful in it says that a glass bottle takes it. It only said there was not enough.
+- Fixed: the Nested Timer's warning that some pulses do not fit before the next action was cut off before it said so, and Jade counted them as sent.
+- Fixed: a Warp Anchor did not stop a Lode Pearl thrown far from its lodestone, or in another dimension.
+- Fixed: the first trip to the Nether through a Dock-a-Daemon Door could come out in a hole of a few blocks in the rock, over the lava sea, as that was the nearest place to stand, and from a home deep down always came out low, beside the lava. A place to walk about in is looked for first, at the height where you last were there.
+- Fixed: sifting by hand with the button held down opened the Sifter's screen the moment the last block was used up. It opens at the next press.
+- Fixed: on the recipe viewer's pages of the Sifter, the Sealed Retort, the Vacuum Distiller, the Oil Press and the Rice Polisher the results' slots lay over one another and cut off the things in them and their counts.
+- Fixed: the last of what was in hand put on a Plate, a Wooden Tray, a Grill, a Hook, a pile of books or a set of bottles came straight back when the button was held a moment too long, and water poured into a glass went back into its bottle. What is put down stays down; a new press takes it up.
+- Fixed: since 1.12.0 a player standing on a Diesel Generator, a Spawner Controller, a Compressor, a Water Pump, a Stirring Tank or a Vacuum Distiller was slowly pushed off it, and the view could go dark close beside a Distillation Column or a Condenser.
+- Fixed: since 1.12.0 mobs took those machines, the Crusher and the Printing Press for open space and walked into them, as they did the Wind Chime, the Kitchen Tap and the Sconces. They go round them again.
+- Fixed: flint and steel or a fire charge used on an Oil Lamp with no oil in it set a fire on the square beside it, wooden table or not. It says there is no oil, and that is all.
+- Fixed: in adventure mode a dish on its own plate could be taken off the table, plate and all, and a villager let out of a Mob Bottle behind a Trading Counter. Neither can now, as elsewhere in that mode.
+- Fixed: a single bucket filled at the Oil Press or the Iron Pot made a bottle's sound.
+- Fixed: a Sorter said that its filter or Keep Out row is full behind its own screen, where nobody could read it. The screen says it now, in fewer words.
+- Fixed: the Sifter's recipe pages left out what other mods and data packs add to its finds by NeoForge's `add_table`. They are listed after ours.
+- Fixed: the game could stop if another mod's block failed while being drawn as carried or tied up.
+- Fixed: rice balls on a Plate or a Wooden Tray flickered seen from the side, the rice through the nori; so did the salmon on top of a Salmon Rice Ball, and the corners of a Warp Anchor's ring.
+- Added (for add-ons): a Wine Glass or a Mug holds an add-on's drink as it holds water - poured from its bottle, taken back up with a glass bottle, drunk with an empty hand - and an add-on can make vessels of its own that do all a glass does.
+- Changed: a bucket no longer pours into Wine Glasses and Mugs (a water bucket filled them all, as a cauldron): pour from a water bottle, one glass at a time. A bucket used on them does nothing, and spills nothing.
+- Added: sneaking with an empty hand takes a Wine Glass or a Mug up with what is in it - set it down again, or put it on a Wooden Tray, and the water or drink stays in it. (Before you update: an older client cannot join a newer server; the glasses and mugs have a new block-state value.)
+
+## 1.13.0.1 (2026-12-13) - Minecraft 26.4 only
+- 1.13.0.1: for Minecraft 26.4 alone, so that it runs on NeoForge 26.4.0.25-beta too. The 26.3 file stays at 1.13.0; 1.13.0 and 1.13.0.1 clients and servers can join each other.
+- Fixed: on NeoForge 26.4.0.25-beta the game crashed as a dispenser pushed a bucket - vanilla's too - at a cauldron or a tank, as one of our buckets was dispensed, and as a bucket was put into the Vacuum Distiller. NeoForge had shut a way of asking a bucket what it holds.
+
 ## 1.13.0 (2026-12-11)
 - 1.13.0: rugs and carpets - furniture set on a carpet keeps it under it, six patterned rugs that join into one big rug, and carpets, beds and cushions in eight colors vanilla lacks. The Minecraft 26.4 file is built for NeoForge 26.4.0.16-beta and needs it or later (with JEI 32.2 and Jade 26.4.1 or later, if you use them). 1.13.0 clients and servers join only each other (the network version is 11).
 - Fixed (Minecraft 26.4 only): the 1.12.x files for 26.4 did not load on NeoForge 26.4.0.6-beta or later, and from 26.4.0.2-beta the Crusher's and other machines' screens, the Repair Box's and the Destination Panel's did not open. NeoForge's betas since 26.4.0.0 have renamed or removed what they used.

@@ -118,7 +118,7 @@ public final class LiquidDispensing {
         public ItemStack dispense(BlockSource source, ItemStack stack) {
             Done done = this.helper.handle(source, stack);
             BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-            if (done == null && this.fallback == null && stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY
+            if (done == null && this.fallback == null && stack.getItem() instanceof BucketItem bucket && bucket.getContent() != Fluids.EMPTY
                     && source.level().isLoaded(front) && !DrawRights.mayReach(source.level(), source.pos(), source.blockEntity(), front, null)) {
                 done = new Done(stack, false); // a bucket of ours poured out over a claim's edge: not
             }
@@ -152,7 +152,7 @@ public final class LiquidDispensing {
                 return null;
             }
             boolean bucket = stack.getItem() instanceof BucketItem;
-            Fluid poured = stack.getItem() instanceof BucketItem filled ? filled.content : Bottles.fluidOf(stack);
+            Fluid poured = stack.getItem() instanceof BucketItem filled ? filled.getContent() : Bottles.fluidOf(stack);
             if (poured != null && poured != Fluids.EMPTY) {
                 if (!stack.is(Items.POTION) || poured == Fluids.WATER) {
                     return this.pour(source, stack, handler, front, there, poured, bucket ? BUCKET : Bottles.AMOUNT, bucket);
@@ -261,7 +261,7 @@ public final class LiquidDispensing {
 
         @Override
         protected ItemStack execute(BlockSource source, ItemStack stack) {
-            if (stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) {
+            if (stack.getItem() instanceof BucketItem bucket && bucket.getContent() != Fluids.EMPTY) {
                 BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
                 if (bucket.emptyContents(null, source.level(), front, null, stack)) {
                     bucket.checkExtraContent(null, source.level(), stack, front);

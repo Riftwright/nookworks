@@ -529,6 +529,8 @@ final class StorageTests {
         Runnable hit = () -> NeoForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickBlock(
                 player, helper.absolutePos(STORAGE_POS), Direction.UP,
                 PlayerInteractEvent.LeftClickBlock.Action.START));
+        net.minecraft.world.phys.Vec3 by = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(STORAGE_POS)).add(2, 0, 0);
+        player.snapTo(by.x, by.y, by.z);
         storage.inventory().set(0, ItemResource.of(Items.DIAMOND), 64 * 100);
         hit.run();
         check(helper, said.isEmpty(), "a barrel that can be broken says nothing");
@@ -806,6 +808,9 @@ final class StorageTests {
         sample.accept(ModDataComponents.POSTER.get(), poster);
         sample.accept(ModDataComponents.LABEL.get(), LabelItem.of(new ItemStack(Items.COBBLESTONE)));
         sample.accept(ModDataComponents.LABEL_TEXT.get(), LabelItem.ofText("Ores 42"));
+        ItemStack pouredGlass = new ItemStack(ModBlocks.WINE_GLASS.get());
+        pouredGlass.set(ModDataComponents.POURED.get(), BuiltInRegistries.FLUID.wrapAsHolder(net.minecraft.world.level.material.Fluids.WATER));
+        sample.accept(ModDataComponents.POURED.get(), pouredGlass);
         ItemStack poweredCrusher = new ItemStack(ModBlocks.CRUSHER.get());
         poweredCrusher.set(ModDataComponents.HELD_ENERGY.get(), 12_345);
         sample.accept(ModDataComponents.HELD_ENERGY.get(), poweredCrusher);

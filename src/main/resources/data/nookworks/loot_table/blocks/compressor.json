@@ -14,7 +14,8 @@
             "type": "minecraft:copy_components",
             "source": "block_entity",
             "include": [
-              "nookworks:held_energy"
+              "nookworks:held_energy",
+              "minecraft:custom_name"
             ]
           }
         }

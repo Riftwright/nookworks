@@ -180,7 +180,7 @@ def default_uv(frm, to, side):
 def drop_self(name, keep_energy=False, lower_only=False):
     entry = {"type": "minecraft:item", "name": f"nookworks:{name}"}
     if keep_energy:
-        entry["modifier"] = {"type": "minecraft:copy_components", "source": "block_entity", "include": ["nookworks:held_energy"]}
+        entry["modifier"] = {"type": "minecraft:copy_components", "source": "block_entity", "include": ["nookworks:held_energy", "minecraft:custom_name"]}
     if lower_only:
         entry["condition"] = {"type": "minecraft:match_block", "blocks": f"nookworks:{name}", "state": {"half": "lower"}}
     return {"type": "minecraft:block", "pools": [{"bonus_rolls": 0.0, "condition": {"type": "minecraft:survives_explosion"},
@@ -212,6 +212,7 @@ def shapeless(ingredients, result, count=1, category="misc"):
 
 
 def write_recipes():
+    """And waxed at the crafting table too, as everything of vanilla's that takes wax is: a honeycomb in the hand does one at a time."""
     R = DATA / "recipe"
 
     def write(path, recipe):
@@ -232,6 +233,10 @@ def write_recipes():
     # (the user took the self-review's suggestion, 2026-10-18; it had been 6 and 1)
     write(R / "corrugated_sheet.json", shaped(["SSS", "SSS"], {"S": "nookworks:scrap"}, "nookworks:corrugated_sheet", count=16,
                                               category="building"))
+    for name in [age + thing for thing in ("scrap_bale", "corrugated_sheet") for age in AGES]:
+        waxing = shapeless([f"nookworks:{name}", "minecraft:honeycomb"], f"nookworks:waxed_{name}", category="building")
+        waxing["group"] = f"waxed_{name}"
+        write(R / f"waxed_{name}_from_honeycomb.json", waxing)
     for colour in PAINTS:
         write(R / f"{colour}_corrugated_sheet.json", shaped(["CCC", "CDC", "CCC"], {"C": "#nookworks:bare_corrugated_sheets",
                                                                                       "D": DYES[colour]},

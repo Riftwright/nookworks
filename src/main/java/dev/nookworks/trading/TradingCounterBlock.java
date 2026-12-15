@@ -96,8 +96,9 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player && level.getBlockEntity(pos) instanceof TradingCounterBlockEntity counter) {
-            counter.setOwner(DrawRights.ownerOf(placer)); // as other owned blocks: a machine's unknown fake player owns nothing
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof TradingCounterBlockEntity counter) {
+            // as other owned blocks: a machine's unknown fake player owns nothing, whoever the item's data names
+            counter.setOwner(DrawRights.ownerOf(placer));
         }
     }
 
@@ -131,7 +132,7 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.taken"));
             } else if (at == null) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.no_room"));
-            } else if (!Permission.mayPlace(server, cell, Direction.UP, player)) {
+            } else if (!player.mayBuild() || !Permission.mayPlace(server, cell, Direction.UP, player)) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.not_yours"));
             } else {
                 boolean rescued = dev.nookworks.ifworld.IfWorld.KEY.equals(MobBottleItem.bottledIn(stack));

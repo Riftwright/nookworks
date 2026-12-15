@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:waxed_exposed_scrap_bale",
+        "nookworks:exposed_scrap_bale"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "nookworks:exposed_scrap_bale",
+    "minecraft:honeycomb"
+  ],
+  "result": {
+    "count": 1,
+    "id": "nookworks:waxed_exposed_scrap_bale"
+  },
+  "group": "waxed_exposed_scrap_bale"
+}

@@ -215,6 +215,13 @@
         }
       },
       {
+        "when": "nookworks:glitch",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/poster/glitch"
+        }
+      },
+      {
         "when": "nookworks:golden_plain",
         "model": {
           "type": "minecraft:model",
@@ -278,6 +285,20 @@
         }
       },
       {
+        "when": "nookworks:long_skirt",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/poster/long_skirt"
+        }
+      },
+      {
+        "when": "nookworks:monochrome",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/poster/monochrome"
+        }
+      },
+      {
         "when": "nookworks:moonlit_tower",
         "model": {
           "type": "minecraft:model",
@@ -296,6 +317,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "nookworks:item/poster/patchwork"
+        }
+      },
+      {
+        "when": "nookworks:pianist",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/poster/pianist"
         }
       },
       {
@@ -324,6 +352,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "nookworks:item/poster/prayer"
+        }
+      },
+      {
+        "when": "nookworks:puppy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "nookworks:item/poster/puppy"
         }
       },
       {

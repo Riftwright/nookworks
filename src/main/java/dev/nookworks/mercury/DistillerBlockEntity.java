@@ -92,7 +92,7 @@ import org.jspecify.annotations.Nullable;
  * A shut side gives no water to what draws from it either (another mod's pipe that pulls). ({@link #lookAtSides} says
  * how it is looked at.)
  */
-public class DistillerBlockEntity extends MercuryMachineBlockEntity implements MachineInfo {
+public class DistillerBlockEntity extends MercuryMachineBlockEntity implements MachineInfo, dev.nookworks.machine.MachineAlerts.Tower {
     public static final int FE_PER_TICK = 60;
     public static final int TICKS = 120;
     public static final int COLUMN_SECTIONS = 2;
@@ -195,6 +195,16 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
     @Override
     public Role mercuryRole() {
         return Role.PRODUCER;
+    }
+
+    @Override
+    public int blocksOver() {
+        return COLUMN_SECTIONS + 1;
+    }
+
+    @Override
+    public boolean towerStands() {
+        return this.level != null && isFormed(this.level, this.worldPosition);
     }
 
     /** Whether the column sections and the condenser are stacked on top. */
@@ -645,7 +655,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
     }
 
     private static int pouredAmount(ItemStack stack) {
-        if (stack.getItem() instanceof BucketItem bucket && bucket.content == OilFluids.WOOD_VINEGAR.get()) {
+        if (stack.getItem() instanceof BucketItem bucket && bucket.getContent() == OilFluids.WOOD_VINEGAR.get()) {
             return 1_000;
         }
         return Bottles.fluidOf(stack) == OilFluids.WOOD_VINEGAR.get() ? OilFluids.BOTTLE : 0;

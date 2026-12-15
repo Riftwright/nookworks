@@ -168,9 +168,10 @@ public final class MirrorLight {
 
     /**
      * Where the glass's point {@code s} across (from the left, as one looks at it) and {@code t} up is in the mirror's
-     * block, {@code out} before the block's middle.
+     * block.
      */
-    private static float[] point(Direction glass, float out, float s, float t) {
+    private static float[] point(Direction glass, float s, float t) {
+        float out = StandingMirrorRenderer.OUT;
         Direction right = glass.getCounterClockWise();
         float a = -0.5F + (StandingMirrorRenderer.LEFT + s * (StandingMirrorRenderer.RIGHT - StandingMirrorRenderer.LEFT)) / 16.0F;
         return new float[] {0.5F + glass.getStepX() * out + right.getStepX() * a,
@@ -178,16 +179,16 @@ public final class MirrorLight {
                 0.5F + glass.getStepZ() * out + right.getStepZ() * a};
     }
 
-    /** The glass's (s, t), {@code out} before the block's middle, to where that is from the camera. */
+    /** The glass's (s, t), brought {@code out} before the block's middle, to where that is from the camera. */
     private static Matrix4f plane(Direction glass, float out, BlockPos lower, CameraRenderState camera) {
-        float[] o = point(glass, out, 0, 0);
-        float[] u = point(glass, out, 1, 0);
-        float[] v = point(glass, out, 0, 1);
-        return new Matrix4f(
+        float[] o = point(glass, 0, 0);
+        float[] u = point(glass, 1, 0);
+        float[] v = point(glass, 0, 1);
+        return MirrorReflections.nearer(camera, lower, glass, out).mul(new Matrix4f(
                 u[0] - o[0], u[1] - o[1], u[2] - o[2], 0,
                 v[0] - o[0], v[1] - o[1], v[2] - o[2], 0,
                 0, 0, 1, 0,
-                (float) (lower.getX() + o[0] - camera.pos.x), (float) (lower.getY() + o[1] - camera.pos.y), (float) (lower.getZ() + o[2] - camera.pos.z), 1);
+                (float) (lower.getX() + o[0] - camera.pos.x), (float) (lower.getY() + o[1] - camera.pos.y), (float) (lower.getZ() + o[2] - camera.pos.z), 1));
     }
 
     /** The light level (0 to 240, as vertices carry it) at {@code at} of the way over the board: most in the middle. */
@@ -196,7 +197,7 @@ public final class MirrorLight {
         return Math.round(240 * Math.clamp((0.5F - MARGIN - away) / (0.5F - MARGIN - PEAK), 0.0F, 1.0F));
     }
 
-    /** The board on {@code buffer}, for a mirror at {@code pose}'s block whose glass looks {@code glass}-wards. */
+    /** The board on {@code buffer}, for a mirror at {@code pose}'s block whose glass looks {@code glass}-wards; the pose brings it {@link #OUT}. */
     static void board(PoseStack.Pose pose, VertexConsumer buffer, Direction glass) {
         float[] across = {0, MARGIN, 0.5F - PEAK, 0.5F + PEAK, 1 - MARGIN, 1};
         float[] up = {0, EDGE, MARGIN, 0.5F - PEAK, 0.5F + PEAK, 1 - MARGIN, 1 - EDGE, 1};
@@ -213,7 +214,7 @@ public final class MirrorLight {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Direction glass, float s, float t, boolean dark) {
-        float[] at = point(glass, OUT, s, t);
+        float[] at = point(glass, s, t);
         buffer.addVertex(pose, at[0], at[1], at[2]).setColor(GREY, GREY, GREY, 255).setUv(0.5F, 0.5F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(dark ? 0 : level(s) | level(t) << 16)
                 .setNormal(pose, 0, -1, 0); // looking down, it says: no sun or moon lights it, wherever the mirror stands
@@ -238,7 +239,7 @@ public final class MirrorLight {
     static void read(Table table, GpuTextureView picture, GpuTextureView depth, CameraRenderState camera, BlockPos lower, Direction glass,
             float shade) {
         // from the camera on to the screen, as the world was drawn: of the board, and of the glass's picture before it
-        Matrix4f screen = new Matrix4f(camera.projectionMatrix).mul(MirrorReflections.bob(camera)).mul(camera.viewRotationMatrix);
+        Matrix4f screen = new Matrix4f(camera.projectionMatrix).mul(MirrorReflections.view(camera));
         Matrix4f board = new Matrix4f(screen).mul(plane(glass, OUT, lower, camera));
         Matrix4f over = new Matrix4f(screen).mul(plane(glass, StandingMirrorRenderer.OUT_OVER_SHADERS, lower, camera));
         float gain = 1 / (GREY / 255.0F * shade);

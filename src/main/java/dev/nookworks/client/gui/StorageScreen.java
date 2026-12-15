@@ -379,7 +379,10 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
      */
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        this.dragging = false;
+        if (this.dragging) { // the bar let go of: no click outside the screen (it threw the stack carried) or on a slot
+            this.dragging = false;
+            return true;
+        }
         boolean gather = this.gathering && event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && this.hoveredSlot == this.lastClicked
                 && !this.scrolling();
         this.gathering = false;

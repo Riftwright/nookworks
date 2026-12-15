@@ -8,8 +8,10 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -91,6 +93,12 @@ public class DriveWheelBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(ModItems.THIN_ROPE.get()) && hit.getDirection() != Direction.DOWN) { // below, it hangs as from any block
+            if (!level.isClientSide()) {
+                player.sendOverlayMessage(Component.translatable("block.nookworks.drive_wheel.thin_rope"));
+            }
+            return Clicks.REFUSED;
+        }
         if (BeltKind.of(stack) == null) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }

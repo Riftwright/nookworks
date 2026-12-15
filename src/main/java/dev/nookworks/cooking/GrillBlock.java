@@ -8,6 +8,7 @@ import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModCooking;
 import dev.nookworks.ventilation.Ventilation;
 import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -201,6 +202,9 @@ public class GrillBlock extends BaseEntityBlock {
         if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof GrillBlockEntity onIt)
                 || onIt.items().stream().allMatch(ItemStack::isEmpty)) {
             return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof GrillBlockEntity grill) {
             boolean any = false;

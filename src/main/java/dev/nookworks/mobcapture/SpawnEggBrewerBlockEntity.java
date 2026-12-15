@@ -42,7 +42,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * its bottles where they were. Hoppers: top feeds bottles and eggs, the sides feed blaze powder, the bottom takes
  * spawn eggs and the emptied bottles.
  */
-public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, Readout, dev.nookworks.feature.DrawRights.Owned {
+public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.block.entity.Named, Readout, dev.nookworks.feature.DrawRights.Owned {
     public static final int BOTTLE = 0;
     public static final int EGG = 1;
     public static final int FUEL = 2;
@@ -286,7 +286,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return this.getName();
     }
 
     @Override

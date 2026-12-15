@@ -68,10 +68,23 @@ public class ChairBlock extends HorizontalDirectionalBlock implements SimpleWate
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         boolean water = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
-        // The chair looks at you when you put it down, the way a chair is set out for someone.
         return this.defaultBlockState()
-                .setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(FACING, this.facingWhenPlaced(context))
                 .setValue(WATERLOGGED, water);
+    }
+
+    /**
+     * A chair set down beside a table ({@code #nookworks:desks}) faces it (the user, 2026-12-14): set from behind, as one draws a chair up to a
+     * desk, it had its back to the desk. Of two tables the one clicked against, else the one looked at most. With no table it looks at you, the
+     * way a chair is set out for someone; a Wrench turns it any way.
+     */
+    protected Direction facingWhenPlaced(BlockPlaceContext context) {
+        for (Direction side : context.getNearestLookingDirections()) {
+            if (side.getAxis().isHorizontal() && context.getLevel().getBlockState(context.getClickedPos().relative(side)).is(FullTable.TABLES)) {
+                return side;
+            }
+        }
+        return context.getHorizontalDirection().getOpposite();
     }
 
     /** Standing water in the block keeps flowing out of it, as it does from any waterlogged block. */

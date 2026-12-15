@@ -22,6 +22,9 @@
           }
         ]
       }
+    },
+    "pressed": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
@@ -37,7 +40,8 @@
   },
   "requirements": [
     [
-      "oil"
+      "oil",
+      "pressed"
     ]
   ],
   "sends_telemetry_event": false,

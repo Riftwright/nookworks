@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "palette_key": "nookworks:diamond_beast_armor",
+      "permutations": {
+        "velarium": "nookworks:velarium_beast_armor"
+      },
+      "textures": [
+        "minecraft:item/diamond_horse_armor",
+        "minecraft:item/diamond_nautilus_armor"
+      ]
+    }
+  ]
+}

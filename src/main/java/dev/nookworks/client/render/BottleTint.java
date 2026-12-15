@@ -48,9 +48,12 @@ public final class BottleTint {
         }
         event.register(places, ModBlocks.PLACED_BOTTLES.get());
         // water poured into a wine glass or a mug is the water round it, as a cauldron's is; the bits a broken one throws
-        // are glass and china, untinted (vanilla's water source gave them the water's blue, empty or not: r26)
+        // are glass and china, untinted (vanilla's water source gave them the water's blue, empty or not: r26). Tint
+        // index 1 to 4 is an add-on's liquid in the vessel at place 0 to 3, in its bottle's colour (TablewareDrinks) -
+        // for every tableware block, an add-on's vessels too
         BlockTintSource water = net.minecraft.client.color.block.BlockTintSources.water();
-        event.register(List.of(new BlockTintSource() {
+        List<BlockTintSource> tableware = new ArrayList<>();
+        tableware.add(new BlockTintSource() {
             @Override
             public int color(BlockState state) {
                 return water.color(state);
@@ -70,7 +73,29 @@ public final class BottleTint {
             public java.util.Set<net.minecraft.world.level.block.state.properties.Property<?>> relevantProperties() {
                 return water.relevantProperties();
             }
-        }), ModBlocks.WINE_GLASS.get(), ModBlocks.MUG.get());
+        });
+        for (int i = 0; i < 4; i++) {
+            int place = i;
+            tableware.add(new BlockTintSource() {
+                @Override
+                public int color(BlockState state) {
+                    return -1;
+                }
+
+                @Override
+                public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                    return level.getBlockEntity(pos) instanceof dev.nookworks.decor.TablewareBlockEntity vessels
+                            ? dev.nookworks.decor.TablewareDrinks.color(vessels.liquid(place)) : -1;
+                }
+
+                @Override
+                public int colorAsTerrainParticle(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                    return -1;
+                }
+            });
+        }
+        event.register(tableware, net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream()
+                .filter(block -> block instanceof dev.nookworks.decor.TablewareBlock).toArray(net.minecraft.world.level.block.Block[]::new));
     }
 
     private BottleTint() {}

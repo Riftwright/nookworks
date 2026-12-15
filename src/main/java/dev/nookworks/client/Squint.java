@@ -39,7 +39,8 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
  * Squinting into the distance, as OptiFine's zoom did on C (the user, 2026-10-10), see {@link Squinting}: while the key
  * is held the view comes nearer - gently, two times by default, so the spyglass keeps its worth - the mouse slows to
  * match, and the off hand, with whatever it holds, comes up to the brow and shows at the top of the view. Others see
- * the arm raised. Not while the spyglass is up, nor while a thing that asks it ({@link Squinting#NO_SQUINT}) is held.
+ * the arm raised. Not while the spyglass is up, nor while a thing that asks it ({@link Squinting#NO_SQUINT}) is held;
+ * and the hand stays at its work while it has some, a shield raised or food ({@link Squinting#handAtWork}).
  */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class Squint {
@@ -99,7 +100,7 @@ public final class Squint {
         }
         boolean on = squinting();
         risenBefore = risen;
-        risen = Mth.approach(risen, on ? 1.0F : 0.0F, 1.0F / RISE_TICKS);
+        risen = Mth.approach(risen, on && !Squinting.handAtWork(player) ? 1.0F : 0.0F, 1.0F / RISE_TICKS);
         if (player == null) {
             told = false;
             risen = risenBefore = 0.0F;
@@ -136,7 +137,7 @@ public final class Squint {
     @SubscribeEvent
     static void onHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getHand() != InteractionHand.OFF_HAND || mc.player == null || mc.player.isInvisible()
+        if (event.getHand() != InteractionHand.OFF_HAND || mc.player == null || mc.player.isInvisible() || Squinting.handAtWork(mc.player)
                 || NookworksClientConfig.SPEC.isLoaded() && !NookworksClientConfig.SQUINT_HAND.get()) {
             return;
         }
@@ -182,7 +183,7 @@ public final class Squint {
                         return;
                     }
                     boolean on = player == Minecraft.getInstance().player ? squinting() : Squinting.of(player);
-                    if (!on || player.isSleeping() || player.isFallFlying() || player.isSwimming()) {
+                    if (!on || Squinting.handAtWork(player) || player.isSleeping() || player.isFallFlying() || player.isSwimming()) {
                         return;
                     }
                     if (player.getMainArm() == HumanoidArm.RIGHT) {

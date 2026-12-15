@@ -61,6 +61,7 @@ final class AdvancementTests {
     static final String FOOD_POISONING = "adv_food_poisoning_when_it_strikes_not_at_the_warning";
     static final String HAMMER = "adv_hammer_for_a_swing_through_more_than_one_block";
     static final String LODE_PEARL = "adv_lode_pearl_for_a_trip_home_not_an_unbound_pearl";
+    static final String OIL_PRESS = "adv_oil_press_with_the_first_oil_to_whoever_turned_it";
     static final String MOTOR = "adv_motor_for_a_belted_machine_turned_not_one_on_its_shaft";
     static final String GENERATOR = "adv_generator_for_a_powered_job_to_the_machines_owner";
     static final String MEAL = "adv_meal_for_a_home_cooked_dish_eaten_not_bread";
@@ -72,6 +73,7 @@ final class AdvancementTests {
         NookworksGameTests.test(FOOD_POISONING, AdvancementTests::foodPoisoning);
         NookworksGameTests.test(HAMMER, AdvancementTests::hammer);
         NookworksGameTests.test(LODE_PEARL, AdvancementTests::lodePearl);
+        NookworksGameTests.test(OIL_PRESS, AdvancementTests::oilPressed);
         NookworksGameTests.test(MOTOR, 200, AdvancementTests::motor);
         NookworksGameTests.test(GENERATOR, AdvancementTests::generator);
         NookworksGameTests.test(MEAL, AdvancementTests::meal);
@@ -216,6 +218,33 @@ final class AdvancementTests {
         wall.forEach(p -> helper.assertBlockNotPresent(Blocks.STONE, p));
         check(helper, earned.test("hammer"), "the 3x3 broken in one swing earns it");
         done(helper, player);
+    }
+
+    /**
+     * The first oil out of an Oil Press earns it, to the player whose hand turned it (played from nothing, 2026-12-14: it came only with
+     * the first bottle filled); turned by a Motor, to whoever set the press down.
+     */
+    private static void oilPressed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        loaded(helper, "oil_press");
+        ServerPlayer hand = player(helper, false);
+        ServerPlayer owner = player(helper, false);
+        var byHand = had(helper, hand);
+        var asOwner = had(helper, owner);
+        OilPressBlockEntity press = press(helper, new BlockPos(2, 1, 2));
+        press.setOwner(owner.getUUID());
+        for (int i = 0; i < 100 && press.stored() == 0; i++) {
+            check(helper, !byHand.test("oil_press"), "not before there is oil");
+            dev.nookworks.machine.HandTurns.byHand(hand, () -> press.turn(level));
+        }
+        check(helper, press.stored() > 0 && byHand.test("oil_press"), "the first oil earns it, to whoever turned the handle");
+        check(helper, !asOwner.test("oil_press"), "not to the press's owner, who did nothing");
+        for (int i = 0; i < 100 && !asOwner.test("oil_press"); i++) {
+            press.turn(level); // as a Motor turns it
+        }
+        check(helper, asOwner.test("oil_press"), "turned by a Motor, it is the owner's");
+        level.getServer().getPlayerList().remove(owner);
+        done(helper, hand);
     }
 
     /**

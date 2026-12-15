@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "liquid": "nookworks:block/bottle_liquid",
+    "particle": "nookworks:block/bottle_liquid"
+  },
+  "elements": [
+    {
+      "from": [
+        10,
+        4.5,
+        5
+      ],
+      "to": [
+        12,
+        4.85,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "south": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "east": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "west": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "up": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "down": {
+          "texture": "#liquid",
+          "tintindex": 2
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

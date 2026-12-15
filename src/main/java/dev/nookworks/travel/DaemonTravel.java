@@ -2,6 +2,7 @@ package dev.nookworks.travel;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -183,12 +184,17 @@ public final class DaemonTravel {
                 return null;
             }
             BlockPos base = log.lastPos().get(to);
+            boolean roomy = false;
             if (DimensionType.getTeleportationScale(from.dimensionType(), target.dimensionType()) != 1.0) {
                 // a world of another measure (the Nether's eighth): its door where a portal from this door would come out,
                 // not where the player last was there - so a nether portal built beside each door joins the other's. Set
                 // where they last were, the far door's portal came out at home far off, a new portal made there (the user,
                 // 2026-11-13)
-                base = scaled(from, target, door);
+                // as high as they last were there, though: a portal's reckoning keeps the home door's own height too, and from a home
+                // deep down the Nether's door stood on the lowest ledge there is, the one over the lava sea (2026-12-14)
+                BlockPos across = scaled(from, target, door);
+                base = base != null ? across.atY(base.getY()) : across;
+                roomy = true;
             }
             if (base == null && to.equals(Level.END)) {
                 there = endLanding(target, player); // in a dimension never seen: always the first door there
@@ -198,7 +204,7 @@ public final class DaemonTravel {
                 }
                 // in the End never on or by its platform, made afresh each time someone comes through a portal (r15: last
                 // seen standing on it, a traveller had their door set down there, and the next arrival broke it)
-                there = setDown(target, base, !log.lastPos().containsKey(to), DOOR, to.equals(Level.END) ? endPlatform() : null, player);
+                there = setDown(target, base, !log.lastPos().containsKey(to), roomy, DOOR, to.equals(Level.END) ? endPlatform() : null, player);
             }
             if (there == null) {
                 // refused by claims, or simply no room: said which, as a claim mod refusing is not "no room"
@@ -561,7 +567,51 @@ public final class DaemonTravel {
     /** How many of the spots a search finds, nearest first, claim mods are asked about before it gives up. */
     private static final int ASKED = 256;
 
+    /** How many blocks of floor one spot must join, one step up or down at a time, to be a place and not a pocket: the three by four a portal asks for. */
+    private static final int AMPLE = 12;
+
+    /** How many blocks of level floor are wanted before a door that is to stand in a roomy place: one comes out of it facing that way. */
+    private static final int AHEAD = 3;
+    /** How far the floor before each side is looked along, to face the door where it goes on longest (three blocks on, one looked into a lava pit). */
+    private static final int LOOK = 8;
+
     private record Spot(BlockPos at, double distance) {}
+
+    /** How many blocks on from {@code at} towards {@code side} one can stand, level with it, {@link #LOOK} at most. */
+    private static int ahead(Set<BlockPos> standing, BlockPos at, Direction side) {
+        int blocks = 0;
+        while (blocks < LOOK && standing.contains(at.relative(side, blocks + 1))) {
+            blocks++;
+        }
+        return blocks;
+    }
+
+    /** Those of {@code spots} with at least {@link #AMPLE} of them joined: a place one can walk about in. */
+    private static Set<BlockPos> ample(List<Spot> spots) {
+        Set<BlockPos> left = new HashSet<>();
+        spots.forEach(spot -> left.add(spot.at()));
+        Set<BlockPos> ample = new HashSet<>();
+        for (Spot spot : spots) {
+            if (!left.remove(spot.at())) {
+                continue; // counted with another
+            }
+            List<BlockPos> joined = new ArrayList<>(List.of(spot.at()));
+            for (int i = 0; i < joined.size(); i++) {
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    for (int step = -1; step <= 1; step++) {
+                        BlockPos next = joined.get(i).relative(side).above(step);
+                        if (left.remove(next)) {
+                            joined.add(next);
+                        }
+                    }
+                }
+            }
+            if (joined.size() >= AMPLE) {
+                ample.addAll(joined);
+            }
+        }
+        return ample;
+    }
 
     /**
      * Whether the last {@link #setDown} that came to nothing was refused somewhere by a claim or spawn protection - said to
@@ -597,6 +647,17 @@ public final class DaemonTravel {
      */
     public static @Nullable BlockPos setDown(ServerLevel level, BlockPos base, boolean underSky, Placer placer, @Nullable BoundingBox avoid,
             @Nullable Player actor) {
+        return setDown(level, base, underSky, false, placer, avoid, actor);
+    }
+
+    /**
+     * As {@link #setDown(ServerLevel, BlockPos, boolean, Placer, BoundingBox, Player)}; with {@code roomy} a place one can walk about in
+     * ({@link #ample}) wins over a nearer pocket, which is taken only where there is no other. For a spot nobody chose, the measure of the
+     * two worlds did: a first trip to the Nether came out in a hole of six blocks in a rock's underside, the one way out of it, round the
+     * door, a ledge over the lava sea (played from nothing, 2026-12-14). Where the player was last, the nearest is where they were.
+     */
+    public static @Nullable BlockPos setDown(ServerLevel level, BlockPos base, boolean underSky, boolean roomy, Placer placer,
+            @Nullable BoundingBox avoid, @Nullable Player actor) {
         boolean sky = underSky && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
         WorldBorder border = level.getWorldBorder();
         int top = Math.min(level.getMaxY(), level.getMinY() + level.getLogicalHeight() - 1) - 2; // the room's top under a roof
@@ -626,6 +687,13 @@ public final class DaemonTravel {
         // nearest first (stable: of spots as near, the first found); the costlier checks only now, stopping at the first
         // spot taken, and claim mods asked about at most ASKED of them
         spots.sort(java.util.Comparator.comparingDouble(Spot::distance));
+        Set<BlockPos> standing = new HashSet<>();
+        if (roomy) {
+            spots.forEach(spot -> standing.add(spot.at()));
+            Set<BlockPos> ample = ample(spots);
+            spots.sort(java.util.Comparator.comparingInt(spot -> !ample.contains(spot.at()) ? 2 // stable: nearest first in each
+                    : Direction.Plane.HORIZONTAL.stream().anyMatch(side -> ahead(standing, spot.at(), side) >= AHEAD) ? 0 : 1));
+        }
         int asked = 0;
         refused = false;
         for (Spot spot : spots) {
@@ -636,10 +704,9 @@ public final class DaemonTravel {
             Direction out = null;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 BlockPos front = at.relative(side);
-                if (border.isWithinBounds(front) && standable(level, front) && (avoid == null || !avoid.isInside(front))
-                        && placer.fits(level, at, side)) {
-                    out = side;
-                    break;
+                if ((out == null || ahead(standing, at, side) > ahead(standing, at, out)) && border.isWithinBounds(front)
+                        && standable(level, front) && (avoid == null || !avoid.isInside(front)) && placer.fits(level, at, side)) {
+                    out = side; // the first there is; where there is to be room, the one with the most floor before it
                 }
             }
             if (out == null) {

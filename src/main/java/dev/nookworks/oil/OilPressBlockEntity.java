@@ -168,6 +168,7 @@ public class OilPressBlockEntity extends MachineBlockEntity implements Crankable
             // the oil is a liquid, no item; the cake is (turned by a hand, the job is that player's: HandTurns)
             dev.nookworks.machine.HandTurns.jobDone(this.worldPosition, this.getBlockState(), java.util.List.of(used),
                     caked ? java.util.List.of(new ItemStack(ModOil.OIL_CAKE.get())) : java.util.List.of());
+            dev.nookworks.machine.HandTurns.deed(level, this.owner(), "oil_press", "pressed");
             if (caked) {
                 ItemStack cake = this.items.get(CAKE);
                 if (cake.isEmpty()) {

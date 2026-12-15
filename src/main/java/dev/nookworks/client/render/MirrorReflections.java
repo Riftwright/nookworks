@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -286,6 +287,17 @@ public final class MirrorReflections {
         overShaders.clear();
     }
 
+    /**
+     * On positions relative to the camera: the glass's face of the mirror at {@code lower}, {@link StandingMirrorRenderer#OUT}
+     * before its middle, brought {@code out} before it, where it is on the screen ({@link MirrorSight#nearer}).
+     */
+    static Matrix4f nearer(CameraRenderState camera, BlockPos lower, Direction facing, float out) {
+        // the eye itself, which the view's shaking moves off the camera's place while walking or hurt
+        Vector3f eye = view(camera).invert().getTranslation(new Vector3f());
+        double before = (camera.pos.x + eye.x - lower.getX() - 0.5) * facing.getStepX() + (camera.pos.z + eye.z - lower.getZ() - 0.5) * facing.getStepZ();
+        return MirrorSight.nearer(eye, before, StandingMirrorRenderer.OUT, out);
+    }
+
     private static void drawOverShaders(CameraRenderState camera) {
         if (overBytes == null) {
             overProjection = new ProjectionMatrixBuffer("Nookworks mirror glass over shaders");
@@ -295,6 +307,7 @@ public final class MirrorReflections {
         PoseStack pose = new PoseStack();
         for (Over over : overShaders) {
             pose.pushPose();
+            pose.mulPose(nearer(camera, over.lower, over.facing, StandingMirrorRenderer.OUT_OVER_SHADERS));
             pose.translate(over.lower.getX() - camera.pos.x, over.lower.getY() - camera.pos.y, over.lower.getZ() - camera.pos.z);
             StandingMirrorRenderer.faceOverShaders(pose.last(), builder, over.facing);
             pose.popPose();
@@ -307,7 +320,7 @@ public final class MirrorReflections {
         GpuBuffer indices = quads.getBuffer(6 * overShaders.size());
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(overProjection.getBuffer(camera.projectionMatrix), ProjectionType.PERSPECTIVE);
-        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(bob(camera).mul(camera.viewRotationMatrix));
+        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(view(camera));
         var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         ClientLevel level = Minecraft.getInstance().level;
@@ -403,7 +416,7 @@ public final class MirrorReflections {
                 2 * d * n.x, 2 * d * n.y, 2 * d * n.z, 1);
         // seen from there and turned the right way round (flipped left to right; the glass reads it back so), shaken as the
         // view is while walking or hurt, or the picture would slide about in the glass
-        Matrix4f view = new Matrix4f().scale(-1, 1, 1).mul(bob(camera)).mul(camera.viewRotationMatrix).mul(reflect);
+        Matrix4f view = new Matrix4f().scale(-1, 1, 1).mul(view(camera)).mul(reflect);
         // the glass as the near plane: what is behind it (n . p < d) is not drawn
         Vector4f plane = new Vector4f(n.x, n.y, n.z, -d + 0.002F);
         new Matrix4f(view).invert().transpose().transform(plane);
@@ -556,10 +569,25 @@ public final class MirrorReflections {
     }
 
     /**
+     * What is before the projection as the world is drawn this frame, on positions relative to the camera: turned as the
+     * camera looks, and shaken. The game keeps the shaking with the projection, and its camera's matrix is the turning
+     * alone; under a shader pack Iris puts the shaking into that matrix (its MixinModelViewBobbing), and shaken a second
+     * time here the glass left its frame at every step, the light's board showing beside it (2026-12-15).
+     */
+    static Matrix4f view(CameraRenderState camera) {
+        Matrix4f view = new Matrix4f(camera.viewRotationMatrix);
+        if (IrisHooks.shaderPackInUse()
+                && !view.equals(new Matrix4f().rotation(camera.orientation.conjugate(new Quaternionf())), 1.0E-5F)) {
+            return view; // more than the turning: shaken already
+        }
+        return bob(camera).mul(view);
+    }
+
+    /**
      * How the view is shaken this frame, as the game shakes it (GameRenderer's bobHurt and bobView, put before the
      * projection): tilted while hurt or dying, bobbed while walking if the options say so.
      */
-    static Matrix4f bob(CameraRenderState camera) {
+    private static Matrix4f bob(CameraRenderState camera) {
         PoseStack pose = new PoseStack();
         var entity = camera.entityRenderState;
         var options = Minecraft.getInstance().gameRenderer.gameRenderState().optionsRenderState;

@@ -1,5 +1,10 @@
 {
   "layers": {
+    "horse_body": [
+      {
+        "texture": "nookworks:velarium"
+      }
+    ],
     "humanoid": [
       {
         "texture": "nookworks:velarium"
@@ -11,6 +16,11 @@
       }
     ],
     "humanoid_leggings": [
+      {
+        "texture": "nookworks:velarium"
+      }
+    ],
+    "nautilus_body": [
       {
         "texture": "nookworks:velarium"
       }

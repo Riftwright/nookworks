@@ -20,10 +20,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * What stands in the wine glasses or mugs on a block ({@link TablewareBlock}), one to a vessel by its place in the set
  * ({@link VaseSlots}). A cut flower keeps in one with water in it ({@link TablewareBlock#DRINK}), and in an empty one
- * lasts a day and wilts ({@link Vases}).
+ * lasts a day and wilts ({@link Vases}). Since the drinks API (2026-12-08) it also names the liquid of an add-on's each vessel holds whose
+ * state is {@link TablewareBlock.Drink#LIQUID} ({@link TablewareDrinks}), saved as {@code liquid_<place>}.
  */
 public class TablewareBlockEntity extends BlockEntity implements VaseHolder {
     private final VaseSlots vases = new VaseSlots(4);
+    /** The liquid in each vessel whose state says it holds one; null for none. */
+    private final net.minecraft.world.level.material.Fluid[] liquids = new net.minecraft.world.level.material.Fluid[4];
 
     public TablewareBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TABLEWARE.get(), pos, state);
@@ -39,9 +42,93 @@ public class TablewareBlockEntity extends BlockEntity implements VaseHolder {
         return state.hasProperty(TablewareBlock.COUNT) ? state.getValue(TablewareBlock.COUNT) : 0;
     }
 
-    /** What the vessel at {@code place} holds, for a flower in it. */
+    /** What the vessel at {@code place} holds, for a flower in it: water keeps, nothing is dry, a liquid as in its bottle. */
     public Vases.Water water(int place) {
-        return TablewareBlock.drink(this.getBlockState(), place) == TablewareBlock.Drink.WATER ? Vases.Water.WATER : Vases.Water.DRY;
+        return switch (TablewareBlock.drink(this.getBlockState(), place)) {
+            case WATER -> Vases.Water.WATER;
+            case LIQUID -> TablewareDrinks.vase(this.liquid(place));
+            default -> Vases.Water.DRY;
+        };
+    }
+
+    /** The liquid of an add-on's in the vessel at {@code place}, or null (nothing, or water: the block's state says). */
+    public net.minecraft.world.level.material.@org.jspecify.annotations.Nullable Fluid liquid(int place) {
+        return place >= 0 && place < this.liquids.length
+                && TablewareBlock.drink(this.getBlockState(), place) == TablewareBlock.Drink.LIQUID ? this.liquids[place] : null;
+    }
+
+    /** Names the liquid in the vessel at {@code place}; the caller sets the block's state to match. */
+    void setLiquid(int place, net.minecraft.world.level.material.@org.jspecify.annotations.Nullable Fluid liquid) {
+        if (place >= 0 && place < this.liquids.length) {
+            this.liquids[place] = liquid;
+        }
+    }
+
+    /**
+     * The vessel at {@code place} taken up: the last one set down takes its place, as it is (what it holds, the flower in
+     * it), as a set of bottles closes up ({@link PlacedBottlesBlockEntity#take(int)}). The caller sets the block's state.
+     */
+    void closeUp(int place, int last) {
+        if (place != last) {
+            this.liquids[place] = this.liquids[last];
+            this.vases.move(last, place);
+        }
+        this.liquids[last] = null;
+    }
+
+    /**
+     * What a vessel set down holds ({@link dev.nookworks.registry.ModDataComponents#POURED}) is read by its block
+     * ({@link TablewareBlock#setPlacedBy}): taken here, it is not also kept as a component of the block entity's.
+     */
+    @Override
+    protected void applyImplicitComponents(net.minecraft.core.component.DataComponentGetter components) {
+        super.applyImplicitComponents(components);
+        components.get(dev.nookworks.registry.ModDataComponents.POURED.get());
+    }
+
+    private void saveLiquids(ValueOutput output) {
+        for (int i = 0; i < this.liquids.length; i++) {
+            if (this.liquids[i] != null) {
+                output.putString("liquid_" + i, net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(this.liquids[i]).toString());
+            }
+        }
+    }
+
+    private void loadLiquids(ValueInput input) {
+        for (int i = 0; i < this.liquids.length; i++) {
+            this.liquids[i] = input.getString("liquid_" + i)
+                    .map(net.minecraft.resources.Identifier::tryParse)
+                    .flatMap(id -> id == null ? java.util.Optional.empty() : net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(id))
+                    .filter(fluid -> fluid != net.minecraft.world.level.material.Fluids.EMPTY)
+                    .orElse(null);
+        }
+    }
+
+    /**
+     * Whether a vessel's state says it holds a liquid that is not there to be held: one of an add-on taken out of the
+     * world since (its {@code liquid_<n>} dropped on load, as an unknown fluid is), or no longer served in glasses.
+     */
+    boolean holdsGoneLiquid() {
+        for (int place = 0; place < this.count(); place++) {
+            if (TablewareBlock.drink(this.getBlockState(), place) == TablewareBlock.Drink.LIQUID
+                    && !TablewareDrinks.servable(this.liquids[place])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Loaded holding a liquid gone from the world, the vessel is emptied at its first tick ({@link TablewareBlock#tick}),
+     * not during the chunk's load: else it showed an untinted grey drink that nothing could be poured into or drawn
+     * from (the Nook Drink review, 2026-12-08, N-4).
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level instanceof net.minecraft.server.level.ServerLevel server && this.holdsGoneLiquid()) {
+            server.scheduleTick(this.worldPosition, this.getBlockState().getBlock(), 1);
+        }
     }
 
     private long now() {
@@ -125,6 +212,7 @@ public class TablewareBlockEntity extends BlockEntity implements VaseHolder {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         this.vases.save(output);
+        this.saveLiquids(output);
     }
 
     /**
@@ -138,6 +226,7 @@ public class TablewareBlockEntity extends BlockEntity implements VaseHolder {
         super.loadAdditional(input);
         int count = this.count();
         this.vases.load(input, place -> place < count);
+        this.loadLiquids(input);
         if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);
         }
@@ -153,6 +242,7 @@ public class TablewareBlockEntity extends BlockEntity implements VaseHolder {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LogUtils.getLogger())) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
             this.vases.save(output);
+            this.saveLiquids(output);
             return output.buildResult();
         }
     }

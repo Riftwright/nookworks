@@ -95,7 +95,10 @@ public class HorizontalItemWarpBlock extends BaseEntityBlock {
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (this.sender || !player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof HorizontalItemWarpReceiverBlockEntity receiver)) {
+        if (this.sender) {
+            return ItemWarpSenderBlock.say(level, pos, player);
+        }
+        if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof HorizontalItemWarpReceiverBlockEntity receiver)) {
             return InteractionResult.PASS; // something in hand is used as it would be anywhere: a block is set down against it
         }
         if (!level.isClientSide()) {

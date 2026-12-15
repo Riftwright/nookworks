@@ -46,7 +46,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
-import dev.nookworks.client.gui.NookworksSettingsScreen;
+import dev.nookworks.client.gui.NookworksConfigScreen;
 import dev.nookworks.client.gui.WorldFeaturesScreen;
 import dev.nookworks.feature.WorldPartsEditing;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -104,7 +104,7 @@ public class NookworksClient {
         LodestoneNames.editor = pos -> Minecraft.getInstance().gui.setScreen(new LodestoneNameScreen(pos));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> LodestoneNames.clientForget());
         // Mods > Nookworks > Config: the configs (labels from nookworks.configuration.* lang keys) and, in a world, its parts
-        container.registerExtensionPoint(IConfigScreenFactory.class, NookworksSettingsScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class, NookworksConfigScreen::new);
         WorldPartsEditing.shown = view -> {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.gui.setScreen(WorldFeaturesScreen.playing(minecraft.gui.screen(), view,

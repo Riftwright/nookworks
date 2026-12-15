@@ -457,7 +457,7 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("block.nookworks.printing_press");
+        return this.getName();
     }
 
     @Override
@@ -472,7 +472,12 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
             return Component.translatable("nookworks.machine.printing_press", this.energyText(), MachineTuning.percent(this.progress, MachineTuning.time(TICKS)));
         }
         return Component.translatable("nookworks.machine.printing_press.waiting", this.energyText(),
-                Component.translatable(this.status.translationKey()));
+                this.waiting());
+    }
+
+    /** What it waits for. Not at work, nothing: it prints when told to, and "no materials" over a press full of them was no word for that. */
+    private Component waiting() {
+        return Component.translatable(this.status == MachineStatus.IDLE ? "gui.nookworks.printing_press.waiting" : this.status.translationKey());
     }
 
     /** To Jade, how far a print is or what it waits for: its power Jade shows itself. */
@@ -480,7 +485,7 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
     public void jade(java.util.function.Consumer<Component> lines) {
         lines.accept(this.running && this.status == MachineStatus.RUNNING
                 ? Component.translatable("gui.nookworks.machine.running_percent", MachineTuning.percent(this.progress, MachineTuning.time(TICKS)))
-                : Component.translatable(this.status.translationKey()));
+                : this.waiting());
     }
 
     @Override

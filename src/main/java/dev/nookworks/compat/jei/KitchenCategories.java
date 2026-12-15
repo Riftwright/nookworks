@@ -263,17 +263,18 @@ public final class KitchenCategories {
     /** The Oil Press: a seed, the oil it gives after so many turns of the handle, and the cake it may leave. */
     public static class PressingCategory extends AbstractRecipeCategory<Pressing> {
         public PressingCategory(IGuiHelper gui) {
-            super(PRESSING, Component.translatable("block.nookworks.oil_press"), gui.createDrawableItemLike(ModOil.OIL_PRESS_ITEM.get()), 120, 40);
+            super(PRESSING, Component.translatable("block.nookworks.oil_press"), gui.createDrawableItemLike(ModOil.OIL_PRESS_ITEM.get()), 120, 48);
         }
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, Pressing r, IFocusGroup focuses) {
             builder.addInputSlot(1, 5).setStandardSlotBackground().add(r.input());
-            builder.addOutputSlot(61, 5).setOutputSlotBackground().add(OilFluids.SOURCE.get(), r.recipe().oil())
+            builder.addOutputSlot(61, 5).setStandardSlotBackground().add(OilFluids.SOURCE.get(), r.recipe().oil())
                     .setFluidRenderer(Math.max(1, r.recipe().oil()), false, 16, 16);
+            MercuryCategories.held(builder, mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, OilFluids.SOURCE.get());
             if (r.recipe().cake() > 0) {
                 String chance = String.format(Locale.ROOT, "%.0f%%", r.recipe().cake() * 100);
-                builder.addOutputSlot(83, 5).setOutputSlotBackground().add(new ItemStack(ModOil.OIL_CAKE.get()))
+                builder.addOutputSlot(83, 5).setStandardSlotBackground().add(new ItemStack(ModOil.OIL_CAKE.get()))
                         .addRichTooltipCallback((view, tooltip) -> tooltip.add(
                                 Component.translatable("jei.nookworks.chance", chance).withStyle(ChatFormatting.GOLD)));
             }
@@ -282,7 +283,8 @@ public final class KitchenCategories {
         @Override
         public void createRecipeExtras(IRecipeExtrasBuilder builder, Pressing r, IFocusGroup focuses) {
             builder.addRecipeArrowWidget().setPosition(26, 5);
-            text(builder, Component.translatable("jei.nookworks.turns", r.recipe().turns()), 1, 28, 118);
+            text(builder, Component.translatable("jei.nookworks.millibuckets", r.recipe().oil()), 61, 25, 58);
+            text(builder, Component.translatable("jei.nookworks.turns", r.recipe().turns()), 1, 37, 118);
         }
     }
 
@@ -315,8 +317,8 @@ public final class KitchenCategories {
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, Polishing r, IFocusGroup focuses) {
             builder.addInputSlot(1, 5).setStandardSlotBackground().add(r.input());
-            builder.addOutputSlot(61, 5).setOutputSlotBackground().add(new ItemStack(ModCrops.WHITE_RICE.get()));
-            builder.addOutputSlot(83, 5).setOutputSlotBackground().add(new ItemStack(ModCrops.RICE_BRAN.get()))
+            builder.addOutputSlot(61, 5).setStandardSlotBackground().add(new ItemStack(ModCrops.WHITE_RICE.get()));
+            builder.addOutputSlot(83, 5).setStandardSlotBackground().add(new ItemStack(ModCrops.RICE_BRAN.get()))
                     .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.nookworks.polishing.bran",
                             RicePolisherBlockEntity.GRAINS_PER_BRAN).withStyle(ChatFormatting.GOLD)));
         }

@@ -119,7 +119,7 @@ public abstract class HandMachineBlock extends MachineBlock {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         InteractionResult result = super.useItemOn(stack, state, level, pos, player, hand, hit);
-        return result instanceof InteractionResult.TryEmptyHandInteraction && !stack.isEmpty() ? InteractionResult.PASS : result;
+        return dev.nookworks.machine.HandTurns.held(result, stack, level, pos, player, hand, hit);
     }
 
     /** A hand machine stands over a step high: no way through for mobs. (DECISIONS, "Mobs' way through") */

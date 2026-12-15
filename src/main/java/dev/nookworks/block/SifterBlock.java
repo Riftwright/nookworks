@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -52,6 +53,9 @@ public class SifterBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SifterBlockEntity sifter) {
+            if (HeldClick.emptied(player)) {
+                return InteractionResult.SUCCESS; // the press that sifted the last of the gravel, not one for the screen
+            }
             MachineBlock.openScreen(player, sifter);
         }
         return InteractionResult.SUCCESS;

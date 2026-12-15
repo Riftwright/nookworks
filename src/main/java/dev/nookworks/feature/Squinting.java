@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +55,14 @@ public final class Squinting {
     /** Whether what is held, in either hand, keeps its holder from squinting ({@link #NO_SQUINT}). */
     public static boolean heldKeepsFrom(ItemStack mainHand, ItemStack offHand) {
         return mainHand.is(NO_SQUINT) || offHand.is(NO_SQUINT);
+    }
+
+    /**
+     * Whether the off hand is in use by itself, so that it does not go up to the brow: a shield raised guards where it
+     * does, food is eaten (the user, 2026-12-14: raised with the hand, the shield covered half the view and the crosshair).
+     */
+    public static boolean handAtWork(Player player) {
+        return player.isUsingItem() && player.getUsedItemHand() == InteractionHand.OFF_HAND;
     }
 
     /** Smoothly in and out: {@code t} from 0 to 1, slow at both ends. */

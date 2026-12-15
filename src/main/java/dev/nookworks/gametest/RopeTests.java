@@ -31,6 +31,8 @@ import dev.nookworks.rope.RopeKnotEntity;
 import dev.nookworks.rope.RopeSpans;
 import dev.nookworks.rope.SpanMaterial;
 import dev.nookworks.wood.SupportBlock;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1012,7 +1014,13 @@ final class RopeTests {
         check(helper, fish.hangPoint().distanceTo(point) < 1.0E-6 && fish.getBoundingBox().maxY < point.y, "it hangs below the rope");
         fish.dry(level, 20_000, false);
         check(helper, fish.item().is(Items.COD), "in the shade it does not dry");
-        fish.dry(level, 12_000, true);
+        fish.dry(level, 6_000, true);
+        List<Component> said = new ArrayList<>();
+        fish.jade(said::add); // what Jade is told: how far it has come, in the sun or out of it
+        check(helper, said.size() == 1 && said.getFirst().getContents() instanceof TranslatableContents words && words.getKey().startsWith("nookworks.hung.")
+                && Integer.valueOf(50).equals(words.getArgs()[0]), "half a day of sun, half dry: " + said);
+        check(helper, fish.getName().equals(new ItemStack(Items.COD).getHoverName()), "it goes by the fish's name: " + fish.getName());
+        fish.dry(level, 6_000, true);
         check(helper, fish.item().is(ModRope.DRIED_FISH.get()), "a day of sun, and it is Dried Fish: " + fish.item());
 
         // looking at the rope a quarter of the way along, with a bottle

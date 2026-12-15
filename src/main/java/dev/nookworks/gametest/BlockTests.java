@@ -56,12 +56,14 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -124,6 +126,8 @@ final class BlockTests {
         test("chair_keeps_one_rider_after_a_relog", BlockTests::chairKeepsOneRiderAfterARelog);
         test("stool_seats_lower_than_a_chair", BlockTests::stoolSeatsLowerThanAChair);
         test("chair_rider_rests_on_its_seat", BlockTests::chairRiderRestsOnItsSeat);
+        test("chair_turns_its_rider_to_its_front", BlockTests::chairTurnsItsRiderToItsFront);
+        test("chair_faces_the_desk_it_is_set_at", BlockTests::chairFacesTheDeskItIsSetAt);
         test("blocks_are_stood_on_where_they_are_drawn", BlockTests::blocksStoodOnWhereDrawn);
         test("reshaped_machines_keep_what_they_were", BlockTests::reshapedMachinesKeepWhatTheyWere);
         test("small_things_bumped_into", BlockTests::smallThingsBumpedInto);
@@ -752,9 +756,10 @@ final class BlockTests {
 
     /**
      * The machines that were whole blocks before their shapes followed their looks (1.12) are still what a whole block is to
-     * everything else: they conduct redstone, hold up a torch on any face, suffocate one caught inside, and are carried.
+     * everything else: they conduct redstone, hold up a torch on any face, and are carried.
      * The game reads all of that off the shape unless told, and a machine that stopped a signal or dropped a torch would
-     * break what players built.
+     * break what players built. But they do not suffocate: by that the game pushes one standing on a machine's lower part
+     * off it, and darkens the view beside a column (until 1.13).
      */
     static void reshapedMachinesKeepWhatTheyWere(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -766,7 +771,8 @@ final class BlockTests {
             var state = block.defaultBlockState();
             check(helper, !state.isCollisionShapeFullBlock(level, at), block + " has a shape of its own");
             check(helper, state.isRedstoneConductor(level, at), block + " conducts redstone");
-            check(helper, state.isSuffocating(level, at), block + " suffocates one caught inside");
+            check(helper, !state.isSuffocating(level, at), block + " pushes nobody off it");
+            check(helper, !state.isViewBlocking(level, at, new AABB(at)), block + " does not darken the view beside it");
             for (Direction face : Direction.values()) {
                 check(helper, state.isFaceSturdy(level, at, face), block + " holds things up on its " + face + " face");
             }
@@ -884,6 +890,82 @@ final class BlockTests {
             check(helper, atFront >= -1 / 16.0 && atFront <= 1 / 16.0, "at the seat's front edge, within a pixel: " + atFront);
         }
         helper.succeed();
+    }
+
+    /**
+     * Sat down on from the front, where everyone clicks it from, a chair turns its rider to its front: they sat facing its back, the knees through
+     * it (a player's first hour, 2026-12-14). They look where they like from there, and the body stays the chair's way while they look to a side. A
+     * stool has no back and turns nobody.
+     */
+    static void chairTurnsItsRiderToItsFront(GameTestHelper helper) {
+        BlockPos chairPos = new BlockPos(1, 2, 2);
+        BlockPos stoolPos = new BlockPos(3, 2, 2);
+        helper.setBlock(chairPos, ModWoods.CHAIRS.get("oak").get().defaultBlockState().setValue(ChairBlock.FACING, Direction.EAST));
+        helper.setBlock(stoolPos, ModWoods.STOOLS.get("oak").get().defaultBlockState().setValue(ChairBlock.FACING, Direction.EAST));
+        Direction front = helper.getBlockState(chairPos).getValue(ChairBlock.FACING); // a test stands any way round
+        float ahead = front.toYRot();
+        Player onChair = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player onStool = helper.makeMockPlayer(GameType.SURVIVAL);
+        onChair.setYRot(ahead + 180);
+        onStool.setYRot(ahead + 180);
+        helper.useBlock(chairPos, onChair);
+        helper.useBlock(stoolPos, onStool);
+        check(helper, onChair.isPassenger() && onStool.isPassenger(), "both sit");
+        check(helper, Math.abs(Mth.wrapDegrees(onChair.getYRot() - ahead)) < 0.01F, "turned to the chair's front: " + onChair.getYRot() + ", " + front);
+        check(helper, Math.abs(Mth.wrapDegrees(onStool.getYRot() - ahead - 180)) < 0.01F, "a stool turns nobody: " + onStool.getYRot());
+        onChair.setYRot(ahead + 80);
+        onChair.setYBodyRot(ahead + 80);
+        onChair.getVehicle().positionRider(onChair);
+        check(helper, Math.abs(Mth.wrapDegrees(onChair.yBodyRot - ahead)) < 0.01F && Math.abs(Mth.wrapDegrees(onChair.getYRot() - ahead - 80)) < 0.01F,
+                "looking to a side, the body stays the chair's way: " + onChair.yBodyRot + ", " + onChair.getYRot());
+        onChair.stopRiding();
+        onStool.stopRiding();
+        helper.succeed();
+    }
+
+    /**
+     * A chair set down beside a desk faces the desk, from whichever side it is set; of two desks, the one looked at. Away from one it looks at
+     * whoever sets it, as before, and a stool always does.
+     */
+    static void chairFacesTheDeskItIsSetAt(GameTestHelper helper) {
+        BlockPos desk = new BlockPos(2, 2, 2);
+        BlockPos second = new BlockPos(2, 2, 4);
+        helper.setBlock(desk, ModWoods.DESKS.get("oak").get());
+        BlockPos between = new BlockPos(2, 2, 3);
+        Item chair = ModWoods.CHAIRS.get("oak").get().asItem();
+        Item stool = ModWoods.STOOLS.get("oak").get().asItem();
+        Direction toDesk = way(helper, between, desk);
+        check(helper, setDown(helper, chair, between, toDesk) == toDesk, "set from behind, it faces the desk");
+        check(helper, setDown(helper, chair, between, toDesk.getClockWise()) == toDesk, "set from its side too");
+        check(helper, setDown(helper, stool, between, toDesk) == toDesk.getOpposite(), "a stool looks at whoever sets it");
+        BlockPos alone = new BlockPos(4, 2, 4);
+        check(helper, setDown(helper, chair, alone, toDesk) == toDesk.getOpposite(), "away from a desk a chair looks at whoever sets it");
+        helper.setBlock(second, ModWoods.DESKS.get("spruce").get());
+        check(helper, setDown(helper, chair, between, toDesk) == toDesk, "of two desks, the one looked at");
+        check(helper, setDown(helper, chair, between, toDesk.getOpposite()) == toDesk.getOpposite(), "and the other, looked at");
+        helper.succeed();
+    }
+
+    /** The way from {@code from} to the block beside it at {@code to}, as the test stands in the world. */
+    private static Direction way(GameTestHelper helper, BlockPos from, BlockPos to) {
+        BlockPos step = helper.absolutePos(to).subtract(helper.absolutePos(from));
+        return Direction.getNearest(step.getX(), step.getY(), step.getZ(), Direction.NORTH);
+    }
+
+    /** {@code item} set down on the floor at {@code pos} by a player looking {@code looking}; the way it then faces. The spot is empty again after. */
+    private static Direction setDown(GameTestHelper helper, Item item, BlockPos pos, Direction looking) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setYRot(looking.toYRot());
+        player.setYHeadRot(looking.toYRot()); // the way it looks, as a placed block asks, goes by the head
+        player.setXRot(40);
+        ItemStack stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos floor = helper.absolutePos(pos.below());
+        helper.setBlock(pos.below(), Blocks.STONE);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.upFromBottomCenterOf(floor, 1), Direction.UP, floor, false)));
+        Direction faces = helper.getBlockState(pos).getValue(ChairBlock.FACING);
+        helper.setBlock(pos, Blocks.AIR);
+        return faces;
     }
 
     /**

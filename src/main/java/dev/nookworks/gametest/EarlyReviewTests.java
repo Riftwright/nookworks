@@ -915,7 +915,16 @@ final class EarlyReviewTests {
                 && helper.getBlockState(twicePos).getValue(NestedTimerBlock.INTERVAL) == 2, "the meter follows the interval");
         twice.setInterval(1_000_000);
         check(helper, twice.interval() == 72_000, "settings snap to their steps: an hour at most");
+        twice.setInterval(100);
+        twice.setPulses(4);
+        twice.setGap(40);
+        check(helper, twice.sent() == 3, "of four pulses two seconds apart three come before the next round in five: " + twice.sent());
+        twice.setGap(100);
+        check(helper, twice.sent() == 1, "and of four five seconds apart the first alone: " + twice.sent());
+        twice.setPulses(2);
+        twice.setGap(10);
         twice.setInterval(40);
+        check(helper, twice.sent() == 2, "both of two that fit: " + twice.sent());
         helper.setBlock(held.east(), Blocks.REDSTONE_BLOCK);
         int[] pulses = new int[3];
         boolean[] was = new boolean[3];
@@ -1248,8 +1257,8 @@ final class EarlyReviewTests {
         motor.energy().set(full);
         int[] at = new int[1];
         helper.startSequence().thenExecuteAfter(20, () -> {
-            check(helper, helper.getBlockState(motorPos).getValue(MotorBlock.POWERED) && motor.guiStatus() == MachineStatus.IDLING,
-                    "powered, with nothing to turn, it runs: " + motor.guiStatus());
+            check(helper, helper.getBlockState(motorPos).getValue(MotorBlock.POWERED) && motor.guiStatus() == MachineStatus.NOTHING_ON_SHAFT,
+                    "powered, with nothing to turn, it runs, and says so: " + motor.guiStatus());
             int spent = full - motor.energyStored();
             check(helper, spent > 0 && spent <= MachineTuning.energy(MotorBlockEntity.IDLE_FE_PER_TICK) * 20,
                     "on its idling power: " + spent + " FE in twenty ticks");

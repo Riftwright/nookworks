@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModKitchen;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -123,6 +124,9 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
         if (!player.getMainHandItem().isEmpty() || !player.mayBuild()
                 || !(level.getBlockEntity(pos) instanceof PlacedBowlsBlockEntity bowls)) {
             return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide()) {
             ItemStack taken = bowls.take(clicked(state, pos, hit.getLocation(), bowls.count()));

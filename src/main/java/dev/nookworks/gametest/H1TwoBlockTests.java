@@ -55,10 +55,10 @@ final class H1TwoBlockTests {
     private H1TwoBlockTests() {}
 
     /** Passed over when a pack switches recycling off. */
-    static final String[] NEED_RECYCLING = {"h1_a_recycler_blown_up_is_one_recycler"};
+    static final String[] NEED_RECYCLING = {"h1_redstone_at_a_recycler_intake_stops_it", "h1_a_recycler_blown_up_is_one_recycler"};
 
     static void register() {
-        // h1_redstone_at_a_recycler_intake_stops_it (redstoneAtIntake): waits on the author's word - it changes existing builds
+        test("h1_redstone_at_a_recycler_intake_stops_it", H1TwoBlockTests::redstoneAtIntake);
         test("h1_a_recycler_blown_up_is_one_recycler", H1TwoBlockTests::recyclerBlownUp);
         test("h1_a_standing_mirror_pushed_over_is_one_mirror", H1TwoBlockTests::mirrorPushed);
         test("h1_half_a_double_repair_box_recovered_leaves_the_other", H1TwoBlockTests::repairBoxHalf);

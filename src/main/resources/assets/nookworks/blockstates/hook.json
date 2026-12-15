@@ -33,6 +33,96 @@
     {
       "when": {
         "face": "wall",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_exposed_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_weathered_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_oxidized_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "north",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_copper"
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
         "facing": "east",
         "sprig": "none"
       },
@@ -66,6 +156,105 @@
     {
       "when": {
         "face": "wall",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_exposed_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_weathered_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_oxidized_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "east",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
         "facing": "south",
         "sprig": "none"
       },
@@ -93,6 +282,105 @@
       },
       "apply": {
         "model": "nookworks:block/hook_wall_glow_berries",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_exposed_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_weathered_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_oxidized_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "south",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_copper",
         "y": 180
       }
     },
@@ -126,6 +414,105 @@
       },
       "apply": {
         "model": "nookworks:block/hook_wall_glow_berries",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soul_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_exposed_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_weathered_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_oxidized_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_soul",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "wall",
+        "facing": "west",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_wall_soot_copper",
         "y": 270
       }
     },
@@ -162,6 +549,96 @@
     {
       "when": {
         "face": "ceiling",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "north",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper"
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
         "facing": "east",
         "sprig": "none"
       },
@@ -195,6 +672,105 @@
     {
       "when": {
         "face": "ceiling",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "east",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
         "facing": "south",
         "sprig": "none"
       },
@@ -222,6 +798,105 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "south",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
         "y": 180
       }
     },
@@ -255,6 +930,105 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "ceiling",
+        "facing": "west",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
         "y": 270
       }
     },
@@ -297,6 +1071,114 @@
     {
       "when": {
         "face": "floor",
+        "facing": "north",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "north",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
         "facing": "east",
         "sprig": "none"
       },
@@ -326,6 +1208,114 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "east",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
         "x": 180,
         "y": 270
       }
@@ -369,6 +1359,114 @@
     {
       "when": {
         "face": "floor",
+        "facing": "south",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "south",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
+        "x": 180,
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
         "facing": "west",
         "sprig": "none"
       },
@@ -398,6 +1496,114 @@
       },
       "apply": {
         "model": "nookworks:block/hook_ceiling_glow_berries",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "soul_lantern|unlit_lantern|unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soul_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "copper_lantern|waxed_copper_lantern|unlit_copper_lantern|unlit_waxed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_copper_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "exposed_copper_lantern|waxed_exposed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_exposed_copper_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "weathered_copper_lantern|waxed_weathered_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_weathered_copper_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "oxidized_copper_lantern|waxed_oxidized_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_oxidized_copper_lantern",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "unlit_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "unlit_soul_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_soul",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "floor",
+        "facing": "west",
+        "sprig": "unlit_copper_lantern|unlit_waxed_copper_lantern|unlit_exposed_copper_lantern|unlit_waxed_exposed_copper_lantern|unlit_weathered_copper_lantern|unlit_waxed_weathered_copper_lantern|unlit_oxidized_copper_lantern|unlit_waxed_oxidized_copper_lantern"
+      },
+      "apply": {
+        "model": "nookworks:block/hook_ceiling_soot_copper",
         "x": 180,
         "y": 90
       }

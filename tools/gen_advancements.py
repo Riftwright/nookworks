@@ -109,7 +109,9 @@ TREE = {
     "hammer": ("root", "iron_hammer", "task", {"swing": by_the_mod()}),  # two or more blocks out of one swing
     "lode_pearl": ("root", "lode_pearl", "task", {"home": by_the_mod()}),  # a Lode Pearl's landing at its lodestone
     # the workshop
-    "oil_press": ("root", "vegetable_oil_bottle", "task", {"oil": has("vegetable_oil_bottle", "vegetable_oil_bucket")}),
+    "oil_press": ("root", "vegetable_oil_bottle", "task",
+                  # at the first oil pressed, to whoever turned it (OilPressBlockEntity); or oil in hand, as it was until 1.13
+                  {"oil": has("vegetable_oil_bottle", "vegetable_oil_bucket"), "pressed": by_the_mod()}),
     "motor": ("oil_press", "drive_wheel", "task", {"belt": by_the_mod()}),  # a belted hand machine turned, to the Motor's owner
     "generator": ("root", "machine_chassis", "goal", {"job": by_the_mod()}),  # a powered machine's first job done, to its owner
     "experience": ("generator", "experience_bucket", "task", {"bucket": has("experience_bucket")}),
@@ -136,6 +138,7 @@ STANDS_FOR = {
     "food_poisoning": [],
     "hammer": list(HAMMERS),
     "lode_pearl": ["lode_pearl"],
+    "oil_press": ["vegetable_oil_bottle", "vegetable_oil_bucket"],
     "motor": ["motor"],  # the Drive Wheel is in no part: the Motor alone says whether a belt can turn anything
     # a powered machine's first job, on any mod's power: what every powered machine is built on, not our generators
     # (r27: Generators off, for a pack powered by another mod, took First Spark and the seven under it); shown with a

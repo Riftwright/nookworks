@@ -254,6 +254,17 @@ def water(elements):
     return dish({"water": "minecraft:block/water_still"}, elements, translucent=True)
 
 
+def liquid(elements, place):
+    """
+    A model of an add-on's liquid in the vessel at place (dev.nookworks.decor.TablewareDrinks): the set-down bottles'
+    liquid, tinted by tint index place + 1 with the liquid's colour, as the bottles' are.
+    """
+    for element in elements:
+        for face in element["faces"].values():
+            face["tintindex"] = place + 1
+    return dish({"liquid": "nookworks:block/bottle_liquid"}, elements, translucent=True)
+
+
 def t(name):
     return "nookworks:block/" + name
 
@@ -360,9 +371,12 @@ def models():
         for k, (x, z) in enumerate(places):
             near = (x - 3, x + 3, z - 3, z + 3)
             out[f"block/wine_glass_water_{n}_{k}"] = water(blob(disc(x, z, 1.0), 4, 6.25, "water", step=0.5, area=near))
+            # an add-on's liquid (wine, tea...) where the water would be, in its own colour (since 1.12.0)
+            out[f"block/wine_glass_liquid_{n}_{k}"] = liquid(blob(disc(x, z, 1.0), 4, 6.25, "liquid", step=0.5, area=near), k)
             mx, mz = mug_spots[n][k]
             near = (mx - 3, mx + 3, mz - 3, mz + 3)
             out[f"block/mug_water_{n}_{k}"] = water(blob(disc(mx, mz, 1.0), 4.5, 4.85, "water", step=1, area=near))
+            out[f"block/mug_liquid_{n}_{k}"] = liquid(blob(disc(mx, mz, 1.0), 4.5, 4.85, "liquid", step=1, area=near), k)
     return out
 
 
@@ -395,9 +409,12 @@ def main():
                 for k in range(n):
                     parts.append({"when": {"facing": f, "count": str(n), f"drink_{k}": "water"},
                                   "apply": {"model": f"nookworks:block/{block}_water_{n}_{k}", **turn}})
+                    parts.append({"when": {"facing": f, "count": str(n), f"drink_{k}": "liquid"},
+                                  "apply": {"model": f"nookworks:block/{block}_liquid_{n}_{k}", **turn}})
         write(ASSETS / f"blockstates/{block}.json", {"multipart": parts})
-    for item, model in (("wine_glass", "block/wine_glass_1"), ("mug", "block/mug_1")):
-        write(ASSETS / f"items/{item}.json", {"model": {"type": "minecraft:model", "model": f"nookworks:{model}"}})
+    for item in ("wine_glass", "mug"):
+        write(ASSETS / f"items/{item}.json", poured_item(f"nookworks:block/{item}_1", f"nookworks:block/{item}_water_1_0",
+                                                         f"nookworks:block/{item}_liquid_1_0"))
     # a Plate lifted with its food (it has a container) shows the food on it (client/render/PlateItemRenderer); the plain
     # plate comes first, for tools/gen_item_displays.py, which gives the first model an item shows its transforms
     plate = "nookworks:block/plate"
@@ -415,6 +432,25 @@ def main():
     write(DATA / "recipe/plate.json", shaped("misc", {"T": "minecraft:white_terracotta"}, ["TTT"], "plate", 6))
     write(DATA / "recipe/mug.json", shaped("misc", {"T": "minecraft:white_terracotta"}, ["T T", " T "], "mug", 4))
     write(DATA / "recipe/wine_glass.json", shaped("misc", {"G": "#c:glass_blocks/colorless"}, ["G G", " G ", " G "], "wine_glass", 4))
+
+
+def poured_item(plain, water, liquid):
+    """
+    A vessel's item, showing what it holds when it was taken up with something in it (component nookworks:poured,
+    dev.nookworks.decor.TablewareBlock#takeUp): water or a liquid, each tinted by nookworks:poured - in the hand and on
+    a Wooden Tray. The plain model comes first, for tools/gen_item_displays.py. For an add-on's vessels too.
+    """
+    bare = {"type": "minecraft:model", "model": plain}
+    tint = {"type": "nookworks:poured"}
+    holding = lambda model, tints: {"type": "minecraft:composite", "models": [
+        bare, {"type": "minecraft:model", "model": model, "tints": tints}]}
+    return {"model": {
+        "type": "minecraft:condition", "property": "minecraft:has_component", "component": "nookworks:poured",
+        "on_false": bare,
+        "on_true": {"type": "minecraft:select", "property": "minecraft:component", "component": "nookworks:poured",
+                    "cases": [{"when": "minecraft:water", "model": holding(water, [tint])}],
+                    # the liquid's model is tinted by index place + 1 (1 for the only one): index 0 is not used
+                    "fallback": holding(liquid, [{"type": "minecraft:constant", "value": -1}, tint])}}}
 
 
 def simple_loot(name):
