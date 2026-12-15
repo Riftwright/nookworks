@@ -3,6 +3,7 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
+import java.util.List;
 import dev.nookworks.ifworld.IfChunkGenerator;
 import dev.nookworks.ifworld.IfGates;
 import dev.nookworks.ifworld.IfLevel;
@@ -12,7 +13,9 @@ import dev.nookworks.ifworld.IfTravel;
 import dev.nookworks.ifworld.IfWorld;
 import dev.nookworks.pearl.LodePearlItem;
 import dev.nookworks.pearl.ThrownLodePearl;
+import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModTravel;
+import dev.nookworks.travel.DaemonTravel;
 import dev.nookworks.travel.TravelLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +24,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -28,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -37,6 +42,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -274,8 +280,8 @@ final class IfTests {
             world.forget(IfWorld.KEY, world.ifMirror());
         }
         world.forgetIfMirrorSetDown(); // the trip sets the first down free
-        @SuppressWarnings("removal")
-        ServerPlayer player = MockPlayers.inLevel(helper);
+        List<Component> bar = new java.util.ArrayList<>();
+        ServerPlayer player = MockPlayers.hearing(helper, net.minecraft.world.level.GameType.CREATIVE, bar);
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
         ItemStack stack = new ItemStack(ModTravel.IF_MIRROR_ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -298,7 +304,18 @@ final class IfTests {
         mirror.useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(home).relative(glass.getOpposite(), 0.5),
                 glass.getOpposite(), home, false));
         check(helper, player.level() == level, "a click on its back takes nobody through");
-        mirror.useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(home).relative(glass, 0.5), glass, home, false));
+        // with a thing in hand, the Dice too, nobody goes and it says how one does; a block that will be set down against it says nothing
+        BlockHitResult onGlass = new BlockHitResult(Vec3.atCenterOf(home).relative(glass, 0.5), glass, home, false);
+        for (ItemStack held : List.of(new ItemStack(Items.STICK), new ItemStack(ModItems.DICE.get()), new ItemStack(Items.STONE))) {
+            bar.clear();
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            mirror.useItemOn(held, level, player, InteractionHand.MAIN_HAND, onGlass);
+            boolean told = bar.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents words
+                    && words.getKey().equals("message.nookworks.if_mirror.empty_hand"));
+            check(helper, player.level() == level && told != held.is(Items.STONE), "a click with " + held + " in hand: " + bar);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        mirror.useWithoutItem(level, player, onGlass);
         check(helper, player.level() == ifLevel, "through into the If: " + player.level().dimension());
         BlockPos there = world.ifMirror();
         check(helper, there != null && IfMirrors.standsAt(ifLevel, there), "its mirror set down there: " + there);
@@ -308,6 +325,19 @@ final class IfTests {
         // sky; the step in front of it may be under a big tree's bough (the test once failed on such a step, its own
         // column checked, in an If with a dark oak there)
         check(helper, openOverhead(ifLevel, there.above(2)), "a first step into the If is by a mirror under the open sky: " + there);
+        // the grass one would stand in, and a step round it, goes; what is no plant stays
+        Direction out = ifLevel.getBlockState(there).getValue(IfMirrorBlock.FACING);
+        BlockPos stand = there.relative(out);
+        BlockPos beside = stand.relative(out.getClockWise());
+        BlockState was = ifLevel.getBlockState(beside);
+        ifLevel.setBlock(stand, Blocks.TALL_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        ifLevel.setBlock(stand.above(), Blocks.TALL_GRASS.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        ifLevel.setBlock(beside, Blocks.TORCH.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        IfTravel.clearRound(ifLevel, there, player);
+        check(helper, ifLevel.isEmptyBlock(stand) && ifLevel.isEmptyBlock(stand.above()), "the tall grass before the mirror is cleared: " + ifLevel.getBlockState(stand));
+        check(helper, ifLevel.getBlockState(beside).is(Blocks.TORCH), "a torch beside it stays: " + ifLevel.getBlockState(beside));
+        ifLevel.setBlock(beside, was, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         TravelLog forgotten = TravelLog.of(player).withLastPos(IfWorld.KEY, there).ofIf(world.generation() + 1);
         check(helper, !forgotten.hasBeenTo(IfWorld.KEY) && !forgotten.lastPos().containsKey(IfWorld.KEY),
                 "after a reset, the old If is forgotten: " + forgotten);

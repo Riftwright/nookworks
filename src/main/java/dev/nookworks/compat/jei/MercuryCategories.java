@@ -1,11 +1,14 @@
 package dev.nookworks.compat.jei;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Features;
+import dev.nookworks.fluid.Bottles;
 import dev.nookworks.machine.LootSummaries;
 import dev.nookworks.mercury.DistillerBlockEntity;
 import dev.nookworks.mercury.MercuryRecipes;
@@ -14,10 +17,12 @@ import dev.nookworks.oil.OilFluids;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.AbstractRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeType;
 import net.minecraft.ChatFormatting;
@@ -26,10 +31,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.material.Fluid;
 
 /** JEI pages for the three mercury process steps, read from their data maps, and the Stirring Tank's mud. */
 public final class MercuryCategories {
-    public record Retort(ItemStack input, MercuryRecipes.Retorting recipe) {}
+    /** {@code inputs}: everything that comes to the same (every log), turning through one slot; one alone where there are reagents. */
+    public record Retort(List<ItemStack> inputs, MercuryRecipes.Retorting recipe) {
+        ItemStack input() {
+            return this.inputs.getFirst();
+        }
+    }
 
     public record Amalgam(ItemStack input, MercuryRecipes.Amalgamation recipe) {}
 
@@ -38,6 +49,10 @@ public final class MercuryCategories {
     /** Dirt and water stirred into mud: one page, its input turning through everything that makes mud. */
     public record Mud(List<ItemStack> inputs) {}
 
+    /** Oil, methanol and caustic soda stirred into biodiesel: one page, all its numbers the tank's. */
+    public record Biodiesel() {}
+
+    public static final IRecipeType<Biodiesel> BIODIESEL = IRecipeType.create(Nookworks.id("biodiesel"), Biodiesel.class);
     public static final IRecipeType<Retort> RETORTING = IRecipeType.create(Nookworks.id("retorting"), Retort.class);
     public static final IRecipeType<Amalgam> AMALGAMATION = IRecipeType.create(Nookworks.id("amalgamation"), Amalgam.class);
     public static final IRecipeType<Distil> DISTILLATION = IRecipeType.create(Nookworks.id("distillation"), Distil.class);
@@ -49,10 +64,21 @@ public final class MercuryCategories {
 
     public static List<Retort> retortRecipes() {
         List<Retort> list = new ArrayList<>();
+        Map<MercuryRecipes.Retorting, List<ItemStack>> alike = new HashMap<>();
         BuiltInRegistries.ITEM.listElements().forEach(h -> {
             var r = Features.enabled(h.value()) ? MercuryRecipes.retorting(new ItemStack(h)) : null;
-            if (r != null) {
-                list.add(new Retort(new ItemStack(h), r));
+            if (r == null) {
+                return;
+            }
+            // one page for all the logs: there were twenty-two alike (played from nothing, 2026-12-14)
+            if (r.reagents().isEmpty() && alike.containsKey(r)) {
+                alike.get(r).add(new ItemStack(h));
+                return;
+            }
+            List<ItemStack> inputs = new ArrayList<>(List.of(new ItemStack(h)));
+            list.add(new Retort(inputs, r));
+            if (r.reagents().isEmpty()) {
+                alike.put(r, inputs);
             }
         });
         return list;
@@ -78,6 +104,10 @@ public final class MercuryCategories {
             }
         });
         return list;
+    }
+
+    public static List<Biodiesel> biodieselRecipes() {
+        return Features.enabled(ModOil.BIODIESEL_BUCKET.get()) ? List.of(new Biodiesel()) : List.of();
     }
 
     public static List<Mud> mudRecipes() {
@@ -106,28 +136,34 @@ public final class MercuryCategories {
                     others.add(reagent.stream().map(ItemStack::new).toList());
                 }
             }
-            builder.addInputSlot(1, 5).setStandardSlotBackground().add(r.input().copyWithCount(key));
+            var first = builder.addInputSlot(1, 5).setStandardSlotBackground();
+            if (key > 1) {
+                first.add(r.input().copyWithCount(key));
+            } else {
+                first.addItemStacks(r.inputs());
+            }
             for (int i = 0; i < others.size(); i++) {
                 builder.addInputSlot(19 + i * 18, 5).setStandardSlotBackground().addItemStacks(others.get(i));
             }
             int x = outputsAt(r);
             if (r.recipe().count() > 0) {
-                builder.addOutputSlot(x, 5).setOutputSlotBackground().add(new ItemStack(r.recipe().byproduct(), r.recipe().count()));
+                builder.addOutputSlot(x, 5).setStandardSlotBackground().add(new ItemStack(r.recipe().byproduct(), r.recipe().count()));
                 x += 20;
             }
             if (r.recipe().mercury() > 0) {
-                builder.addOutputSlot(x, 5).setOutputSlotBackground().add(ModItems.MERCURY_BUCKET.get());
+                builder.addOutputSlot(x, 5).setStandardSlotBackground().add(ModItems.MERCURY_BUCKET.get());
                 x += 20;
             }
             if (r.recipe().remainder().isPresent()) {
-                builder.addOutputSlot(x, 5).setOutputSlotBackground().add(new ItemStack(r.recipe().remainder().get()));
+                builder.addOutputSlot(x, 5).setStandardSlotBackground().add(new ItemStack(r.recipe().remainder().get()));
                 x += 20;
             }
             // a liquid it gives off into its tank, to be piped out (wood vinegar from logs, since 1.5)
             if (r.recipe().liquid().isPresent()) {
                 var liquid = r.recipe().liquid().get();
-                builder.addOutputSlot(x, 5).setOutputSlotBackground()
+                builder.addOutputSlot(x, 5).setStandardSlotBackground()
                         .add(liquid.getFluid(), liquid.getAmount()).setFluidRenderer(Math.max(liquid.getAmount(), OilFluids.BOTTLE), false, 16, 16);
+                held(builder, RecipeIngredientRole.OUTPUT, liquid.getFluid());
             }
         }
 
@@ -137,6 +173,8 @@ public final class MercuryCategories {
             if (r.recipe().mercury() > 0) {
                 text(builder, Component.translatable("jei.nookworks.mercury_made", r.recipe().mercury()), 1, 28);
             }
+            r.recipe().liquid().ifPresent(liquid -> text(builder, Component.translatable("jei.nookworks.millibuckets", liquid.getAmount()),
+                    outputsAt(r) + (r.recipe().count() > 0 ? 20 : 0), 26));
         }
 
         /** How many slots its inputs take: the key (with any reagent that is the key itself) and the other reagents. */
@@ -188,6 +226,47 @@ public final class MercuryCategories {
         }
     }
 
+    /** What the Stirring Tank is built for, and only its information page told of: looked up, biodiesel showed the Iron Pot's alone. */
+    public static class BiodieselCategory extends AbstractRecipeCategory<Biodiesel> {
+        public BiodieselCategory(IGuiHelper gui) {
+            super(BIODIESEL, Component.translatable("gui.nookworks.tank.biodiesel"), icon(gui, ModItems.STIRRING_TANK.get()), W, H);
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, Biodiesel r, IFocusGroup focuses) {
+            fluid(builder.addInputSlot(1, 5), OilFluids.SOURCE.get(), StirringTankBlockEntity.OIL_PER_BATCH).setStandardSlotBackground();
+            fluid(builder.addInputSlot(19, 5), OilFluids.METHANOL.get(), StirringTankBlockEntity.METHANOL_PER_BATCH).setStandardSlotBackground();
+            builder.addInputSlot(37, 5).setStandardSlotBackground().add(ModItems.CAUSTIC_SODA.get());
+            fluid(builder.addOutputSlot(97, 5), OilFluids.BIODIESEL.get(), StirringTankBlockEntity.OIL_PER_BATCH).setOutputSlotBackground();
+            held(builder, RecipeIngredientRole.INPUT, OilFluids.SOURCE.get());
+            held(builder, RecipeIngredientRole.INPUT, OilFluids.METHANOL.get());
+            held(builder, RecipeIngredientRole.OUTPUT, OilFluids.BIODIESEL.get());
+        }
+
+        @Override
+        public void createRecipeExtras(IRecipeExtrasBuilder builder, Biodiesel r, IFocusGroup focuses) {
+            builder.addAnimatedRecipeArrowWidget(80).setPosition(62, 5);
+            text(builder, Component.translatable("jei.nookworks.soda_lasts", StirringTankBlockEntity.BATCHES_PER_SODA), 1, 30);
+        }
+    }
+
+    private static IRecipeSlotBuilder fluid(IRecipeSlotBuilder slot, Fluid fluid, int amount) {
+        return slot.add(fluid, amount).setFluidRenderer(amount, false, 16, 16);
+    }
+
+    /**
+     * A liquid's bucket and bottle given to a page that shows the liquid itself: looked up by either - which is what a player has in
+     * hand - the page is found. Not shown on it.
+     */
+    static void held(IRecipeLayoutBuilder builder, RecipeIngredientRole role, Fluid fluid) {
+        var unseen = builder.addInvisibleIngredients(role);
+        unseen.add(new ItemStack(BuiltInRegistries.ITEM.getValue(fluid.getBucket().identifier())));
+        ItemStack bottle = Bottles.filled(fluid);
+        if (!bottle.isEmpty()) {
+            unseen.add(bottle);
+        }
+    }
+
     public static class DistilCategory extends AbstractRecipeCategory<Distil> {
         public DistilCategory(IGuiHelper gui) {
             super(DISTILLATION, Component.translatable("jei.nookworks.distillation"), icon(gui, ModItems.DISTILLER.get()), W + 10, H + 18);
@@ -201,17 +280,23 @@ public final class MercuryCategories {
                 // worth a run (since the play-test after 1.5)
                 int run = DistillerBlockEntity.WOOD_VINEGAR_RUN;
                 long methanol = (long) OilFluids.BOTTLE * r.recipe().count();
+                held(builder, RecipeIngredientRole.INPUT, OilFluids.WOOD_VINEGAR.get());
+                held(builder, RecipeIngredientRole.OUTPUT, OilFluids.METHANOL.get());
                 builder.addInputSlot(1, 24).setStandardSlotBackground().add(OilFluids.WOOD_VINEGAR.get(), run)
                         .setFluidRenderer(run, false, 16, 16);
-                builder.addOutputSlot(61, 5).setOutputSlotBackground().add(OilFluids.METHANOL.get(), methanol)
+                builder.addOutputSlot(61, 5).setStandardSlotBackground().add(OilFluids.METHANOL.get(), methanol)
                         .setFluidRenderer(run, false, 16, 16);
-                builder.addOutputSlot(83, 5).setOutputSlotBackground().add(net.minecraft.world.level.material.Fluids.WATER, run - methanol)
+                builder.addOutputSlot(83, 5).setStandardSlotBackground().add(net.minecraft.world.level.material.Fluids.WATER, run - methanol)
                         .setFluidRenderer(run, false, 16, 16);
             } else if (r.recipe().result().isPresent()) {
-                builder.addOutputSlot(61, 5).setOutputSlotBackground().add(new ItemStack(r.recipe().result().get(), r.recipe().count()));
-                if (r.recipe().result().get().value() == ModOil.METHANOL.get()) {
+                boolean two = r.recipe().result().get().value() == ModOil.METHANOL.get();
+                IRecipeSlotBuilder made = builder.addOutputSlot(61, 5).add(new ItemStack(r.recipe().result().get(), r.recipe().count()));
+                if (!two) {
+                    made.setOutputSlotBackground();
+                } else {
+                    made.setStandardSlotBackground();
                     // or as the liquid, into a pipe or tank beside the Distiller, the bottle back empty (since 1.5)
-                    builder.addOutputSlot(83, 5).setOutputSlotBackground()
+                    builder.addOutputSlot(83, 5).setStandardSlotBackground()
                             .add(OilFluids.METHANOL.get(), (long) OilFluids.BOTTLE * r.recipe().count())
                             .setFluidRenderer(OilFluids.BOTTLE, false, 16, 16);
                 }
@@ -220,16 +305,19 @@ public final class MercuryCategories {
                 var drops = LootSummaries.get(key);
                 for (int i = 0; i < drops.size(); i++) {
                     var drop = drops.get(i);
+                    int cell = r.recipe().mercury() > 0 ? i + 1 : i; // the mercury stands first
                     String chance = String.format(Locale.ROOT, "%.2f%%", drop.chance() * 100);
-                    builder.addOutputSlot(61 + (i % 5) * 18, 1 + (i / 5) * 18).setOutputSlotBackground().add(drop.stack())
+                    builder.addOutputSlot(61 + (cell % 5) * 18, 1 + (cell / 5) * 18).setStandardSlotBackground().add(drop.stack())
                             .addRichTooltipCallback((view, tooltip) -> tooltip.add(
                                     Component.translatable("jei.nookworks.sifting.chance", 1, chance).withStyle(ChatFormatting.GOLD)));
                 }
             }
             if (r.recipe().mercury() > 0) {
                 // recovered mercury - none from wood vinegar, which is no amalgam: no bucket there, or JEI would name it
-                // a way to mercury
-                builder.addOutputSlot(1, 24).setOutputSlotBackground().add(ModItems.MERCURY_BUCKET.get());
+                // a way to mercury. With what comes out, on the arrow's right: under what goes in it was read as put in too
+                // (played from nothing, 2026-12-14)
+                boolean many = r.recipe().lootTable().isPresent();
+                builder.addOutputSlot(many ? 61 : 89, many ? 1 : 5).setStandardSlotBackground().add(ModItems.MERCURY_BUCKET.get());
             }
         }
 
@@ -240,7 +328,7 @@ public final class MercuryCategories {
                 text(builder, Component.translatable("jei.nookworks.mercury_back", r.recipe().mercury()), 1, 46);
             }
             if (r.recipe().bonusChance() > 0) {
-                text(builder, Component.translatable("jei.nookworks.bonus", Math.round(r.recipe().bonusChance() * 100), r.recipe().bonus()), 22, 29);
+                text(builder, Component.translatable("jei.nookworks.bonus", Math.round(r.recipe().bonusChance() * 100), r.recipe().bonus()), 1, 32);
             }
         }
     }

@@ -78,7 +78,7 @@ import dev.nookworks.Clamp;
  * </ul>
  * Payment in by hopper from the top and sides; goods out of the bottom. No power: the villager does the work.
  */
-public class TradingCounterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, Readout {
+public class TradingCounterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.block.entity.Named, Readout {
     public static final int PAYMENT = 9;
     public static final int GOODS = 9;
     public static final int FIRST_GOODS = PAYMENT;
@@ -143,7 +143,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
         return out;
     }
 
-    public void setOwner(UUID owner) {
+    public void setOwner(@Nullable UUID owner) {
         this.owner = owner;
         this.setChanged();
     }
@@ -612,7 +612,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return this.getName();
     }
 
     @Override

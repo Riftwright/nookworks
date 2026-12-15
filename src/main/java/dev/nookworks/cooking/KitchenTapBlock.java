@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -94,6 +95,12 @@ public class KitchenTapBlock extends BaseEntityBlock {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, false)
                 .setValue(POWERED, false).setValue(POURING, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override
@@ -236,7 +243,6 @@ public class KitchenTapBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
             turn(level, pos, state.setValue(OPEN, open));
-            player.sendOverlayMessage(Component.translatable(open ? "message.nookworks.kitchen_tap.open" : "message.nookworks.kitchen_tap.shut"));
         }
         return InteractionResult.SUCCESS;
     }

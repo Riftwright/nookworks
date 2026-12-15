@@ -43,9 +43,9 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
     private static final int BAR_Y = BAY_BOTTOM + 5;
     private static final int STATUS_Y = BAR_Y + 13;
     private static final int STATUS_H = 22;
-    /** Where the buttons start; the values end a little short of it. */
-    private static final int BUTTONS_X = 124;
-    private static final int VALUE_RIGHT = BUTTONS_X - 5;
+    /** The settings' controls, one column of them: a button that is its value, or - and + at the ends of a number. */
+    private static final int CONTROL_X = 86;
+    private static final int CONTROL_W = 82;
     private static final int TAB_H = 14;
     private boolean statusCut;
     /** The add-on page open, or null for the settings. */
@@ -233,15 +233,36 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         }
     }
 
+    /** A setting of two states: its button says the one it is in (four buttons in a column all read "Switch", until 1.13). */
     private void toggle(int row, int id) {
-        this.addRenderableWidget(new SteelButton(this.leftPos + BUTTONS_X, this.topPos + ROW_Y + row * ROW_H - 4, 44, 16,
-                Component.translatable("gui.nookworks.spawner_controller.change"), () -> this.press(id)));
+        this.addRenderableWidget(new SteelButton(this.leftPos + CONTROL_X, this.topPos + ROW_Y + row * ROW_H - 4, CONTROL_W, 16,
+                this.value(row), () -> this.press(id)) {
+            @Override
+            public Component getMessage() {
+                return SpawnerControllerScreen.this.value(row);
+            }
+        });
     }
 
     private void stepper(int row, int down, int up) {
         int y = this.topPos + ROW_Y + row * ROW_H - 4;
-        this.addRenderableWidget(new SteelButton(this.leftPos + BUTTONS_X, y, 20, 16, Component.literal("-"), () -> this.press(down)));
-        this.addRenderableWidget(new SteelButton(this.leftPos + BUTTONS_X + 24, y, 20, 16, Component.literal("+"), () -> this.press(up)));
+        this.addRenderableWidget(new SteelButton(this.leftPos + CONTROL_X, y, 20, 16, Component.literal("-"), () -> this.press(down)));
+        this.addRenderableWidget(new SteelButton(this.leftPos + CONTROL_X + CONTROL_W - 20, y, 20, 16, Component.literal("+"),
+                () -> this.press(up)));
+    }
+
+    /** What the setting of this row stands at. */
+    private Component value(int row) {
+        String k = "gui.nookworks.spawner_controller.";
+        return switch (row) {
+            case 0 -> Component.translatable(k + (this.menu.enabled() ? "on" : "off"));
+            case 1 -> Component.translatable(k + "seconds", this.menu.intervalSeconds());
+            case 2 -> Component.literal(String.valueOf(this.menu.count()));
+            case 3 -> Component.literal(String.valueOf(this.menu.maxNearby()));
+            case 4 -> Component.translatable(k + (this.menu.anyLight() ? "light.any" : "light.normal"));
+            case 5 -> Component.translatable(k + (this.menu.needsPlayer() ? "player.needed" : "player.not_needed"));
+            default -> Component.translatable(k + (this.menu.silent() ? "silent.on" : "silent.off"));
+        };
     }
 
     @Override
@@ -285,27 +306,20 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
             }
             return;
         }
-        String k = "gui.nookworks.spawner_controller.";
-        this.row(graphics, 0, k + "state", Component.translatable(k + (this.menu.enabled() ? "on" : "off")));
-        this.row(graphics, 1, k + "interval", Component.translatable(k + "seconds", this.menu.intervalSeconds()));
-        this.row(graphics, 2, k + "count", Component.literal(String.valueOf(this.menu.count())));
-        this.row(graphics, 3, k + "nearby", Component.literal(String.valueOf(this.menu.maxNearby())));
-        this.row(graphics, 4, k + "light", Component.translatable(k + (this.menu.anyLight() ? "light.any" : "light.normal")));
-        this.row(graphics, 5, k + "player", Component.translatable(k + (this.menu.needsPlayer() ? "player.needed" : "player.not_needed")));
-        this.row(graphics, 6, k + "silent", Component.translatable(k + (this.menu.silent() ? "silent.on" : "silent.off")));
+        String[] names = {"state", "interval", "count", "nearby", "light", "player", "silent"};
+        for (int row = 0; row < ROWS; row++) {
+            int y = ROW_Y + row * ROW_H;
+            MachineStyle.fitText(graphics, this.font, Component.translatable("gui.nookworks.spawner_controller." + names[row]), 8, y,
+                    CONTROL_X - 12, MachineStyle.DIM, false);
+            if (row >= 1 && row <= 3) { // a number, between its - and +
+                graphics.centeredText(this.font, this.value(row), CONTROL_X + CONTROL_W / 2, y, MachineStyle.TEXT);
+            }
+        }
         int width = this.imageWidth - 28;
         boolean first = MachineStyle.fitText(graphics, this.font, this.status(), 18, STATUS_Y + 3, width,
                 MachineStyle.toneColour(this.statusTone()), false);
         boolean second = MachineStyle.fitText(graphics, this.font, this.detail(), 18, STATUS_Y + 12, width, MachineStyle.DIM, false);
         this.statusCut = first || second;
-    }
-
-    /** A setting: its name, and its value set right, just short of its buttons (the name gives way if both are long). */
-    private void row(GuiGraphicsExtractor graphics, int row, String nameKey, Component value) {
-        int y = ROW_Y + row * ROW_H;
-        int valueX = VALUE_RIGHT - this.font.width(value);
-        graphics.text(this.font, value, valueX, y, MachineStyle.TEXT, false);
-        MachineStyle.fitText(graphics, this.font, Component.translatable(nameKey), 8, y, valueX - 12, MachineStyle.DIM, false);
     }
 
     private Component status() {
@@ -327,11 +341,8 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
         if (!this.menu.powered()) {
             return Component.translatable(k + "vanilla");
         }
-        if (this.menu.heldByRedstone()) {
-            return Component.translatable(k + "held");
-        }
-        if (!this.menu.enabled()) {
-            return Component.translatable(k + "off_hint");
+        if (this.menu.heldByRedstone() || !this.menu.enabled()) {
+            return Component.empty(); // the first line has said so
         }
         return Component.translatable(k + "using", Decimals.grouped(this.menu.costPerTick()));
     }
@@ -354,7 +365,7 @@ public class SpawnerControllerScreen extends AbstractContainerScreen<SpawnerCont
             return; // an add-on's page: its slots' own tooltips
         }
         if (this.statusCut && this.isHovering(7, STATUS_Y, this.imageWidth - 14, STATUS_H, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, List.of(this.status(), this.detail())), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, this.detail().getString().isEmpty() ? List.of(this.status()) : List.of(this.status(), this.detail())), mouseX, mouseY);
             return;
         }
         if (this.isHovering(8, BAR_Y, this.imageWidth - 16, 8, mouseX, mouseY)) {

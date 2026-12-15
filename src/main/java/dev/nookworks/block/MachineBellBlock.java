@@ -199,7 +199,7 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock {
     public static boolean machineStopped(Level level, BlockPos pos) {
         for (Direction side : Direction.values()) {
             BlockPos next = pos.relative(side);
-            if (level.isLoaded(next) && MachineAlerts.stopped(level.getBlockEntity(next))) {
+            if (level.isLoaded(next) && MachineAlerts.stopped(MachineAlerts.at(level, next))) {
                 return true;
             }
         }

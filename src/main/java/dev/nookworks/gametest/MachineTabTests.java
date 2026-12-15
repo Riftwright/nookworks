@@ -190,7 +190,10 @@ final class MachineTabTests {
         helper.succeed();
     }
 
-    /** Two liquids in the Stirring Tank: the first drawn by default, the other when chosen; a pick gone dry falls back. */
+    /**
+     * Two liquids in the Stirring Tank: the first drawn by default, the other when chosen; a pick gone dry falls back. And what
+     * the tank makes goes before what it takes: its biodiesel, with water and oil beside it.
+     */
     private static void chooses(GameTestHelper helper) {
         StirringTankBlockEntity tank = stirringTank(helper, new BlockPos(1, 2, 1));
         Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(0), Fluids.WATER, 1000);
@@ -209,6 +212,9 @@ final class MachineTabTests {
         Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(2), OilFluids.SOURCE.get(), 0);
         ticks(menu, player, 1);
         check(helper, liquid.chosen() == 0 && liquid.drawableCount() == 1, "with the oil gone, the water is drawn again: " + liquid.chosen());
+        Tanks.set((FluidStacksResourceHandler) tank.gaugeTank(1), OilFluids.BIODIESEL.get(), 1000);
+        ticks(menu, player, 1);
+        check(helper, liquid.chosen() == 1, "biodiesel before the water, nothing picked that holds anything: " + liquid.chosen());
         menu.removed(player);
         helper.succeed();
     }

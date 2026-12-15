@@ -70,7 +70,6 @@ public class ValveBlock extends CopperFittingBlock {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
             turn(level, pos, state.setValue(OPEN, open), player);
-            player.sendOverlayMessage(Component.translatable(open ? "message.nookworks.valve.open" : "message.nookworks.valve.shut"));
         }
         return InteractionResult.SUCCESS;
     }

@@ -18,6 +18,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.inventory.SlotGroup;
@@ -44,8 +45,8 @@ import net.minecraft.world.item.Items;
  * <p>
  * The screen makes it in {@code init()} after {@code super.init()} and calls {@link #extractBackground} first in its
  * background (its panel, drawn after, covers the tabs' inner edge), {@link #mouseClicked} first in its
- * {@code mouseClicked}, {@link #inside} in {@code hasClickedOutside}, {@link #tooltip} with its own tooltips and
- * {@link #hint} for an empty Liquid slot. Public for add-ons' own screens (docs/compat.md).
+ * {@code mouseClicked}, {@link #mouseReleased} first in its {@code mouseReleased}, {@link #inside} in
+ * {@code hasClickedOutside}, {@link #tooltip} with its own tooltips and {@link #hint} for an empty Liquid slot. Public for add-ons' own screens (docs/compat.md).
  */
 public final class ScreenTabs {
     /**
@@ -93,6 +94,8 @@ public final class ScreenTabs {
     private List<Placed> placed = List.of();
     /** How far left of where it would stand the screen's panel is, moved so for the open tab to fit ({@link #fit}). */
     private int shifted;
+    /** Whether the press last made was the tabs', so that its release is theirs too ({@link #mouseReleased}). */
+    private boolean pressTaken;
     /** Set while drawing: a Settings label cut short, and where, for its tooltip. */
     private final List<Rect2i> cutLabels = new ArrayList<>();
     private final List<Component> cutTexts = new ArrayList<>();
@@ -189,11 +192,7 @@ public final class ScreenTabs {
                         int h = widget.getHeight();
                         if (row.label() != null) {
                             List<FormattedCharSequence> lines = this.lines(row.label().get());
-                            int widest = 0;
-                            for (FormattedCharSequence line : lines) {
-                                widest = Math.max(widest, this.font().width(line));
-                            }
-                            w += 4 + widest;
+                            w += 4 + this.widest(lines);
                             h = Math.max(h, Math.min(lines.size(), LABEL_LINES) * 9);
                         }
                         widget.setY(this.top() + rowY + (h - widget.getHeight()) / 2);
@@ -365,6 +364,14 @@ public final class ScreenTabs {
         return this.font().split(label, LABEL_ROOM);
     }
 
+    private int widest(List<FormattedCharSequence> lines) {
+        int widest = 0;
+        for (FormattedCharSequence line : lines) {
+            widest = Math.max(widest, this.font().width(line));
+        }
+        return widest;
+    }
+
     /** Where the {@code i}th choice button stands, on the screen. */
     private int[] choiceAt(int i) {
         LiquidTab liquid = this.tabs.liquid();
@@ -389,9 +396,24 @@ public final class ScreenTabs {
      * the tabs'. Call first in the screen's {@code mouseClicked}.
      */
     public boolean mouseClicked(MouseButtonEvent event) {
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+        this.pressTaken = event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.takes(event);
+        return this.pressTaken;
+    }
+
+    /**
+     * Whether a release is that of a press the tabs took; true if so, and nothing more comes of it. Call first in the
+     * screen's {@code mouseReleased}: a tab shut by the press has drawn in from under the pointer and the panel may have
+     * moved, so the release comes up outside the screen - where it threw the stack carried on the ground - or over a slot.
+     */
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (!this.pressTaken || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
+        this.pressTaken = false;
+        return true;
+    }
+
+    private boolean takes(MouseButtonEvent event) {
         this.layout();
         for (Placed tab : this.placed) {
             if (this.overHead(tab, event.x(), event.y())) {
@@ -402,6 +424,21 @@ public final class ScreenTabs {
                 Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
                 return true;
+            }
+        }
+        if (this.tabs.isOpen(MachineTab.SETTINGS)) {
+            for (Row row : this.settings) {
+                // the words beside a button press it too: they read as what one clicks (played, 2026-12-14). As far as they
+                // go and no further: past the tab's edge a click is one on the world, which throws the stack carried (r28)
+                AbstractWidget widget = row.widget();
+                if (row.label() != null && widget instanceof AbstractButton button && button.isActive()
+                        && event.x() >= widget.getX() + widget.getWidth()
+                        && event.x() < widget.getX() + widget.getWidth() + 4 + this.widest(this.lines(row.label().get()))
+                        && event.y() >= widget.getY() && event.y() < widget.getY() + widget.getHeight()) {
+                    button.playDownSound(Minecraft.getInstance().getSoundManager());
+                    button.onPress(event);
+                    return true;
+                }
             }
         }
         LiquidTab liquid = this.tabs.liquid();
@@ -428,8 +465,15 @@ public final class ScreenTabs {
         }
     }
 
-    /** Whether (x, y) on the screen is on a tab: a click there is not a click outside the screen (no item thrown). */
+    /**
+     * Whether (x, y) on the screen is on a tab: a click there is not a click outside the screen (no item thrown). Nor is
+     * the release of a press the tabs took, wherever it comes up: said here too, for an add-on's screen that hands them
+     * no releases.
+     */
     public boolean inside(double x, double y) {
+        if (this.pressTaken) {
+            return true;
+        }
         for (Rect2i area : this.areas()) {
             if (x >= area.getX() && x < area.getX() + area.getWidth() && y >= area.getY() && y < area.getY() + area.getHeight()) {
                 return true;
@@ -456,8 +500,6 @@ public final class ScreenTabs {
         for (Placed tab : this.placed) {
             if (this.overHead(tab, mouseX, mouseY)) {
                 lines.add(Component.translatable(tab.tab().translationKey()));
-                lines.add(Component.translatable(this.tabs.isOpen(tab.tab()) ? "gui.nookworks.tab.close" : "gui.nookworks.tab.open")
-                        .withStyle(ChatFormatting.GRAY));
                 return lines;
             }
         }

@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
@@ -127,6 +128,40 @@ public class SeatEntity extends Entity {
             }
         }
         return false;
+    }
+
+    /** The way the chair under this faces, or null where there is no back to lean on (a stool, a bench). */
+    private @Nullable Direction front() {
+        BlockState state = this.level().getBlockState(this.blockPosition());
+        return state.getBlock() instanceof ChairBlock && !(state.getBlock() instanceof StoolBlock) ? state.getValue(ChairBlock.FACING) : null;
+    }
+
+    /**
+     * Whoever sits down on a chair is turned to its front, once, as a boat turns whoever boards it; from there they look where they like. A chair
+     * is set down facing one and clicked from there, so every first sitting was back to front, the knees through the backrest (a player's first
+     * hour, 2026-12-14). Each side turns its own: another player's turn comes with their own movements.
+     */
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        Direction front = this.front();
+        if (front != null && passenger instanceof Player player && (!this.level().isClientSide() || player.isLocalPlayer())) {
+            float yaw = front.toYRot();
+            player.yRotO = yaw;
+            player.setYRot(yaw);
+            player.setYHeadRot(yaw);
+            player.setYBodyRot(yaw);
+        }
+    }
+
+    /** On a chair the body stays the way the chair faces while its rider looks to either side; only one who looks right round turns in it. */
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        super.positionRider(passenger, move);
+        Direction front = this.front();
+        if (front != null && Math.abs(Mth.wrapDegrees(passenger.getYRot() - front.toYRot())) <= 90.0F) {
+            passenger.setYBodyRot(front.toYRot());
+        }
     }
 
     @Override

@@ -362,9 +362,9 @@ public final class ModBlocks {
             WarpAnchorBlock::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
                     .sound(BlockSoundSets.AMETHYST_BLOCK).noOcclusion().lightLevel(s -> s.getValue(WarpAnchorBlock.ON) ? WarpAnchorBlock.LIGHT : 0));
     /** Tableware for decor, up to four to a block (dev.nookworks.decor.TablewareBlock): a glass's ring and a mug's clink. */
-    public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", TablewareBlock::new,
+    public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", p -> new TablewareBlock(p, TablewareBlock.Vessel.GLASS),
             p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(BlockSoundSets.GLASS).noOcclusion().pushReaction(PushReaction.POPPED));
-    public static final DeferredBlock<TablewareBlock> MUG = BLOCKS.registerBlock("mug", TablewareBlock::new,
+    public static final DeferredBlock<TablewareBlock> MUG = BLOCKS.registerBlock("mug", p -> new TablewareBlock(p, TablewareBlock.Vessel.MUG),
             p -> p.mapColor(MapColor.QUARTZ).strength(0.2F).sound(BlockSoundSets.DECORATED_POT).noOcclusion().pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<TrashCanBlock> TRASH_CAN = BLOCKS.registerBlock("trash_can",
             TrashCanBlock::new, p -> metalProperties(p).noOcclusion());

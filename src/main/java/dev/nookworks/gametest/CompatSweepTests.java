@@ -48,6 +48,7 @@ final class CompatSweepTests {
     private CompatSweepTests() {}
 
     static void register() {
+        test("our_fuels_burn_as_long_as_what_they_are_likened_to", CompatSweepTests::fuels);
         test("compat_a_machine_asked_from_no_side_gives_only_its_output", CompatSweepTests::sideless);
         test("compat_dawnwood_chest_boat_reaches_other_mods_automation", CompatSweepTests::chestBoat);
         test("compat_earthmover_is_offered_only_with_the_hammers", CompatSweepTests::earthmover);
@@ -231,5 +232,40 @@ final class CompatSweepTests {
         static net.minecraft.world.item.Item of(String id) {
             return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(id));
         }
+    }
+
+    /** What burns burns as long as the vanilla thing it is said to burn as ({@code FuelAndCompost}): the Dead Twig took three sticks' time. */
+    private static void fuels(GameTestHelper helper) {
+        java.util.Map<String, String> like = new java.util.LinkedHashMap<>();
+        like.put("dead_twig", "stick");
+        like.put("wood_chips", "bamboo");
+        like.put("rare_seed", "oak_sapling");
+        like.put("dawnwood_log", "oak_log");
+        like.put("dawnwood_planks", "oak_planks");
+        like.put("dawnwood_slab", "oak_slab");
+        like.put("dawnwood_door", "oak_door");
+        like.put("dawnwood_sign", "oak_sign");
+        like.put("dawnwood_hanging_sign", "oak_hanging_sign");
+        like.put("dawnwood_boat", "oak_boat");
+        like.put("dawnwood_button", "oak_button");
+        like.put("oak_support", "oak_fence");
+        like.put("oak_chair", "crafting_table");
+        like.put("trading_counter", "crafting_table");
+        like.put("vegetable_oil_bucket", "coal_block");
+        like.put("biodiesel_bucket", "coal_block");
+        like.put("kilim_rug", "white_carpet");
+        like.put("beige_carpet", "white_carpet");
+        like.put("beige_cushion", "white_cushion");
+        like.forEach((ours, vanillas) -> {
+            var burns = fuel(dev.nookworks.Nookworks.id(ours));
+            var as = fuel(net.minecraft.resources.Identifier.withDefaultNamespace(vanillas));
+            check(helper, burns != null && burns.equals(as), ours + " burns as " + vanillas + " does: " + burns + ", " + as);
+        });
+        helper.succeed();
+    }
+
+    private static net.minecraft.world.item.component.@org.jspecify.annotations.Nullable CookingFuel fuel(net.minecraft.resources.Identifier id) {
+        return new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("no item " + id))).get(net.minecraft.core.component.DataComponents.COOKING_FUEL);
     }
 }

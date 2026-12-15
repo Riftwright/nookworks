@@ -364,12 +364,15 @@
   "nookworks:velarium_hammer",
   "nookworks:velarium_helmet",
   "nookworks:velarium_hoe",
+  "nookworks:velarium_horse_armor",
   "nookworks:velarium_ingot",
   "nookworks:velarium_leggings",
+  "nookworks:velarium_nautilus_armor",
   "nookworks:velarium_nugget",
   "nookworks:velarium_pickaxe",
   "nookworks:velarium_shovel",
   "nookworks:velarium_sorter_gear",
+  "nookworks:velarium_spear",
   "nookworks:velarium_storage_barrel",
   "nookworks:velarium_storage_upgrade",
   "nookworks:velarium_sword",
@@ -1276,6 +1279,28 @@
    "in": [
     [
      "nookworks:frying_pan"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "drop nookworks:hook",
+   "out": [
+    "nookworks:unlit_copper_lantern",
+    "nookworks:unlit_exposed_copper_lantern",
+    "nookworks:unlit_lantern",
+    "nookworks:unlit_oxidized_copper_lantern",
+    "nookworks:unlit_soul_lantern",
+    "nookworks:unlit_waxed_copper_lantern",
+    "nookworks:unlit_waxed_exposed_copper_lantern",
+    "nookworks:unlit_waxed_oxidized_copper_lantern",
+    "nookworks:unlit_waxed_weathered_copper_lantern",
+    "nookworks:unlit_weathered_copper_lantern"
+   ],
+   "in": [
+    [
+     "nookworks:hook"
     ]
    ],
    "at": [],
@@ -5629,6 +5654,19 @@
    "if": []
   },
   {
+   "how": "recipe nookworks:velarium_horse_armor",
+   "out": [
+    "nookworks:velarium_horse_armor"
+   ],
+   "in": [
+    [
+     "nookworks:tempered_velarium_ingot"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
    "how": "recipe nookworks:velarium_ingot_from_block",
    "out": [
     "nookworks:velarium_ingot"
@@ -5658,6 +5696,19 @@
    "how": "recipe nookworks:velarium_leggings",
    "out": [
     "nookworks:velarium_leggings"
+   ],
+   "in": [
+    [
+     "nookworks:tempered_velarium_ingot"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:velarium_nautilus_armor",
+   "out": [
+    "nookworks:velarium_nautilus_armor"
    ],
    "in": [
     [
@@ -5726,6 +5777,22 @@
     ],
     [
      "nookworks:netherite_sorter_gear"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:velarium_spear",
+   "out": [
+    "nookworks:velarium_spear"
+   ],
+   "in": [
+    [
+     "nookworks:reinforced_rod"
+    ],
+    [
+     "nookworks:tempered_velarium_ingot"
     ]
    ],
    "at": [],
@@ -5878,6 +5945,110 @@
     "nookworks:water_pump"
    ],
    "in": [],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_corrugated_sheet_from_honeycomb",
+   "out": [
+    "nookworks:waxed_corrugated_sheet"
+   ],
+   "in": [
+    [
+     "nookworks:corrugated_sheet"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_exposed_corrugated_sheet_from_honeycomb",
+   "out": [
+    "nookworks:waxed_exposed_corrugated_sheet"
+   ],
+   "in": [
+    [
+     "nookworks:exposed_corrugated_sheet"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_exposed_scrap_bale_from_honeycomb",
+   "out": [
+    "nookworks:waxed_exposed_scrap_bale"
+   ],
+   "in": [
+    [
+     "nookworks:exposed_scrap_bale"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_oxidized_corrugated_sheet_from_honeycomb",
+   "out": [
+    "nookworks:waxed_oxidized_corrugated_sheet"
+   ],
+   "in": [
+    [
+     "nookworks:oxidized_corrugated_sheet"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_oxidized_scrap_bale_from_honeycomb",
+   "out": [
+    "nookworks:waxed_oxidized_scrap_bale"
+   ],
+   "in": [
+    [
+     "nookworks:oxidized_scrap_bale"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_scrap_bale_from_honeycomb",
+   "out": [
+    "nookworks:waxed_scrap_bale"
+   ],
+   "in": [
+    [
+     "nookworks:scrap_bale"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_weathered_corrugated_sheet_from_honeycomb",
+   "out": [
+    "nookworks:waxed_weathered_corrugated_sheet"
+   ],
+   "in": [
+    [
+     "nookworks:weathered_corrugated_sheet"
+    ]
+   ],
+   "at": [],
+   "if": []
+  },
+  {
+   "how": "recipe nookworks:waxed_weathered_scrap_bale_from_honeycomb",
+   "out": [
+    "nookworks:waxed_weathered_scrap_bale"
+   ],
+   "in": [
+    [
+     "nookworks:weathered_scrap_bale"
+    ]
+   ],
    "at": [],
    "if": []
   },
@@ -8695,12 +8866,15 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_ingot",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_nugget",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
    "nookworks:velarium_sorter_gear",
+   "nookworks:velarium_spear",
    "nookworks:velarium_storage_barrel",
    "nookworks:velarium_storage_upgrade",
    "nookworks:velarium_sword",
@@ -8789,12 +8963,15 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_ingot",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_nugget",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
    "nookworks:velarium_sorter_gear",
+   "nookworks:velarium_spear",
    "nookworks:velarium_storage_barrel",
    "nookworks:velarium_storage_upgrade",
    "nookworks:velarium_sword",
@@ -8906,12 +9083,15 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_ingot",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_nugget",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
    "nookworks:velarium_sorter_gear",
+   "nookworks:velarium_spear",
    "nookworks:velarium_storage_barrel",
    "nookworks:velarium_storage_upgrade",
    "nookworks:velarium_sword",
@@ -8934,12 +9114,15 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_ingot",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_nugget",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
    "nookworks:velarium_sorter_gear",
+   "nookworks:velarium_spear",
    "nookworks:velarium_storage_barrel",
    "nookworks:velarium_storage_upgrade",
    "nookworks:velarium_sword"
@@ -8958,12 +9141,15 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_ingot",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_nugget",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
    "nookworks:velarium_sorter_gear",
+   "nookworks:velarium_spear",
    "nookworks:velarium_storage_barrel",
    "nookworks:velarium_storage_upgrade",
    "nookworks:velarium_sword"
@@ -8993,9 +9179,12 @@
    "nookworks:velarium_hammer",
    "nookworks:velarium_helmet",
    "nookworks:velarium_hoe",
+   "nookworks:velarium_horse_armor",
    "nookworks:velarium_leggings",
+   "nookworks:velarium_nautilus_armor",
    "nookworks:velarium_pickaxe",
    "nookworks:velarium_shovel",
+   "nookworks:velarium_spear",
    "nookworks:velarium_sword"
   ]
  }

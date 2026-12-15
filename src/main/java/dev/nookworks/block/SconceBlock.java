@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -48,6 +49,12 @@ public class SconceBlock extends TorchBlock {
     public SconceBlock(BlockBehaviour.Properties properties) {
         super(ParticleTypes.SMALL_FLAME, properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(LIT, false));
+    }
+
+    /** No way through for mobs: it stands in their way (DECISIONS, "Mobs' way through"). */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override

@@ -105,6 +105,25 @@ def model_ref(node):
     return None
 
 
+def composite_layers(node, first, out):
+    """
+    The other models drawn in a composite with {@code first} (a vessel's drink over the vessel): the game draws each
+    with its own transforms, so each is to carry the same as the first (a glass taken up with its wine drew the wine in
+    its stem, in block/block's view, under the empty bowl in its own: the Nook Drink review, N-1).
+    """
+    if isinstance(node, dict):
+        if node.get("type") in ("minecraft:composite", "composite"):
+            refs = [m.get("model") for m in node.get("models", []) if isinstance(m, dict) and m.get("type") in ("minecraft:model", "model")]
+            if refs and refs[0] == first:
+                out.extend(ref for ref in refs[1:] if ref and ref not in out)
+        for value in node.values():
+            composite_layers(value, first, out)
+    elif isinstance(node, list):
+        for value in node:
+            composite_layers(value, first, out)
+    return out
+
+
 def model_path(ref):
     namespace, path = ref.split(":") if ":" in ref else ("minecraft", ref)
     return ASSETS / "models" / (path + ".json") if namespace == "nookworks" else None
@@ -216,7 +235,8 @@ def main():
     for item in sorted((ASSETS / "items").glob("*.json")):
         if item.stem in HAND_SET:
             continue
-        ref = model_ref(json.loads(item.read_text(encoding="utf-8"))["model"])
+        definition = json.loads(item.read_text(encoding="utf-8"))["model"]
+        ref = model_ref(definition)
         path = model_path(ref) if ref else None
         if path is None or not path.exists():
             continue
@@ -242,6 +262,12 @@ def main():
         model["display"] = {k: display[k] for k in sorted(display)}
         path.write_bytes((json.dumps(model, indent=2) + "\n").encode("utf-8"))
         written.append(item.stem)
+        for layer in composite_layers(definition, ref, []):
+            layer_path = model_path(layer)
+            if layer_path is not None and layer_path.exists():
+                drawn = json.loads(layer_path.read_text(encoding="utf-8"))
+                drawn["display"] = model["display"]
+                layer_path.write_bytes((json.dumps(drawn, indent=2) + "\n").encode("utf-8"))
     for ref, views in TUNED.items():
         path = ASSETS / "models" / (ref + ".json")
         model = json.loads(path.read_text(encoding="utf-8"))

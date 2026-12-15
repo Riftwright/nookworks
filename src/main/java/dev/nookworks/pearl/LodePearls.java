@@ -59,7 +59,7 @@ public final class LodePearls {
             player.drop(bound, false, Prediction.PREDICTED);
         }
         level.playSound(null, event.getPos(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 1.0F);
-        player.sendOverlayMessage(Component.translatable("message.nookworks.lode_pearl.bound", LodestoneNames.ensure((ServerLevel) level, event.getPos())));
+        LodestoneNames.ensure((ServerLevel) level, event.getPos()); // the pearl carries its name
     }
 
     private LodePearls() {}

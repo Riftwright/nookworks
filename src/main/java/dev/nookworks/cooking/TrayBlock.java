@@ -7,6 +7,7 @@ import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModKitchen;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -132,6 +133,9 @@ public class TrayBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof TrayBlockEntity tray) || tray.isEmpty()) {
             return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (player.isSecondaryUseActive()) {
             if (!player.mayBuild()) {

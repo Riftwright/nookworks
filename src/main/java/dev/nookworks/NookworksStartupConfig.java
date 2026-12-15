@@ -49,7 +49,7 @@ public final class NookworksStartupConfig {
                 .translation("nookworks.configuration.edibleRawFoods").gameRestart().define("edibleRawFoods", true);
         WORLD_MENU = builder.comment("Each new world chooses which parts below it has: a Nookworks button on the Create World screen",
                 "(its More tab), its choice kept in the world's folder (serverconfig/nookworks-features.json). In a world, its",
-                "owner or an operator can change it from the mod's settings (This World's Parts), for the next time it opens;",
+                "owner or an operator can change it from the mod's settings (This World's Features), for the next time it opens;",
                 "or edit the file with the world closed. A part switched off below is off in every world, and not offered.",
                 "Off, there is no button on the Create World screen and every world has the parts below alone, its own choice",
                 "ignored.")

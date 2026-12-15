@@ -219,18 +219,20 @@ SALMON_FLAKE = [(214, 104, 80), (236, 138, 106)]
 def onigiri(path, salmon):
     rice = tex("onigiri_rice", rows_by_height([(1, (200, 198, 188))], lambda x, y: RICE[1 + (wobble(x, y, 961, 3) == 0) - (wobble(x, y, 962, 6) == 0)]), 961)
     textures = {"rice": rice, "nori": mat("nori", NORI, 962, weights=[30, 50], clump=2)}
-    e = [box([5, 0, 6.5], [11, 1.5, 9.5], "rice"), box([6, 1.5, 6.5], [10, 3, 9.5], "rice"), box([7, 3, 7], [9, 4.5, 9.5], "rice"),
-         box([6, 0, 6.35], [10, 2.25, 9.65], "nori")]
+    # the nori stands 0.15 off the rice on every side, the ends and the underside too: flush with the second step's ends
+    # it flickered there (the user, 2026-12-12: おにぎりが、ヨコからみると、チラチラする)
+    e = [box([5, 0.1, 6.5], [11, 1.5, 9.5], "rice"), box([6, 1.5, 6.5], [10, 3, 9.5], "rice"), box([7, 3, 7], [9, 4.5, 9.5], "rice"),
+         box([5.85, 0, 6.35], [10.15, 2.25, 9.65], "nori")]
     if salmon:
         textures["salmon"] = mat("salmon_flake", SALMON_FLAKE, 963, weights=[45], clump=1)
-        e.append(box([7.5, 4.25, 7.5], [8.5, 4.5, 8.5], "salmon"))
+        e.append(box([7.5, 4.25, 7.5], [8.5, 4.65, 8.5], "salmon"))
         e.append(box([7.5, 3.25, 9.5], [8.5, 4, 9.65], "salmon"))
     # leant back a little on the plate, so its three-cornered face and the nori on it look up at whoever is served. It
     # leans about its far bottom edge, which stays on the plate (about the near one, the far side went 1.3 px down into
     # the plate: the user, 2026-11-14, おにぎりがお皿に埋まって見えてる), and the near side it lifts stands on a foot of
     # rice with the nori carried down over it, stepped to stay under the leaning underside.
     e = [turned(piece, -22.5, "x", [8, 0, 6.35]) for piece in e]
-    for x0, x1, key, out in ((5, 6, "rice", 0), (6, 10, "nori", 0.15), (10, 11, "rice", 0)):  # side by side: no two faces in one plane
+    for x0, x1, key, out in ((5, 5.85, "rice", 0), (5.85, 10.15, "nori", 0.15), (10.15, 11, "rice", 0)):  # side by side: no two faces in one plane
         e += [box([x0, 0, 7.5], [x1, 0.4, 9.2 + out], key), box([x0, 0.4, 8.5], [x1, 0.8, 9.2 + out], key),
               box([max(x0, 5.5), 0.8, 9], [min(x1, 10.5), 1.2, 9.2 + out], key)]
     put(path, textures, e)

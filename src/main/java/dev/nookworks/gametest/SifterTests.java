@@ -48,6 +48,7 @@ final class SifterTests {
         test("sifter_gravel_drop_rates_are_sane", SifterTests::sifterRatesSane);
         test("jei_sifting_tables_are_readable", SifterTests::siftingTablesReadable);
         test("jei_sifting_page_shows_what_the_sifter_gives", SifterTests::siftingPageShowsWhatTheSifterGives);
+        test("jei_sifting_pages_show_what_other_mods_add", SifterTests::siftingPagesShowWhatOtherModsAdd);
         test("sifter_brass_mesh_keeps_the_small_things", SifterTests::sifterBrassMeshKeepsTheSmallThings);
         test("dirt_sifts_into_pitcher_pods", SifterTests::dirtSiftsIntoPitcherPods);
         test("sifter_takes_the_ticks_the_setting_says", 200, SifterTests::sifterTakesTheTicksTheSettingSays);
@@ -268,6 +269,31 @@ final class SifterTests {
         var sent = LootSummaries.STREAM_CODEC.decode(buffer);
         check(helper, sent.keySet().equals(tables.keySet()) && sent.get(LootSummaries.siftingTable(gravel, false)).size() == drops.size(),
                 "and they cross the network whole: " + sent.size() + " tables");
+        helper.succeed();
+    }
+
+    /**
+     * What another mod puts into a Sifter table by NeoForge's add_table modifier is on its page, after ours; one that
+     * adds only under a further condition, and one into a table no page shows, are not.
+     */
+    static void siftingPagesShowWhatOtherModsAdd(GameTestHelper helper) {
+        var gravel = LootSummaries.siftingTable(Identifier.parse("minecraft:gravel"), false);
+        var dirt = LootSummaries.siftingTable(Identifier.parse("minecraft:dirt"), false);
+        var tables = new java.util.HashMap<>(java.util.Map.of(gravel, LootSummaries.bundled(gravel)));
+        int ours = tables.get(gravel).size();
+        var seeds = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, dirt);
+        var there = net.neoforged.neoforge.common.loot.LootTableIdCondition.builder(gravel);
+        List<net.neoforged.neoforge.common.loot.IGlobalLootModifier> modifiers = List.of(
+                new net.neoforged.neoforge.common.loot.AddTableLootModifier(java.util.Optional.of(net.minecraft.core.Holder.direct(there.build())), 0, seeds),
+                new net.neoforged.neoforge.common.loot.AddTableLootModifier(java.util.Optional.of(net.minecraft.core.Holder.direct(
+                        there.and(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(0.5F)).build())), 0, seeds),
+                new net.neoforged.neoforge.common.loot.AddTableLootModifier(java.util.Optional.of(net.minecraft.core.Holder.direct(
+                        net.neoforged.neoforge.common.loot.LootTableIdCondition.builder(Identifier.parse("minecraft:chests/igloo_chest")).build())), 0, seeds));
+        LootSummaries.added(tables, modifiers, helper.getLevel().registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
+                LootSummaries::bundled);
+        int more = LootSummaries.bundled(dirt).size();
+        check(helper, more > 0 && tables.size() == 1 && tables.get(gravel).size() == ours + more,
+                ours + " of ours and " + more + " added once: " + tables.get(gravel).size());
         helper.succeed();
     }
 

@@ -1,6 +1,8 @@
 package dev.nookworks.furniture;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -23,6 +25,12 @@ public class StoolBlock extends ChairBlock {
 
     public StoolBlock(BlockBehaviour.Properties properties) {
         super(properties);
+    }
+
+    /** With no back it has no side to turn to a table: the way whoever sets it down stands, as ever, and a bench's row runs by that. */
+    @Override
+    protected Direction facingWhenPlaced(BlockPlaceContext context) {
+        return context.getHorizontalDirection().getOpposite();
     }
 
     @Override

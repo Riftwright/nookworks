@@ -26,12 +26,14 @@ import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
@@ -157,7 +159,10 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         this.letters = new EditBox(this.font, this.leftPos + TEXT_X, this.topPos + TEXT_Y, TEXT_W, 14,
                 Component.translatable("gui.nookworks.printing_press.letters"));
         this.letters.setMaxLength(LabelText.MAX);
-        this.letters.setHint(Component.literal("ABC"));
+        // which letters there are, where nothing has been typed yet, and in words under the pointer: Japanese typed in left the box
+        // empty without a word (played from nothing, 2026-12-14)
+        this.letters.setHint(Component.literal("A-Z 0-9"));
+        this.letters.setTooltip(Tooltip.create(Component.translatable("gui.nookworks.printing_press.letters.tooltip", LabelText.MAX)));
         this.letters.setResponder(this::typed);
         this.syncing = true;
         this.letters.setValue(this.menu.labelText());
@@ -369,8 +374,11 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        boolean bar = this.dragging;
         this.dragging = false;
-        return super.mouseReleased(event);
+        // the bar let go of, or a tab shut under the pointer: no click where the release comes up, which may be outside the
+        // screen (it threw the stack carried) or over a slot
+        return this.tabs.mouseReleased(event) || bar || super.mouseReleased(event);
     }
 
     @Override
@@ -629,11 +637,15 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     /** The ink the chosen design lacks right now, shown on the display; null when nothing is missing. */
     private @Nullable Item missingNow() {
         Identifier selected = this.menu.selected();
-        if (selected == null || this.menu.running()) {
+        // only where the words beside it are "is short": with no sample, or a photo that cannot be printed, the display says that,
+        // and an ink beside it left half the line no room (2026-12-14)
+        if (selected == null || this.menu.running() || isLabels(selected) && this.copyOf(selected).isEmpty()
+                || this.photoGone() || this.photoHidden() || this.photosOff()) {
             return null;
         }
         List<Item> missing = this.missingFor(selected);
-        return missing.isEmpty() ? null : missing.get(0);
+        return !missing.isEmpty() ? missing.getFirst()
+                : this.menu.container().getItem(PrintingPressBlockEntity.PAPER).isEmpty() ? ModItems.FINE_PAPER.get() : null;
     }
 
     private static boolean isLabels(@Nullable Identifier id) {
@@ -805,7 +817,9 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         int textX = DISPLAY_X + (this.missingNow() != null ? 29 : 11);
-        this.statusCut = MachineStyle.fitText(graphics, this.font, this.statusLine(), textX, ROW_Y + 5, DISPLAY_X + DISPLAY_W - 3 - textX,
+        Component status = this.statusLine();
+        Component brief = this.brief(status); // its room is narrow: what stops it must be read there, not behind an ellipsis (2026-12-14)
+        this.statusCut = brief != status | MachineStyle.fitText(graphics, this.font, brief, textX, ROW_Y + 5, DISPLAY_X + DISPLAY_W - 3 - textX,
                 MachineStyle.toneColour(this.tone()), false);
         for (Page tab : Page.values()) {
             MachineStyle.fitText(graphics, this.font, Component.translatable(tab.name), GRID_X + tab.ordinal() * (TAB_W + 2) + 2, TAB_Y + 3,
@@ -839,6 +853,13 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         }
     }
 
+    /** The display's own few words for a line too long for it; the line itself is told on hovering. */
+    private Component brief(Component line) {
+        return line.equals(Component.translatable(MachineStatus.REDSTONE.translationKey())) ? Component.translatable("gui.nookworks.printing_press.redstone.short")
+                : line.equals(Component.translatable("gui.nookworks.printing_press.output_full"))
+                        ? Component.translatable("gui.nookworks.printing_press.output_full.short") : line;
+    }
+
     private Component statusLine() {
         Identifier selected = this.menu.selected();
         if (selected == null) {
@@ -854,7 +875,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             return Component.translatable("gui.nookworks.printing_press.printing", this.menu.progressPercent());
         }
         if (isLabels(selected) && this.copyOf(selected).isEmpty()) {
-            return Component.translatable("gui.nookworks.printing_press.no_sample");
+            return Component.translatable("gui.nookworks.printing_press.no_sample.short");
         }
         if (this.photoGone()) {
             return Component.translatable("gui.nookworks.printing_press.photo_gone");
@@ -865,11 +886,8 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         if (this.photosOff()) {
             return Component.translatable("gui.nookworks.printing_press.photos_off");
         }
-        if (!this.missingFor(selected).isEmpty()) {
-            return Component.translatable("gui.nookworks.printing_press.short"); // the ink itself is on the display
-        }
-        if (this.menu.container().getItem(PrintingPressBlockEntity.PAPER).isEmpty()) {
-            return Component.translatable("gui.nookworks.printing_press.no_paper");
+        if (this.missingNow() != null) {
+            return Component.translatable("gui.nookworks.printing_press.short"); // the ink, or the paper, is itself on the display
         }
         if (this.outputBlocked(selected)) {
             return Component.translatable("gui.nookworks.printing_press.output_full");
@@ -919,7 +937,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 photo = this.chosenPhoto();
             }
             if (photo > 0) {
-                graphics.setTooltipForNextFrame(this.font, this.photoTooltip(photo), Optional.empty(), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, this.photoTooltip(photo)), mouseX, mouseY);
                 return;
             }
             Photo.Size size = this.sizeAt(mouseX, mouseY);
@@ -930,7 +948,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             }
         }
         if (this.page == Page.LABELS && this.isHovering(MOCK_X, MOCK_Y, MOCK, MOCK, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(this.labelTooltip().stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, this.labelTooltip()), mouseX, mouseY);
             return;
         }
         int index = this.cellAt(mouseX, mouseY);
@@ -938,8 +956,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             Identifier id = this.designs().get(index);
             PosterVariant design = this.design(id);
             if (design != null) {
-                graphics.setTooltipForNextFrame(this.tooltipFor(id, design).stream()
-                        .map(Component::getVisualOrderText).toList(), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, this.tooltipFor(id, design)), mouseX, mouseY);
                 return;
             }
         }
@@ -1003,11 +1020,13 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         return lines;
     }
 
-    /** One line for each ink a copy of the entry {@code id} lacks, and for the paper. */
+    /** What a copy of the entry {@code id} lacks: its inks in one line (four red lines over every poster, until 1.13), and the paper. */
     private List<Component> missingLines(Identifier id) {
         List<Component> lines = new ArrayList<>();
-        for (Item ink : this.missingFor(id)) {
-            lines.add(Component.translatable("gui.nookworks.printing_press.missing", new ItemStack(ink).getHoverName()).withStyle(ChatFormatting.RED));
+        List<Component> inks = this.missingFor(id).stream().map(ink -> new ItemStack(ink).getHoverName()).toList();
+        if (!inks.isEmpty()) {
+            lines.add(Component.translatable("gui.nookworks.printing_press.missing",
+                    ComponentUtils.formatList(inks, Component.translatable("nookworks.list.separator"))).withStyle(ChatFormatting.RED));
         }
         if (this.menu.container().getItem(PrintingPressBlockEntity.PAPER).isEmpty()) {
             lines.add(Component.translatable("gui.nookworks.printing_press.no_paper").withStyle(ChatFormatting.RED));

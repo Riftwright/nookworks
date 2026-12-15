@@ -216,7 +216,7 @@ public final class WorkOutline {
         GpuBuffer indices = sequential.getBuffer(6 * quads);
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(overProjection.getBuffer(camera.projectionMatrix), ProjectionType.PERSPECTIVE);
-        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(MirrorReflections.bob(camera).mul(camera.viewRotationMatrix));
+        GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(MirrorReflections.view(camera));
         var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Nookworks work outline over shaders",
                 RenderPassLayouts.COLOR_DEPTH, main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {

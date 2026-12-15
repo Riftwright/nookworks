@@ -129,7 +129,10 @@ public class ThrownLodePearl extends ThrowableItemProjectile {
                 boolean keeps = trip == Trip.REFUSED || trip == Trip.NO_ROOM || trip == Trip.IF_CLOSED || trip == Trip.ANCHORED
                         || trip == Trip.BEYOND_BORDER;
                 ItemStack back = keeps ? this.getItem().copyWithCount(1) : new ItemStack(Items.ENDER_PEARL);
-                if (!player.getInventory().add(back)) {
+                if (player.hasInfiniteMaterials()) {
+                    // in creative none was spent by the throw: giving one back, or an ender pearl for it, left one more each
+                    // time (seen in the game, 2026-12-14; a lodestone gone, r28)
+                } else if (!player.getInventory().add(back)) {
                     // no room for it: at their feet, still - a drop is thrown ahead of them, over the edge they stood at
                     ItemEntity left = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), back, 0.0, 0.0, 0.0);
                     left.setNoPickUpDelay();
@@ -139,7 +142,9 @@ public class ThrownLodePearl extends ThrowableItemProjectile {
         } else if (this.getOwner() instanceof ServerPlayer player && this.level() instanceof ServerLevel level) {
             // its thrower could not go just now (asleep, dead, leaving the game): no trip, and the pearl back as it was
             ItemStack back = this.getItem().copyWithCount(1);
-            if (!player.isAlive() || !player.connection.isAcceptingMessages() || !player.getInventory().add(back)) {
+            if (player.hasInfiniteMaterials()) {
+                // none was spent
+            } else if (!player.isAlive() || !player.connection.isAcceptingMessages() || !player.getInventory().add(back)) {
                 this.spawnAtLocation(level, back);
             }
         } else if (this.owner != null && this.getOwner() == null && this.level() instanceof ServerLevel level) {
@@ -200,6 +205,7 @@ public class ThrownLodePearl extends ThrowableItemProjectile {
                 && IfWorld.get(player.level().getServer()).resetPending()) {
             return Trip.IF_CLOSED;
         }
+        WarpAnchors.wake(there, spot.get()); // the lodestone may be anywhere, its land loaded only now
         if (WarpAnchors.stops(player, there, spot.get())) {
             WarpAnchors.stopped(player);
             return Trip.ANCHORED;

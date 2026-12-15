@@ -1,0 +1,103 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "soot": "nookworks:block/lantern_soot",
+    "particle": "nookworks:block/hook"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        1,
+        4.49
+      ],
+      "to": [
+        11,
+        8,
+        4.49
+      ],
+      "faces": {
+        "north": {
+          "texture": "#soot",
+          "uv": [
+            0,
+            2,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        1,
+        10.51
+      ],
+      "to": [
+        11,
+        8,
+        10.51
+      ],
+      "faces": {
+        "south": {
+          "texture": "#soot",
+          "uv": [
+            0,
+            2,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.99,
+        1,
+        4.5
+      ],
+      "to": [
+        4.99,
+        8,
+        10.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#soot",
+          "uv": [
+            0,
+            2,
+            6,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.01,
+        1,
+        4.5
+      ],
+      "to": [
+        11.01,
+        8,
+        10.5
+      ],
+      "faces": {
+        "east": {
+          "texture": "#soot",
+          "uv": [
+            0,
+            2,
+            6,
+            9
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -101,7 +101,8 @@
     "nookworks:stone_maker"
   ],
   "velarium": [
-    "nookworks:velarium_ingot", "nookworks:velarium_nugget", "nookworks:velarium_block", "nookworks:red_hot_velarium_ingot", "nookworks:tempered_velarium_ingot", "nookworks:velarium_pickaxe", "nookworks:velarium_axe", "nookworks:velarium_shovel", "nookworks:velarium_hoe", "nookworks:velarium_sword", "nookworks:velarium_helmet", "nookworks:velarium_chestplate", "nookworks:velarium_leggings", "nookworks:velarium_boots"
+    "nookworks:velarium_ingot", "nookworks:velarium_nugget", "nookworks:velarium_block", "nookworks:red_hot_velarium_ingot", "nookworks:tempered_velarium_ingot", "nookworks:velarium_pickaxe", "nookworks:velarium_axe", "nookworks:velarium_shovel", "nookworks:velarium_hoe", "nookworks:velarium_sword", "nookworks:velarium_helmet", "nookworks:velarium_chestplate", "nookworks:velarium_leggings", "nookworks:velarium_boots",
+    "nookworks:velarium_spear", "nookworks:velarium_horse_armor", "nookworks:velarium_nautilus_armor"
   ],
   "machine_chassis": [
     "nookworks:machine_chassis",

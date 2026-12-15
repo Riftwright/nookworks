@@ -69,6 +69,14 @@ public final class LiquidTab {
         default boolean pours() {
             return true;
         }
+
+        /**
+         * Whether tank {@code tank} holds what the machine makes, not what goes into it (both sides, fixed for the menu): until
+         * the player picks one, the top slot draws from such a tank first ({@link #chosen}).
+         */
+        default boolean makes(int tank) {
+            return false;
+        }
     }
 
     private final Tanks tanks;
@@ -152,18 +160,26 @@ public final class LiquidTab {
         return Integer.bitCount(this.drawable.get() & (1 << MAX_TANKS) - 1);
     }
 
-    /** The tank the top slot draws from: the player's pick while it holds something, else the first that does; -1: none. */
+    /**
+     * The tank the top slot draws from: the player's pick while it holds something, else the first that does of what the
+     * machine makes, else the first of all; -1: none. (The first of all until 2026-12-14: a bucket put in to draw off the
+     * biodiesel of a full Stirring Tank came back with its water.)
+     */
     public int chosen() {
         int pick = this.choice.get();
         if (this.drawable(pick)) {
             return pick;
         }
+        int first = -1;
         for (int i = 0; i < MAX_TANKS; i++) {
             if (this.drawable(i)) {
-                return i;
+                if (i < this.tanks.count() && this.tanks.makes(i)) {
+                    return i;
+                }
+                first = first < 0 ? i : first;
             }
         }
-        return -1;
+        return first;
     }
 
     /** The player picked tank {@code tank} to draw from (a menu button; the client sets it as it sends it). */

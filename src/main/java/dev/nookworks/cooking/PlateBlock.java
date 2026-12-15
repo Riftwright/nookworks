@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModKitchen;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -184,10 +185,13 @@ public class PlateBlock extends BaseEntityBlock {
         if (!player.getMainHandItem().isEmpty() || !(level.getBlockEntity(pos) instanceof PlateBlockEntity plate) || plate.isEmpty()) {
             return InteractionResult.PASS;
         }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
+        }
         if (level instanceof ServerLevel server) {
             ItemStack off;
             if (plate.plated()) {
-                if (!Permission.mayBreak(server, pos, player)) {
+                if (!player.mayBuild() || !Permission.mayBreak(server, pos, player)) {
                     return Clicks.REFUSED; // the plate would go with it, and it is not theirs to take up
                 }
                 off = plate.takeAll();

@@ -55,7 +55,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Nookworks.MODID);
 
-    public static final DeferredItem<BlockItem> ROPE = ITEMS.registerSimpleBlockItem(ModBlocks.ROPE);
+    public static final DeferredItem<dev.nookworks.rope.RopeItem> ROPE = ITEMS.registerItem("rope",
+            p -> new dev.nookworks.rope.RopeItem(ModBlocks.ROPE.get(), p), p -> p.useBlockDescriptionPrefix());
     public static final DeferredItem<ThinRopeItem> THIN_ROPE = ITEMS.registerItem("thin_rope",
             p -> new ThinRopeItem(ModBlocks.THIN_ROPE.get(), p), p -> p.useBlockDescriptionPrefix());
 
@@ -292,10 +293,17 @@ public final class ModItems {
             p -> p.hoe(VelariumGear.TOOL, -4.0F, 0.0F).fireResistant());
     public static final DeferredItem<Item> VELARIUM_HAMMER = ITEMS.registerItem("velarium_hammer", Item::new,
             p -> Hammers.properties(p, VelariumGear.TOOL).fireResistant());
+    /** A spear one step past netherite's, by the steps vanilla's own take: a heavier, slower thrust, ready sooner and held for less long. */
+    public static final DeferredItem<Item> VELARIUM_SPEAR = ITEMS.registerItem("velarium_spear", Item::new,
+            p -> p.spear(VelariumGear.TOOL, 1.25F, 1.325F, 0.3F, 2.0F, 8.0F, 4.5F, 5.1F, 7.5F, 4.6F).fireResistant());
     public static final DeferredItem<Item> VELARIUM_HELMET = armor("velarium_helmet", ArmorType.HELMET);
     public static final DeferredItem<Item> VELARIUM_CHESTPLATE = armor("velarium_chestplate", ArmorType.CHESTPLATE);
     public static final DeferredItem<Item> VELARIUM_LEGGINGS = armor("velarium_leggings", ArmorType.LEGGINGS);
     public static final DeferredItem<Item> VELARIUM_BOOTS = armor("velarium_boots", ArmorType.BOOTS);
+    public static final DeferredItem<Item> VELARIUM_HORSE_ARMOR = ITEMS.registerItem("velarium_horse_armor", Item::new,
+            p -> p.horseArmor(VelariumGear.ARMOR).fireResistant());
+    public static final DeferredItem<Item> VELARIUM_NAUTILUS_ARMOR = ITEMS.registerItem("velarium_nautilus_armor", Item::new,
+            p -> p.nautilusArmor(VelariumGear.ARMOR).fireResistant());
 
     private static DeferredItem<Item> armor(String name, ArmorType type) {
         return ITEMS.registerItem(name, Item::new, p -> p.humanoidArmor(VelariumGear.ARMOR, type).fireResistant());

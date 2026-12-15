@@ -42,7 +42,8 @@ import dev.nookworks.fluid.PipePorts;
  * a redstone mode, saving, and a one-line status for the player. Subclasses define the slot rules and the tick,
  * and set {@link #status} as they go so the screen can say why a machine is not running.
  */
-public abstract class MachineBlockEntity extends BlockEntity implements WorldlyContainer, Readout, dev.nookworks.feature.DrawRights.Owned {
+public abstract class MachineBlockEntity extends BlockEntity implements WorldlyContainer, Readout, dev.nookworks.block.entity.Named,
+        dev.nookworks.feature.DrawRights.Owned {
     /** Who set it down; null for one set down before owners were kept. */
     protected @Nullable UUID owner;
     /** What its owner may take from and give into across a claim's edge, as last asked (power, mercury, liquids). */

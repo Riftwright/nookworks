@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -87,6 +88,15 @@ public class ItemWarpSenderBlockEntity extends BlockEntity implements Container,
     /** Where this sender's items go; the vertical sender looks up and down its column. */
     protected @Nullable BlockPos receiverFor(ServerLevel level, BlockPos pos) {
         return findReceiver(level, pos, NookworksConfig.ITEM_WARP_RANGE.getAsInt(), this.owner);
+    }
+
+    /**
+     * To an empty hand: what it sends (it draws nothing from a chest beside it, though a horizontal one looks as if it did: played from
+     * nothing, 2026-12-14), or with things waiting in it and no receiver to take them, that.
+     */
+    public Component says(ServerLevel level) {
+        return Component.translatable(!this.buffer.get(0).isEmpty() && this.receiverFor(level, this.worldPosition) == null
+                ? "message.nookworks.item_warp.no_receiver" : "message.nookworks.item_warp.sender");
     }
 
     /** Hands the stack to the receiver's output; returns what did not fit. */

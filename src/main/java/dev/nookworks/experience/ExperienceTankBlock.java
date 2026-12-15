@@ -191,13 +191,11 @@ public class ExperienceTankBlock extends BaseEntityBlock {
             }
             return InteractionResult.SUCCESS;
         }
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity tank) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity) {
             boolean open = !state.getValue(OPEN);
             level.setBlock(pos, state.setValue(OPEN, open), Block.UPDATE_ALL);
             level.playSound(null, pos, ModSounds.VALVE_TURN.get(), SoundSource.BLOCKS, 0.6F, open ? 1.4F : 1.1F);
             level.gameEvent(player, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-            player.sendOverlayMessage(Component.translatable(open ? "nookworks.experience.tap_open" : "nookworks.experience.tap_shut",
-                    tank.amount(), ExperienceTankBlockEntity.CAPACITY));
         }
         return InteractionResult.SUCCESS;
     }

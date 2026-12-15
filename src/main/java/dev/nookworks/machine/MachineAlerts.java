@@ -70,6 +70,43 @@ public final class MachineAlerts {
     }
 
     /**
+     * A machine whose plain blocks stand over it, one on another - the Vacuum Distiller's Distillation Columns and Condenser:
+     * a Machine Bell beside one of them rings for it (the user, 2026-12-14), where it watched a block with nothing to say.
+     * An add-on's tower of the same blocks says so too.
+     */
+    public interface Tower {
+        /** How many blocks over it are its own while its tower stands whole. */
+        int blocksOver();
+
+        /** Whether its tower stands whole. */
+        boolean towerStands();
+    }
+
+    /** The tallest {@link Tower} looked for. */
+    private static final int TOWER = 8;
+
+    /**
+     * The machine that stands at {@code pos}, or whose part does: its block entity there, or the {@link Tower} under a plain
+     * block of one; null for none.
+     */
+    public static @Nullable BlockEntity at(Level level, BlockPos pos) {
+        BlockEntity here = level.getBlockEntity(pos);
+        if (here != null || level.getBlockState(pos).isAir()) {
+            return isMachine(here) ? here : null;
+        }
+        for (int down = 1; down <= TOWER; down++) {
+            BlockPos under = pos.below(down);
+            if (level.getBlockEntity(under) instanceof BlockEntity machine) {
+                return machine instanceof Tower tower && down <= tower.blocksOver() && tower.towerStands() ? machine : null;
+            }
+            if (level.getBlockState(under).isAir()) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Whether {@code entity} is a machine whose stop is heard and rung for: a {@link MachineInfo}, or any block entity
      * built on {@link MachineBlockEntity}. The Machine Bell gives such a block no signal.
      */

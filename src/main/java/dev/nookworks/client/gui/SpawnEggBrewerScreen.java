@@ -133,6 +133,12 @@ public class SpawnEggBrewerScreen extends AbstractContainerScreen<SpawnEggBrewer
         return this.tabs.mouseClicked(event) || super.mouseClicked(event, doubleClick);
     }
 
+    /** The release of a press a tab took is the tab's: the tab shut, it may come up outside the screen. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return this.tabs.mouseReleased(event) || super.mouseReleased(event);
+    }
+
     /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
     @Override
     protected void extractSlots(GuiGraphicsExtractor graphics) {

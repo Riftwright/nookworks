@@ -69,6 +69,9 @@ final class DecorTests {
         test("a_cut_flower_wilts_out_of_water", DecorTests::cutFlowerWilts);
         test("a_cut_flower_stands_in_a_glass_or_mug", DecorTests::cutFlowerInTableware);
         test("water_poured_into_glasses_and_mugs", DecorTests::waterInTableware);
+        test("an_addons_drink_poured_into_glasses_and_mugs", DecorTests::addonDrinkInTableware);
+        test("a_glass_taken_up_with_its_drink_goes_on_a_tray", DecorTests::vesselTakenUpWithItsDrink);
+        test("a_vessel_of_a_liquid_gone_from_the_world_is_emptied", DecorTests::goneLiquidEmptied);
         test("experience_works_wonders_on_what_stands_in_it", DecorTests::experienceVase);
         test("bottles_of_experience_give_light", 100, DecorTests::experienceLight);
         test("gas_lamp_stands_and_never_goes_out", 100, DecorTests::gasLamp);
@@ -80,6 +83,7 @@ final class DecorTests {
         test("standing_mirror_stands_whole", DecorTests::standingMirrorStandsWhole);
         test("standing_mirror_recipe_without_dice", DecorTests::standingMirrorRecipe);
         test("standing_mirror_is_veiled_by_water_and_glass", DecorTests::standingMirrorVeiled);
+        test("standing_mirror_glass_is_brought_nearer_in_its_place", DecorTests::standingMirrorNearer);
     }
 
     private static void use(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face, ItemStack held) {
@@ -420,9 +424,10 @@ final class DecorTests {
 
     /**
      * Water poured into wine glasses and mugs (the user, 2026-12-01: ワイングラスやマグに水を入れられるようにする): a
-     * bottle of water fills the one clicked and is left empty, a glass bottle takes it back up, a bucket fills every one
-     * still empty. A cut flower standing in water keeps; the time it spent there does not count against it when the water
-     * is taken away. Not in adventure mode.
+     * bottle of water fills the one clicked and is left empty, a glass bottle takes it back up. A bucket pours into none
+     * of them, a fish's neither, and spills nothing (the user, 2026-12-08: 「やめる」; it had filled every empty one). A
+     * cut flower standing in water keeps; the time it spent there does not count against it when the water is taken
+     * away. Not in adventure mode.
      */
     private static void waterInTableware(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -452,12 +457,21 @@ final class DecorTests {
         check(helper, !glasses.vases().withered(1, level.getGameTime() + dev.nookworks.decor.Vases.LIFE - 1, glasses.water(1))
                 && glasses.vases().withered(1, level.getGameTime() + dev.nookworks.decor.Vases.LIFE, glasses.water(1)),
                 "out of water it has its day from now, as fresh as water left it");
-        useOnVessel(helper, player, at, 0, new ItemStack(Items.WATER_BUCKET));
+        var none = dev.nookworks.decor.TablewareBlock.Drink.EMPTY;
+        check(helper, useOnVessel(helper, player, at, 0, new ItemStack(Items.WATER_BUCKET)).consumesAction()
+                && player.getMainHandItem().is(Items.WATER_BUCKET) && helper.getBlockState(at).getValue(drink.get(0)) == none
+                && helper.getBlockState(at).getValue(drink.get(2)) == none,
+                "a bucket pours into no glass, and the click ends there: no water on the floor (r26)");
+        useOnVessel(helper, player, at, 0, new ItemStack(Items.COD_BUCKET));
+        check(helper, player.getMainHandItem().is(Items.COD_BUCKET) && helper.getBlockState(at).getValue(drink.get(0)) == none,
+                "nor one with a fish in it");
+        for (int i = 0; i < 3; i++) {
+            useOnVessel(helper, player, at, i, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        }
         BlockState full = helper.getBlockState(at);
         check(helper, full.getValue(drink.get(0)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
                 && full.getValue(drink.get(1)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
-                && full.getValue(drink.get(2)) == dev.nookworks.decor.TablewareBlock.Drink.WATER
-                && player.getMainHandItem().is(Items.BUCKET), "a bucket fills every glass still empty, and is left empty");
+                && full.getValue(drink.get(2)) == dev.nookworks.decor.TablewareBlock.Drink.WATER, "a bottle each fills them");
         ItemStack again = PotionContents.createItemStack(Items.POTION, Potions.WATER);
         check(helper, useOnVessel(helper, player, at, 0, again).consumesAction() && player.getMainHandItem().is(Items.POTION),
                 "a full glass takes no more, and the click ends there: no drink begun (r26: a FAIL went on to drink it)");
@@ -468,6 +482,221 @@ final class DecorTests {
         useOnVessel(helper, player, at, 2, new ItemStack(Items.GLASS_BOTTLE));
         check(helper, helper.getBlockState(at).getValue(drink.get(2)) == dev.nookworks.decor.TablewareBlock.Drink.WATER,
                 "not in adventure mode");
+        helper.succeed();
+    }
+
+    /**
+     * A mug loaded holding an add-on's liquid that is gone from the world (the add-on taken out: its liquid_0 dropped on
+     * load) is emptied at its first tick, its water beside it kept; while the liquid is still served, nothing changes
+     * (the Nook Drink review, 2026-12-08, N-4: it showed an untinted grey drink nothing could pour into or draw from).
+     */
+    private static void goneLiquidEmptied(GameTestHelper helper) {
+        var methanol = dev.nookworks.oil.OilFluids.METHANOL.get();
+        dev.nookworks.decor.TablewareDrinks.register(methanol, (who, liquid, vessels) -> true);
+        ServerLevel level = helper.getLevel();
+        @SuppressWarnings("removal")
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+        player.snapTo(near.x, near.y, near.z);
+        BlockPos table = new BlockPos(2, 1, 2);
+        BlockPos at = table.above();
+        helper.setBlock(table, Blocks.STONE);
+        helper.setBlock(at, ModBlocks.MUG.get().defaultBlockState().setValue(dev.nookworks.decor.TablewareBlock.COUNT, 2));
+        var drink = dev.nookworks.decor.TablewareBlock.DRINK;
+        var liquid = dev.nookworks.decor.TablewareBlock.Drink.LIQUID;
+        var water = dev.nookworks.decor.TablewareBlock.Drink.WATER;
+        var empty = dev.nookworks.decor.TablewareBlock.Drink.EMPTY;
+        BlockPos abs = helper.absolutePos(at);
+        var mugs = (dev.nookworks.decor.TablewareBlockEntity) level.getBlockEntity(abs);
+        try {
+            useOnVessel(helper, player, at, 0, new ItemStack(ModOil.METHANOL.get()));
+            level.setBlock(abs, helper.getBlockState(at).setValue(drink.get(1), water), Block.UPDATE_ALL);
+            check(helper, helper.getBlockState(at).getValue(drink.get(0)) == liquid && mugs.liquid(0) == methanol,
+                    "a mug of the add-on's drink beside a mug of water: " + helper.getBlockState(at));
+            mugs.onLoad(); // loaded while the drink is still served: the control
+        } catch (RuntimeException e) {
+            dev.nookworks.decor.TablewareDrinks.unregister(methanol);
+            throw e;
+        }
+        helper.runAfterDelay(3, () -> {
+            check(helper, helper.getBlockState(at).getValue(drink.get(0)) == liquid, "while the drink is served it stays: " + helper.getBlockState(at));
+            dev.nookworks.decor.TablewareDrinks.unregister(methanol); // the add-on gone
+            mugs.onLoad();
+            helper.runAfterDelay(3, () -> {
+                BlockState now = helper.getBlockState(at);
+                check(helper, now.getValue(drink.get(0)) == empty && mugs.liquid(0) == null, "its liquid gone, the mug is emptied: " + now);
+                check(helper, now.getValue(drink.get(1)) == water && now.getValue(dev.nookworks.decor.TablewareBlock.COUNT) == 2,
+                        "the mug of water beside it, and both mugs, kept: " + now);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * An add-on's drink in wine glasses and mugs (2026-12-08, for the drinks add-on): a liquid with a sip registered
+     * ({@link dev.nookworks.decor.TablewareDrinks}) pours from its bottle into the vessel clicked (from its bucket into
+     * none, as water's), is taken back up with a glass bottle, is kept by name when the block is saved, shows in its
+     * bottle's colour, spoils a flower as its bottle does, and is drunk with an empty hand - the sip told who drank what,
+     * the vessel left empty. A liquid nobody registered is not poured. Methanol stands in for the add-on's drink here.
+     */
+    private static void addonDrinkInTableware(GameTestHelper helper) {
+        var methanol = dev.nookworks.oil.OilFluids.METHANOL.get();
+        List<String> drunk = new java.util.ArrayList<>();
+        dev.nookworks.decor.TablewareDrinks.register(methanol, (who, liquid, vessels) -> {
+            drunk.add(who.getName().getString() + ":" + BuiltInRegistries.FLUID.getKey(liquid).getPath());
+            return true;
+        });
+        try {
+            ServerLevel level = helper.getLevel();
+            @SuppressWarnings("removal")
+            ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+            Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+            player.snapTo(near.x, near.y, near.z);
+            BlockPos table = new BlockPos(2, 1, 2);
+            BlockPos at = table.above();
+            helper.setBlock(table, Blocks.STONE);
+            helper.setBlock(at, ModBlocks.MUG.get().defaultBlockState().setValue(dev.nookworks.decor.TablewareBlock.COUNT, 3));
+            var drink = dev.nookworks.decor.TablewareBlock.DRINK;
+            var liquid = dev.nookworks.decor.TablewareBlock.Drink.LIQUID;
+            var empty = dev.nookworks.decor.TablewareBlock.Drink.EMPTY;
+            BlockPos abs = helper.absolutePos(at);
+            var mugs = (dev.nookworks.decor.TablewareBlockEntity) level.getBlockEntity(abs);
+
+            useOnVessel(helper, player, at, 1, new ItemStack(ModOil.METHANOL.get()));
+            check(helper, helper.getBlockState(at).getValue(drink.get(1)) == liquid && helper.getBlockState(at).getValue(drink.get(0)) == empty
+                    && mugs.liquid(1) == methanol && player.getMainHandItem().is(Items.GLASS_BOTTLE),
+                    "a bottle of the drink fills the mug clicked, left empty: " + helper.getBlockState(at));
+            check(helper, dev.nookworks.decor.TablewareBlock.liquid(level, abs, 1) == methanol
+                    && dev.nookworks.decor.TablewareBlock.liquid(level, abs, 0) == null, "and the mug is read as holding it");
+            check(helper, mugs.water(1) == dev.nookworks.decor.Vases.of(new ItemStack(ModOil.METHANOL.get())), "a flower in it does as in its bottle: " + mugs.water(1));
+            check(helper, dev.nookworks.decor.TablewareDrinks.color(methanol) == BottleLook.liquid(new ItemStack(ModOil.METHANOL.get())),
+                    "it shows in its bottle's colour");
+            var saved = mugs.saveWithoutMetadata(level.registryAccess());
+            check(helper, saved.getString("liquid_1").orElse("").equals("nookworks:methanol") && saved.getString("liquid_0").isEmpty(),
+                    "it is saved by name, where it is: " + saved);
+            useOnVessel(helper, player, at, 1, new ItemStack(Items.GLASS_BOTTLE));
+            check(helper, helper.getBlockState(at).getValue(drink.get(1)) == empty && mugs.liquid(1) == null
+                    && player.getMainHandItem().is(ModOil.METHANOL.get()), "a glass bottle takes it back up as its bottle");
+            useOnVessel(helper, player, at, 0, new ItemStack(ModOil.METHANOL_BUCKET.get()));
+            check(helper, helper.getBlockState(at).getValue(drink.get(0)) == empty && player.getMainHandItem().is(ModOil.METHANOL_BUCKET.get()),
+                    "its bucket pours into no mug, as water's does not");
+            useOnVessel(helper, player, at, 2, new ItemStack(ModOil.METHANOL.get()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            double[] spot = dev.nookworks.decor.TablewareBlock.spots(helper.getBlockState(at))[2];
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(new Vec3(abs.getX() + spot[0] / 16, abs.getY() + 0.15, abs.getZ() + spot[1] / 16), Direction.NORTH, abs, false));
+            check(helper, drunk.size() == 1 && drunk.getFirst().endsWith(":methanol") && helper.getBlockState(at).getValue(drink.get(2)) == empty
+                    && mugs.liquid(2) == null, "an empty hand drinks it, the sip told, the mug left empty: " + drunk);
+
+            dev.nookworks.decor.TablewareDrinks.unregister(methanol);
+            ItemStack vinegar = new ItemStack(ModOil.WOOD_VINEGAR.get());
+            useOnVessel(helper, player, at, 2, vinegar);
+            check(helper, helper.getBlockState(at).getValue(drink.get(2)) == empty, "a liquid nobody serves is not poured");
+            useOnVessel(helper, player, at, 2, new ItemStack(ModOil.METHANOL.get()));
+            check(helper, helper.getBlockState(at).getValue(drink.get(2)) == empty, "nor one whose sip was taken away");
+        } finally {
+            dev.nookworks.decor.TablewareDrinks.unregister(methanol);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A glass taken up with its drink (the drinks add-on, 2026-12-08: 「NWのトレイに乗せたり」): sneaking, an empty hand
+     * takes up the glass clicked with what it holds, into the inventory, the last one set down taking its place with its
+     * drink; set down again it holds it still; it goes on a Wooden Tray with it; an empty one comes up empty; the last one
+     * taken, the block goes. Methanol stands in for the add-on's drink.
+     */
+    private static void vesselTakenUpWithItsDrink(GameTestHelper helper) {
+        var methanol = dev.nookworks.oil.OilFluids.METHANOL.get();
+        dev.nookworks.decor.TablewareDrinks.register(methanol, (who, liquid, vessels) -> true);
+        try {
+            ServerLevel level = helper.getLevel();
+            @SuppressWarnings("removal")
+            ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+            Vec3 near = helper.absoluteVec(new Vec3(2.5, 2, 4.5));
+            player.snapTo(near.x, near.y, near.z);
+            BlockPos table = new BlockPos(2, 1, 2);
+            BlockPos at = table.above();
+            helper.setBlock(table, Blocks.STONE);
+            helper.setBlock(at, ModBlocks.WINE_GLASS.get().defaultBlockState().setValue(dev.nookworks.decor.TablewareBlock.COUNT, 3));
+            var drink = dev.nookworks.decor.TablewareBlock.DRINK;
+            var count = dev.nookworks.decor.TablewareBlock.COUNT;
+            var liquid = dev.nookworks.decor.TablewareBlock.Drink.LIQUID;
+            var water = dev.nookworks.decor.TablewareBlock.Drink.WATER;
+            var empty = dev.nookworks.decor.TablewareBlock.Drink.EMPTY;
+            BlockPos abs = helper.absolutePos(at);
+            useOnVessel(helper, player, at, 0, PotionContents.createItemStack(Items.POTION, Potions.WATER));
+            useOnVessel(helper, player, at, 2, new ItemStack(ModOil.METHANOL.get()));
+            player.getInventory().clearContent();
+            java.util.function.Function<net.minecraft.world.level.material.Fluid, Integer> carried = fluid -> {
+                int n = 0;
+                for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+                    var poured = stack.get(ModDataComponents.POURED.get());
+                    if (stack.is(ModBlocks.WINE_GLASS.get().asItem())
+                            && (fluid == null ? poured == null : poured != null && poured.value() == fluid)) {
+                        n += stack.getCount();
+                    }
+                }
+                return n;
+            };
+
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD)); // as everyone has: it made the click skip the block (r28)
+            useOnVessel(helper, player, at, 0, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            BlockState left = helper.getBlockState(at);
+            check(helper, carried.apply(net.minecraft.world.level.material.Fluids.WATER) == 1 && player.getMainHandItem().isEmpty(),
+                    "sneaking, an empty hand takes the glass of water up with its water, the hand kept empty: " + player.getInventory().getNonEquipmentItems());
+            check(helper, left.getValue(count) == 2 && left.getValue(drink.get(0)) == liquid && left.getValue(drink.get(1)) == empty
+                    && dev.nookworks.decor.TablewareBlock.liquid(level, abs, 0) == methanol,
+                    "the last one set down takes its place with its drink: " + left);
+
+            player.setShiftKeyDown(false);
+            ItemStack glass = ItemStack.EMPTY;
+            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+                if (stack.has(ModDataComponents.POURED.get())) {
+                    glass = stack.copy();
+                    stack.setCount(0);
+                }
+            }
+            useOnVessel(helper, player, at, 0, glass);
+            BlockState back = helper.getBlockState(at);
+            check(helper, back.getValue(count) == 3 && back.getValue(drink.get(2)) == water && player.getMainHandItem().isEmpty(),
+                    "set down again beside the others, it holds its water still: " + back);
+
+            player.setShiftKeyDown(true);
+            useOnVessel(helper, player, at, 0, ItemStack.EMPTY);
+            check(helper, carried.apply(methanol) == 1, "the glass of the drink comes up with the drink in it");
+            BlockPos trayAt = new BlockPos(4, 2, 2);
+            helper.setBlock(trayAt.below(), Blocks.OAK_PLANKS);
+            helper.setBlock(trayAt, dev.nookworks.registry.ModKitchen.WOODEN_TRAY.get());
+            var tray = helper.getBlockEntity(trayAt, dev.nookworks.cooking.TrayBlockEntity.class);
+            ItemStack served = ItemStack.EMPTY;
+            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+                if (stack.has(ModDataComponents.POURED.get())) {
+                    served = stack;
+                }
+            }
+            player.setShiftKeyDown(false);
+            BlockHitResult onTray = new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(trayAt)), Direction.UP, helper.absolutePos(trayAt), false);
+            check(helper, helper.getBlockState(trayAt).useItemOn(served, level, player, InteractionHand.MAIN_HAND, onTray).consumesAction()
+                    && tray.items().stream().anyMatch(stack -> stack.is(ModBlocks.WINE_GLASS.get().asItem())
+                            && stack.get(ModDataComponents.POURED.get()) != null && stack.get(ModDataComponents.POURED.get()).value() == methanol),
+                    "it goes on a Wooden Tray with its drink: " + tray.items());
+
+            player.getInventory().clearContent();
+            player.setShiftKeyDown(true);
+            BlockState two = helper.getBlockState(at);
+            int bare = two.getValue(drink.get(0)) == empty ? 0 : 1;
+            useOnVessel(helper, player, at, bare, ItemStack.EMPTY);
+            check(helper, carried.apply(null) == 1 && helper.getBlockState(at).getValue(count) == 1,
+                    "an empty one comes up empty: " + player.getInventory().getNonEquipmentItems());
+            useOnVessel(helper, player, at, 0, ItemStack.EMPTY);
+            check(helper, carried.apply(net.minecraft.world.level.material.Fluids.WATER) == 1 && helper.getBlockState(at).isAir(),
+                    "the last one taken, the block goes: " + helper.getBlockState(at));
+        } finally {
+            dev.nookworks.decor.TablewareDrinks.unregister(methanol);
+        }
         helper.succeed();
     }
 
@@ -1312,6 +1541,34 @@ final class DecorTests {
                     .mapToInt(item -> item.getItem().getCount()).sum();
             check(helper, dropped == 1, "one mirror drops: " + dropped);
         });
+    }
+
+    /**
+     * Under a shader pack a mirror's picture is drawn a little before its glass. Brought there along the lines to the
+     * eye ({@link MirrorSight#nearer}), each corner is seen where the glass's own is, from wherever one stands; moved
+     * straight out it was beside it, over the frame, and a thin line showed down the glass's edge (2026-12-15).
+     */
+    private static void standingMirrorNearer(GameTestHelper helper) {
+        double from = MirrorSight.GLASS_OUT + 0.002;
+        double to = MirrorSight.GLASS_OUT + 0.016;
+        for (org.joml.Vector3f eye : List.of(new org.joml.Vector3f(0, 1.6F, 2), new org.joml.Vector3f(1.6F, 1.6F, 0.4F),
+                new org.joml.Vector3f(-0.9F, 2.6F, 0.2F), new org.joml.Vector3f(6, 0.4F, 20))) {
+            org.joml.Matrix4f nearer = MirrorSight.nearer(eye, eye.z, from, to);
+            for (float x : new float[] {-0.3125F, 0.3125F}) {
+                for (float y : new float[] {0.1875F, 1.8125F}) {
+                    org.joml.Vector3f corner = new org.joml.Vector3f(x, y, (float) from); // the glass looks +z, the eye before it
+                    org.joml.Vector3f moved = nearer.transformPosition(corner, new org.joml.Vector3f());
+                    check(helper, Math.abs(moved.z - to) < 1.0E-5, "as far out as asked: " + moved.z + " from " + eye);
+                    float apart = corner.sub(eye, new org.joml.Vector3f()).angle(moved.sub(eye, new org.joml.Vector3f()));
+                    check(helper, apart < 1.0E-3, "seen where the glass's corner is: " + apart + " off from " + eye);
+                }
+            }
+        }
+        // an eye nearer than the picture is to be: brought as near as can be, not through the eye
+        org.joml.Vector3f close = new org.joml.Vector3f(0, 1, (float) (from + 0.005));
+        float z = MirrorSight.nearer(close, close.z, from, to).transformPosition(new org.joml.Vector3f(0, 1, (float) from)).z;
+        check(helper, z > from && z < close.z, "between the glass and the eye: " + z);
+        helper.succeed();
     }
 
     /**

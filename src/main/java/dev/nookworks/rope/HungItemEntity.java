@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import org.jspecify.annotations.Nullable;
@@ -13,12 +14,15 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.block.RopeBlock;
 import dev.nookworks.decor.Lanterns;
 import dev.nookworks.feature.StructureTurns;
+import dev.nookworks.machine.MachineTuning;
+import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModRope;
 import net.minecraft.core.BlockPos;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -82,7 +86,7 @@ import dev.nookworks.Clamp;
  * An empty hand takes it down (sneaking, it puts a lit lantern out; flint and steel lights it again); a hit knocks it
  * off. It falls when what it hangs from goes.
  */
-public class HungItemEntity extends Entity {
+public class HungItemEntity extends Entity implements Readout {
     /** What may be hung up besides a Filament Bulb. */
     public static final TagKey<Item> HANGS = TagKey.create(Registries.ITEM, Nookworks.id("hangs_from_rope"));
     /**
@@ -688,6 +692,23 @@ public class HungItemEntity extends Entity {
         if (this.dried >= drying.get().ticks()) {
             this.dried = 0;
             this.setItem(new ItemStack(drying.get().result()));
+        }
+    }
+
+    /** It goes by the name of what hangs: "Hung Item" told a player looking at their fish nothing (a first hour played, 2026-12-14). */
+    @Override
+    protected Component getTypeName() {
+        ItemStack item = this.item();
+        return item.isEmpty() ? super.getTypeName() : item.getHoverName();
+    }
+
+    /** How dry it is, if it dries, and that it is out of the sun while it does not: nothing to be seen on the thing itself. */
+    @Override
+    public void readout(Consumer<Component> lines) {
+        Drying drying = this.item().typeHolder().getData(Drying.MAP);
+        if (drying != null && this.level() instanceof ServerLevel level) {
+            lines.accept(Component.translatable(this.inTheSun(level) ? "nookworks.hung.drying" : "nookworks.hung.no_sun",
+                    MachineTuning.percent(this.dried, drying.ticks())));
         }
     }
 

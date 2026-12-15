@@ -112,11 +112,17 @@ public class DaemonPanelBlock extends HorizontalDirectionalBlock {
                         : Component.translatable("message.nookworks.destination_panel.leads_home", DaemonDestinations.name(home.dimension())));
             } else {
                 List<ResourceKey<Level>> choices = DaemonDestinations.choices(serverPlayer, server.dimension());
-                serverPlayer.openMenu(new DataMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos),
+                serverPlayer.openMenu(new DataMenuProvider((id, inventory, p) -> new DaemonPanelMenu(id, choices, pos, serverPlayer.level()),
                         this.getName(), buf -> DaemonPanelMenu.write(buf, choices)));
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Whether the door beside {@code panel} stands where its wall is not whole: full blocks all round its doorway are what makes it a gate. */
+    static boolean gap(ServerLevel level, BlockPos panel) {
+        BlockPos door = door(level, panel);
+        return door != null && !DaemonDoorBlock.framed(level, door, level.getBlockState(door).getValue(DaemonDoorBlock.FACING));
     }
 
     /** The Dock-a-Daemon Door this panel is beside (its lower half), the nearest if more stand near; or null. */

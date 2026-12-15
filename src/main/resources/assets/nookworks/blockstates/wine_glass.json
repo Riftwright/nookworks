@@ -21,6 +21,16 @@
     },
     {
       "when": {
+        "facing": "north",
+        "count": "1",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_1_0"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "count": "1"
       },
@@ -37,6 +47,17 @@
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_1_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "1",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_1_0",
         "y": 90
       }
     },
@@ -58,6 +79,17 @@
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_1_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "1",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_1_0",
         "y": 180
       }
     },
@@ -79,6 +111,17 @@
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_1_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "1",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_1_0",
         "y": 270
       }
     },
@@ -105,6 +148,16 @@
       "when": {
         "facing": "north",
         "count": "2",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "2",
         "drink_1": "water"
       },
       "apply": {
@@ -113,6 +166,16 @@
     },
     {
       "when": {
+        "facing": "north",
+        "count": "2",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_1"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "count": "2"
       },
@@ -136,10 +199,32 @@
       "when": {
         "facing": "east",
         "count": "2",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "2",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_2_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "2",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_1",
         "y": 90
       }
     },
@@ -168,10 +253,32 @@
       "when": {
         "facing": "south",
         "count": "2",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "2",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "2",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_1",
         "y": 180
       }
     },
@@ -200,10 +307,32 @@
       "when": {
         "facing": "west",
         "count": "2",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "2",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_2_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "2",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_2_1",
         "y": 270
       }
     },
@@ -230,10 +359,30 @@
       "when": {
         "facing": "north",
         "count": "3",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_3_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "3",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_1"
       }
     },
     {
@@ -248,6 +397,16 @@
     },
     {
       "when": {
+        "facing": "north",
+        "count": "3",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_2"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "count": "3"
       },
@@ -271,6 +430,17 @@
       "when": {
         "facing": "east",
         "count": "3",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
         "drink_1": "water"
       },
       "apply": {
@@ -282,10 +452,32 @@
       "when": {
         "facing": "east",
         "count": "3",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
         "drink_2": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_3_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "3",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_2",
         "y": 90
       }
     },
@@ -314,6 +506,17 @@
       "when": {
         "facing": "south",
         "count": "3",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
         "drink_1": "water"
       },
       "apply": {
@@ -325,10 +528,32 @@
       "when": {
         "facing": "south",
         "count": "3",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
         "drink_2": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_3_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "3",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_2",
         "y": 180
       }
     },
@@ -357,6 +582,17 @@
       "when": {
         "facing": "west",
         "count": "3",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
         "drink_1": "water"
       },
       "apply": {
@@ -368,10 +604,32 @@
       "when": {
         "facing": "west",
         "count": "3",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
         "drink_2": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_3_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "3",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_3_2",
         "y": 270
       }
     },
@@ -398,10 +656,30 @@
       "when": {
         "facing": "north",
         "count": "4",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_1"
       }
     },
     {
@@ -418,6 +696,16 @@
       "when": {
         "facing": "north",
         "count": "4",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "count": "4",
         "drink_3": "water"
       },
       "apply": {
@@ -426,6 +714,16 @@
     },
     {
       "when": {
+        "facing": "north",
+        "count": "4",
+        "drink_3": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_3"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "count": "4"
       },
@@ -449,10 +747,32 @@
       "when": {
         "facing": "east",
         "count": "4",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_1",
         "y": 90
       }
     },
@@ -471,10 +791,32 @@
       "when": {
         "facing": "east",
         "count": "4",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
         "drink_3": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "count": "4",
+        "drink_3": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_3",
         "y": 90
       }
     },
@@ -503,10 +845,32 @@
       "when": {
         "facing": "south",
         "count": "4",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_1",
         "y": 180
       }
     },
@@ -525,10 +889,32 @@
       "when": {
         "facing": "south",
         "count": "4",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
         "drink_3": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "count": "4",
+        "drink_3": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_3",
         "y": 180
       }
     },
@@ -557,10 +943,32 @@
       "when": {
         "facing": "west",
         "count": "4",
+        "drink_0": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
         "drink_1": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_1": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_1",
         "y": 270
       }
     },
@@ -579,10 +987,32 @@
       "when": {
         "facing": "west",
         "count": "4",
+        "drink_2": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
         "drink_3": "water"
       },
       "apply": {
         "model": "nookworks:block/wine_glass_water_4_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "count": "4",
+        "drink_3": "liquid"
+      },
+      "apply": {
+        "model": "nookworks:block/wine_glass_liquid_4_3",
         "y": 270
       }
     }

@@ -22,6 +22,7 @@ import dev.nookworks.registry.ModRecycling;
 import dev.nookworks.registry.ModKitchen;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.registry.ModRope;
+import dev.nookworks.registry.ModWoods;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -64,7 +65,7 @@ public class NookworksJeiPlugin implements IModPlugin {
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new CrushingCategory(gui), new RecyclingCategory(gui), new ElectrolysisCategory(gui), new SiftingCategory(gui), new SpawnEggBrewingCategory(gui),
                 new MercuryCategories.RetortCategory(gui), new MercuryCategories.AmalgamCategory(gui), new MercuryCategories.DistilCategory(gui),
-                new MercuryCategories.MudCategory(gui),
+                new MercuryCategories.BiodieselCategory(gui), new MercuryCategories.MudCategory(gui),
                 new KitchenCategories.PotCategory(gui), new KitchenCategories.PotCategory(gui, true), new KitchenCategories.PressingCategory(gui), new KitchenCategories.PicklingCategory(gui),
                 new KitchenCategories.PolishingCategory(gui), new PrintingCategory(gui),
                 new KitchenCategories.HandWorkCategory(gui, KitchenCategories.MILLING, "block.nookworks.hand_quern",
@@ -91,6 +92,15 @@ public class NookworksJeiPlugin implements IModPlugin {
     @Override
     public void registerIngredientAliases(IIngredientAliasRegistration registration) {
         EnglishSearch.register(registration);
+        // what a newcomer types for a thing that goes by another name (played from nothing, 2026-12-14): posters come out of the
+        // Printing Press and are no item of the list, "Dawnwood" is what grows from the seed, a desk is the table there is
+        registration.addAliases(ModItems.PRINTING_PRESS.get(), List.of("item.nookworks.poster", "item.nookworks.photo"));
+        registration.addAlias(ModWoods.RARE_SEED.get(), "block.nookworks.dawnwood_log");
+        registration.addAlias(ModItems.LODE_PEARL.get(), "jei.nookworks.alias.warp");
+        ModWoods.DESK_ITEMS.values().forEach(desk -> registration.addAlias(desk.get(), "jei.nookworks.alias.table"));
+        registration.addAlias(ModCrops.BROWN_RICE.get(), "block.nookworks.rice"); // the plant's own name, in the field and on Jade: 稲 found nothing
+        registration.addAlias(ModItems.STANDING_MIRROR.get(), "jei.nookworks.alias.mirror"); // 姿見 is found by neither 鏡 nor ミラー
+        registration.addAlias(ModKitchen.WOODEN_TRAY_ITEM.get(), "jei.nookworks.alias.tray");
     }
 
     @Override
@@ -103,6 +113,7 @@ public class NookworksJeiPlugin implements IModPlugin {
         registration.addRecipes(MercuryCategories.RETORTING, at(ModItems.RETORT.get(), MercuryCategories.retortRecipes()));
         registration.addRecipes(MercuryCategories.AMALGAMATION, at(ModItems.STIRRING_TANK.get(), MercuryCategories.amalgamRecipes()));
         registration.addRecipes(MercuryCategories.DISTILLATION, at(ModItems.DISTILLER.get(), MercuryCategories.distilRecipes()));
+        registration.addRecipes(MercuryCategories.BIODIESEL, at(ModItems.STIRRING_TANK.get(), MercuryCategories.biodieselRecipes()));
         registration.addRecipes(MercuryCategories.MUD, at(ModItems.STIRRING_TANK.get(), MercuryCategories.mudRecipes()));
         registration.addRecipes(KitchenCategories.POT, at(ModCooking.IRON_POT_ITEM.get(), KitchenCategories.potRecipes(false)));
         registration.addRecipes(KitchenCategories.PAN, at(ModCooking.FRYING_PAN_ITEM.get(), KitchenCategories.potRecipes(true)));
@@ -159,6 +170,7 @@ public class NookworksJeiPlugin implements IModPlugin {
         station(registration, MercuryCategories.RETORTING, ModItems.RETORT.get());
         station(registration, MercuryCategories.AMALGAMATION, ModItems.STIRRING_TANK.get());
         station(registration, MercuryCategories.DISTILLATION, ModItems.DISTILLER.get());
+        station(registration, MercuryCategories.BIODIESEL, ModItems.STIRRING_TANK.get());
         station(registration, MercuryCategories.MUD, ModItems.STIRRING_TANK.get());
         station(registration, KitchenCategories.POT, ModCooking.IRON_POT_ITEM.get());
         station(registration, KitchenCategories.PAN, ModCooking.FRYING_PAN_ITEM.get());
@@ -223,7 +235,7 @@ public class NookworksJeiPlugin implements IModPlugin {
             case CRUSHER -> new Pages(ModItems.CRUSHER.get(), List.of(CrushingCategory.TYPE));
             case SIFTER -> new Pages(ModItems.SIFTER.get(), List.of(SiftingCategory.TYPE));
             case RETORT -> new Pages(ModItems.RETORT.get(), List.of(MercuryCategories.RETORTING));
-            case STIRRING_TANK -> new Pages(ModItems.STIRRING_TANK.get(), List.of(MercuryCategories.AMALGAMATION, MercuryCategories.MUD));
+            case STIRRING_TANK -> new Pages(ModItems.STIRRING_TANK.get(), List.of(MercuryCategories.AMALGAMATION, MercuryCategories.BIODIESEL, MercuryCategories.MUD));
             case DISTILLER -> new Pages(ModItems.DISTILLER.get(), List.of(MercuryCategories.DISTILLATION));
             case ELECTRIC_FURNACE -> new Pages(ModItems.ELECTRIC_FURNACE.get(), List.of(RecipeTypes.SMELTING));
             case ELECTROLYTIC_CELL -> new Pages(ModItems.ELECTROLYTIC_CELL.get(), List.of(ElectrolysisCategory.TYPE));

@@ -1,7 +1,9 @@
 package dev.nookworks.gametest;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipFile;
+import javax.imageio.ImageIO;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -205,6 +208,56 @@ public final class AssetAudit {
             this.fitsItsSlot(model, "item " + item.getPath());
             this.heldAsItShouldBe(model, "item " + item.getPath());
         }
+        this.layersShownAlike(json, "item " + item.getPath());
+    }
+
+    /**
+     * Every model of a composite is shown with its first's transforms: the game draws each with its own, so a layer
+     * without them is drawn elsewhere and at another size (a Wine Glass taken up with its wine showed the wine as a block
+     * in its stem under the empty bowl: the Nook Drink review, 2026-12-08, N-1). tools/gen_item_displays.py copies them.
+     */
+    void layersShownAlike(@Nullable JsonElement element, String usedBy) {
+        if (element == null || !(element.isJsonObject() || element.isJsonArray())) {
+            return;
+        }
+        if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(child -> this.layersShownAlike(child, usedBy));
+            return;
+        }
+        JsonObject node = element.getAsJsonObject();
+        if (node.has("type") && node.get("type").getAsString().replace("minecraft:", "").equals("composite") && node.has("models")) {
+            List<String> refs = new ArrayList<>();
+            for (JsonElement model : node.getAsJsonArray("models")) {
+                if (model.isJsonObject() && model.getAsJsonObject().has("model")
+                        && model.getAsJsonObject().get("type").getAsString().replace("minecraft:", "").equals("model")) {
+                    refs.add(model.getAsJsonObject().get("model").getAsString());
+                }
+            }
+            for (int i = 1; i < refs.size(); i++) {
+                if (!Objects.equals(this.displayOf(refs.get(0)), this.displayOf(refs.get(i)))) {
+                    problems.add(usedBy + ": " + refs.get(i) + " is drawn over " + refs.get(0) + " with other transforms "
+                            + "(run tools/gen_item_displays.py)");
+                }
+            }
+        }
+        node.entrySet().forEach(entry -> this.layersShownAlike(entry.getValue(), usedBy));
+    }
+
+    /** The display transforms a model is drawn with: its own, else its nearest parent's; null for vanilla's defaults. */
+    private @Nullable JsonObject displayOf(String modelId) {
+        String current = modelId;
+        Set<String> seen = new HashSet<>();
+        while (current != null && !isBuiltin(current) && seen.add(current)) {
+            JsonObject json = asset(modelPath(current));
+            if (json == null) {
+                return null;
+            }
+            if (json.has("display")) {
+                return json.getAsJsonObject("display");
+            }
+            current = json.has("parent") ? json.get("parent").getAsString() : null;
+        }
+        return null;
     }
 
     /**
@@ -436,8 +489,9 @@ public final class AssetAudit {
                 continue;
             }
             String png = "assets/" + id.getNamespace() + "/textures/" + id.getPath() + ".png";
-            if (!has(png)) {
-                problems.add(usedBy + " -> " + modelId + ": texture " + texture + " does not exist (" + png + ")");
+            String recolour = has(png) ? null : recolourFault(id);
+            if (recolour != null) {
+                problems.add(usedBy + " -> " + modelId + ": texture " + texture + " does not exist (" + png + ")" + recolour);
             }
         }
     }
@@ -664,6 +718,70 @@ public final class AssetAudit {
     }
 
     /** Is there a resource at this path, in our jar or in the game's? */
+    /**
+     * What is wrong with a texture no file holds, as one an atlas of ours makes when the game loads: another picture with
+     * its colours changed (the Velarium horse and nautilus armour's icons, off vanilla's diamond ones). Null when it is
+     * whole. Every colour of that picture must be named in the palette: one that is not, as after vanilla redraws it,
+     * would stay as it was, a patch of diamond in the violet.
+     */
+    private static @Nullable String recolourFault(Identifier id) {
+        try {
+            for (var atlases = AssetAudit.class.getClassLoader().getResources("assets/minecraft/atlases/items.json"); atlases.hasMoreElements();) {
+                try (InputStream in = atlases.nextElement().openStream()) {
+                    for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("sources")) {
+                        JsonObject source = e.getAsJsonObject();
+                        if (!source.get("type").getAsString().equals("minecraft:paletted_permutations")) {
+                            continue;
+                        }
+                        for (JsonElement texture : source.getAsJsonArray("textures")) {
+                            for (var palette : source.getAsJsonObject("permutations").entrySet()) {
+                                if (id.equals(Identifier.parse(texture.getAsString() + "_" + palette.getKey()))) {
+                                    return paletteFault(texture.getAsString(), source.get("palette_key").getAsString(), palette.getValue().getAsString());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            return ": " + e;
+        }
+        return ", and no atlas makes it";
+    }
+
+    private static @Nullable String paletteFault(String texture, String key, String palette) throws IOException {
+        var pictures = new ArrayList<BufferedImage>();
+        for (String each : List.of(texture, key, palette)) {
+            Identifier id = Identifier.parse(each);
+            // 26.3 keeps palettes in a folder of their own, left out of their ids (Palette.ID_CONVERTER)
+            String folder = each.equals(texture) ? "/textures/" : "/textures/palettes/";
+            try (InputStream in = open("assets/" + id.getNamespace() + folder + id.getPath() + ".png")) {
+                if (in == null) {
+                    return ": its atlas names " + each + ", which is not there";
+                }
+                pictures.add(ImageIO.read(in));
+            }
+        }
+        BufferedImage from = pictures.get(1);
+        if (from.getWidth() != pictures.get(2).getWidth() || from.getHeight() != pictures.get(2).getHeight()) {
+            return ": " + key + " and " + palette + " differ in size";
+        }
+        var named = new HashSet<Integer>();
+        for (int x = 0; x < from.getWidth(); x++) {
+            named.add(from.getRGB(x, 0));
+        }
+        BufferedImage base = pictures.getFirst();
+        for (int y = 0; y < base.getHeight(); y++) {
+            for (int x = 0; x < base.getWidth(); x++) {
+                int colour = base.getRGB(x, y);
+                if (colour >>> 24 != 0 && !named.contains(colour | 0xFF000000)) {
+                    return ": " + texture + " has a colour " + key + " does not name, " + Integer.toHexString(colour);
+                }
+            }
+        }
+        return null;
+    }
+
     private static boolean has(String path) {
         if (AssetAudit.class.getResource("/" + path) != null) {
             return true;

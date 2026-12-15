@@ -11,6 +11,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import dev.nookworks.block.MotorBlock;
+import dev.nookworks.cooking.HandQuernBlock;
 import dev.nookworks.drive.DriveNetwork;
 import dev.nookworks.drive.DriveWheelBlockEntity;
 import dev.nookworks.feature.DrawRights;
@@ -274,7 +275,9 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
         this.status = !allowed ? MachineStatus.STOPPED
                 : affordable > 0 ? MachineStatus.RUNNING
                 : !spins || !wanting.isEmpty() ? MachineStatus.NO_POWER
-                : another ? MachineStatus.ANOTHER_MOTOR : MachineStatus.IDLING;
+                : another ? MachineStatus.ANOTHER_MOTOR
+                : level.isLoaded(target) && !MotorBlock.drives(level, target, level.getBlockState(target), facing) ? MachineStatus.NOTHING_ON_SHAFT
+                : MachineStatus.IDLING;
         // its coil lit a moment after it last turned: short of power it turns every other tick, and would blink
         boolean lit = this.showsLit(spins);
         if (state.getValue(MotorBlock.POWERED) != lit) {
@@ -342,13 +345,21 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
 
     @Override
     public Component status() {
-        return Component.translatable("nookworks.machine.motor", this.energyText(), Component.translatable(this.status.translationKey()));
+        return Component.translatable("nookworks.machine.motor", this.energyText(), this.doing());
+    }
+
+    /** Its state in words; with a Hand Quern before a shaft that lies flat, why that stands still (played from nothing, 2026-12-14). */
+    private Component doing() {
+        Direction shaft = this.getBlockState().getValue(MotorBlock.FACING);
+        return this.status == MachineStatus.NOTHING_ON_SHAFT && shaft.getAxis().isHorizontal() && this.level != null
+                && this.level.getBlockState(this.worldPosition.relative(shaft)).getBlock() instanceof HandQuernBlock
+                ? Component.translatable("nookworks.motor.quern_from_side") : Component.translatable(this.status.translationKey());
     }
 
     /** To Jade, only what it is doing: its power Jade shows itself. */
     @Override
     public void jade(java.util.function.Consumer<Component> lines) {
-        lines.accept(Component.translatable(this.status.translationKey()));
+        lines.accept(this.doing());
     }
 
     @Override

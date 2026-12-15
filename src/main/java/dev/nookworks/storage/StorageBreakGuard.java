@@ -1,6 +1,7 @@
 package dev.nookworks.storage;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.feature.HitReach;
 import dev.nookworks.feature.Permission;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -51,7 +52,8 @@ public final class StorageBreakGuard {
 
     @SubscribeEvent
     static void onStartHitting(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getLevel().isClientSide() || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) {
+        if (event.getLevel().isClientSide() || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START
+                || !HitReach.holds(event)) {
             return;
         }
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof StorageBlockEntity storage) {

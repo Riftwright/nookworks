@@ -363,6 +363,18 @@ def dial():
     return img
 
 
+def glow():
+    """textures/gui/glow.png: a soft round light, white, 64x64 (tinted where it is drawn): the settings screen's bulbs."""
+    size = 64
+    img = Image.new("RGBA", (size, size), CLEAR)
+    for y in range(size):
+        for x in range(size):
+            r = (((x + 0.5) / size * 2 - 1) ** 2 + ((y + 0.5) / size * 2 - 1) ** 2) ** 0.5
+            if r < 1:
+                img.putpixel((x, y), (255, 255, 255, round(255 * (1 - r) ** 2.2)))
+    return img
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     steel().save(OUT / "steel.png")
@@ -371,6 +383,7 @@ def main():
     sort_directions().save(OUT / "sort_directions.png")
     tab_icons().save(OUT / "tabs.png")
     dial().save(OUT / "dial.png")
+    glow().save(OUT / "glow.png")
     print("wrote the machine screens' steel, gauge icons, tab icons and timer dial, and the barrel's sort order and direction icons")
 
 

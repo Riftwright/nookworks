@@ -71,6 +71,7 @@ import net.minecraft.world.phys.Vec3;
 final class FeatureTests {
     static void register() {
         NookworksGameTests.test("oil_lamp_burns_its_oil_down_and_goes_out", FeatureTests::oilLampBurnsDown);
+        NookworksGameTests.test("oil_lamp_dry_sets_no_fire_beside_it", FeatureTests::dryOilLampSetsNoFire);
         NookworksGameTests.test("flour_coats_what_is_fried", FeatureTests::flourCoatsWhatIsFried);
         NookworksGameTests.test("wood_vinegar_keeps_rabbits_off_a_field", FeatureTests::woodVinegarKeepsRabbitsOff);
         NookworksGameTests.test("archaeology_gives_nothing_of_ours", FeatureTests::archaeologyGivesNothingOfOurs);
@@ -536,6 +537,37 @@ final class FeatureTests {
 
     private static BlockHitResult hitTop(GameTestHelper helper, BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP, helper.absolutePos(pos), false);
+    }
+
+    /**
+     * Flint and steel on a dry dish's side: told there is no oil, and no fire set on the square beside it (it was, on the
+     * wooden table, 2026-12-14); with oil in, the same click lights the dish.
+     */
+    private static void dryOilLampSetsNoFire(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2, 2, 2);
+        for (BlockPos floor : BlockPos.betweenClosed(1, 1, 1, 3, 1, 3)) {
+            helper.setBlock(floor, Blocks.OAK_PLANKS);
+        }
+        helper.setBlock(pos, ModBlocks.OIL_LAMP.get());
+        java.util.List<net.minecraft.network.chat.Component> said = new java.util.ArrayList<>();
+        var player = MockPlayers.hearing(helper, GameType.SURVIVAL, said);
+        Vec3 near = helper.absoluteVec(new Vec3(4.5, 2, 2.5));
+        player.snapTo(near.x, near.y, near.z);
+        Runnable light = () -> {
+            ItemStack flint = new ItemStack(Items.FLINT_AND_STEEL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, flint);
+            BlockPos at = helper.absolutePos(pos);
+            player.gameMode.useItemOn(player, helper.getLevel(), flint, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(at).add(0.25, -0.4, 0), Direction.EAST, at, false));
+        };
+        light.run();
+        check(helper, helper.getBlockState(pos.east()).isAir(), "no fire beside a dry dish: " + helper.getBlockState(pos.east()));
+        check(helper, said.size() == 1 && !helper.getBlockState(pos).getValue(OilLampBlock.LIT), "it says there is no oil, once: " + said);
+        helper.setBlock(pos, helper.getBlockState(pos).setValue(OilLampBlock.OIL, OilLampBlock.BOTTLE));
+        light.run();
+        check(helper, helper.getBlockState(pos).getValue(OilLampBlock.LIT) && helper.getBlockState(pos.east()).isAir() && said.size() == 1,
+                "with oil in, the same click lights it");
+        helper.succeed();
     }
 
     /**

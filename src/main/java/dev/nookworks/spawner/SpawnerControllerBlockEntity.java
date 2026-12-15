@@ -36,7 +36,7 @@ import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
  * its own the moment the generator ran dry. Its screen is lit ({@link SpawnerControllerBlock#LIT}) only while it runs:
  * on a receiver, with spawners linked, on power.
  */
-public class SpawnerControllerBlockEntity extends BlockEntity implements MenuProvider, Readout, dev.nookworks.feature.DrawRights.Owned {
+public class SpawnerControllerBlockEntity extends BlockEntity implements MenuProvider, dev.nookworks.block.entity.Named, Readout, dev.nookworks.feature.DrawRights.Owned {
     public static final int PERIOD = 10;
     /** The receiver's buffer, which the controller draws on. */
     public static final int CAPACITY = SpawnerLinkReceiverBlockEntity.CAPACITY;
@@ -270,7 +270,7 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return this.getName();
     }
 
     @Override

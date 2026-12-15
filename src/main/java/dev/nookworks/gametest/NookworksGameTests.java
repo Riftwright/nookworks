@@ -86,6 +86,7 @@ public final class NookworksGameTests {
         FeatureTests.register();
         PlayTests.register();
         ClickTests.register();
+        HookTests.register();
         ReviewThreeTests.register();
         ReviewFourTests.register();
         CompatTests.register();
@@ -169,6 +170,7 @@ public final class NookworksGameTests {
         R15LateAuditTests.register();
         R15PlaythroughTests.register();
         WarpOwnerTests.register();
+        TrustTests.register();
         R16FixTests.register();
         R16FixcheckTests.register();
         StructureCopyTests.register();
@@ -201,6 +203,7 @@ public final class NookworksGameTests {
         B4HuntTests.register();
         B6HuntTests.register();
         H1TwoBlockTests.register();
+        MachineNameTests.register();
         PerfTests.register(); // benchmarks: run only when -PonlyTests names them (perf_)
         B7ClientTests.register();
         CarpetUnderlayTests.register();

@@ -70,6 +70,7 @@ final class RecyclingTests {
 
     static void register() {
         test("compressor_packs_nine_into_one", RecyclingTests::compressorPacksNine);
+        test("scrap_is_waxed_at_the_crafting_table", RecyclingTests::waxedAtTheTable);
         test("compressor_waits_for_nine", 400, RecyclingTests::compressorWaitsForNine);
         test("compressor_takes_other_kinds_beside_a_few_waiting", 400, RecyclingTests::compressorFourKinds);
         test("recycler_takes_nookworks_metal_things", RecyclingTests::recyclerTakesOurs);
@@ -101,6 +102,23 @@ final class RecyclingTests {
         var energy = machine.energy();
         energy.set((int) energy.getCapacityAsLong());
         return machine;
+    }
+
+    /** Every bale and bare sheet a honeycomb waxes in the world is waxed with one at the crafting table, as vanilla's copper. */
+    private static void waxedAtTheTable(GameTestHelper helper) {
+        int waxed = 0;
+        for (String thing : List.of("scrap_bale", "corrugated_sheet")) {
+            for (String age : List.of("", "exposed_", "weathered_", "oxidized_")) {
+                List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+                grid.set(0, new ItemStack(BuiltInRegistries.ITEM.getValue(Nookworks.id(age + thing))));
+                grid.set(4, new ItemStack(Items.HONEYCOMB));
+                ItemStack made = MercuryTests.craft(helper, grid);
+                check(helper, made.is(BuiltInRegistries.ITEM.getValue(Nookworks.id("waxed_" + age + thing))) && made.getCount() == 1, age + thing + " waxed: " + made);
+                waxed++;
+            }
+        }
+        check(helper, waxed == 8, "all eight: " + waxed);
+        helper.succeed();
     }
 
     /** Eighteen iron nuggets in: two ingots out, below. */

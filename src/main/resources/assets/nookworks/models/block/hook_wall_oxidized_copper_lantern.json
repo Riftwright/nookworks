@@ -1,0 +1,6 @@
+{
+  "parent": "nookworks:block/hook_wall_lantern",
+  "textures": {
+    "lantern": "minecraft:block/oxidized_copper_lantern"
+  }
+}

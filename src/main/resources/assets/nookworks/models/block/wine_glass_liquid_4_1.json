@@ -1,0 +1,124 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "liquid": "nookworks:block/bottle_liquid",
+    "particle": "nookworks:block/bottle_liquid"
+  },
+  "elements": [
+    {
+      "from": [
+        10.5,
+        4,
+        4.0
+      ],
+      "to": [
+        11.5,
+        6.25,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "south": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "east": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "west": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "up": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "down": {
+          "texture": "#liquid",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        4,
+        4.5
+      ],
+      "to": [
+        12.0,
+        6.25,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "south": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "east": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "west": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "up": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "down": {
+          "texture": "#liquid",
+          "tintindex": 2
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        4,
+        5.5
+      ],
+      "to": [
+        11.5,
+        6.25,
+        6.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "south": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "east": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "west": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "up": {
+          "texture": "#liquid",
+          "tintindex": 2
+        },
+        "down": {
+          "texture": "#liquid",
+          "tintindex": 2
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

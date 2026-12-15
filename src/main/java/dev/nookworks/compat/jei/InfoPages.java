@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.NookworksConfig;
+import dev.nookworks.block.StorageBlock;
 import dev.nookworks.feature.Features;
 import dev.nookworks.machine.MachineTuning;
 import dev.nookworks.registry.GlazedPots;
@@ -22,7 +23,9 @@ import dev.nookworks.registry.ModTrading;
 import dev.nookworks.registry.ModTravel;
 import dev.nookworks.registry.ModVentilation;
 import dev.nookworks.registry.ModWoods;
+import dev.nookworks.storage.StorageTier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -47,6 +50,10 @@ public final class InfoPages {
         info(page, ModItems.IRON_WORKBENCH.get(), "workbench");
         info(page, ModItems.BRASS_WORKBENCH.get(), "workbench");
         info(page, ModItems.LIQUID_EXPERIENCE_BOTTLE.get(), "liquid_experience_bottle");
+        if (on.test("liquid_experience")) {
+            // the tank and the pad ask for one, vanilla has no recipe for it, and ours was told on our bottle's page alone
+            info(page, Items.EXPERIENCE_BOTTLE, "experience_bottle");
+        }
         info(page, ModItems.ELECTROLYTIC_CELL.get(), "electrolytic_cell");
         info(page, ModItems.MERCURY_BUCKET.get(), "mercury");
         // where the whole mercury chain starts, which nothing else in the game says: the sulfur caves
@@ -83,14 +90,13 @@ public final class InfoPages {
             }
         });
         info(page, ModItems.CAUSTIC_SODA.get(), "caustic_soda");
-        info(page, ModItems.FINE_PAPER.get(), "fine_paper");
         info(page, ModItems.PRINTING_PRESS.get(), "printing_press");
         info(page, ModItems.LABEL.get(), "label");
         info(page, ModItems.EXPERIENCE_BUCKET.get(), "liquid_experience");
+        info(page, ModItems.EXPERIENCE_TANK.get(), "experience_tank"); // the block first, the liquid in it second
         info(page, ModItems.EXPERIENCE_TANK.get(), "liquid_experience");
-        info(page, ModItems.EXPERIENCE_TANK.get(), "experience_tank");
-        info(page, ModItems.EXPERIENCE_PIPE.get(), "liquid_experience");
         info(page, ModItems.EXPERIENCE_PIPE.get(), "experience_pipe");
+        info(page, ModItems.EXPERIENCE_PIPE.get(), "liquid_experience");
         info(page, ModItems.ABSORPTION_PAD.get(), "absorption_pad");
         info(page, ModItems.REPAIR_BOX.get(), "repair_box");
         info(page, ModItems.TRASH_CAN.get(), "trash_can");
@@ -121,7 +127,9 @@ public final class InfoPages {
         }
         for (Item barrel : List.of(ModItems.IRON_STORAGE.get(), ModItems.GOLD_STORAGE.get(), ModItems.DIAMOND_STORAGE.get(),
                 ModItems.NETHERITE_STORAGE.get(), ModItems.VELARIUM_STORAGE.get())) {
-            page.accept(barrel, Component.translatable("jei.nookworks.info.storage_barrel", breakLimit));
+            // an iron one opens on a barrel's 27 slots: that each holds two stacks was nowhere said (2026-12-14)
+            StorageTier tier = ((StorageBlock) ((BlockItem) barrel).getBlock()).tier;
+            page.accept(barrel, Component.translatable("jei.nookworks.info.storage_barrel", breakLimit, tier.slots, tier.slotCapacity(1)));
         }
 
         info(page, ModItems.STONE_MAKER.get(), "stone_maker");
@@ -231,14 +239,11 @@ public final class InfoPages {
         info(page, ModItems.CUT_FLOWER.get(), "cut_flower");
         info(page, ModItems.DEAD_TWIG.get(), "dead_twig");
         info(page, ModCooking.FLOUR.get(), "flour");
-        info(page, ModCooking.BREADCRUMBS.get(), "breadcrumbs");
-        info(page, ModCooking.BREADED_PORK.get(), "breaded_pork");
         info(page, ModOil.OIL_PRESS_ITEM.get(), "oil_press", on, "kitchen");
         info(page, ModOil.MOTOR_ITEM.get(), "motor");
         info(page, ModOil.DRIVE_WHEEL_ITEM.get(), "drive_wheel");
         info(page, ModOil.SUNFLOWER_SEEDS.get(), "sunflower_seeds");
         info(page, ModCrops.END_SEED.get(), "end_seed");
-        info(page, ModOil.OIL_CAKE.get(), "oil_cake");
         info(page, ModOil.OIL_CAN.get(), "oil_can");
         info(page, ModOil.SOAP.get(), "soap", on, "kitchen"); // without the pot, made in the crafting grid
         info(page, ModOil.WOOD_VINEGAR.get(), "wood_vinegar");
@@ -264,6 +269,10 @@ public final class InfoPages {
         info(page, ModItems.CHARRED_LUMP.get(), "charred_lump");
         info(page, Items.VINE, "vine");
         info(page, ModWoods.RARE_SEED.get(), "rare_seed");
+        // the log and the leaves have no recipe, and nothing on them named the seed they are grown from
+        info(page, ModWoods.DAWNWOOD_LOG.get().asItem(), "dawnwood");
+        info(page, ModWoods.DAWNWOOD_LEAVES.get().asItem(), "dawnwood");
+        info(page, ModWoods.STRIPPED_DAWNWOOD_LOG.get().asItem(), "dawnwood");
         ModWoods.SUPPORT_ITEMS.values().forEach(support -> info(page, support.get(), "support"));
         ModWoods.CHAIR_ITEMS.values().forEach(chair -> info(page, chair.get(), "chair"));
         ModWoods.STOOL_ITEMS.values().forEach(stool -> info(page, stool.get(), "stool"));

@@ -78,7 +78,7 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
     }
 
     private Component status() {
-        return this.overflow() ? Component.translatable(K + "status.overflow")
+        return this.overflow() ? Component.translatable(K + "status.overflow.short") // the one warning here: never cut off (2026-12-14)
                 : Component.translatable(K + (this.menu.held() ? "status.held" : "status.running"));
     }
 
@@ -109,8 +109,9 @@ public class NestedTimerScreen extends AbstractContainerScreen<NestedTimerMenu> 
                     mouseX, mouseY);
             return;
         }
-        if (this.statusCut && this.isHovering(7, STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(this.font, List.of(this.status()), Optional.empty(), mouseX, mouseY);
+        if ((this.statusCut || this.overflow()) && this.isHovering(7, STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
+            graphics.setTooltipForNextFrame(this.font, List.of(this.overflow() ? Component.translatable(K + "status.overflow") : this.status()),
+                    Optional.empty(), mouseX, mouseY);
             return;
         }
     }

@@ -121,6 +121,14 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("label", b -> b.persistent(BuiltInRegistries.ITEM.holderByNameCodec())
                     .networkSynchronized(ByteBufCodecs.holderRegistry(Registries.ITEM)));
 
+    /**
+     * What a Wine Glass, a Mug or an add-on's vessel taken up from a table holds: water, or an add-on's drink
+     * ({@link dev.nookworks.decor.TablewareBlock}). Set down again it holds it still; on a Wooden Tray it shows it.
+     */
+    public static final Supplier<DataComponentType<Holder<net.minecraft.world.level.material.Fluid>>> POURED =
+            COMPONENTS.registerComponentType("poured", b -> b.persistent(BuiltInRegistries.FLUID.holderByNameCodec())
+                    .networkSynchronized(ByteBufCodecs.holderRegistry(Registries.FLUID)));
+
     /** What a letter label says; see {@link dev.nookworks.label.LabelText}. */
     /** The game time a red-hot ingot came out of the fire (dev.nookworks.quench.Quenching): it cools from then. */
     public static final Supplier<DataComponentType<Long>> HEATED_AT = COMPONENTS.registerComponentType("heated_at",

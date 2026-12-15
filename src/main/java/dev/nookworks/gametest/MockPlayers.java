@@ -39,6 +39,11 @@ public final class MockPlayers {
         return join(helper, mode, said, UUID.randomUUID());
     }
 
+    /** {@link #hearing}, with each line of the game's that it is shown in the chat put into {@code chat}. */
+    public static ServerPlayer hearing(GameTestHelper helper, GameType mode, List<Component> said, List<Component> chat) {
+        return join(helper, mode, said, chat, UUID.randomUUID());
+    }
+
     /** {@link #inLevel}, as the player of {@code id} joining: one who was away, coming back (what was kept for them is given). */
     public static ServerPlayer joining(GameTestHelper helper, GameType mode, UUID id) {
         return join(helper, mode, null, id);
@@ -49,6 +54,10 @@ public final class MockPlayers {
     }
 
     private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said, UUID id) {
+        return join(helper, mode, said, null, id);
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said, @Nullable List<Component> chat, UUID id) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "test-mock-player"), false);
         ServerPlayer player = said == null ? new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation())
@@ -57,6 +66,14 @@ public final class MockPlayers {
                     public void sendOverlayMessage(Component message) {
                         said.add(message);
                         super.sendOverlayMessage(message);
+                    }
+
+                    @Override
+                    public void sendSystemMessage(Component message) {
+                        if (chat != null) {
+                            chat.add(message);
+                        }
+                        super.sendSystemMessage(message);
                     }
                 };
         Connection connection = new Connection(PacketFlow.SERVERBOUND);

@@ -292,14 +292,14 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
         return this.halves().length * TANK;
     }
 
-    /** Opens the screen on this box, or on the whole pair. */
+    /** Opens the screen on this box, or on the whole pair: under the name either half was given, as a double chest's. */
     public static void openFor(Player player, RepairBoxBlockEntity clicked) {
         RepairBoxBlockEntity[] halves = clicked.halves();
         Container slots = halves.length == 1 ? halves[0] : new CompoundContainer(halves[0], halves[1]);
         ContainerData data = dataFor(halves);
         player.openMenu(new DataMenuProvider(
                 (id, inventory, p) -> new RepairBoxMenu(id, inventory, slots, data, halves),
-                Component.translatable("block.nookworks.repair_box"), buf -> buf.writeVarInt(halves.length)));
+                halves[halves.length - 1].hasCustomName() && !halves[0].hasCustomName() ? halves[1].getName() : halves[0].getName(), buf -> buf.writeVarInt(halves.length)));
     }
 
     /**

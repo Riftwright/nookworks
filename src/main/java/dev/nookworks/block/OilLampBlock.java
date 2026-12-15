@@ -127,6 +127,14 @@ public class OilLampBlock extends Block {
             }
             return InteractionResult.SUCCESS;
         }
+        if (!state.getValue(LIT) && state.getValue(OIL) == 0 && stack.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT)) {
+            // a dry wick only chars. Said and ended here: "nothing to light" let the flint and steel set its fire beside the
+            // dish instead, on the table or against the wall (2026-12-14)
+            if (!level.isClientSide()) {
+                player.sendOverlayMessage(Component.translatable("message.nookworks.oil_lamp.dry"));
+            }
+            return Clicks.REFUSED;
+        }
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && state.getValue(LIT) && player.getAbilities().mayBuild) {
             snuff(level, pos, state);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
@@ -138,13 +146,7 @@ public class OilLampBlock extends Block {
     @Override
     public @Nullable BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility ability, boolean simulate) {
         if (ability == ItemAbilities.FIRESTARTER_LIGHT && !state.getValue(LIT)) {
-            if (state.getValue(OIL) == 0) {
-                if (!simulate && context.getPlayer() != null && !context.getLevel().isClientSide()) {
-                    context.getPlayer().sendOverlayMessage(Component.translatable("message.nookworks.oil_lamp.dry"));
-                }
-                return null; // a dry wick only chars
-            }
-            return state.setValue(LIT, true);
+            return state.getValue(OIL) == 0 ? null : state.setValue(LIT, true);
         }
         return super.getToolModifiedState(state, context, ability, simulate);
     }

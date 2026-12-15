@@ -2,6 +2,9 @@ package dev.nookworks.decor;
 
 import java.util.function.Predicate;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3fc;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -26,6 +29,23 @@ public final class MirrorSight {
     /** Where the glass's face is: the plane it reflects in, through its middle. */
     public static Vec3 glassCentre(BlockPos lower, Direction facing) {
         return Vec3.atLowerCornerOf(lower).add(0.5 + facing.getStepX() * GLASS_OUT, 1.0, 0.5 + facing.getStepZ() * GLASS_OUT);
+    }
+
+    /**
+     * Brings what is drawn on the glass nearer the eye without moving it on the screen: every point {@code from} blocks
+     * before the mirror's middle goes along its own line to {@code eye} until it is {@code to} blocks before it.
+     *
+     * <p>Under a shader pack the glass's picture is drawn a little before the glass, or the pack's depth loses it to the
+     * glass beneath. Moved straight out it slid sideways for an eye to one side, over the inside of the frame: a thin
+     * line down the glass's edge there, of what the picture holds beyond the glass (2026-12-15).
+     *
+     * @param eye where the eye is, in what the points are measured in
+     * @param eyeOut how far before the mirror's middle the eye is
+     */
+    public static Matrix4f nearer(Vector3fc eye, double eyeOut, double from, double to) {
+        // an eye all but on the glass: no nearer than a tenth of the way, never through the eye
+        float share = (float) Math.clamp((eyeOut - to) / Math.max(eyeOut - from, 1.0E-4), 0.1, 1.0);
+        return new Matrix4f().translation(eye).scale(share).translate(-eye.x(), -eye.y(), -eye.z());
     }
 
     /**

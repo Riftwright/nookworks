@@ -3,11 +3,16 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import dev.nookworks.anchor.WarpAnchorBlock;
+import dev.nookworks.anchor.WarpAnchorBlockEntity;
 import dev.nookworks.anchor.WarpAnchors;
 import dev.nookworks.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +32,31 @@ final class WarpAnchorTests {
 
     static void register() {
         test("a_warp_anchor_holds_nine_by_five_by_nine_round_it", WarpAnchorTests::holdsItsArea);
+        test("a_warp_anchor_stops_a_lode_pearl_from_far_off", WarpAnchorTests::stopsFromFarOff);
         test("a_warp_anchor_stops_endermen_pearls_and_chorus_fruit_not_elevators", WarpAnchorTests::stopsTheWarpsItShould);
+    }
+
+    /**
+     * An anchor whose land has only just come in is not on the list yet: a Lode Pearl thrown far from its lodestone went through (played
+     * from nothing, 2026-12-14). As one set down this very tick, which the list does not have either; switched off, the pearl goes home.
+     */
+    private static void stopsFromFarOff(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = MockPlayers.inLevel(helper, net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos lodestone = new BlockPos(3, 1, 3);
+        BlockPos anchor = lodestone.offset(3, 1, 2);
+        helper.setBlock(lodestone, net.minecraft.world.level.block.Blocks.LODESTONE);
+        helper.setBlock(anchor, ModBlocks.WARP_ANCHOR.get().defaultBlockState());
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(lodestone.above()).offset(400, 0, 0)));
+        check(helper, !WarpAnchors.holds(level, Vec3.atBottomCenterOf(helper.absolutePos(lodestone.above()))), "the list does not have it yet");
+        ItemStack pearl = dev.nookworks.pearl.LodePearlItem.bound(net.minecraft.core.GlobalPos.of(level.dimension(), helper.absolutePos(lodestone)));
+        var stopped = dev.nookworks.pearl.ThrownLodePearl.send(player, pearl);
+        check(helper, stopped == dev.nookworks.pearl.ThrownLodePearl.Trip.ANCHORED, "the anchor stops it: " + stopped);
+        helper.setBlock(anchor, ModBlocks.WARP_ANCHOR.get().defaultBlockState().setValue(WarpAnchorBlock.ON, false));
+        var home = dev.nookworks.pearl.ThrownLodePearl.send(player, pearl);
+        check(helper, home == dev.nookworks.pearl.ThrownLodePearl.Trip.HOME, "switched off, it goes home: " + home);
+        player.connection.disconnect(Component.empty());
+        helper.succeed();
     }
 
     /** Four blocks out each way across and two up and down are held, the fifth and the third not; switched off, none. */
@@ -44,6 +73,9 @@ final class WarpAnchorTests {
             check(helper, !WarpAnchors.holds(level, Vec3.atCenterOf(at.offset(0, 3, 0))), "the third up is not");
             helper.setBlock(anchor, ModBlocks.WARP_ANCHOR.get().defaultBlockState().setValue(WarpAnchorBlock.ON, false));
             check(helper, !WarpAnchors.holds(level, Vec3.atCenterOf(at)), "switched off, it holds nothing");
+            List<Component> lines = new ArrayList<>();
+            helper.getBlockEntity(anchor, WarpAnchorBlockEntity.class).jade(lines::add);
+            check(helper, lines.equals(List.of(Component.translatable("options.off"))), "and Jade says so: " + lines);
             helper.setBlock(anchor, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             check(helper, !WarpAnchors.holds(level, Vec3.atCenterOf(at)), "taken away, nothing");
             helper.succeed();

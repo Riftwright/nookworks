@@ -9,6 +9,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
@@ -194,6 +195,9 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
         if (!player.getMainHandItem().isEmpty() || !player.mayBuild()
                 || !(level.getBlockEntity(pos) instanceof PlacedBottlesBlockEntity bottles) || bottles.count() == 0) {
             return InteractionResult.PASS;
+        }
+        if (!level.isClientSide() && HeldClick.emptied(player)) {
+            return InteractionResult.SUCCESS; // the press that put the last one there, not one to take it back
         }
         if (!level.isClientSide()) {
             int place = placeAt(hit, pos, bottles.count(), player, bottles);

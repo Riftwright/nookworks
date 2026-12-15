@@ -64,8 +64,7 @@ public final class SortDirectionButton extends AbstractButton {
             Minecraft mc = Minecraft.getInstance();
             graphics.setTooltipForNextFrame(mc.font, List.of(this.getMessage().getVisualOrderText(),
                     Component.translatable(this.order.get().translationKey(this.reversed.getAsBoolean())).withStyle(ChatFormatting.GRAY)
-                            .getVisualOrderText(),
-                    Component.translatable("gui.nookworks.storage.direction.hint").withStyle(ChatFormatting.GRAY).getVisualOrderText()),
+                            .getVisualOrderText()),
                     mouseX, mouseY);
         }
     }

@@ -199,6 +199,23 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
         }
     }
 
+    /**
+     * A signal at the intake is a signal at the machine, as at a door's either half: a block of redstone beside the
+     * intake - the half at eye level - or dust run up to it did nothing, only the body's own place being asked (the bug
+     * hunt of 2026-12-10; the user, 2026-12-14). A Machine Bell there gives the intake none, as it gives the body none
+     * ({@link dev.nookworks.machine.MachineAlerts}).
+     */
+    @Override
+    protected boolean redstoneAllows() {
+        if (this.level == null) {
+            return false;
+        }
+        BlockPos intake = this.worldPosition.above();
+        boolean powered = this.level.hasNeighborSignal(this.worldPosition)
+                || this.level.getBlockState(intake).is(this.getBlockState().getBlock()) && this.level.hasNeighborSignal(intake);
+        return this.redstone.allows(powered);
+    }
+
     /** A comparator by the intake reads the body too, so it hears of the body's changes. */
     @Override
     public void setChanged() {

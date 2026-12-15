@@ -17,27 +17,22 @@ import dev.nookworks.feature.PartGraph;
 import dev.nookworks.feature.PartsChange;
 import dev.nookworks.feature.WorldPartsEditing;
 import dev.nookworks.ifworld.NookOfTheDeadWarning;
-import net.minecraft.ChatFormatting;
+import dev.nookworks.client.SettingsGroups;
+import dev.nookworks.client.gui.settings.ListScreen;
+import dev.nookworks.client.gui.settings.SettingsLook;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.MultiLineTextWidget;
-import net.minecraft.client.gui.components.ScrollableLayout;
-import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
-import net.minecraft.client.gui.layouts.SpacerElement;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 
 /**
- * Which parts of the mod a world has ({@link WorldFeatures}): a checkbox a part, with its name and a line on what it
- * is, laid out as vanilla's Experiments screen lays out its packs, and All on / All off over them (the user, 2026-10-26).
- * The parts stand in groups, each under its heading with a box that switches all of it (the user, 2026-11-01).
+ * Which parts of the mod a world has ({@link WorldFeatures}): a switch a part, two abreast, what the one under the pointer
+ * is at the foot, and All on / All off (the user, 2026-10-26; in the settings screen's look since 2026-12-14). The parts
+ * stand in groups, each under its heading with a switch for all of it (the user, 2026-11-01).
  * A part the start-up config switches off is shown off and cannot be switched on (the modpack's say); one that goes
  * with another - the Barter Terminal with the Mob Bottle - is off while that is, and so is one none of whose items
  * anything reaches any more (the Printing Press and its posters, with the Electrolytic Cell off: {@link PartGraph}).
@@ -48,9 +43,9 @@ import net.minecraft.network.chat.MutableComponent;
  * Opened from the Create World screen's More tab, Done with a change loads the world's data packs again, as a change of
  * data packs does, so its recipes and advancements are the chosen ones. Opened in a world from the mod's settings
  * (the user, 2026-10-31), Done sends the choice to the server, which writes it into the world's file for the next time
- * the world opens; one who may not change it (not an operator, on a server) sees it without the checkboxes working.
+ * the world opens; one who may not change it (not an operator, on a server) sees it without the switches working.
  */
-public final class WorldFeaturesScreen extends Screen {
+public final class WorldFeaturesScreen extends ListScreen {
     /** The Create World screen, which loads its data packs again for a new choice ({@code CreateWorldScreenMixin}). */
     public interface Host {
         /** Loads the data packs again; {@code failed} if they could not be (the screen it returns to is seen to). */
@@ -61,12 +56,7 @@ public final class WorldFeaturesScreen extends Screen {
     private static final Component INFO_IN_GAME = Component.translatable("nookworks.world_features.info_in_game");
     private static final Component VIEW_ONLY = Component.translatable("nookworks.world_features.view_only");
     private static final Component PACK_SETS = Component.translatable("nookworks.settings.world_parts.off");
-    private static final int WIDTH = 310;
-    private static final int GRID_WIDTH = 299; // room for the scroll bar, as vanilla's Experiments screen leaves
-    private static final int BOX_WIDTH = PartCheckbox.SIZE + 6;
-    private static final int SCROLL_MIN_HEIGHT = 130;
-    private static final int ALL_WIDTH = 100;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private static final int MAX_H = 330;
     private final Screen parent;
     /** What the world had when the screen opened, and what is switched here (a locked part as it was). */
     private final Map<String, Boolean> before;
@@ -88,8 +78,12 @@ public final class WorldFeaturesScreen extends Screen {
      * were on, so a box that cannot take is never one to tick and see go blank (the re-check of a91bf6aa).
      */
     private Set<String> taken = Set.of();
-    private @Nullable ScrollableLayout scroll;
-    private @Nullable LinearLayout content;
+    /** The part last pointed at, its words at the foot. */
+    private @Nullable String shown;
+    private int left;
+    private int top;
+    private int wide;
+    private int high;
 
     /** On the Create World screen {@code parent}, for the world being made. */
     public static WorldFeaturesScreen creating(Screen parent) {
@@ -130,57 +124,61 @@ public final class WorldFeaturesScreen extends Screen {
     protected void init() {
         this.refresh.clear();
         this.refresh.add(this::workOut);
-        this.layout.addTitleHeader(this.title, this.font);
-        LinearLayout content = this.layout.addToContents(LinearLayout.vertical());
-        this.content = content;
-        Component info = !this.inGame ? INFO : !this.menu ? PACK_SETS : this.editable ? INFO_IN_GAME : VIEW_ONLY;
-        content.addChild(new MultiLineTextWidget(info, this.font).setMaxWidth(WIDTH), settings -> settings.paddingBottom(6));
-        LinearLayout all = content.addChild(LinearLayout.horizontal().spacing(8), settings -> settings.paddingBottom(6));
-        Button allOn = all.addChild(Button.builder(Component.translatable("nookworks.world_features.all_on"), b -> this.setAll(true))
-                .width(ALL_WIDTH).build());
-        Button allOff = all.addChild(Button.builder(Component.translatable("nookworks.world_features.all_off"), b -> this.setAll(false))
-                .width(ALL_WIDTH).build());
+        this.clearWidgets();
+        this.lines.clear();
+        this.wide = Math.min(this.width - 2 * PAD, MAX_W);
+        this.high = Math.min(this.height - SettingsLook.TOP - PAD, MAX_H);
+        this.left = (this.width - this.wide) / 2;
+        this.top = SettingsLook.TOP + (this.height - SettingsLook.TOP - PAD - this.high) / 2;
+        int foot = this.top + this.high - 6 - 16;
+        this.frame(this.left, this.wide, this.top + 7, foot - 4, 48); // a title and three lines
+        int y = 0;
+        for (Map.Entry<String, List<String>> group : Features.GROUPS.entrySet()) {
+            y = this.addGroup(y, group.getKey(), group.getValue());
+        }
+        this.linesDone();
+        int w = Math.min(90, (this.wide - 12 - 3 * 4) / 4);
+        int x = this.left + 6;
+        SettingsLook.Key allOn = this.addRenderableWidget(new SettingsLook.Key(x, foot, w, 16,
+                Component.translatable("nookworks.world_features.all_on"), () -> this.setAll(true)));
+        SettingsLook.Key allOff = this.addRenderableWidget(new SettingsLook.Key(x + w + 4, foot, w, 16,
+                Component.translatable("nookworks.world_features.all_off"), () -> this.setAll(false)));
         allOn.active = this.editable;
         allOff.active = this.editable;
-        GridLayout grid = new GridLayout().rowSpacing(4);
-        grid.addChild(SpacerElement.width(BOX_WIDTH), 0, 0);
-        grid.addChild(SpacerElement.width(GRID_WIDTH - BOX_WIDTH), 0, 1);
-        int row = 1;
-        for (Map.Entry<String, List<String>> group : Features.GROUPS.entrySet()) {
-            row = this.addGroup(grid, row, group.getKey(), group.getValue());
-            for (String part : group.getValue()) {
-                row = this.addSwitch(grid, row, part);
-            }
-        }
-        grid.arrangeElements();
-        this.scroll = new ScrollableLayout(this.minecraft, grid, SCROLL_MIN_HEIGHT);
-        this.scroll.setMinWidth(WIDTH);
-        content.addChild(this.scroll);
-        LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> this.done()).build());
-        footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, button -> this.onClose()).build());
-        this.layout.visitWidgets(this::addRenderableWidget);
+        int right = this.left + this.wide - 6;
+        this.addRenderableWidget(new SettingsLook.Key(right - 2 * w - 4, foot, w, 16, CommonComponents.GUI_CANCEL, this::onClose));
+        this.addRenderableWidget(new SettingsLook.Key(right - w, foot, w, 16, CommonComponents.GUI_DONE, this::done));
         this.refresh.forEach(Runnable::run);
-        this.repositionElements();
     }
 
-    /** A group's heading on row {@code row}, with a box that switches every part of it that may be; the row after it. */
-    private int addGroup(GridLayout grid, int row, String group, List<String> parts) {
-        Component name = Component.translatable("nookworks.world_features.group." + group).withStyle(ChatFormatting.BOLD);
-        PartCheckbox box = new PartCheckbox(name, this.allChosen(parts), value -> {
+    /** A group from {@code y} down: its heading, with a switch for every part of it that may be, and its parts; where it ends. */
+    private int addGroup(int y, String group, List<String> parts) {
+        Component name = Component.translatable("nookworks.world_features.group." + group);
+        SettingsLook.Switch all = new SettingsLook.Switch(this.listX, 0, this.listW, HEADING, name, this.allChosen(parts), value -> {
             parts.stream().filter(this::free).forEach(part -> this.chosen.put(part, value));
             this.refresh.forEach(Runnable::run);
         });
-        int above = row == 1 ? 0 : 8;
-        grid.addChild(box, row, 0, grid.newCellSettings().align(0.0F, 0.5F).paddingTop(above));
-        grid.addChild(new StringWidget(name, this.font), row, 1, grid.newCellSettings().align(0.0F, 0.5F).paddingTop(above));
         this.refresh.add(() -> {
-            box.set(this.allChosen(parts));
-            box.setSome(parts.stream().filter(this::free).anyMatch(part -> this.chosen.getOrDefault(part, true)));
-            box.active = this.editable && parts.stream().anyMatch(this::free);
-            box.setTooltip(Tooltip.create(Component.translatable("nookworks.world_features.group.tooltip")));
+            boolean whole = this.allChosen(parts);
+            all.show(whole, !whole && parts.stream().filter(this::free).anyMatch(part -> this.chosen.getOrDefault(part, true)));
+            all.active = this.editable && parts.stream().anyMatch(this::free);
         });
-        return row + 1;
+        y += y == 0 ? 0 : 5;
+        this.lines.add(new Line(null, name, null, true, all, null, this.listX, this.listW, y, HEADING));
+        y += HEADING;
+        int col = 0;
+        for (String part : parts) {
+            boolean half = this.fitsHalf(Component.translatable(SettingsGroups.PART_KEY + part));
+            if (col == 1 && !half) {
+                y += ROW;
+                col = 0;
+            }
+            int w = half ? this.halfW() : this.listW;
+            this.lines.add(this.line(part, this.listX + col * (w + 8), w, y));
+            y += half && col == 0 ? 0 : ROW;
+            col = half && col == 0 ? 1 : 0;
+        }
+        return y + (col == 1 ? ROW : 0);
     }
 
     /** Whether every part of {@code parts} that may be switched is switched on here. */
@@ -208,28 +206,19 @@ public final class WorldFeaturesScreen extends Screen {
         this.taken = taken;
     }
 
-    /** A part's checkbox and name on row {@code row}, the line on what it is under the name; the row after it. */
-    private int addSwitch(GridLayout grid, int row, String part) {
+    /** A part's row: the first of its items, its name and its switch. */
+    private Line line(String part, int x, int w, int y) {
         Component name = Component.translatable("nookworks.configuration.features." + part);
-        Component info = Component.translatable("nookworks.world_features." + part);
-        PartCheckbox box = new PartCheckbox(CommonComponents.joinForNarration(name, info), this.shownOn(part), value -> {
+        SettingsLook.Switch on = new SettingsLook.Switch(x, 0, w, ROW, name, this.shownOn(part), value -> {
             this.chosen.put(part, value);
             this.refresh.forEach(Runnable::run); // a part that goes with this one follows it
         });
-        grid.addChild(box, row, 0, grid.newCellSettings().align(0.0F, 0.5F));
-        StringWidget label = new StringWidget(name, this.font);
-        grid.addChild(label, row, 1, grid.newCellSettings().align(0.0F, 0.5F));
-        MultiLineTextWidget line = new MultiLineTextWidget(info.copy().withStyle(ChatFormatting.GRAY), this.font)
-                .setMaxWidth(GRID_WIDTH - BOX_WIDTH).setMaxRows(2);
-        grid.addChild(line, row + 1, 1, grid.newCellSettings().paddingTop(-4).paddingBottom(18 - line.getHeight()));
         this.refresh.add(() -> {
-            boolean free = this.free(part);
-            box.set(this.shownOn(part));
-            box.active = free && this.editable;
-            box.setTooltip(Tooltip.create(this.tooltip(part)));
-            label.setMessage(free ? name : name.copy().withStyle(ChatFormatting.GRAY));
+            on.show(this.shownOn(part), false);
+            on.active = this.free(part) && this.editable;
         });
-        return row + 2;
+        List<Identifier> items = Features.PARTS.getOrDefault(part, List.of());
+        return new Line(part, name, items.isEmpty() ? null : items.getFirst().toString(), false, on, null, x, w, y, ROW);
     }
 
     /** All on or All off: every part that may be switched here (one the start-up config switches off stays off). */
@@ -269,7 +258,8 @@ public final class WorldFeaturesScreen extends Screen {
         return this.on(part) && this.needsOn(part) && !this.taken(part);
     }
 
-    private Component tooltip(String part) {
+    /** Why a part cannot be switched here, or null when it can. */
+    private @Nullable Component why(String part) {
         if (!this.offered.test(part)) {
             Component locked = Component.translatable("nookworks.world_features.locked");
             // the If locked off by the start-up config, with Nook of the Dead installed: say what it costs
@@ -290,23 +280,32 @@ public final class WorldFeaturesScreen extends Screen {
         if (this.taken(part)) {
             return Component.translatable("nookworks.world_features.taken");
         }
-        return Component.translatable("nookworks.configuration.features." + part + ".tooltip");
+        return null;
     }
 
     @Override
-    protected void repositionElements() {
-        if (this.scroll == null) {
-            return;
+    public void extractBackground(GuiGraphicsExtractor g) {
+        SettingsLook.wall(g, this.font, this.width, this.height, this.title, 8, -1);
+        SettingsLook.panel(g, this.left, this.top, this.wide, this.high, false);
+        this.bays(g);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        super.extractRenderState(g);
+        Line at = this.drawList(g, mouseX, mouseY);
+        if (at != null && at.of() instanceof String part) {
+            this.shown = part;
         }
-        // as tall as the room between the title and the buttons leaves after the lines over the list, as vanilla's
-        // Experiments screen does - worked out from that room, not from where the list ends: the contents are centred, so
-        // growing the list by the room under it pushed the lines over it up into the title
-        this.scroll.setMaxHeight(SCROLL_MIN_HEIGHT);
-        this.layout.arrangeElements();
-        int over = this.content == null ? 0 : this.content.getHeight() - this.scroll.getHeight();
-        int room = this.height - this.layout.getHeaderHeight() - this.layout.getFooterHeight() - over - 8;
-        this.scroll.setMaxHeight(Math.max(40, room));
-        this.layout.arrangeElements();
+        if (this.shown != null) {
+            this.note(g, mouseX, mouseY, 0, Component.translatable("nookworks.configuration.features." + this.shown), null,
+                    this.why(this.shown), SettingsGroups.partNote(this.shown));
+        } else {
+            this.note(g, mouseX, mouseY, 0, Component.translatable("nookworks.settings.world_parts"), null, null,
+                    !this.inGame ? INFO : !this.menu ? PACK_SETS : this.editable ? INFO_IN_GAME : VIEW_ONLY);
+        }
     }
 
     /**

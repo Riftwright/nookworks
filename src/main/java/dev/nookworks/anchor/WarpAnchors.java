@@ -50,6 +50,24 @@ public final class WarpAnchors {
         }
     }
 
+    /**
+     * The anchors that may hold {@code target}, its chunks loaded and looked through: an anchor there puts itself on the list only a tick
+     * after its chunk has come in, and a Lode Pearl thrown far from its lodestone was let into a hold (played from nothing, 2026-12-14).
+     * For a warp to a place that need not be loaded; whatever else warps goes where it can see.
+     */
+    public static void wake(ServerLevel level, Vec3 target) {
+        BlockPos at = BlockPos.containing(target);
+        for (int cx = (at.getX() - ACROSS) >> 4; cx <= (at.getX() + ACROSS) >> 4; cx++) {
+            for (int cz = (at.getZ() - ACROSS) >> 4; cz <= (at.getZ() + ACROSS) >> 4; cz++) {
+                for (BlockPos pos : level.getChunk(cx, cz).getBlockEntitiesPos()) {
+                    if (level.getBlockState(pos).getBlock() instanceof WarpAnchorBlock) {
+                        add(level, pos);
+                    }
+                }
+            }
+        }
+    }
+
     /** Whether a Warp Anchor that is on holds the place {@code at} in {@code level}: nothing warps into or out of it. */
     public static synchronized boolean holds(Level level, Vec3 at) {
         Set<BlockPos> anchors = ANCHORS.get(level);

@@ -198,10 +198,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.VELARIUM_SHOVEL.get());
                         output.accept(ModItems.VELARIUM_HOE.get());
                         output.accept(ModItems.VELARIUM_HAMMER.get());
+                        output.accept(ModItems.VELARIUM_SPEAR.get());
                         output.accept(ModItems.VELARIUM_HELMET.get());
                         output.accept(ModItems.VELARIUM_CHESTPLATE.get());
                         output.accept(ModItems.VELARIUM_LEGGINGS.get());
                         output.accept(ModItems.VELARIUM_BOOTS.get());
+                        output.accept(ModItems.VELARIUM_HORSE_ARMOR.get());
+                        output.accept(ModItems.VELARIUM_NAUTILUS_ARMOR.get());
                         output.accept(ModItems.WRENCH.get());
                         output.accept(ModItems.BUILDING_WAND.get());
                         output.accept(ModItems.REINFORCED_BUILDING_WAND.get());

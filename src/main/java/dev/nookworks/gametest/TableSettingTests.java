@@ -278,6 +278,10 @@ final class TableSettingTests {
         check(helper, rice.getCount() == 1 && said.size() == 2, "a plate served takes no second dish, and says so: " + said);
 
         player.getInventory().clearContent();
+        player.setGameMode(GameType.ADVENTURE);
+        use(helper, player, at, Direction.UP, ItemStack.EMPTY);
+        check(helper, plate.plated() && has(player, ModKitchen.PLATED_FRIED_RICE.get()) == 0, "an adventurer leaves the plate on the table");
+        player.setGameMode(GameType.SURVIVAL);
         use(helper, player, at, Direction.UP, ItemStack.EMPTY);
         check(helper, has(player, ModKitchen.PLATED_FRIED_RICE.get()) == 1 && helper.getBlockState(at).isAir(), "taken up plate and all");
         check(helper, has(player, ModKitchen.PLATE_ITEM.get()) == 0 && dropped(helper, at).isEmpty(), "and no plate besides");

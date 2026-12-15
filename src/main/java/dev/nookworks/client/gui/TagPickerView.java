@@ -454,9 +454,11 @@ public final class TagPickerView {
      */
     public List<Component> tooltip(int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>();
-        if (!this.picker.open() || !this.screen.getMenu().getCarried().isEmpty()) {
+        if (!this.picker.open()) {
             return lines;
         }
+        // with a stack on the pointer too: the sample is, right after it is given, and two lines of the same name (planks, and what
+        // wooden tools are made of) are told apart only here (played from nothing, 2026-12-14)
         int row = this.rowAt(mouseX, mouseY);
         String mod = this.picker.sampleMod();
         if (row >= 0 && mod != null) {
@@ -486,7 +488,7 @@ public final class TagPickerView {
             return lines;
         }
         Slot sample = this.sampleSlot();
-        if (sample != null && !sample.hasItem() && mouseX >= this.left() + sample.x - 1 && mouseX < this.left() + sample.x + 17
+        if (sample != null && !sample.hasItem() && this.screen.getMenu().getCarried().isEmpty() && mouseX >= this.left() + sample.x - 1 && mouseX < this.left() + sample.x + 17
                 && mouseY >= this.top() + sample.y - 1 && mouseY < this.top() + sample.y + 17) {
             lines.add(Component.translatable("gui.nookworks.sorter.picker.sample.tooltip"));
         }

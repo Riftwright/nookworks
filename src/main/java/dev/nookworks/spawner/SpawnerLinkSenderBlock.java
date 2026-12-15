@@ -170,7 +170,7 @@ public class SpawnerLinkSenderBlock extends Block implements EntityBlock {
             stack.set(ModDataComponents.SPAWNER_LINK.get(), GlobalPos.of(level.dimension(), pos));
             stack.set(ModDataComponents.SPAWNER_LINK_STAMP.get(), sender == null ? 0L : sender.stamp());
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
-            player.sendOverlayMessage(Component.translatable("message.nookworks.spawner_link.paired", pos.getX(), pos.getY(), pos.getZ()));
+            player.sendOverlayMessage(Component.translatable("message.nookworks.spawner_link.paired"));
         }
         return InteractionResult.SUCCESS;
     }

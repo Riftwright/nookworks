@@ -53,7 +53,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
  * or a shulker box bound for a Storage Barrel, which takes neither (a bundle held so stopped the sorter for good). A
  * hopper cannot put either in, and one it holds already goes back up.
  */
-public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.feature.DrawRights.Owned {
+public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, dev.nookworks.block.entity.Named, dev.nookworks.feature.DrawRights.Owned {
     /** Room for the bigger sorter; each uses {@link SorterTier#filterSlots} of them. */
     public static final int FILTER_SLOTS = 18;
     /** The Keep Out row: what the sorter never takes in. */
@@ -545,7 +545,7 @@ public class SorterBlockEntity extends BlockEntity implements WorldlyContainer, 
 
     @Override
     public Component getDisplayName() {
-        return this.getBlockState().getBlock().getName();
+        return this.getName();
     }
 
     @Override
