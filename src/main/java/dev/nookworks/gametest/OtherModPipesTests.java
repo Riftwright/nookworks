@@ -141,6 +141,9 @@ final class OtherModPipesTests {
         if (Foreign.loaded("enderio")) {
             kinds.add(enderio("items", "enderio:item"));
         }
+        if (IndustrialForegoingTests.loaded()) {
+            kinds.add(IndustrialForegoingTests.pipe("items"));
+        }
         return kinds;
     }
 
@@ -154,6 +157,9 @@ final class OtherModPipesTests {
         }
         if (Foreign.loaded("enderio")) {
             kinds.add(enderio("fluids", "enderio:fluid"));
+        }
+        if (IndustrialForegoingTests.loaded() && (Foreign.loaded("mekanism") || Foreign.loaded("enderio"))) { // (a tank between, foreignTank)
+            kinds.add(IndustrialForegoingTests.pipe("fluids"));
         }
         return kinds;
     }
@@ -402,8 +408,9 @@ final class OtherModPipesTests {
         }).thenExecuteAfter(60, () -> {
             // (the Sifter starts on gravel by itself, so what it took is not counted again here)
             check(helper, countIn(chest(helper, SOURCE), takes) == 0 && loose(helper, takes) == 0, "none left behind or lying");
-            check(helper, countIn(chest(helper, SOURCE), refuses) == 8 && held(helper, TARGET, refuses) == 0 && loose(helper, refuses) == 0,
-                    kind.mod() + ": the " + refuses + " stays in the chest: " + countIn(chest(helper, SOURCE), refuses));
+            long kept = countIn(chest(helper, SOURCE), refuses) + (kind.mod().equals("if") ? inTransit(helper, kind) : 0);
+            check(helper, kept == 8 && held(helper, TARGET, refuses) == 0 && loose(helper, refuses) == 0,
+                    kind.mod() + ": the " + refuses + " stays in the chest: " + kept);
         }).thenSucceed();
     }
 
@@ -431,9 +438,17 @@ final class OtherModPipesTests {
 
     /**
      * Items riding in a pipe at this moment: Mekanism's transporters carry them along block by block (their transit
-     * stacks), the other two move them in one go.
+     * stacks), Pipez and EnderIO move them in one go. Industrial Foregoing's line has a chest in it (its Transporters
+     * reach one block on), and what stands in that is on its way.
      */
     static long inTransit(GameTestHelper helper, Kind kind) {
+        if (kind.mod().equals("if") && helper.getLevel().getBlockEntity(helper.absolutePos(LINE.get(1))) instanceof ChestBlockEntity chest) {
+            int held = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) {
+                held += chest.getItem(i).getCount();
+            }
+            return held;
+        }
         if (!kind.mod().equals("mek")) {
             return 0;
         }

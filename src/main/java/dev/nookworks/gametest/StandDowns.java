@@ -34,6 +34,19 @@ final class StandDowns {
         return FeatureGate.firstLoaded(FeatureGate.timberConflicts());
     }
 
+    /**
+     * Whether TreeChop is there, which takes the first hit on a trunk as one chop of many and cancels the break: a scene
+     * that fells in one stroke is none then, and how the two get on is StandDownTests'. (With FallingTree beside it, which
+     * of the two comes first goes by the other mods loaded: Industrial Foregoing turned it round, 2026-12-16.)
+     */
+    static boolean chopped(GameTestHelper helper) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("treechop")) {
+            return false;
+        }
+        helper.succeed();
+        return true;
+    }
+
     /** Our felling count now, to compare after the axe has been used. */
     static int fellings() {
         return ChainBreaking.fellings();

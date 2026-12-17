@@ -263,6 +263,9 @@ final class PlayTests {
      * something built: its bottom log is not marked as placed, and an axe there fells the whole trunk.
      */
     private static void aTreeGrownByBoneMealFellsFromTheBottom(GameTestHelper helper) {
+        if (StandDowns.chopped(helper)) {
+            return;
+        }
         BlockPos sapling = new BlockPos(3, 2, 3);
         helper.setBlock(sapling.below(), Blocks.DIRT);
         helper.setBlock(sapling, Blocks.BIRCH_SAPLING);

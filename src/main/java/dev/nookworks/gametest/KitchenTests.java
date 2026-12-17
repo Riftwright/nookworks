@@ -330,6 +330,11 @@ final class KitchenTests {
         check(helper, sown.is(ModKitchen.CORN_CROP.get()) && sown.getValue(CornBlock.AGE) == 0
                 && sown.getValue(CornBlock.HALF) == DoubleBlockHalf.LOWER, "a kernel is sown: " + sown);
         check(helper, kernels.getCount() == 1, "and used up, one of two: " + kernels);
+        // only on tilled soil (the 1.20.1 edition took Forge's word for any plain plant: dirt and grass, 2026-12-16)
+        for (Block untilled : List.of(Blocks.DIRT, Blocks.GRASS_BLOCK, Blocks.STONE)) {
+            helper.setBlock(new BlockPos(5, 2, 1), untilled);
+            check(helper, !sown.canSurvive(level, helper.absolutePos(new BlockPos(5, 3, 1))), "no corn on " + untilled);
+        }
 
         ItemStack ear = new ItemStack(ModKitchen.CORN.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, ear);

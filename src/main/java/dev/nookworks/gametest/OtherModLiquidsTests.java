@@ -54,6 +54,9 @@ final class OtherModLiquidsTests {
         if (Foreign.loaded("sophisticatedcore")) {
             out.add("sophisticatedcore:xp_still");
         }
+        if (Foreign.loaded("industrialforegoing")) {
+            out.add("industrialforegoing:essence");
+        }
         return out;
     }
 

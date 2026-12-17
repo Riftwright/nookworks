@@ -125,8 +125,8 @@ public class HorizontalItemWarpSenderBlockEntity extends ItemWarpSenderBlockEnti
         if (!dev.nookworks.machine.MachineIO.entitiesLoaded(level, target)) {
             return stack; // a cart there may not be in yet
         }
-        if (!level.getBlockState(target).getCollisionShape(level, target).isEmpty()) {
-            return stack; // blocked and no inventory: wait
+        if (!level.getBlockState(target).getCollisionShape(level, target, net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty()) {
+            return stack; // blocked and no inventory: wait (PORT: with a context, MachineIO.shapeAt)
         }
         ItemStack onto = dev.nookworks.machine.MachineIO.ontoRail(level, target, stack);
         if (onto != null) {

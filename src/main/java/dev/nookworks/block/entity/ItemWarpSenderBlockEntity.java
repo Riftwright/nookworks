@@ -190,7 +190,8 @@ public class ItemWarpSenderBlockEntity extends BlockEntity implements Container,
         if (onto != null) {
             return onto; // landing on a rail: into a cart there, else kept for the next
         }
-        boolean openBelow = level.getBlockState(below).getCollisionShape(level, below).isEmpty();
+        boolean openBelow = level.getBlockState(below).getCollisionShape(level, below, // PORT: with a context, MachineIO.shapeAt
+                net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty();
         double y = openBelow ? receiver.getY() - 0.4 : receiver.getY() + 1.1;
         ItemEntity drop = new ItemEntity(level, receiver.getX() + 0.5, y, receiver.getZ() + 0.5, stack.copy(), 0.0, 0.0, 0.0);
         level.addFreshEntity(drop);

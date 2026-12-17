@@ -179,7 +179,7 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
     }
 
     private static boolean open(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+        return level.getBlockState(pos).getCollisionShape(level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty(); // (PORT: with a context, MachineIO.shapeAt)
     }
 
     /**

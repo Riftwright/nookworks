@@ -27,9 +27,11 @@ public final class CompatHooks {
      * turns, our machines answering Create's goggles, and Create's pipes and Hose Pulley leaving mercury pools alone, its Threshold Switch
      * reading our Storage Barrels' big slots,
      * and our turning parts in Create's own network: a Create block entity as an end of our trains meets it, Create's
-     * propagation with our trains in it, a Gearbox's face through a train (dev.nookworks.compat.create.CreateEnds).
+     * propagation with our trains in it, a Gearbox's face through a train (dev.nookworks.compat.create.CreateEnds) - and
+     * Industrial Foregoing's: our rice is no sweet berry bush to its Plant Gatherer (compat.industrialforegoing), and its
+     * item Transporter goes on past a slot that gives nothing, a machine's ingredients.
      */
-    public static final Map<String, String> COMMON_TARGETS = Map.of(
+    public static final Map<String, String> COMMON_TARGETS = targets(
             "create.KineticStressMixin", "com.simibubi.create.content.kinetics.base.KineticBlockEntity",
             "create.MachineGogglesMixin", "com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation",
             "create.OpenPipeMercuryMixin", "com.simibubi.create.content.fluids.OpenEndedPipe",
@@ -38,7 +40,18 @@ public final class CompatHooks {
             "create.KineticEndMixin", "com.simibubi.create.content.kinetics.base.KineticBlockEntity",
             "create.PropagatorEndMixin", "com.simibubi.create.content.kinetics.RotationPropagator",
             "create.GeneratorSpeedMixin", "com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity",
-            "create.ShaftHalvesFacingMixin", "com.simibubi.create.content.kinetics.base.DirectionalShaftHalvesBlockEntity");
+            "create.ShaftHalvesFacingMixin", "com.simibubi.create.content.kinetics.base.DirectionalShaftHalvesBlockEntity",
+            "industrialforegoing.SweetBerriesMixin", "com.buuz135.industrial.utils.apihandlers.plant.SweetBerriesPlantRecollectable",
+            "industrialforegoing.ItemTransporterMixin", "com.buuz135.industrial.block.transportstorage.transporter.TransporterItemType");
+
+    /** Hooks and their classes by turns, as Map.of takes them - which takes ten pairs at most. */
+    private static Map<String, String> targets(String... pairs) {
+        Map<String, String> map = new java.util.TreeMap<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            map.put(pairs[i], pairs[i + 1]);
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
 
     /** The common hooks whose class {@code installed} says is there, by name. */
     public static List<String> presentCommon(Predicate<String> installed) {

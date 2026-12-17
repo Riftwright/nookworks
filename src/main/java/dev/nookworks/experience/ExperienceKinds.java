@@ -12,7 +12,8 @@ import net.minecraft.world.level.material.Fluids;
  * The experience liquids of other mods that are worth what ours is, millibucket for millibucket: each counts 20 mB a
  * point in its own mod's code, as ours does ({@link ExperienceFluids#MB_PER_POINT}) - EnderIO's XP Juice
  * ({@code ExperienceUtil.EXP_TO_FLUID}), Cyclic's ({@code ExpItemGain.FLUID_PER_EXP}) and Sophisticated Core's
- * ({@code XpHelper}'s ratio). They are one thing to our tanks, pipes and machines: one poured onto another in a tank of
+ * ({@code XpHelper}'s ratio) and Industrial Foregoing's essence (its Mob Crusher, Enchantment Extractor and Infinity
+ * Backpack reckon so). They are one thing to our tanks, pipes and machines: one poured onto another in a tank of
  * ours joins it as what is already there, and one asked for is given out of another. Nothing is minted that way: a
  * millibucket is a twentieth of a point on either side. (Their own blocks take ours as it is: EnderIO's XP Obelisk and
  * Cyclic's Experience Pylon, tried with the mods on 2026-11-17; Sophisticated Core's pump asks by the tag.)
@@ -25,7 +26,8 @@ public final class ExperienceKinds {
             ResourceLocation.fromNamespaceAndPath("nookworks", "liquid_experience"),
             ResourceLocation.fromNamespaceAndPath("enderio", "fluid_xp_juice_still"),
             ResourceLocation.fromNamespaceAndPath("cyclic", "xpjuice"),
-            ResourceLocation.fromNamespaceAndPath("sophisticatedcore", "xp_still"));
+            ResourceLocation.fromNamespaceAndPath("sophisticatedcore", "xp_still"),
+            ResourceLocation.fromNamespaceAndPath("industrialforegoing", "essence"));
 
     private ExperienceKinds() {}
 

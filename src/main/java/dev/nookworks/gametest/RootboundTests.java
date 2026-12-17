@@ -227,6 +227,9 @@ final class RootboundTests {
     }
 
     private static void tooFew(GameTestHelper helper) {
+        if (StandDowns.chopped(helper)) {
+            return;
+        }
         List<BlockPos> columns = List.of(new BlockPos(2, 0, 2), new BlockPos(3, 0, 2), new BlockPos(2, 0, 3), new BlockPos(3, 0, 3));
         columns.forEach(c -> helper.setBlock(c.atY(1), Blocks.DIRT));
         tree(helper, columns, 2, Blocks.DARK_OAK_LOG, leaves(Blocks.DARK_OAK_LEAVES));
@@ -261,6 +264,9 @@ final class RootboundTests {
 
     /** All four bottom logs of a 2x2 broken, the rest hanging in the air: felled from the lowest left, nothing planted. */
     private static void floating(GameTestHelper helper) {
+        if (StandDowns.chopped(helper)) {
+            return;
+        }
         List<BlockPos> columns = List.of(new BlockPos(2, 0, 2), new BlockPos(3, 0, 2), new BlockPos(2, 0, 3), new BlockPos(3, 0, 3));
         columns.forEach(c -> helper.setBlock(c.atY(1), Blocks.DIRT));
         tree(helper, columns, 3, Blocks.SPRUCE_LOG, leaves(Blocks.SPRUCE_LEAVES));

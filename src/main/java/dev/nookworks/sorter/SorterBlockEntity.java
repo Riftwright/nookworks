@@ -486,11 +486,16 @@ public class SorterBlockEntity extends BlockEntity implements PreRemoveSideEffec
     /** Ticks between throws onto the ground: a hopper's beat, whatever the gear. */
     static final int THROW_INTERVAL = SorterGear.NONE.interval;
 
+    /** Whether nothing stands in the cell at {@code pos} that a thrown thing would meet (PORT: with a context, MachineIO.shapeAt). */
+    private static boolean open(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty()).isEmpty();
+    }
+
     /** Whether the outlet on {@code side} throws onto the ground: loaded, open, and no inventory there. */
     private boolean throwsOut(ServerLevel level, BlockPos pos, Direction side) {
         BlockPos target = pos.relative(side);
         return level.isLoaded(target) && this.itemsOn(level, side) == null
-                && level.getBlockState(target).getCollisionShape(level, target).isEmpty() && cartAt(level, target, side) == null;
+                && open(level, target) && cartAt(level, target, side) == null;
     }
 
     /**
@@ -518,7 +523,7 @@ public class SorterBlockEntity extends BlockEntity implements PreRemoveSideEffec
             ItemStack rest = ItemUtil.insertItemReturnRemaining(handler, stack, false, null);
             return stack.getCount() - rest.getCount();
         }
-        if (!level.getBlockState(target).getCollisionShape(level, target).isEmpty()) {
+        if (!open(level, target)) {
             return 0; // blocked outlet: wait
         }
         var cart = cartAt(level, target, side);

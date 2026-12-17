@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0.1 for Minecraft 1.21.1 (2026-12-17)
+- Fixed: with Industrial Foregoing, its Plant Gatherer cut our rice down, plant and water and all, ripe or not. It takes the ripe heads now and leaves the plant. Ripe corn, which it passed over, it gathers now.
+- Fixed: with Industrial Foregoing, its Plant Sower set rice on dry soil, where each plant was a spring of water. Rice is sown only in water.
+- Fixed: with Industrial Foregoing, an Item Transporter drew nothing out of a machine of ours that still had something to work on, and a machine dropped what it made into a Transporter set against it.
+- Added: Industrial Foregoing's essence and our liquid experience are one in our tanks, pipes and machines (20 mB a point in both), as EnderIO's, Cyclic's and Sophisticated Core's are.
+- Worlds carry over as they are; back up yours first. Update the server and its players together.
+
 ## 1.14.0 for Minecraft 1.21.1 (2026-12-15)
 - 1.14.0, as the 26.3 line's 1.11.0, 1.11.1, 1.12.0, 1.12.1, 1.13.0 and 1.14.0 (below): Cut Flowers and bud vases, the Gas Lamp, Copper Tanks one on another as one tank, the Fine Shears as vanilla's shears made better, furniture that stands on the carpet under it, six patterned rugs that join, carpets and beds in eight new colours, lanterns on Hooks, Velarium Horse Armor, a settings screen made anew, machines that show where they have stopped and keep the name given them at an anvil, five posters, sounds made again, and many fixes - and, for 1.21.1, what follows.
 - Changed (before you update): a 1.10 client cannot join a server of this version (it is told so at login). Update both. Worlds carry over as they are; back up yours first.

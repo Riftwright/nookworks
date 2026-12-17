@@ -200,6 +200,7 @@ public final class NookworksGameTests {
         OtherModPipesTests.register();
         OtherModLiquidsTests.register();
         OtherModCableTests.register(); // every run: another mod's cable, store and tank stood in by a jukebox (from 26.3, 2026-11-17)
+        IndustrialForegoingTests.register(); // its machines on our blocks and crops: only with its jar (and Titanium's)
         Ae2Tests.register(); // other mods' pipes, cables and buses on ours: each part only with its mod
         RecipeCrossingTests.register(); // every run: the data check that no two recipes fight, other mods' recipes included
         PortAddonTests.register(); // the 1.21.1 port as an add-on's API: its mod-bus events and transfer stand-ins

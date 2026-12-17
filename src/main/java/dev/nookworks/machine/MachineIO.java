@@ -201,7 +201,7 @@ public final class MachineIO {
      * a slab, a stair, a fence or a pipe is.
      */
     private static boolean mouthOpen(ServerLevel level, BlockPos next, Direction front) {
-        VoxelShape shape = level.getBlockState(next).getCollisionShape(level, next);
+        VoxelShape shape = shapeAt(level, next);
         if (shape.isEmpty()) {
             return true;
         }
@@ -261,7 +261,16 @@ public final class MachineIO {
     }
 
     private static boolean open(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+        return shapeAt(level, pos).isEmpty();
+    }
+
+    /**
+     * What a thing lying in the cell at {@code pos} would meet. PORT: asked with a context, as a moving entity asks: asked
+     * without one, 1.21.1 answers from what it worked out for the block with no world round it, and Industrial Foregoing's
+     * Transporter, whose shape is its block entity's, was nothing at all there - a Crusher let its dust go into it (2026-12-16).
+     */
+    private static VoxelShape shapeAt(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos, net.minecraft.world.phys.shapes.CollisionContext.empty());
     }
 
     /**

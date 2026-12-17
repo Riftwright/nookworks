@@ -66,12 +66,27 @@ public class RiceBlock extends BushBlock implements BonemealableBlock, LiquidBlo
         return SHAPES[state.getValue(AGE)];
     }
 
+    /**
+     * Where rice may be planted: a paddy's floor with its water over it. PORT: the water is asked for here too, where
+     * another mod's farm machine asks - Industrial Foregoing's Plant Sower sets a plant on whatever soil will have it, and
+     * rice on dry farmland was a spring there (2026-12-16). What stands already asks its floor alone ({@link #canSurvive}).
+     */
     @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
+        return isFloor(state) && flooded(level, pos.above());
+    }
+
+    private static boolean isFloor(BlockState state) {
         // Mud and clay are not #dirt, but they are what a paddy is floored with. Grass, podzol and mycelium are no longer
         // #dirt in 26.3 (they are #grass_blocks), so a flooded field of grass is named apart. PORT: 1.21.1's #dirt has them.
         return state.is(BlockTags.DIRT) || state.is(Blocks.FARMLAND) || state.is(Blocks.MUD)
                 || state.is(Blocks.CLAY);
+    }
+
+    /** Whether the cell at {@code pos} holds a water source with no liquid over it. */
+    private static boolean flooded(BlockGetter level, BlockPos pos) {
+        FluidState water = level.getFluidState(pos);
+        return water.is(FluidTags.WATER) && water.isSource() && level.getFluidState(pos.above()).isEmpty();
     }
 
     /** Only into a full block of water with open air above: rice wants its feet wet and its head dry. */
@@ -85,7 +100,10 @@ public class RiceBlock extends BushBlock implements BonemealableBlock, LiquidBlo
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return super.canSurvive(state, level, pos) && level.getFluidState(pos.above()).isEmpty();
+        // the soil has its say first, as BushBlock lets it (another mod's farmland)
+        BlockState soil = level.getBlockState(pos.below());
+        var decision = soil.canSustainPlant(level, pos.below(), Direction.UP, state);
+        return (decision.isDefault() ? isFloor(soil) : decision.isTrue()) && level.getFluidState(pos.above()).isEmpty();
     }
 
     @Override

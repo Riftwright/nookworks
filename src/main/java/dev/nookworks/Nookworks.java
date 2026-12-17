@@ -125,6 +125,7 @@ public class Nookworks {
         ExperienceFluids.register(modEventBus);
         OilFluids.register(modEventBus);
         registerCreate(modEventBus, modContainer);
+        registerIndustrialForegoing(modEventBus);
         dev.nookworks.registry.ModStats.STAT_TYPES.register(modEventBus);
         dev.nookworks.registry.ModStats.CUSTOM_STATS.register(modEventBus);
         dev.nookworks.feature.QuestTriggers.TRIGGERS.register(modEventBus);
@@ -145,6 +146,22 @@ public class Nookworks {
                     .invoke(null, modEventBus, modContainer);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("could not set up the Create part", e);
+        }
+    }
+
+    /**
+     * With Industrial Foregoing installed, dev.nookworks.compat.industrialforegoing (its Plant Gatherer on our corn and
+     * rice): reached by name only, as the Create part is.
+     */
+    private static void registerIndustrialForegoing(IEventBus modEventBus) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("industrialforegoing")) {
+            return;
+        }
+        try {
+            Class.forName("dev.nookworks.compat.industrialforegoing.IndustrialForegoingCompat").getMethod("register", IEventBus.class)
+                    .invoke(null, modEventBus);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not set up the Industrial Foregoing part", e);
         }
     }
 
