@@ -15,21 +15,23 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.common.IShearable;
 
 /**
  * A dispenser firing shears at any shearable entity, as 26.3's does: 1.21.1's shears only living ones, so a tied load
  * (an entity of ours, not alive) would not be untied by one. Vanilla's behaviour is kept and asked first; when it
  * shears nothing, an {@link IShearable} entity in front that is not alive is sheared as 26.3 shears it, and the shears
- * are worn as vanilla wears them. Left alone if another mod has given shears a behaviour of its own.
+ * are worn as vanilla wears them. Left alone if another mod has given shears a behaviour of its own. Put in once every
+ * mod has set up, not with them: a mod that sets vanilla's own behaviour again as it sets up (Apotheosis 1.20.1) took
+ * ours away or not by the order the mods happened to load in (2026-12-17).
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class ShearsDispensing {
     private ShearsDispensing() {}
 
     @SubscribeEvent
-    static void setup(FMLCommonSetupEvent event) {
+    static void setup(FMLLoadCompleteEvent event) {
         event.enqueueWork(() -> {
             if (DispenserBlock.DISPENSER_REGISTRY.get(Items.SHEARS) != null
                     && DispenserBlock.DISPENSER_REGISTRY.get(Items.SHEARS).getClass() == ShearsDispenseItemBehavior.class) {

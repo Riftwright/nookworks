@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0.2 for Minecraft 1.21.1 (2026-12-17)
+- Fixed: from another mod's store that holds more than a stack in a slot and gives one stack at a time (Sophisticated Storage's limited barrels), our machines, pipes and Long Hoppers took one stack where they asked for more. They take what they asked for.
+- Changed: our hooks into the game's code are put in after other mods' hooks, so a mod that writes the same code over whole leaves ours out there instead of stopping the game (it did on 1.20.1, beside Apotheosis).
+- Changed: a dispenser's shears untie a tied load whatever order the mods load in (a mod that sets vanilla's shears again as the game starts took ours away).
+- Tried beside Functional Storage, Sophisticated Storage, Refined Storage, Right Click Harvest and Open Parties and Claims: no other change was needed.
+- Worlds carry over as they are; back up yours first. Update the server and its players together.
+
 ## 1.14.0.1 for Minecraft 1.21.1 (2026-12-17)
 - Fixed: with Industrial Foregoing, its Plant Gatherer cut our rice down, plant and water and all, ripe or not. It takes the ripe heads now and leaves the plant. Ripe corn, which it passed over, it gathers now.
 - Fixed: with Industrial Foregoing, its Plant Sower set rice on dry soil, where each plant was a spring of water. Rice is sown only in water.

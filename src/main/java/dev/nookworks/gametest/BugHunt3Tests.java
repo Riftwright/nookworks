@@ -309,20 +309,30 @@ final class BugHunt3Tests {
         return hung.get(0);
     }
 
+    /**
+     * The player with both hands empty again: a mod may give a player joining for the first time something (Apotheosis
+     * its book), which lands in the hand a moment after the player was emptied.
+     */
+    private static ServerPlayer bare(ServerPlayer player) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        return player;
+    }
+
     private static void heldClickLeavesTheLantern(GameTestHelper helper) {
         ServerPlayer player = emptyHanded(helper);
         HungItemEntity lantern = hungUnderRope(helper, player, new ItemStack(Items.LANTERN));
         player.setShiftKeyDown(true);
-        check(helper, EntityClicks.interactOn(player, lantern, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction() && !lantern.isRemoved()
+        check(helper, EntityClicks.interactOn(bare(player), lantern, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction() && !lantern.isRemoved()
                 && !lantern.item().is(Items.LANTERN), "sneaking, an empty hand puts it out: " + lantern.item());
         helper.runAfterDelay(4, () -> {
-            EntityClicks.interactOn(player, lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            EntityClicks.interactOn(bare(player), lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
             check(helper, !lantern.isRemoved(), "the button still held, the click four ticks on leaves it hanging");
             helper.runAfterDelay(4, () -> {
-                EntityClicks.interactOn(player, lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                EntityClicks.interactOn(bare(player), lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
                 check(helper, !lantern.isRemoved(), "and the one after");
                 helper.runAfterDelay(12, () -> {
-                    EntityClicks.interactOn(player, lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                    EntityClicks.interactOn(bare(player), lantern, InteractionHand.MAIN_HAND, Vec3.ZERO);
                     check(helper, lantern.isRemoved() && player.getInventory().countItem(lantern.item().getItem()) == 1,
                             "a click made anew takes the unlit lantern down");
                     helper.succeed();
@@ -336,16 +346,16 @@ final class BugHunt3Tests {
         HungItemEntity vine = hungUnderRope(helper, player, new ItemStack(Items.GLOW_BERRIES));
         vine.setVineBerries(0, true);
         Vec3 at = new Vec3(0, vine.getBbHeight() - 0.2, 0);
-        check(helper, EntityClicks.interactOn(player, vine, InteractionHand.MAIN_HAND, at).consumesAction() && !vine.isRemoved() && !vine.vineBerries(0),
+        check(helper, EntityClicks.interactOn(bare(player), vine, InteractionHand.MAIN_HAND, at).consumesAction() && !vine.isRemoved() && !vine.vineBerries(0),
                 "an empty hand picks its berries");
         helper.runAfterDelay(4, () -> {
-            EntityClicks.interactOn(player, vine, InteractionHand.MAIN_HAND, at);
+            EntityClicks.interactOn(bare(player), vine, InteractionHand.MAIN_HAND, at);
             check(helper, !vine.isRemoved(), "the button still held, the click four ticks on leaves the vine hanging");
             helper.runAfterDelay(4, () -> {
-                EntityClicks.interactOn(player, vine, InteractionHand.MAIN_HAND, at);
+                EntityClicks.interactOn(bare(player), vine, InteractionHand.MAIN_HAND, at);
                 check(helper, !vine.isRemoved(), "and the one after");
                 helper.runAfterDelay(12, () -> {
-                    EntityClicks.interactOn(player, vine, InteractionHand.MAIN_HAND, at);
+                    EntityClicks.interactOn(bare(player), vine, InteractionHand.MAIN_HAND, at);
                     check(helper, vine.isRemoved(), "a click made anew takes the bare vine down");
                     helper.succeed();
                 });

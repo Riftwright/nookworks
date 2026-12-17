@@ -153,7 +153,9 @@ final class TrustTests {
         java.util.function.Consumer<net.neoforged.neoforge.event.level.ChunkEvent.Load> loaded = event -> {
             if (event.getLevel() == level && event.getChunk().getPos().equals(new net.minecraft.world.level.ChunkPos(far))) {
                 for (StackTraceElement frame : new Throwable().getStackTrace()) {
-                    if (frame.getClassName().startsWith("dev.nookworks.") && !frame.getClassName().startsWith(TrustTests.class.getName())) {
+                    // ours, not the test's own: the tests and their runner (NookworksGameTests) are in every such stack
+                    if (frame.getClassName().startsWith("dev.nookworks.") && !frame.getClassName().startsWith("dev.nookworks.gametest.")
+                            && !frame.getClassName().startsWith("dev.nookworks.port.test.")) {
                         ours.add(frame.toString());
                     }
                 }

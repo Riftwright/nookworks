@@ -214,6 +214,11 @@ final class LegacyIn {
                 int asked = (int) Math.min(-wanted, Integer.MAX_VALUE);
                 ItemStack got = now.isEmpty() ? ItemStack.EMPTY : this.real.extractItem(index, asked, true);
                 int out = resource.matches(got) ? got.getCount() : 0;
+                if (out > 0 && out < asked && out >= got.getMaxStackSize() && now.getCount() > out) {
+                    // a slot of more than a stack that gives a stack a call (Sophisticated Storage's limited barrels):
+                    // what it shows, called for again at the commit (takeOut)
+                    out = Math.min(asked, now.getCount());
+                }
                 after = Math.max((int) wanted, Math.min(delta, -out));
             }
             int moved = delta - after;
@@ -253,12 +258,8 @@ final class LegacyIn {
                 int slot = e.getKey();
                 Pending p = e.getValue();
                 if (p.delta() < 0) {
-                    ItemStack got = this.real.extractItem(slot, -p.delta(), false);
-                    int came = p.resource().matches(got) ? got.getCount() : 0;
+                    int came = takeOut(slot, p.resource(), -p.delta());
                     if (came < -p.delta()) {
-                        if (!got.isEmpty() && came == 0) {
-                            place(slot, got); // not what was taken: put it back
-                        }
                         came += takeElsewhere(slot, p.resource(), -p.delta() - came);
                     }
                     if (came < -p.delta()) {
@@ -273,6 +274,26 @@ final class LegacyIn {
                     place(e.getKey(), p.resource().toStack(p.delta()));
                 }
             }
+        }
+
+        /**
+         * Up to {@code amount} of {@code resource} for real out of {@code slot}, called for again while it gives: a slot of
+         * more than a stack may give a stack a call. Anything else that comes is put back.
+         */
+        private int takeOut(int slot, ItemResource resource, int amount) {
+            int came = 0;
+            while (came < amount) {
+                ItemStack got = this.real.extractItem(slot, amount - came, false);
+                if (got.isEmpty()) {
+                    break;
+                }
+                if (!resource.matches(got)) {
+                    place(slot, got); // not what was taken: put it back
+                    break;
+                }
+                came += got.getCount();
+            }
+            return came;
         }
 
         /** Up to {@code amount} of {@code resource} for real, out of any slot but {@code slot} (a store may move its slots up as one empties). */

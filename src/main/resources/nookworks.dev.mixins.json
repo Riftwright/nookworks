@@ -1,6 +1,7 @@
 {
   "required": false,
   "minVersion": "0.8",
+  "mixinPriority": 1500,
   "package": "dev.nookworks.mixin.dev",
   "plugin": "dev.nookworks.mixin.dev.DevMixins",
   "compatibilityLevel": "JAVA_21",

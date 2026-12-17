@@ -151,7 +151,7 @@ final class SaveCompat {
      * version as for the 26.3 line's.
      */
     static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1", "1_10_0_mc1_21_1", "1_10_0_1_mc1_21_1", "1_14_0_mc1_21_1",
-            "1_14_0_1_mc1_21_1");
+            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1");
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;

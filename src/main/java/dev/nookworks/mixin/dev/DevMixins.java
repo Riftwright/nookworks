@@ -38,6 +38,7 @@ public final class DevMixins implements IMixinConfigPlugin {
         // the runs that run our GameTests (the test server; a development client or server that runs them by /test)
         if (System.getProperty("neoforge.enabledGameTestNamespaces") != null) {
             mixins.add("GameTestChunksMixin");
+            mixins.add("GameTestProfileCacheMixin"); // a claim mod beside the tests (its class says)
         }
         if (Boolean.getBoolean("nookworks.agentInput")
                 && MixinEnvironment.getCurrentEnvironment().getSide() != MixinEnvironment.Side.SERVER) {

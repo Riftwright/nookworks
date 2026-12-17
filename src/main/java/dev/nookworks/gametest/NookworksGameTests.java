@@ -202,6 +202,9 @@ public final class NookworksGameTests {
         OtherModCableTests.register(); // every run: another mod's cable, store and tank stood in by a jukebox (from 26.3, 2026-11-17)
         IndustrialForegoingTests.register(); // its machines on our blocks and crops: only with its jar (and Titanium's)
         Ae2Tests.register(); // other mods' pipes, cables and buses on ours: each part only with its mod
+        RightClickHarvestTests.register(); // Right Click Harvest on our crops: only with its jar
+        OtherModStoresTests.register(); // drawers and barrels of other mods, and their controllers: only with each mod
+        ClaimModTests.register(); // a claim mod's own claims: only with it
         RecipeCrossingTests.register(); // every run: the data check that no two recipes fight, other mods' recipes included
         PortAddonTests.register(); // the 1.21.1 port as an add-on's API: its mod-bus events and transfer stand-ins
         if (net.neoforged.fml.ModList.get().isLoaded("create")) {
@@ -453,6 +456,7 @@ public final class NookworksGameTests {
             // test adds for a while: each of their tests runs alone, in a batch of its own.
             boolean own = name.startsWith("daemon_door_") || name.startsWith("if_") || name.startsWith("recipe_choice_")
                     || name.startsWith("xmod_loop_") // (a ring of two mods' cables measures the tick time)
+                    || name.startsWith(ClaimModTests.PREFIX) // (a claim covers the chunks round its arena)
                     || name.startsWith(PerfTests.PREFIX);
             String batch = own ? Nookworks.id(name).toString()
                     : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners
