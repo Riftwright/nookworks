@@ -6,6 +6,12 @@
         "type": "neoforge:mod_loaded",
         "modid": "create"
       }
+    },
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:copper_nugget"
+      ]
     }
   ],
   "type": "minecraft:crafting_shaped",

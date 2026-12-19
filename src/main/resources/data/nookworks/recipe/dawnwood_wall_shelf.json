@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:dawnwood_wall_shelf",
+        "nookworks:dawnwood_trapdoor"
+      ]
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "group": "wall_shelf",

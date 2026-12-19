@@ -153,6 +153,9 @@ public final class HintTooltips {
         }
         for (Hint hint : HINTS) {
             if (stack.is(hint.item().get())) {
+                if (hint.item().get() == Items.LODESTONE && !dev.nookworks.feature.Features.enabled("lode_pearl")) {
+                    return null; // the names it is given come with the Lode Pearl
+                }
                 return key(hint);
             }
         }

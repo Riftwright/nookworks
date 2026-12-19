@@ -37,8 +37,10 @@ import dev.nookworks.port.storage.Nbt;
  */
 public record CarriedBlock(List<Part> parts) {
     /**
-     * The most a carried block may weigh as saved: the Mob Bottle's cap, for the same reason - in an item it is sent
-     * whole to every client that sees the item. A block whose data is larger is refused at take, with a reason.
+     * The most a carried block may weigh as saved to go into an item: the Mob Bottle's cap, for the same reason - in an
+     * item it is sent whole to every client that sees the item. {@link Carrying#take} refuses one whose data is larger,
+     * with a reason. A holder that is an entity and syncs only the look has no such need ({@link Carrying#takeAnySize}:
+     * the rope's load), so a value from one may be larger: ask {@link #bytes()} before making an item of it.
      */
     public static final long MAX_BYTES = 64 * 1024;
     /** The most parts one value holds (what {@link Carrying} ever gathers, with room to spare). */
@@ -112,7 +114,7 @@ public record CarriedBlock(List<Part> parts) {
         return new CarriedBlock(turned);
     }
 
-    /** Its size as saved, in bytes (NBT, as {@code CustomData.sizeInBytes} counts it). */
+    /** Its size as saved, in bytes (NBT, as {@code CustomData.sizeInBytes} counts it); {@code Long.MAX_VALUE} when it would not save. */
     public long bytes() {
         return CODEC.encodeStart(NbtOps.INSTANCE, this).result().map(tag -> (long) tag.sizeInBytes()).orElse(Long.MAX_VALUE);
     }

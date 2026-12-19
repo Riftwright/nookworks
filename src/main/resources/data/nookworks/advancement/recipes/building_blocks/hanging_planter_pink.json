@@ -1,4 +1,14 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:hanging_planter_pink",
+        "nookworks:glazed_flower_pot",
+        "nookworks:thin_rope"
+      ]
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_the_recipe": {

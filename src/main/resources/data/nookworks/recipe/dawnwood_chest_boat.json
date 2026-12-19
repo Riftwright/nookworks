@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:dawnwood_chest_boat",
+        "nookworks:dawnwood_boat"
+      ]
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "group": "chest_boat",
   "ingredients": [

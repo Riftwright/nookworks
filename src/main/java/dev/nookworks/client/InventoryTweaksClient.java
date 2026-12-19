@@ -59,7 +59,7 @@ public final class InventoryTweaksClient {
     // never fires there. The event is not cancelled, so vanilla dragging still runs afterwards.
     @SubscribeEvent
     static void onMouseDragged(ScreenEvent.MouseDragged.Pre event) {
-        if (MOUSE_TWEAKS_PRESENT || !NookworksClientConfig.SHIFT_DRAG.getAsBoolean()
+        if (MOUSE_TWEAKS_PRESENT || !NookworksClientConfig.SHIFT_DRAG.getAsBoolean() || !dev.nookworks.feature.Features.enabled("inventory_tweaks")
                 || event.getMouseButton() != InputConstants.MOUSE_BUTTON_LEFT || !Screen.hasShiftDown()
                 || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)
                 || screen instanceof CreativeModeInventoryScreen || !ours(screen)) {
@@ -78,7 +78,7 @@ public final class InventoryTweaksClient {
 
     @SubscribeEvent
     static void onMouseScrolled(ScreenEvent.MouseScrolled.Pre event) {
-        if (MOUSE_TWEAKS_PRESENT || !NookworksClientConfig.WHEEL_TRANSFER.getAsBoolean()
+        if (MOUSE_TWEAKS_PRESENT || !NookworksClientConfig.WHEEL_TRANSFER.getAsBoolean() || !dev.nookworks.feature.Features.enabled("inventory_tweaks")
                 || event.getScrollDeltaY() == 0
                 || !(event.getScreen() instanceof AbstractContainerScreen<?> screen)
                 || screen instanceof CreativeModeInventoryScreen

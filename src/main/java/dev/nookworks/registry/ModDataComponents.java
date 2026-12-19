@@ -37,7 +37,8 @@ public final class ModDataComponents {
 
     /**
      * A block carried with its block entity (dev.nookworks.carry.CarriedBlock), for any mod's item to hold - the add-on's
-     * packed loads. Saved and sent whole: CarriedBlock.MAX_BYTES caps it.
+     * packed loads. Saved and sent whole, so nothing over CarriedBlock.MAX_BYTES goes in: Carrying.take keeps to it, a
+     * value from a tied load or a chest boat may not.
      */
     public static final Supplier<DataComponentType<CarriedBlock>> CARRIED_BLOCK = COMPONENTS.registerComponentType("carried_block",
             b -> b.persistent(CarriedBlock.CODEC).networkSynchronized(CarriedBlock.STREAM_CODEC));

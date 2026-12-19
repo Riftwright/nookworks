@@ -1024,6 +1024,12 @@ final class RopeTests {
         fish.dry(level, 6_000, true);
         check(helper, fish.item().is(ModRope.DRIED_FISH.get()), "a day of sun, and it is Dried Fish: " + fish.item());
 
+        // one read with no item in it, as a building may have been saved: gone at its first tick, with nothing dropped
+        HungItemEntity bare = HungItemEntity.onSpan(level, a, b, 0.75, ItemStack.EMPTY);
+        check(helper, level.addFreshEntity(bare), "there");
+        bare.tick();
+        check(helper, bare.isRemoved() && !fish.isRemoved(), "and gone, the fish still there");
+
         // looking at the rope a quarter of the way along, with a bottle
         Vec3 target = RopeSpans.at(a, b, 0.25);
         player.moveTo(target.x, target.y - 1.62, target.z - 2.0, 0.0F, 0.0F);

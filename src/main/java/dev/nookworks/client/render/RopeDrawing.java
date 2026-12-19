@@ -27,6 +27,12 @@ final class RopeDrawing {
     private static final float[][] CORNERS = {{1, 1}, {-1, 1}, {-1, -1}, {1, -1}};
     private static final float[][] NORMALS = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
 
+    /**
+     * How often the light along a line strung in the world is looked up again, in milliseconds: a tick's time, so it goes
+     * dark or bright with the walls beside it. By the clock, not by the game's ticks, whose pace can be changed (/tick).
+     */
+    static final long RELIGHT_MILLIS = 50;
+
     private RopeDrawing() {}
 
     /** How many pieces a cord this long is drawn in: one a turn of its twist. */
@@ -36,8 +42,23 @@ final class RopeDrawing {
 
     /** The packed light at {@code point} (world coordinates). */
     static int light(Level level, Vec3 point) {
-        BlockPos at = BlockPos.containing(point);
+        return light(level, BlockPos.containing(point));
+    }
+
+    private static int light(Level level, BlockPos at) {
         return LightCoordsUtil.pack(level.getBrightness(LightLayer.BLOCK, at), level.getBrightness(LightLayer.SKY, at));
+    }
+
+    /**
+     * The packed light in each of {@code blocks} (as {@link BlockPos#asLong}), the ones a line's points lie in from end to
+     * end: several points in a row lie in one block, which is looked up once for them.
+     */
+    static int[] lights(Level level, long[] blocks) {
+        int[] lights = new int[blocks.length];
+        for (int i = 0; i < blocks.length; i++) {
+            lights[i] = i > 0 && blocks[i] == blocks[i - 1] ? lights[i - 1] : light(level, BlockPos.of(blocks[i]));
+        }
+        return lights;
     }
 
     /** The cord through {@code points} (relative to the pose), each lit by {@code lights}. */

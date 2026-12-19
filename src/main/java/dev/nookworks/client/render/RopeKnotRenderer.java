@@ -1,6 +1,7 @@
 package dev.nookworks.client.render;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,7 +26,9 @@ import dev.nookworks.port.render.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.Util;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RodBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -63,16 +66,34 @@ public class RopeKnotRenderer extends EntityRenderer<RopeKnotEntity, RopeKnotRen
         FENCE_POST, HOOK, BRACE, ROD, BARS
     }
 
-    public record Strand(Vec3[] points, int[] lights) {}
+    /** A line to draw: its points, from the knot; the block each lies in ({@link BlockPos#asLong}); the light there. */
+    public record Strand(Vec3[] points, long[] blocks, int[] lights) {
+        /** With its light as it is now: itself, where none of it has changed. */
+        Strand relit(Level level) {
+            int[] now = RopeDrawing.lights(level, this.blocks);
+            return Arrays.equals(now, this.lights) ? this : new Strand(this.points, this.blocks, now);
+        }
+    }
 
     /** A span as drawn: a rope's cord, or a chain's links along the same line. */
-    private record Line(Strand strand, @Nullable List<ChainDrawing.Link> links) {}
+    private record Line(Strand strand, @Nullable List<ChainDrawing.Link> links) {
+        static Line of(Strand strand, boolean chain) {
+            return new Line(strand, chain ? ChainDrawing.along(strand.points(), strand.lights()) : null);
+        }
+
+        Line relit(Level level) {
+            Strand now = this.strand.relit(level);
+            return now == this.strand ? this : of(now, this.links != null);
+        }
+    }
 
     /** A knot's spans as last drawn: from where to where, which are chain, when their light was looked up, the lines. */
-    private record Drawn(Vec3 origin, Vec3 from, List<Vec3> ends, List<BlockPos> chains, long lit, List<Line> lines) {}
+    private record Drawn(Vec3 origin, Vec3 from, List<Vec3> ends, List<BlockPos> chains, long lit, List<Line> lines) {
+        Drawn relit(Level level, long now) {
+            return new Drawn(this.origin, this.from, this.ends, this.chains, now, this.lines.stream().map(line -> line.relit(level)).toList());
+        }
+    }
 
-    /** How often a span's light along it is looked up again, in ticks: its shape is kept for as long as its ends stay. */
-    private static final int RELIGHT = 20;
     private final Map<RopeKnotEntity, Drawn> drawn = new WeakHashMap<>();
 
     public static final class State extends EntityRenderState {
@@ -119,23 +140,26 @@ public class RopeKnotRenderer extends EntityRenderer<RopeKnotEntity, RopeKnotRen
         state.chainWrap = knot.wound(SpanMaterial.CHAIN);
         state.ropeKnot = knot.wound(SpanMaterial.ROPE) || !state.chainWrap;
         // Every frame for every knot, the points of each span and two light lookups a point add up with a festival's
-        // worth of rope strung: the spans are worked out again only when an end moves, their light once a second.
+        // worth of rope strung: the spans are worked out again only when an end moves, and their light is looked up
+        // once for each block they run through, twenty times a second.
         List<BlockPos> spans = knot.spans();
         List<BlockPos> chains = knot.chains();
         List<Vec3> ends = new ArrayList<>();
         for (BlockPos to : spans) {
             ends.add(RopeSpans.tie(knot.level(), to));
         }
-        long now = knot.level().getGameTime();
+        long now = Util.getMillis();
         Drawn last = this.drawn.get(knot);
         if (last == null || !last.origin().equals(origin) || !last.from().equals(from) || !last.ends().equals(ends)
-                || !last.chains().equals(chains) || now - last.lit() >= RELIGHT || now < last.lit()) {
+                || !last.chains().equals(chains)) {
             List<Line> lines = new ArrayList<>();
             for (int i = 0; i < spans.size(); i++) {
-                Strand strand = strand(knot, origin, from, ends.get(i));
-                lines.add(new Line(strand, chains.contains(spans.get(i)) ? ChainDrawing.along(strand.points(), strand.lights()) : null));
+                lines.add(Line.of(strand(knot, origin, from, ends.get(i)), chains.contains(spans.get(i))));
             }
             last = new Drawn(origin, from, ends, chains, now, lines);
+            this.drawn.put(knot, last);
+        } else if (now - last.lit() >= RopeDrawing.RELIGHT_MILLIS) {
+            last = last.relit(knot.level(), now);
             this.drawn.put(knot, last);
         }
         for (int i = 0; i < last.lines().size(); i++) {
@@ -161,13 +185,13 @@ public class RopeKnotRenderer extends EntityRenderer<RopeKnotEntity, RopeKnotRen
     private static Strand strand(RopeKnotEntity knot, Vec3 origin, Vec3 a, Vec3 b) {
         int steps = RopeDrawing.steps(a.distanceTo(b));
         Vec3[] points = new Vec3[steps + 1];
-        int[] lights = new int[steps + 1];
+        long[] blocks = new long[steps + 1];
         for (int i = 0; i <= steps; i++) {
             Vec3 point = RopeSpans.at(a, b, i / (double) steps);
             points[i] = point.subtract(origin);
-            lights[i] = RopeDrawing.light(knot.level(), point);
+            blocks[i] = BlockPos.containing(point).asLong();
         }
-        return new Strand(points, lights);
+        return new Strand(points, blocks, RopeDrawing.lights(knot.level(), blocks));
     }
 
     /** A chain's links swung {@code angle} round, along the points the strand was drawn at, lit as it was. */

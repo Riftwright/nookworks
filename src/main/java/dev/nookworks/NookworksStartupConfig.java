@@ -54,12 +54,12 @@ public final class NookworksStartupConfig {
         EDIBLE_RAW_FOODS = builder.comment("Things that can be eaten raw can be: kelp, sugar cane, sugar, salt, short grass, mushrooms",
                 "and fungi (the red ones are poisonous), honeycomb, cocoa beans.")
                 .translation("nookworks.configuration.edibleRawFoods").gameRestart().define("edibleRawFoods", AS_26);
-        WORLD_MENU = builder.comment("Each new world chooses which parts below it has: a Nookworks button on the Create World screen",
-                "(its More tab), its choice kept in the world's folder (serverconfig/nookworks-features.json). In a world, its",
-                "owner or an operator can change it from the mod's settings (This World's Features), for the next time it opens;",
-                "or edit the file with the world closed. A part switched off below is off in every world, and not offered.",
-                "Off, there is no button on the Create World screen and every world has the parts below alone, its own choice",
-                "ignored.")
+        WORLD_MENU = builder.comment("Each new world chooses which parts below it has, on its settings screen (the Create World screen's",
+                "More tab: Nookworks: This World's Settings), and can be locked there as the difficulty can; its choice is kept in",
+                "the world's folder (serverconfig/nookworks-features.json). In a world, its owner or an operator can change it",
+                "from the mod's settings, for the next time it opens; or edit the file with the world closed. A part switched off",
+                "below is off in every world, and not offered. Off, every world has the parts below alone and none is locked,",
+                "but for one locked before, which keeps its own choice and lock. A dedicated server has no lock.")
                 .translation("nookworks.configuration.worldMenu").gameRestart().define("worldMenu", true);
         builder.comment("Parts of the mod a modpack can switch off, in every world (a world can leave out more when it is made:",
                 "worldMenu above). Off, a part's items are made by no recipe, sit in no creative tab, are hidden in JEI and come",

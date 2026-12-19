@@ -14,7 +14,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.util.Pair;
 
-import dev.nookworks.client.gui.WorldFeaturesScreen;
+import dev.nookworks.client.gui.WorldSettingsScreen;
 import dev.nookworks.feature.WorldFeatures;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -37,7 +37,7 @@ import net.minecraft.world.level.storage.WorldData;
  * packs, and the world made is given its choice in its folder before it opens, where it reads it back.
  */
 @Mixin(CreateWorldScreen.class)
-abstract class CreateWorldScreenMixin extends Screen implements WorldFeaturesScreen.Host {
+abstract class CreateWorldScreenMixin extends Screen implements WorldSettingsScreen.Host {
     protected CreateWorldScreenMixin(Component title) {
         super(title);
     }

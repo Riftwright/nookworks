@@ -220,6 +220,9 @@ public final class TransferBridges {
             });
         } else {
             event.registerEntity(ours, type, (entity, context) -> {
+                if (dev.nookworks.rope.ChestVehicles.isTied(entity)) {
+                    return EmptyResourceHandler.instance(); // its chest tied up with rope
+                }
                 if (VANILLA_CONTAINER_ENTITIES.contains(entity.getType()) && entity instanceof ContainerEntity container) {
                     return VanillaContainerWrapper.of(container);
                 }

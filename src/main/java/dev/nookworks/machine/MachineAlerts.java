@@ -44,6 +44,14 @@ public final class MachineAlerts {
     public static final int COOLDOWN = 600;
     /** No cue within this many blocks of one given in the last {@link #SETTLE} ticks. */
     public static final int NEAR = 8;
+    /**
+     * How long a machine waiting on its line ({@link MachineStatus#waits}) stands with nothing done before the cue: longer
+     * than any machine's one job, so a line that flows, however slowly, is never one (the user, 2026-12-18). Lengthened
+     * with the machines' work time where that is set slower.
+     */
+    public static final int WAIT = 600;
+    /** A game time long before any: "never", for a machine's last job. */
+    public static final long NEVER = Long.MIN_VALUE / 4;
     public static final int VIBRATION_EVERY = 40;
     public static final int LOOK_EVERY = 10;
     private static final Map<Level, Map<BlockEntity, Watch>> WATCHED = new WeakHashMap<>();
@@ -55,7 +63,15 @@ public final class MachineAlerts {
     public static final class Watch {
         boolean ran;
         long stoppedAt = -1;
+        /** When it stopped for a reason that does not wait on its line; -1 while it waits: that stop is no part of this one. */
+        long pressingAt = -1;
         long cuedAt = Long.MIN_VALUE / 2;
+        long lastJob = NEVER;
+
+        /** That the machine finished a job at {@code time}, game time. Public for tests. */
+        public void jobDone(long time) {
+            this.lastJob = time;
+        }
     }
 
     private MachineAlerts() {}
@@ -162,6 +178,38 @@ public final class MachineAlerts {
         return entity instanceof MachineBlockEntity machine ? machine.alerts(status) : status.alerts();
     }
 
+    /**
+     * How long a machine stopped like this stands before its cue, and before a Machine Bell beside it rings: two seconds,
+     * or - waiting on its line - {@link #WAIT} with nothing done.
+     */
+    public static int settle(MachineStatus status) {
+        return status.waits() ? Math.max(WAIT, MachineTuning.time(WAIT)) : SETTLE;
+    }
+
+    /** When {@code entity} last finished a job, by game time; {@link #NEVER} for one that does not say. */
+    public static long lastJob(@Nullable BlockEntity entity) {
+        return whole(entity) instanceof MachineBlockEntity machine ? machine.lastJobAt() : NEVER;
+    }
+
+    /**
+     * Whether {@code entity}, seen stopped from {@code seen} on, has stood so long enough at {@code now} to be rung for: a
+     * stop to see to ({@link #stopped}) {@link #settle} ticks since it was seen stopped - or, waiting on its line, since its
+     * last job if that was later (a machine that runs only a moment between its waits may be seen stopped at every look).
+     */
+    public static boolean stood(@Nullable BlockEntity entity, long seen, long now) {
+        entity = whole(entity);
+        MachineStatus status = statusOf(entity);
+        if (status == null || !alerts(entity, status)) {
+            return false;
+        }
+        return now - from(status, seen, lastJob(entity)) >= settle(status);
+    }
+
+    /** When a stop like {@code status}, seen from {@code seen}, counts from. */
+    private static long from(MachineStatus status, long seen, long lastJob) {
+        return status.waits() ? Math.max(seen, lastJob) : seen;
+    }
+
     /** Watches {@code machine} ({@link #isMachine}) on the server: from its block entity's onLoad. */
     public static void track(BlockEntity machine) {
         if (isMachine(machine) && machine.getLevel() instanceof ServerLevel level) {
@@ -192,6 +240,7 @@ public final class MachineAlerts {
             if (machine.isRemoved() || machine.getLevel() != level) {
                 it.remove();
             } else if (level.isLoaded(machine.getBlockPos()) && statusOf(machine) instanceof MachineStatus status) {
+                entry.getValue().lastJob = lastJob(machine);
                 look(level, machine.getBlockPos(), status, alerts(machine, status), entry.getValue(), now, vibrations);
             }
         }
@@ -210,6 +259,7 @@ public final class MachineAlerts {
         if (status == MachineStatus.RUNNING) {
             watch.ran = true;
             watch.stoppedAt = -1;
+            watch.pressingAt = -1;
             if (vibrations && now % VIBRATION_EVERY == 0) {
                 level.gameEvent(GameEvent.BLOCK_ACTIVATE, pos, GameEvent.Context.of(level.getBlockState(pos)));
             }
@@ -218,6 +268,7 @@ public final class MachineAlerts {
         if (!alerts) { // idle, held by redstone, full: as meant, nothing to see to
             watch.ran = false;
             watch.stoppedAt = -1;
+            watch.pressingAt = -1;
             return false;
         }
         if (!watch.ran) {
@@ -225,13 +276,18 @@ public final class MachineAlerts {
         }
         if (watch.stoppedAt < 0) {
             watch.stoppedAt = now;
-            return false;
         }
-        if (now - watch.stoppedAt < SETTLE) {
+        if (status.waits()) {
+            watch.pressingAt = -1;
+        } else if (watch.pressingAt < 0) {
+            watch.pressingAt = now;
+        }
+        if (now - from(status, status.waits() ? watch.stoppedAt : watch.pressingAt, watch.lastJob) < settle(status)) {
             return false;
         }
         watch.ran = false;
         watch.stoppedAt = -1;
+        watch.pressingAt = -1;
         if (now - watch.cuedAt < COOLDOWN || heardNear(level, pos, now)) {
             return false;
         }

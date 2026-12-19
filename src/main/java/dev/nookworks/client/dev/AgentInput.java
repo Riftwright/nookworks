@@ -495,7 +495,7 @@ public final class AgentInput {
                 }
             }
             case "create" -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, null);
-            case "newparts" -> mc.setScreen(dev.nookworks.client.gui.WorldFeaturesScreen.creating(mc.screen));
+            case "newparts" -> mc.setScreen(dev.nookworks.client.gui.WorldSettingsScreen.creating(mc.screen));
             // every item of the creative tab on a flat colour, for the guide site's icons (IconSheetScreen)
             // iconsheet [list] <page> [green]
             case "iconsheet" -> {

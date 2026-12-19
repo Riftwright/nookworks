@@ -3,7 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:valve"
+        "nookworks:valve",
+        "nookworks:copper_pipe"
       ]
     }
   ],

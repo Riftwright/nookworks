@@ -68,6 +68,7 @@ public final class Squint {
     public static boolean squinting() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.screen == null && KEY.isDown() && !mc.player.isScoping() && clash == null
+                && dev.nookworks.feature.Features.enabled("squint") // the world's (the parts list): off, the key does nothing
                 && !Squinting.heldKeepsFrom(mc.player.getMainHandItem(), mc.player.getOffhandItem());
     }
 

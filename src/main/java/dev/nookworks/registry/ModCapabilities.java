@@ -124,8 +124,8 @@ public final class ModCapabilities {
                         ? body.energy() : null, ModRecycling.RECYCLER.get());
 
         // Dawnwood's chest boat, as NeoForge does vanilla's: other mods' unloaders and collectors reach its chest
-        event.registerEntity(Capabilities.Item.ENTITY, ModEntities.DAWNWOOD_CHEST_BOAT.get(), (boat, context) -> VanillaContainerWrapper.of(boat));
-        event.registerEntity(Capabilities.Item.ENTITY_AUTOMATION, ModEntities.DAWNWOOD_CHEST_BOAT.get(), (boat, context) -> VanillaContainerWrapper.of(boat));
+        event.registerEntity(Capabilities.Item.ENTITY, ModEntities.DAWNWOOD_CHEST_BOAT.get(), (boat, context) -> chestOf(boat));
+        event.registerEntity(Capabilities.Item.ENTITY_AUTOMATION, ModEntities.DAWNWOOD_CHEST_BOAT.get(), (boat, context) -> chestOf(boat));
 
         // Mercury is deliberately not exposed as a fluid capability (see MercuryHandler).
         event.registerBlock(Capabilities.Energy.BLOCK,
@@ -279,4 +279,10 @@ public final class ModCapabilities {
     }
 
     private ModCapabilities() {}
+
+    /** PORT: a Dawnwood chest boat's chest, nothing in it while it is tied up with rope (rope/ChestVehicles). */
+    private static dev.nookworks.port.transfer.ResourceHandler<dev.nookworks.port.transfer.ItemResource> chestOf(net.minecraft.world.entity.vehicle.ChestBoat boat) {
+        return dev.nookworks.rope.ChestVehicles.isTied(boat) ? dev.nookworks.port.transfer.EmptyResourceHandler.instance()
+                : VanillaContainerWrapper.of(boat);
+    }
 }

@@ -3,7 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:destination_panel"
+        "nookworks:destination_panel",
+        "nookworks:dawnwood_planks"
       ]
     }
   ],

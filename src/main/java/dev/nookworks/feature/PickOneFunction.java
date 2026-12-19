@@ -72,7 +72,7 @@ public class PickOneFunction extends LootItemConditionalFunction {
     protected ItemStack run(ItemStack stack, LootContext context) {
         Choice choice = pick(this.choices, context.getRandom());
         if (choice == null) {
-            return stack;
+            return ItemStack.EMPTY; // nothing of ours to sell in this world (WanderingTraderGoods makes no offer of it)
         }
         // PORT: 26.3 puts choice.extraCost() on the stack as additional_trade_cost for a trade; 1.21.1 has no such
         // component, and WanderingTraderGoods prices its pick itself

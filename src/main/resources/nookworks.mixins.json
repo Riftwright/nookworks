@@ -45,7 +45,11 @@
     "VanillaInventoryCodeHooksMixin",
     "EntityInsideShapeMixin",
     "RecipeManagerOursOverNeoForgeMixin",
-    "BlockStateCarpetMixin"
+    "BlockStateCarpetMixin",
+    "BoatMixin",
+    "ChestBoatMixin",
+    "AbstractMinecartContainerMixin",
+    "HopperBlockEntityMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
@@ -56,7 +60,10 @@
     "client.GameRendererMirrorLightMixin",
     "client.BlockElementAngleMixin",
     "client.TerrainParticleTintMixin",
-    "client.MultiPartBakeMixin"
+    "client.MultiPartBakeMixin",
+    "client.StatsScreenGeneralMixin",
+    "client.BoatRendererMixin",
+    "client.MinecartRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

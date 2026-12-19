@@ -3,6 +3,9 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -10,6 +13,10 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import dev.nookworks.Nookworks;
 import dev.nookworks.feature.JoinOverrides;
 import dev.nookworks.feature.WrenchRecovery;
 import dev.nookworks.item.WrenchItem;
@@ -24,6 +31,7 @@ import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -65,6 +73,48 @@ final class WrenchModeTests {
         test("wrench_raises_and_lowers_fence_gates", WrenchModeTests::gates);
         test("wrench_in_the_other_hand_keeps_its_mode", WrenchModeTests::otherHand);
         test("asking_to_place_keeps_a_fences_sides_set_by_hand", WrenchModeTests::askingKeepsSides);
+        test("wrench_badge_is_the_icons_not_the_hands", WrenchModeTests::badge);
+    }
+
+    /**
+     * Recover's red badge is on the Wrench's icon and not on the Wrench in a hand, where it swung through the view at
+     * every click (the user, 2026-12-19). Adjust has none anywhere. PORT: 1.21.1 picks by the mode in the model's override,
+     * and by the view in the model that names (NeoForge's separate_transforms).
+     */
+    private static void badge(GameTestHelper helper) {
+        for (ItemDisplayContext context : ItemDisplayContext.values()) {
+            boolean inHand = context.getSerializedName().endsWith("hand");
+            check(helper, "nookworks:item/wrench".equals(drawn(helper, WrenchMode.ADJUST, context)), "Adjust, " + context.getSerializedName());
+            check(helper, (inHand ? "nookworks:item/wrench" : "nookworks:item/wrench_recover").equals(drawn(helper, WrenchMode.RECOVER, context)),
+                    "Recover, " + context.getSerializedName() + ": " + drawn(helper, WrenchMode.RECOVER, context));
+        }
+        helper.succeed();
+    }
+
+    /** The plain model the Wrench's item model comes to in {@code mode}, drawn in {@code context}. */
+    private static String drawn(GameTestHelper helper, WrenchMode mode, ItemDisplayContext context) {
+        String plain = "nookworks:item/wrench";
+        if (mode == WrenchMode.ADJUST) {
+            return plain;
+        }
+        JsonObject over = model(helper, plain).getAsJsonArray("overrides").get(0).getAsJsonObject();
+        check(helper, over.getAsJsonObject("predicate").get("nookworks:recover").getAsInt() == 1, "the Wrench's override is Recover's");
+        JsonObject views = model(helper, over.get("model").getAsString());
+        check(helper, "neoforge:separate_transforms".equals(views.get("loader").getAsString()), "told apart by view");
+        JsonObject perspectives = views.getAsJsonObject("perspectives");
+        JsonObject shown = perspectives.has(context.getSerializedName()) ? perspectives.getAsJsonObject(context.getSerializedName())
+                : views.getAsJsonObject("base");
+        return shown.get("parent").getAsString();
+    }
+
+    private static JsonObject model(GameTestHelper helper, String id) {
+        String path = "/assets/" + Nookworks.MODID + "/models/" + id.substring(id.indexOf(':') + 1) + ".json";
+        try (var in = Nookworks.class.getResourceAsStream(path)) {
+            check(helper, in != null, "no " + path);
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read " + path, e);
+        }
     }
 
     // ---- helpers ----

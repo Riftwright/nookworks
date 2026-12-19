@@ -131,6 +131,8 @@ public final class NookworksGameTests {
         R8VinesTests.register();
         R8CounterRerollTests.register();
         R8WorldFeaturesTests.register();
+        WorldLockTests.register();
+        VanillaWorldTests.register();
         PartGraphTests.register();
         R8DieselGeneratorTests.register();
         R8PebblesTests.register();
@@ -196,6 +198,7 @@ public final class NookworksGameTests {
         ForeignBlockTests.register();
         MachineTabTests.register();
         CarryTests.register();
+        ChestVehicleTests.register();
         TagPickerTests.register();
         OtherModPipesTests.register();
         OtherModLiquidsTests.register();

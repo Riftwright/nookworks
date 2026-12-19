@@ -63,7 +63,8 @@ public final class PartsChange {
      * in {@code lost} (the Printing Press and its posters and labels with the Electrolytic Cell off): shown off.
      */
     public static boolean taken(String part, Predicate<String> on, Set<String> lost) {
-        List<ResourceLocation> items = Features.PARTS.getOrDefault(part, List.of());
-        return !items.isEmpty() && Features.enabled(part, on) && items.stream().allMatch(id -> lost.contains(id.toString()));
+        // what nothing makes even with every part on (creative mode's Generator) counts neither way (CLI review 2026-12-17, 8)
+        List<String> items = Features.PARTS.getOrDefault(part, List.of()).stream().map(ResourceLocation::toString).filter(PartGraph::everHad).toList();
+        return !items.isEmpty() && Features.enabled(part, on) && items.stream().allMatch(lost::contains);
     }
 }

@@ -232,7 +232,29 @@ public abstract class ListScreen extends dev.nookworks.port.gui.PortScreen {
             this.drag(event.y());
             return true;
         }
+        EditBox box = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? this.framed(event.x(), event.y()) : null;
+        if (box != null && !box.isMouseOver(event.x(), event.y())) {
+            this.setFocused(box); // on its frame, drawn a few pixels wider than the box that takes the click
+            return true;
+        }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    /** The text box whose frame {@code x}, {@code y} is in: of a row in sight, or none. */
+    protected @Nullable EditBox framed(double x, double y) {
+        if (y < this.listTop || y >= this.listBottom) {
+            return null;
+        }
+        for (Line line : this.lines) {
+            if (line.widget() instanceof EditBox box && within(x, y, box.getX() - 4, box.getY() - 3, CONTROL, 14)) {
+                return box;
+            }
+        }
+        return null;
+    }
+
+    protected static boolean within(double x, double y, int left, int top, int w, int h) {
+        return x >= left && x < left + w && y >= top && y < top + h;
     }
 
     @Override

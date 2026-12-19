@@ -48,8 +48,9 @@ public class RiceBlock extends BushBlock implements BonemealableBlock, LiquidBlo
     public static final IntegerProperty AGE = BlockStateProperties.AGE_3;
     /** One random tick in this many grows it a stage, in good light: about as quick as wheat. */
     static final int GROWTH_CHANCE = 5;
-    private static final VoxelShape[] SHAPES = {BlockShapes.column(8.0, 0.0, 6.0), BlockShapes.column(10.0, 0.0, 10.0),
-            BlockShapes.column(12.0, 0.0, 14.0), BlockShapes.column(12.0, 0.0, 16.0)};
+    /** As tall as the plant is drawn at each stage (KitchenTests holds them together). */
+    private static final VoxelShape[] SHAPES = {BlockShapes.column(8.0, 0.0, 7.0), BlockShapes.column(10.0, 0.0, 11.0),
+            BlockShapes.column(12.0, 0.0, 15.0), BlockShapes.column(12.0, 0.0, 16.0)};
 
     public RiceBlock(Properties properties) {
         super(properties);

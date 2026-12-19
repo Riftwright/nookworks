@@ -60,7 +60,8 @@ abstract class VanillaInventoryCodeHooksMixin {
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, state, blockEntity, side))) {
             return List.of();
         }
-        return original.call(level, except, box, filter);
+        // a chest boat or chest minecart with its chest tied up is not there for them (as in HopperBlockEntityMixin)
+        return dev.nookworks.rope.ChestVehicles.untied(original.call(level, except, box, filter));
     }
 
     @Unique

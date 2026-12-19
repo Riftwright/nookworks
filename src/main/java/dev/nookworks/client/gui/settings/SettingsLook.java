@@ -268,8 +268,8 @@ public final class SettingsLook {
             int x = this.getX() + (this.getWidth() - 8) / 2;
             int y = this.getY() + (this.getHeight() - 7) / 2;
             for (int i = 0; i < 3; i++) {
-                g.fill(x, y + i * 3, x + 1, y + i * 3 + 1, BRASS_LIT);
-                g.fill(x + 2, y + i * 3, x + 8, y + i * 3 + 1, TEXT);
+                g.fill(x, y + i * 3, x + 1, y + i * 3 + 1, this.active ? BRASS_LIT : FAINT);
+                g.fill(x + 2, y + i * 3, x + 8, y + i * 3 + 1, this.active ? TEXT : FAINT);
             }
         }
     }

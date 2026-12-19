@@ -1,4 +1,12 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:charred_lump"
+      ]
+    }
+  ],
   "type": "minecraft:smelting",
   "category": "misc",
   "experience": 0.1,

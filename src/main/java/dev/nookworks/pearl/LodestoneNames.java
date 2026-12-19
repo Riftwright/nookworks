@@ -297,7 +297,9 @@ public final class LodestoneNames extends SavedData {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onPlaced(BlockEvent.EntityPlaceEvent event) {
-        if (!event.getPlacedBlock().is(Blocks.LODESTONE) || !(event.getLevel() instanceof ServerLevel level) || Permission.asking()) {
+        // named only in a world with the Lode Pearl (its part): without it a lodestone is vanilla's
+        if (!event.getPlacedBlock().is(Blocks.LODESTONE) || !(event.getLevel() instanceof ServerLevel level) || Permission.asking()
+                || !dev.nookworks.feature.Features.enabled("lode_pearl")) {
             return;
         }
         GlobalPos at = GlobalPos.of(level.dimension(), event.getPos().immutable());
@@ -337,7 +339,8 @@ public final class LodestoneNames extends SavedData {
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onClick(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
-        if (event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty() || !level.getBlockState(event.getPos()).is(Blocks.LODESTONE)
+        if (!dev.nookworks.feature.Features.enabled("lode_pearl")
+                || event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty() || !level.getBlockState(event.getPos()).is(Blocks.LODESTONE)
                 || !mayRename(event.getEntity()) || !leavesRenaming(event.getEntity().getOffhandItem())) {
             return;
         }

@@ -1,4 +1,9 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:anything"
+    }
+  ],
   "criteria": {
     "log": {
       "trigger": "minecraft:inventory_changed",

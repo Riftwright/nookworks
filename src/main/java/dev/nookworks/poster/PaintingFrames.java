@@ -51,7 +51,9 @@ public final class PaintingFrames {
 
     @SubscribeEvent
     static void onInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getTarget() instanceof Painting painting && painting.isAlive()) {
+        if (event.getTarget() instanceof Painting painting && painting.isAlive()
+                && (dev.nookworks.feature.Features.enabled("painting_frames") || !frame(painting).isEmpty())) {
+            // framed only in a world with framed paintings (the parts list); a frame put on before comes off either way
             Player player = event.getEntity();
             InteractionResult framed = PictureFrames.use(painting, player, event.getHand(), frame(painting),
                     frame -> setFrame(painting, frame));

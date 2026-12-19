@@ -344,7 +344,7 @@ final class R7KitchenDataCoreTests {
 
     /**
      * Every part a world can switch off has its one line under its name on the Create World screen, in every language
-     * (WorldFeaturesScreen): the nine parts added in 1.1 and 1.2 had none, and the screen showed the key; English lacked
+     * (WorldSettingsScreen): the nine parts added in 1.1 and 1.2 had none, and the screen showed the key; English lacked
      * them too, so check_lang.py, which holds the others to English, could not see it.
      */
     private static void everyPartHasItsLine(GameTestHelper helper) {

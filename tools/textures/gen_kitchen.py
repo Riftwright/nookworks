@@ -10,7 +10,8 @@ outline kept exact); the machines are vanilla textures composed in JSON, with ou
 - models/block/wooden_tray.json and its blockstate: a board of oak with a low rim, vanilla's oak composed
 - models/block/hand_quern[_base|_crank|_axle].json: two millstones, the upper turned by an oak peg; a spout at the front
 - models/block/noodle_maker[_base|_crank|_axle].json: a black iron box of rollers on a board, a tray on top, a handle
-- the crops: block/corn_stage0..5 (the lower block) and corn_top_stage3..5 (the upper), block/onions_stage0..3
+- the crops: block/corn_stage0..5 (the lower block) and corn_top_stage3..5 (the upper), shaded as they are drawn;
+  block/onions_stage0..3
 
 Run from the repo root:  python tools/textures/gen_kitchen.py
 """
@@ -44,10 +45,6 @@ CREAM = [(196, 184, 160), (226, 218, 200), (244, 240, 230), (254, 252, 248)]
 CARROT = [(196, 92, 24), (236, 132, 44)]
 POTATO = [(196, 170, 96), (232, 212, 144)]
 CHICKEN = [(196, 150, 104), (232, 196, 150)]
-CORN = [(156, 104, 14), (214, 160, 32), (244, 204, 70), (255, 234, 136)]
-HUSK = [(64, 100, 34), (102, 146, 52), (150, 188, 88), (196, 214, 140)]
-DRY_HUSK = [(150, 128, 70), (196, 176, 110), (224, 208, 150)]
-SILK = [(150, 104, 46), (206, 158, 84)]
 CHAR = [(66, 40, 20), (104, 62, 28)]
 # The ear's icon: kernels by how lit they are (the lit side first) and the seams between their rows, a step down from
 # each; the husk, light to dark; the cut stem it was broken off by.
@@ -827,136 +824,161 @@ def driven_states(name):
 
 
 # ---------------------------------------------------------------------------------------------------------- the crops
-LEAF = [(40, 88, 34), (66, 126, 46), (100, 160, 62), (146, 196, 96)]
-STALK = [(64, 110, 40), (92, 142, 52)]
-TASSEL = [(170, 150, 80), (214, 196, 120)]
-RIPE_LEAF = [(96, 110, 44), (136, 146, 62), (170, 172, 90), (200, 196, 124)]
+# Corn's plant (2026-12-17; the user: "can the corn block's texture not be better?"): one picture of two blocks' height a
+# stage, shaded as it is drawn, so texkit has no part in it. The greens and the kernels' golds are those of the author's
+# own icon of an ear. Ripe, its leaves stay green (the user's pick of two): the golden ears say that it is, and beside
+# wheat, which is all straw, the field is told apart.
+CORN_PLANT = {
+    "0": (38, 70, 34), "1": (54, 97, 36), "2": (78, 130, 42), "3": (112, 164, 52), "4": (150, 194, 72), "5": (206, 224, 122),
+    "a": (60, 100, 38), "b": (102, 148, 52), "n": (176, 200, 104),                    # the stalk: its shade, its light, a node
+    "k": (201, 122, 24), "K": (239, 160, 24), "y": (255, 211, 42), "Y": (255, 235, 105),  # kernels
+    "r": (111, 51, 20), "R": (161, 83, 21),                                           # silk
+    "p": (164, 126, 62), "q": (210, 176, 98), "Q": (240, 220, 152)}                   # the tassel, dry
+CORN_BEHIND = {"0": "0", "1": "0", "2": "1", "3": "2", "4": "2"}                      # a leaf on the far side, in the shade
+# A leaf, column by column out from the stalk: how far its upper edge is over its foot, and how deep it is there.
+CORN_LONG = ([1, 3, 5, 6, 6, 5, 3], [3, 4, 4, 3, 3, 3, 2])
+CORN_MID = ([1, 3, 4, 5, 4, 2], [3, 3, 3, 3, 2, 2])
+CORN_SHORT = ([1, 3, 4, 4, 2], [2, 3, 3, 2, 2])
+CORN_UP = ([2, 4, 6, 7, 7], [3, 4, 3, 3, 2])
+CORN_SPEAR = ([3, 6, 8], [4, 4, 3])
+CORN_LOW = ([0, 1, 2, 2, 1, -1], [2, 3, 3, 2, 2, 2])
+# An ear by its foot at the stalk, leaning out: in its husk, and ripe with the husk drawn down.
+CORN_EAR = ["..R.", ".5R.", ".43.", ".432", "5431", "5321", "4321", ".321", ".21."]
+CORN_EAR_RIPE = ["..Rr", ".Yyk", ".YyK", "3YKy", "4yyK", "43Kk", "4321", ".321", ".21."]
+CORN_TASSEL = ["...........", ".....4.....", "...4.4..4..", "....343.3..", "...3.4334..", "....2332...", ".....ba...."]
+CORN_TASSEL_RIPE = [".....Q.....", "..q..q..Q..", "...q.Q.q..", ".q..qq.q..q", "..p..Qqq.p.", "...pqqppp..", ".....bp...."]
 
 
-def leaf(img, x0, y0, dx, length, colours, droop=0.0):
-    """A long corn leaf from the stalk at ({@code x0}, {@code y0}) out to one side, arching over and down at the tip:
-    two pixels broad for the first half of its length, where a corn leaf is broad, then narrowing to its point."""
-    last = None
-    for i in range(length):
-        t = i / max(1, length - 1)
-        x = round(x0 + dx * i)
-        y = round(y0 - (1.2 * i) + droop * i * i)
-        c = colours[1] if t < 0.4 else colours[2] if t < 0.85 else colours[3]
-        px(img, x, y, c)
-        if t < 0.5:  # the broad part: its underside, a shade darker
-            px(img, x, y + 1, colours[0] if t < 0.25 else colours[1])
-        if last and abs(y - last[1]) > 1:
-            px(img, x, (y + last[1]) // 2, c)
-        last = (x, y)
+def corn_leaf(side, foot, shape):
+    """The squares of a leaf out to one side ({@code side} -1 or 1): lit along its crest, dark beneath, its tip drooping."""
+    tops, depths = shape
+    out = {}
+    last = len(tops) - 1
+    for i, (top, depth) in enumerate(zip(tops, depths)):
+        x = (7 if side < 0 else 8) + side * (i + 1)
+        for k in range(depth):
+            if k == 0:
+                c = "4" if depth == 1 or 1 < i < last - 1 and top >= max(tops) - 1 else "3"
+            elif k == depth - 1:
+                c = "0" if i == 0 else "1" if i < last - 1 else "2"
+            else:
+                c = "2"
+            out[x, foot - top + k] = c
+    return out
 
 
-def corn_lower(stage):
-    img = Image.new("RGBA", (16, 16), CLEAR)
-    heights = [4, 8, 13, 16, 16, 16]
-    h = heights[stage]
-    colours = RIPE_LEAF if stage == 5 else LEAF
-    for y in range(16 - h, 16):  # the stalk, two pixels wide from stage 2
-        px(img, 7, y, STALK[0])
-        if stage >= 2:
-            px(img, 8, y, STALK[1])
-    specs = {0: [(7, 14, -1, 3, 0.35), (8, 13, 1, 3, 0.35)],
-             1: [(7, 14, -1, 5, 0.25), (8, 12, 1, 5, 0.25), (7, 10, -1, 3, 0.3)],
-             2: [(7, 14, -1, 6, 0.18), (8, 11, 1, 6, 0.2), (7, 8, -1, 5, 0.2), (8, 5, 1, 4, 0.25)],
-             3: [(7, 14, -1, 7, 0.15), (8, 11, 1, 7, 0.16), (7, 7, -1, 6, 0.18), (8, 3, 1, 5, 0.2)],
-             4: [(7, 14, -1, 7, 0.15), (8, 11, 1, 7, 0.16), (7, 7, -1, 6, 0.18), (8, 3, 1, 5, 0.2)],
-             5: [(7, 14, -1, 7, 0.12), (8, 11, 1, 7, 0.12), (7, 7, -1, 6, 0.15), (8, 3, 1, 5, 0.17)]}
-    for x0, y0, dx, n, droop in specs[stage]:
-        leaf(img, x0 + dx, y0, dx, n, colours, droop)
-    if stage >= 4:  # the ears on the stalk: green husks, gold silk; at the last stage the husk yellows
-        husk = DRY_HUSK if stage == 5 else HUSK
-        for y in range(6, 11):
-            px(img, 9, y, husk[1])
-            px(img, 10, y + 1, husk[0] if stage == 4 else husk[2])
-        px(img, 9, 5, SILK[1])
-        px(img, 10, 5, SILK[0])
-        if stage == 5:
-            px(img, 9, 8, CORN[2])
-            px(img, 9, 9, CORN[1])
+def corn_plant(stage):
+    """The plant at a stage, 16 x 32: the upper half is the block above's. Leaves take turns about the stalk, those on the
+    far side a tone or two darker."""
+    behind = [[],
+              [(1, 27, CORN_SPEAR)],
+              [(-1, 27, CORN_MID), (1, 24, CORN_SPEAR)],
+              [(1, 25, CORN_LONG), (-1, 19, CORN_MID), (1, 14, CORN_SPEAR)],
+              [(-1, 28, CORN_LONG), (1, 24, CORN_MID), (-1, 17, CORN_UP), (1, 13, CORN_UP)]][min(stage, 4)]
+    top, nodes = [(28, ()), (25, (30,)), (20, (30, 25)), (13, (30, 25, 20)), (6, (30, 25, 20, 14, 9))][min(stage, 4)]
+    before = [[(1, 30, ([1, 3, 3], [2, 2, 1])), (-1, 30, ([1, 2, 2], [2, 2, 1]))],
+              [(-1, 30, CORN_SHORT), (1, 30, ([1, 3, 4, 4, 3], [2, 3, 3, 2, 1])), (-1, 27, ([2, 4, 5], [3, 3, 2]))],
+              [(1, 30, CORN_LONG), (-1, 31, CORN_MID), (-1, 23, CORN_UP), (1, 24, ([1, 3, 5, 5, 4], [2, 4, 3, 2, 2]))],
+              [(-1, 31, CORN_MID), (1, 31, CORN_LONG), (-1, 25, CORN_LONG), (1, 19, CORN_LONG), (-1, 14, ([2, 5, 7, 8], [4, 4, 3, 2]))],
+              [(-1, 31, CORN_LOW), (1, 31, CORN_LONG), (-1, 24, CORN_LONG), (1, 18, CORN_LONG), (-1, 12, CORN_LONG),
+               (1, 10, ([1, 3, 4, 5, 4], [2, 3, 3, 2, 2]))]][min(stage, 4)]
+    squares = {}
+    for leaf in behind:
+        squares.update({at: CORN_BEHIND[c] for at, c in corn_leaf(*leaf).items()})
+    for y in range(top, 32):
+        squares[7, y] = "b"
+        if stage > 0:
+            squares[8, y] = "a"
+    for y in nodes:
+        squares.update({(7, y): "n", (7, y + 1): "a", (8, y): "b"})
+    for leaf in before:
+        squares.update(corn_leaf(*leaf))
+    if stage == 0:
+        squares[7, 27] = "3"
+    if stage == 3:  # the next leaf, still rolled
+        squares.update({(7, 12): "3", (7, 11): "4"})
+    if stage >= 4:
+        ripe = stage == 5
+        ear = CORN_EAR_RIPE if ripe else CORN_EAR
+        for side, foot in ((1, 26), (-1, 20)):
+            for j, row in enumerate(ear):
+                squares.update({(8 + i if side > 0 else 7 - i, foot - len(ear) + 1 + j): c for i, c in enumerate(row) if c != "."})
+        for j, row in enumerate(CORN_TASSEL_RIPE if ripe else CORN_TASSEL):
+            squares.update({(2 + i, j): c for i, c in enumerate(row) if c != "."})
+    img = Image.new("RGBA", (16, 32), CLEAR)
+    for (x, y), c in squares.items():
+        if 0 <= x < 16 and 0 <= y < 32:
+            img.putpixel((x, y), CORN_PLANT[c] + (255,))
     return img
 
 
-def corn_upper(stage):
-    img = Image.new("RGBA", (16, 16), CLEAR)
-    heights = {3: 6, 4: 12, 5: 14}
-    h = heights[stage]
-    colours = RIPE_LEAF if stage == 5 else LEAF
-    for y in range(16 - h, 16):
-        px(img, 7, y, STALK[0])
-        px(img, 8, y, STALK[1] if y > 16 - h + 2 else STALK[0])
-    leafs = {3: [(7, 15, -1, 5, 0.25), (8, 13, 1, 4, 0.3)],
-             4: [(7, 15, -1, 7, 0.14), (8, 12, 1, 6, 0.18), (7, 9, -1, 4, 0.3)],
-             5: [(7, 15, -1, 7, 0.12), (8, 12, 1, 6, 0.15), (7, 9, -1, 4, 0.25)]}
-    for x0, y0, dx, n, droop in leafs[stage]:
-        leaf(img, x0 + dx, y0, dx, n, colours, droop)
-    if stage >= 4:  # the tassel at the top
-        top = 16 - h
-        for x, y in ((6, top), (9, top), (5, top + 1), (10, top + 1), (7, top - 1), (8, top - 1)):
-            px(img, x, y, TASSEL[1] if stage == 5 else TASSEL[0])
-        px(img, 4, top + 2, TASSEL[0])
-        px(img, 11, top + 2, TASSEL[0])
-    return img
+# Onions (2026-12-17, with the rice: the drafts in AI_review/rice_onion_2026-12-17/): three plants to a picture, as
+# vanilla's crops have; the bulb swells at the soil, tan in the colours of the author's own icon of an onion, half out of the
+# ground by harvest, when the leaves break over and their tips go to straw. Shaded as they are drawn, without texkit.
+ONION_PLANT = {"0": (34, 72, 46), "1": (46, 98, 56), "2": (66, 128, 68), "3": (98, 158, 82), "4": (138, 186, 102), "5": (176, 210, 128),  # glaucous green
+         "s": (136, 134, 62), "t": (174, 160, 84), "u": (202, 186, 114),                                    # straw
+         "H": (255, 244, 200), "L": (248, 208, 128), "m": (230, 168, 86), "M": (200, 126, 56), "D": (150, 82, 36),
+         "E": (92, 48, 26)}                                                                                 # the bulb
+ONION_BULB = ([".LmM.", "LHmMD", "LmmMD", "mmMDE"], [".LM.", "LHMD", "LmMD", "mMDE"])
 
 
-ONION_LEAF = [(34, 80, 46), (54, 114, 60), (84, 148, 80), (98, 156, 88)]     # glaucous, blue-green; the tips soft
-ONION_RIPE = [(112, 116, 50), (150, 150, 70), (186, 176, 98), (214, 200, 132)]  # fallen over, turning to straw
-ONION_TOP = [(118, 66, 28), (164, 104, 48), (204, 146, 76), (232, 188, 118)]    # the top of a bulb, at the ground
-
-# Three plants to a picture, as vanilla's crops have: (foot x, [(control dx, control y, tip dx, tip y), ...]), each
-# leaf a curve from its foot at the ground by the control point to its tip (y counts down from the top).
-ONION_PLANTS = {
-    0: [(3, [(0, 13, -1, 11), (0, 13, 1, 12)]), (8, [(0, 12, 1, 10), (0, 13, -1, 11)]), (12, [(0, 13, 1, 11)])],
-    1: [(3, [(-1, 11, -2, 8), (0, 10, 1, 7), (1, 12, 2, 10)]), (8, [(0, 10, -1, 6), (1, 10, 2, 7), (-1, 12, -3, 10)]),
-        (13, [(0, 11, 1, 8), (-1, 11, -2, 9)])],
-    2: [(3, [(-1, 9, -3, 4), (0, 8, 0, 3), (1, 10, 3, 6), (-1, 12, -3, 10)]),
-        (8, [(0, 8, -1, 2), (1, 9, 3, 4), (-1, 10, -3, 6), (1, 12, 3, 11)]),
-        (13, [(0, 8, 0, 3), (-1, 10, -2, 5), (1, 11, 2, 8)])],
-    3: [(3, [(-1, 4, -3, 11), (1, 5, 4, 10), (0, 8, -2, 13)]),  # ripe: the leaves broken over (倒伏)
-        (8, [(0, 3, 4, 9), (-1, 5, -3, 11), (1, 9, 2, 13)]),
-        (13, [(-1, 4, -4, 10), (1, 6, 2, 11)])],
-}
+def onion_leaf(img, corners, tones):
+    """A hollow leaf a pixel wide through its corner points, from its foot; {@code tones} from the foot to the tip."""
+    path = []
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for i in range(n + 1):
+            q = (round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n))
+            if not path or path[-1] != q:
+                path.append(q)
+    for i, (x, y) in enumerate(path):
+        px(img, x, y, ONION_PLANT[tones[i * len(tones) // len(path)]])
 
 
-def onion_leaf(img, p0, p1, p2, colours, fade):
-    """A hollow leaf 1 px wide along a quadratic curve: pale near the foot, then green, the tip lighter."""
-    last = None
-    for i in range(121):
-        t = i / 120
-        p = (int(round((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0])),
-             int(round((1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])))
-        if p != last:
-            px(img, p[0], p[1], colours[2] if t < fade else colours[1] if t < 0.85 else colours[3])
-            last = p
-
-
-def onion_top(img, cx, width, rows):
-    """The top of a bulb showing at the ground, `rows` high: the rest of it is under the soil."""
-    for r in range(rows):
-        w = width - 2 * r
-        for x in range(cx - w // 2, cx - w // 2 + w):
-            c = ONION_TOP[2] if x < cx else ONION_TOP[1]
-            if r == rows - 1 and x == cx - w // 2 + (w - 1) // 2:
-                c = ONION_TOP[3]
-            px(img, x, 15 - r, c)
+def onion_bulb(img, x0, rows):
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c != ".":
+                px(img, x0 + i, 16 - len(rows) + j, ONION_PLANT[c])
 
 
 def onions(stage):
-    """Onions seen side on, as carrots are: hollow leaves in fans; the bulbs swell under the ground, and only their
-    tops show at the soil - a sliver while they grow, a little more when ripe, the leaves fallen over and yellowing."""
+    """Onions seen side on: young fans of hollow leaves; then the tops of the bulbs at the soil; ripe, the bulbs half out
+    and the leaves broken over."""
     img = Image.new("RGBA", (16, 16), CLEAR)
-    for x0, leaves in ONION_PLANTS[stage]:
-        for cdx, cy, tdx, ty in leaves:
-            if stage == 3:  # green up to where it broke, straw-yellow past it
-                onion_leaf(img, (x0, 15.4), (x0 + cdx, cy), (x0 + tdx, ty), [ONION_RIPE[0], ONION_RIPE[1], ONION_LEAF[1], ONION_RIPE[3]], 0.5)
-            else:
-                onion_leaf(img, (x0, 15.4), (x0 + cdx, cy), (x0 + tdx, ty), ONION_LEAF, 0.3)
-    if stage >= 2:
-        for x0, _ in ONION_PLANTS[stage]:
-            onion_top(img, x0, 5 if stage == 3 else 3, 2 if stage == 3 else 1)
+    if stage == 0:
+        for c, s in ((3, 1), (8, -1), (13, 1)):
+            onion_leaf(img, [(c, 15), (c, 13), (c - s, 11)], "1234")
+            onion_leaf(img, [(c + s, 15), (c + s, 13), (c + 2 * s, 12)], "123")
+    elif stage == 1:
+        for c, s, h in ((3, 1, 0), (8, -1, 1), (13, 1, 0)):
+            onion_leaf(img, [(c, 15), (c - s, 12), (c - 2 * s, 10)], "0112")
+            onion_leaf(img, [(c + s, 15), (c + 2 * s, 12), (c + 2 * s, 9 + h)], "0112")
+            onion_leaf(img, [(c, 15), (c, 10), (c, 6 + h)], "12334")
+            onion_leaf(img, [(c + s, 15), (c + s, 11), (c + s, 8)], "1123")
+    elif stage == 2:
+        for c, h in ((2, 1), (7, 0), (12, 2)):
+            onion_leaf(img, [(c, 13), (c - 1, 9), (c - 2, 5 + h)], "01122")
+            onion_leaf(img, [(c + 1, 13), (c + 2, 9), (c + 3, 6 + h)], "01122")
+            onion_leaf(img, [(c, 13), (c, 8), (c, 2 + h)], "1233445")
+            onion_leaf(img, [(c + 1, 13), (c + 1, 8), (c + 2, 3 + h)], "0112234")
+            px(img, c, 13, ONION_PLANT["4"])
+            px(img, c + 1, 13, ONION_PLANT["2"])
+            onion_bulb(img, c, ["LM", "mD"])
+            px(img, c - 1, 15, ONION_PLANT["m"])
+            px(img, c + 2, 15, ONION_PLANT["D"])
+    else:
+        for corners, tones in (([(2, 11), (1, 7), (0, 9), (0, 12)], "1123stu"), ([(3, 11), (3, 6), (4, 5), (5, 8)], "12344stu"),
+                               ([(8, 11), (7, 6), (6, 5), (5, 7), (5, 10)], "12334stu"), ([(8, 11), (8, 4), (9, 3), (10, 5)], "1233445st"),
+                               ([(9, 11), (10, 7), (11, 7), (11, 10)], "0112stu"), ([(13, 11), (12, 6), (11, 5), (11, 7)], "12234stu"),
+                               ([(14, 11), (14, 7), (15, 6), (15, 10)], "1233stu")):
+            onion_leaf(img, corners, tones)
+        onion_bulb(img, 0, ONION_BULB[0])
+        onion_bulb(img, 6, ONION_BULB[0])
+        onion_bulb(img, 12, ONION_BULB[1])
+        for x in (2, 8, 13):
+            px(img, x, 11, ONION_PLANT["4"])
+            px(img, x + 1, 11, ONION_PLANT["2"])
     return img
 
 
@@ -1015,12 +1037,13 @@ def main():
         write_json(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"nookworks:block/{name}"}})
     corn_variants = {}
     for stage in range(6):
-        texkit.shade(corn_lower(stage), 330 + stage, **texkit.PLANT).save(tex / f"block/corn_stage{stage}.png")
+        plant = corn_plant(stage)
+        plant.crop((0, 16, 16, 32)).save(tex / f"block/corn_stage{stage}.png")
         write_json(ASSETS / f"models/block/corn_stage{stage}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout",
                                                                      "textures": {"cross": f"nookworks:block/corn_stage{stage}"}})
         corn_variants[f"age={stage},half=lower"] = {"model": f"nookworks:block/corn_stage{stage}"}
         if stage >= 3:
-            texkit.shade(corn_upper(stage), 340 + stage, **texkit.PLANT).save(tex / f"block/corn_top_stage{stage}.png")
+            plant.crop((0, 0, 16, 16)).save(tex / f"block/corn_top_stage{stage}.png")
             write_json(ASSETS / f"models/block/corn_top_stage{stage}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout",
                                                                              "textures": {"cross": f"nookworks:block/corn_top_stage{stage}"}})
             corn_variants[f"age={stage},half=upper"] = {"model": f"nookworks:block/corn_top_stage{stage}"}
@@ -1028,7 +1051,7 @@ def main():
             corn_variants[f"age={stage},half=upper"] = {"model": "nookworks:block/corn_top_stage3"}
     write_json(ASSETS / "blockstates/corn.json", {"variants": corn_variants})
     for stage in range(4):
-        texkit.shade(onions(stage), 350 + stage, keep=[CLEAR], reach=1, **texkit.PLANT).save(tex / f"block/onions_stage{stage}.png")
+        onions(stage).save(tex / f"block/onions_stage{stage}.png")
         write_json(ASSETS / f"models/block/onions_stage{stage}.json", {"parent": "minecraft:block/crop", "render_type": "minecraft:cutout",
                                                                        "textures": {"crop": f"nookworks:block/onions_stage{stage}"}})
     stage_of_age = [0, 0, 1, 1, 2, 2, 2, 3]  # as carrots and potatoes show their eight ages in four pictures

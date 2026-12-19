@@ -105,7 +105,8 @@ public final class Lanterns {
         if (player.isSpectator() || !level.mayInteract(player, pos)) {
             return;
         }
-        BlockState out = other(state, Lanterns::unlit);
+        // put out only while the lights are a part of this world (a lantern put out before is lit again either way)
+        BlockState out = dev.nookworks.feature.Features.enabled("lights") ? other(state, Lanterns::unlit) : null;
         if (out != null && event.getHand() == InteractionHand.MAIN_HAND && held.isEmpty() && player.isSecondaryUseActive()
                 && player.mayBuild() && event.getUseBlock() != TriState.FALSE) {
             if (level instanceof ServerLevel server) {

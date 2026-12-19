@@ -44,7 +44,7 @@ public class CornBlock extends DoublePlantBlock implements BonemealableBlock {
     public static final IntegerProperty AGE = BlockStateProperties.AGE_5;
     public static final int DOUBLE_FROM = 3;
     /** Heights of the plant at each age, in pixels over its lower block. */
-    private static final int[] HEIGHTS = {5, 10, 15, 22, 28, 30};
+    private static final int[] HEIGHTS = {5, 13, 16, 26, 31, 32};
 
     public CornBlock(BlockBehaviour.Properties properties) {
         super(properties);

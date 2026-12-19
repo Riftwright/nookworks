@@ -8,7 +8,7 @@
       "predicate": {
         "nookworks:recover": 1
       },
-      "model": "nookworks:item/wrench_recover"
+      "model": "nookworks:item/wrench_recover_views"
     }
   ]
 }

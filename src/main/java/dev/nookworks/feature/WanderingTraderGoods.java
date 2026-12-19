@@ -1,5 +1,6 @@
 package dev.nookworks.feature;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -9,6 +10,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
@@ -45,7 +48,35 @@ public final class WanderingTraderGoods {
 
     @SubscribeEvent
     static void onWandererTrades(WandererTradesEvent event) {
-        event.getRareTrades().add((trader, random) -> offer(random));
+        event.getRareTrades().add(new Goods());
+    }
+
+    /**
+     * Our trade among his rare ones. 1.21.1 draws the one rare trade once, and a trader whose draw gives nothing goes without
+     * (26.3 draws on till it has one): with nothing of ours to be had, another of the pool is given instead, any of them
+     * as likely as the next, so he has what vanilla's has (the ports' review before 1.15.0).
+     */
+    private static final class Goods implements VillagerTrades.ItemListing {
+        @Override
+        public @Nullable MerchantOffer getOffer(Entity trader, RandomSource random) {
+            MerchantOffer ours = offer(random);
+            if (ours != null) {
+                return ours;
+            }
+            List<VillagerTrades.ItemListing> others = new ArrayList<>();
+            for (VillagerTrades.ItemListing listing : VillagerTrades.WANDERING_TRADER_TRADES.get(2)) {
+                if (!(listing instanceof Goods)) {
+                    others.add(listing);
+                }
+            }
+            while (!others.isEmpty()) {
+                MerchantOffer another = others.remove(random.nextInt(others.size())).getOffer(trader, random);
+                if (another != null) {
+                    return another;
+                }
+            }
+            return null;
+        }
     }
 
     /** The trade as one trader would offer it: one of the choices that can be had, or null if none can. Public for tests. */

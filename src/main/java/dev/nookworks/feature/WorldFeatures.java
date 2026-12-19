@@ -44,19 +44,31 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * <p>
  * A client playing on another's server goes by the server's word instead, sent on joining ({@link #heard}): its creative
  * tabs and JEI show what the server has, whatever the client's own settings say.
+ * <p>
+ * The same file says whether the world is locked ({@code "locked"}; the user, 2026-12-17): nothing on its screen of
+ * settings - its parts, nor its own settings ({@link WorldSettingsFile}) - can be changed in it any more, as with the
+ * difficulty lock. A world locks when it is made so, or from that screen in play; never the other way. It stays as it was
+ * locked: a part that a later version adds is off in it ({@link #unnamed}; the user, 2026-12-19).
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class WorldFeatures {
     /** Where in a world's folder its choice is kept, beside NeoForge's per-world config files. */
     public static final String FILE = "serverconfig/nookworks-features.json";
 
+    /** The key of the lock in a world's file. */
+    static final String LOCKED = "locked";
+
     /**
-     * What a world chose, part by part (false: left out), and its folder - null while it is still on the Create World
-     * screen. A part missing from the map was not left out.
+     * What a world chose, part by part (false: left out), its folder - null while it is still on the Create World
+     * screen - and whether it is locked. A part missing from the map was not left out ({@link #read} names every part).
      */
-    public record Choice(@Nullable Path world, Map<String, Boolean> parts) {
+    public record Choice(@Nullable Path world, Map<String, Boolean> parts, boolean locked) {
         public Choice {
             parts = Collections.unmodifiableMap(new LinkedHashMap<>(parts));
+        }
+
+        public Choice(@Nullable Path world, Map<String, Boolean> parts) {
+            this(world, parts, false);
         }
 
         boolean leftOut(String part) {
@@ -66,6 +78,8 @@ public final class WorldFeatures {
 
     /** The choice of the world whose data loads or is played here, or of the one being made; null for none. */
     private static volatile @Nullable Choice current;
+    /** The folder of the world opened here last; null on the Create World screen, and before any. */
+    private static volatile @Nullable Path folder;
     /** On a client playing on another's server: which parts that server has on. Null otherwise. */
     private static volatile @Nullable Map<String, Boolean> server;
     /** On a client playing on another's server: the items it keeps in whatever its parts take with them. Null otherwise. */
@@ -77,6 +91,11 @@ public final class WorldFeatures {
     private static final AtomicInteger GENERATION = new AtomicInteger();
 
     private WorldFeatures() {}
+
+    /** The folder of the world whose data packs load, or that is played here; null for one still being made. */
+    public static @Nullable Path folder() {
+        return folder;
+    }
 
     /** Which change of the parts' state this is ({@link #GENERATION}). */
     public static int generation() {
@@ -109,7 +128,8 @@ public final class WorldFeatures {
             return false;
         }
         Choice chosen = current;
-        return chosen == null || !menuShown() || !chosen.leftOut(name);
+        // a locked world's own choice holds with the pack's worldMenu off as well (see opening)
+        return chosen == null || !menuShown() && !chosen.locked() || !chosen.leftOut(name);
     }
 
     /** Which parts are on here, by name: what a server tells its players. */
@@ -141,21 +161,73 @@ public final class WorldFeatures {
         return parts;
     }
 
+    /** Whether the world the Create World screen re-creates was locked: the new one starts so too. */
+    public static boolean choosingLocked() {
+        Choice chosen = current;
+        return chosen != null && chosen.locked();
+    }
+
     /** The Create World screen is opening: its data packs load with nothing left out, whatever the last world chose. */
     public static void creatingWorld() {
         current = null;
+        folder = null;
+        WorldSettingsFile.creatingWorld();
         changed();
     }
 
     /** What the Nookworks screen chose, for the world still being made: its data packs are loaded again with it. */
     public static void choose(Map<String, Boolean> parts) {
-        current = new Choice(null, parts);
+        choose(parts, choosingLocked());
+    }
+
+    /** What the world's screen chose for the world still being made, its lock with it. */
+    public static void choose(Map<String, Boolean> parts, boolean locked) {
+        current = new Choice(null, parts, locked);
+        changed();
+    }
+
+    /**
+     * Whether the world played here is locked (its file says so, read as it opened, or locked since): a single player's
+     * own, as the client shares the server's memory, or the server's.
+     */
+    public static boolean locked() {
+        Choice chosen = current;
+        return chosen != null && chosen.world() != null && chosen.locked();
+    }
+
+    /** The world {@code world} was locked in play: so it is from now on, as its file now says. */
+    static void lockedNow(Path world) {
+        Choice chosen = current;
+        Path at = world.toAbsolutePath().normalize();
+        if (chosen != null && at.equals(chosen.world())) {
+            current = new Choice(at, chosen.parts(), true);
+        } else if (chosen == null) {
+            current = new Choice(at, Map.of(), true);
+        }
         changed();
     }
 
     /** A world's data packs are about to load: what it chose, from its folder {@code world}, is in force from now on. */
     public static void opening(Path world) {
-        current = menuShown() ? read(world) : null;
+        folder = world;
+        opening(world, !net.neoforged.fml.loading.FMLEnvironment.dist.isClient());
+    }
+
+    /**
+     * A world's data packs are about to load, on a dedicated server or not: what it chose, from its folder {@code world},
+     * is in force from now on - where the pack lets worlds choose (worldMenu), and in a locked world whatever worldMenu
+     * says now: switching it off in play was a way out of the lock (CLI review 2026-12-17, 1). A dedicated server has no
+     * lock (the user, 2026-12-17: 「サーバーではロックなしでいいよ」): a locked world copied onto one opens unlocked, for its
+     * operators to change, its file still saying it was locked.
+     */
+    public static void opening(Path world, boolean dedicated) {
+        Choice file = read(world, true);
+        boolean locked = file != null && file.locked();
+        if (locked && dedicated) {
+            file = new Choice(file.world(), file.parts(), false);
+        }
+        current = file != null && (menuShown() || file.locked()) ? file : null;
+        WorldSettingsFile.opening(world, locked);
         changed();
     }
 
@@ -165,12 +237,20 @@ public final class WorldFeatures {
      * choice on has its file to change later.
      */
     public static void made(Path world) {
-        if (!menuShown()) {
-            return;
-        }
+        // the world's own settings, whether or not the pack lets it choose its parts
+        boolean ownSettings = WorldSettingsFile.made(world);
         Choice chosen = current;
+        boolean locked = chosen != null && chosen.locked();
+        if (!menuShown() && !locked) {
+            return; // a locked world re-created is locked too, with worldMenu off since as well: its recipes loaded without what it leaves out
+        }
+        if (locked && !ownSettings) {
+            // what would be locked is the pack's file, every world's: the world is made unlocked (CLI review 2026-12-17, 11)
+            Nookworks.LOGGER.warn("The new world is not locked: its own Nookworks settings could not be written");
+            locked = false;
+        }
         try {
-            write(world, chosen != null ? chosen.parts() : Map.of());
+            write(world, chosen != null ? chosen.parts() : Map.of(), locked);
         } catch (IOException e) {
             // the world opens all the same, as chosen; only a later opening would not know it
             Nookworks.LOGGER.error("Could not write the world's choice of Nookworks parts to {}", world.resolve(FILE), e);
@@ -179,6 +259,25 @@ public final class WorldFeatures {
 
     /** A world's choice from its folder, or null for none (no file, or one that cannot be read, which is logged). */
     public static @Nullable Choice read(Path world) {
+        return read(world, false);
+    }
+
+    /**
+     * Whether part {@code part} is on in a world whose file does not name it, {@code named} being those it does: the file is
+     * from before that part came (every part there was is named). It is then off in a locked world, which stays as it was
+     * locked (the user, 2026-12-19: 「新しい機能は入れない」), and on in any other; one split from an older part ({@code later},
+     * {@link Features#LATER}) is as that one. A file that names no part at all was written by hand, and leaves none out.
+     */
+    public static boolean unnamed(String part, Map<String, Boolean> named, boolean locked, Map<String, String> later) {
+        String from = later.getOrDefault(part, "");
+        if (!from.isEmpty()) {
+            Boolean was = named.get(from);
+            return was != null ? was : unnamed(from, named, locked, later);
+        }
+        return !locked || named.isEmpty();
+    }
+
+    private static @Nullable Choice read(Path world, boolean opening) {
         Path file = world.resolve(FILE);
         String text;
         try {
@@ -192,9 +291,14 @@ public final class WorldFeatures {
         try {
             JsonObject json = JsonParser.parseString(text).getAsJsonObject();
             Map<String, Boolean> parts = new LinkedHashMap<>();
+            boolean locked = false;
             for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
                 if (entry.getKey().startsWith("_")) {
                     continue; // the note for whoever opens the file
+                }
+                if (entry.getKey().equals(LOCKED)) {
+                    locked = entry.getValue().isJsonPrimitive() && entry.getValue().getAsJsonPrimitive().isBoolean() && entry.getValue().getAsBoolean();
+                    continue;
                 }
                 if (!Features.PARTS.containsKey(entry.getKey())) {
                     Nookworks.LOGGER.warn("{} names no part of the mod: {}", file, entry.getKey());
@@ -202,9 +306,22 @@ public final class WorldFeatures {
                     parts.put(entry.getKey(), entry.getValue().getAsBoolean());
                 } else {
                     Nookworks.LOGGER.warn("{}: {} is neither true nor false, and is left on", file, entry.getKey());
+                    parts.put(entry.getKey(), true);
                 }
             }
-            return new Choice(world.toAbsolutePath().normalize(), parts);
+            Map<String, Boolean> every = new LinkedHashMap<>(parts);
+            for (String part : Features.PARTS.keySet()) {
+                if (!parts.containsKey(part)) {
+                    every.put(part, unnamed(part, parts, locked, Features.LATER));
+                }
+            }
+            if (opening && locked) {
+                List<String> out = every.keySet().stream().filter(part -> !parts.containsKey(part) && !every.get(part)).toList();
+                if (!out.isEmpty()) {
+                    Nookworks.LOGGER.info("This world is locked and stays as it was: what Nookworks has added since is off in it: {}", out);
+                }
+            }
+            return new Choice(world.toAbsolutePath().normalize(), every, locked);
         } catch (RuntimeException e) {
             Nookworks.LOGGER.warn("Cannot read {}: the world follows the start-up config", file, e);
             return null;
@@ -213,10 +330,20 @@ public final class WorldFeatures {
 
     /** Writes a world's choice into its folder, every part named (a part missing from {@code parts} was not left out). */
     public static void write(Path world, Map<String, Boolean> parts) throws IOException {
+        write(world, parts, false);
+    }
+
+    /** Writes a world's choice and its lock into its folder, every part named. */
+    public static void write(Path world, Map<String, Boolean> parts, boolean locked) throws IOException {
         JsonObject json = new JsonObject();
         json.addProperty("_comment", "The parts of Nookworks this world has (false: left out), chosen when it was made. "
                 + "Read as the world opens: change it with the world closed, or the server stopped. A part switched off in "
-                + "config/nookworks-startup.toml ([features]) is off in every world, whatever this says.");
+                + "config/nookworks-startup.toml ([features]) is off in every world, whatever this says. \"locked\": the "
+                + "world's settings were locked, as the difficulty can be: nothing on its screen of settings changes in play, "
+                + "and a part this file does not name, which a later version added, is off.");
+        if (locked) {
+            json.addProperty(LOCKED, true);
+        }
         Features.PARTS.keySet().forEach(part -> json.addProperty(part, parts.getOrDefault(part, true)));
         Path file = world.resolve(FILE);
         Files.createDirectories(file.getParent());

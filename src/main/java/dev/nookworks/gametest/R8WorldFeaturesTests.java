@@ -86,7 +86,7 @@ final class R8WorldFeaturesTests {
                 && Features.PARTS.keySet().stream().allMatch(part -> view.offered().get(part) == WorldFeatures.offered(part))
                 && view.menu() == WorldFeatures.menuShown() && !view.editable(), "what the server allows is shown, as it is there: " + view);
         var payload = new NookworksNetwork.WorldPartsFile(new dev.nookworks.feature.WorldPartsEditing.View(
-                Map.of("laser", false, "kitchen", true), Map.of("kitchen", true, "generators", false), true, true));
+                Map.of("laser", false, "kitchen", true), Map.of("kitchen", true, "generators", false), true, true, true, false));
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         NookworksNetwork.WorldPartsFile.STREAM_CODEC.encode(buffer, payload);
         check(helper, NookworksNetwork.WorldPartsFile.STREAM_CODEC.decode(buffer).equals(payload), "the file's parts reach the client whole");
@@ -113,7 +113,7 @@ final class R8WorldFeaturesTests {
                 Files.writeString(world.resolve(WorldFeatures.FILE), "{\"laser\": false, \"no_such_part\": false, \"kitchen\": \"no\"}",
                         StandardCharsets.UTF_8);
                 read = WorldFeatures.read(world);
-                check(helper, read != null && !read.parts().get("laser") && !read.parts().containsKey("kitchen")
+                check(helper, read != null && !read.parts().get("laser") && read.parts().get("kitchen") && read.parts().get("storage")
                         && !read.parts().containsKey("no_such_part"), "a part missing or not true or false is left on: " + read);
 
                 Files.writeString(world.resolve(WorldFeatures.FILE), "{ not json", StandardCharsets.UTF_8);

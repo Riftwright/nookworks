@@ -209,22 +209,30 @@ public final class InfoPages {
         info(page, ModItems.BOOKEND.get(), "bookend");
         info(page, ModItems.STANDING_MIRROR.get(), "standing_mirror");
         // books are laid down sneaking, which nothing in the game says (the bottles have their page): the r18 review
-        info(page, Items.BOOK, "placed_book");
-        info(page, Items.ENCHANTED_BOOK, "placed_book");
-        info(page, Items.WRITTEN_BOOK, "placed_book");
-        info(page, Items.WRITABLE_BOOK, "placed_book");
+        if (on.test("placed_items")) {
+            info(page, Items.BOOK, "placed_book");
+            info(page, Items.ENCHANTED_BOOK, "placed_book");
+            info(page, Items.WRITTEN_BOOK, "placed_book");
+            info(page, Items.WRITABLE_BOOK, "placed_book");
+        }
         info(page, ModItems.UNLIT_LANTERN.get(), "unlit_lantern");
         info(page, ModItems.UNLIT_SOUL_LANTERN.get(), "unlit_lantern");
         // PORT: 26.3's unlit copper lanterns are left out (1.21.1 has no copper lanterns)
-        info(page, Items.GLASS_BOTTLE, "placed_bottle");
-        info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        if (on.test("placed_items")) {
+            info(page, Items.GLASS_BOTTLE, "placed_bottle");
+            info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        }
         // a planted flower gives cut flowers to the Fine Shears (2026-12-01), which a flower's own page says: each in
         // the tag, another mod's too; vanilla's by name if the tags are not there yet
         var tagged = net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(net.minecraft.tags.ItemTags.FLOWERS);
         // leaves stay leaves and grow back; a bed of petals loses a cluster a cut (decor/CutFlowers): each its own page (r27)
-        java.util.function.Consumer<Item> vase = flower -> info(page, flower,
+        java.util.function.Consumer<Item> vase = flower -> {
+            if (on.test("wool_shears") && on.test("garden")) {
+                info(page, flower,
                 flower == Items.CHERRY_LEAVES || flower == Items.FLOWERING_AZALEA_LEAVES ? "vase_flower.leaves"
                         : flower == Items.PINK_PETALS ? "vase_flower.bed" : "vase_flower");
+            }
+        };
         if (tagged.isPresent() && tagged.get().size() > 0) {
             tagged.get().forEach(flower -> vase.accept(flower.value()));
         } else {
@@ -268,7 +276,9 @@ public final class InfoPages {
         info(page, ModTravel.DAEMON_PANEL_ITEM.get(), "daemon_door");
         info(page, ModTravel.IF_MIRROR_ITEM.get(), "if_mirror");
         info(page, ModItems.CHARRED_LUMP.get(), "charred_lump");
-        info(page, Items.VINE, "vine");
+        if (on.test("wool_shears")) {
+            info(page, Items.VINE, "vine");
+        }
         info(page, ModWoods.RARE_SEED.get(), "rare_seed");
         // the log and the leaves have no recipe, and nothing on them named the seed they are grown from
         info(page, ModWoods.DAWNWOOD_LOG.get().asItem(), "dawnwood");

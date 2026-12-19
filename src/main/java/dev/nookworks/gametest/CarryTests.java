@@ -136,6 +136,7 @@ final class CarryTests {
         test("carry_aware_block_entities_are_told", CarryTests::aware);
         test("carry_every_block_entity_block_of_ours_is_decided", CarryTests::everyBlockDecided);
         test("tied_load_ties_and_unties_by_hand_and_shears", CarryTests::tieByHand);
+        test("tied_load_takes_a_chest_full_of_full_shulker_boxes", CarryTests::tieAnySize);
         test("tied_load_is_untied_by_a_dispenser_with_shears", 100, CarryTests::dispenser);
         test("tied_load_is_untied_by_a_dispenser_with_fine_shears", 100, CarryTests::dispenserFineShears);
         test("tied_load_is_hoisted_by_the_ropes_clicks", 200, CarryTests::hoist);
@@ -428,11 +429,11 @@ final class CarryTests {
             check(helper, !Carrying.couldCarry(was) || c.key().equals("message.nookworks.carry.too_much"),
                     was + ": couldCarry agrees on shape and tags");
         }
-        // every reason in Nookworks' words for any carrier; the five at taking in the rope's too
+        // every reason in Nookworks' words for any carrier; the four a rope has at taking in the rope's too
         for (Carrying.Why why : Carrying.Why.values()) {
             check(helper, Language.getInstance().has(why.key()), why + ": worded, " + why.key());
         }
-        for (String id : List.of("not_whole", "not_carriable", "too_much", "too_many", "not_yours")) {
+        for (String id : List.of("not_whole", "not_carriable", "too_many", "not_yours")) {
             check(helper, Language.getInstance().has("message.nookworks.tied_load." + id), id + ": worded for the rope");
         }
         // and said over the hotbar, in the rope's words ("can't be tied up"), to one who tries it with rope
@@ -752,6 +753,66 @@ final class CarryTests {
         helper.setBlock(barrel, Blocks.BARREL);
         use(helper, player, barrel, Direction.UP);
         check(helper, loadAt(helper, barrel) != null && player.getMainHandItem().getCount() == 1, "creative: tied, no rope used");
+        helper.succeed();
+    }
+
+    /** Every slot of {@code box} a shulker box with 27 different stacks in it: a storeroom's chest, far over {@link CarriedBlock#MAX_BYTES}. */
+    static void fillWithFullShulkers(net.minecraft.world.Container box) {
+        List<ItemStack> things = BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(s -> !s.isEmpty() && s.getMaxStackSize() == 64)
+                .limit(27).map(s -> s.copyWithCount(64)).toList();
+        for (int i = 0; i < box.getContainerSize(); i++) {
+            ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+            shulker.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(things));
+            box.setItem(i, shulker);
+        }
+    }
+
+    /**
+     * A rope ties a chest however much it holds (the user, 2026-12-19: 「ロープに制限つける意味あるかな。梱包材はわかるけど。」):
+     * the load is no item, and clients get its look alone. What would make an item of it is still refused one so large.
+     */
+    private static void tieAnySize(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<Component> said = new ArrayList<>();
+        ServerPlayer player = player(helper, said);
+        BlockPos rel = new BlockPos(2, 1, 2);
+        helper.setBlock(rel, Blocks.CHEST);
+        fillWithFullShulkers(helper.getBlockEntity(rel, ChestBlockEntity.class));
+        CompoundTag data = saved(helper, rel);
+        check(helper, data.sizeInBytes() > 4 * CarriedBlock.MAX_BYTES, "far more than an item may carry: " + data.sizeInBytes());
+        BlockPos at = helper.absolutePos(rel);
+        check(helper, Carrying.check(level, at, player).why() == Carrying.Why.TOO_MUCH && Carrying.take(level, at, player).isEmpty()
+                && saved(helper, rel).equals(data), "for an item: refused, left as it was");
+        check(helper, Carrying.checkAnySize(level, at, player).isOk(), "for a load: it may go");
+        player.setShiftKeyDown(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.ROPE.get(), 3));
+        use(helper, player, rel, Direction.UP);
+        TiedLoadEntity load = loadAt(helper, rel);
+        check(helper, load != null && helper.getBlockState(rel).isAir() && player.getMainHandItem().getCount() == 2 && said.isEmpty(),
+                "tied by hand, a rope used, nothing to say: " + said);
+        check(helper, load.carried().bytes() > 4 * CarriedBlock.MAX_BYTES, "all of it held: " + load.carried().bytes());
+        // what players are sent of it: no word of what it holds
+        for (dev.nookworks.carry.CarriedLook.LookPart part : load.look().parts()) {
+            check(helper, part.updateTag() == null || part.updateTag().sizeInBytes() < 1024 && !part.updateTag().contains("Items"),
+                    "its look is small: " + part.updateTag());
+        }
+        // saved with the world and read again
+        TiedLoadEntity read = new TiedLoadEntity(ModRope.TIED_LOAD.get(), level);
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(com.mojang.logging.LogUtils.getLogger())) {
+            TagValueOutput out = TagValueOutput.createWithContext(reporter, level.registryAccess());
+            ValueIO.saveWithoutId(load, out);
+            ValueIO.load(read, TagValueInput.create(reporter, level.registryAccess(), out.buildResult()));
+        }
+        check(helper, load.carried().equals(read.carried()), "saved and read again with all it holds");
+        // hauled up a block and untied there: all in the chest again, nothing dropped
+        check(helper, TiedLoads.hoist(load, 1) && TiedLoads.untie(load, player).placed(), "moved and untied");
+        ChestBlockEntity chest = helper.getBlockEntity(rel.above(), ChestBlockEntity.class);
+        ChestBlockEntity same = new ChestBlockEntity(BlockPos.ZERO, Blocks.CHEST.defaultBlockState());
+        fillWithFullShulkers(same);
+        for (int i = 0; i < same.getContainerSize(); i++) {
+            check(helper, ItemStack.matches(chest.getItem(i), same.getItem(i)), "slot " + i + " as it was");
+        }
+        check(helper, dropped(helper) == 0, "nothing dropped");
         helper.succeed();
     }
 

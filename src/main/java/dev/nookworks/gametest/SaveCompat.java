@@ -151,7 +151,7 @@ final class SaveCompat {
      * version as for the 26.3 line's.
      */
     static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1", "1_10_0_mc1_21_1", "1_10_0_1_mc1_21_1", "1_14_0_mc1_21_1",
-            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1");
+            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1", "1_15_0_mc1_21_1");
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -810,6 +810,13 @@ final class SaveCompat {
             }
             out.add("carries", parts);
         }
+        if (dev.nookworks.rope.ChestVehicles.isTied(entity)) { // from 1.15: a vehicle's chest tied up with rope
+            out.addProperty("tied", true);
+        }
+        net.minecraft.nbt.CompoundTag extra = entity.getExistingDataOrNull(dev.nookworks.rope.ChestVehicles.EXTRA);
+        if (extra != null && !extra.isEmpty()) { // from 1.15: the name and the like of the chest let down into it
+            out.addProperty("chest_extra", extra.toString());
+        }
         if (entity instanceof Container container) {
             JsonArray items = new JsonArray();
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
@@ -1099,10 +1106,23 @@ final class SaveCompat {
             level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
         }
         Entity boat = ModEntities.DAWNWOOD_BOAT.get().create(level);
-        Entity chestBoat = ModEntities.DAWNWOOD_CHEST_BOAT.get().create(level);
-        check(helper, boat != null && chestBoat instanceof Container, "the boats are made");
+        // from 1.15 the chest boat is a plain one a named chest was put into, and its chest is tied up again
+        Entity plain = ModEntities.DAWNWOOD_BOAT.get().create(level);
+        check(helper, boat != null && plain != null, "the boats are made");
         boat.moveTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 1.5, 90.0F, 0.0F);
-        chestBoat.moveTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 5.5, 0.0F, 0.0F);
+        plain.moveTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 5.5, 0.0F, 0.0F);
+        level.addFreshEntity(plain);
+        BlockPos loading = s.offset(22, 1, 3);
+        level.setBlockAndUpdate(loading, Blocks.CHEST.defaultBlockState());
+        ItemStack namedChest = new ItemStack(Items.CHEST);
+        namedChest.set(DataComponents.CUSTOM_NAME, Component.literal("Catch"));
+        level.getBlockEntity(loading).applyComponentsFromItemStack(namedChest);
+        var chestOff = dev.nookworks.carry.Carrying.take(level, loading, null);
+        check(helper, chestOff.isPresent() && dev.nookworks.rope.ChestVehicles.putIn(level, plain, chestOff.get(), null), "the named chest goes into the boat");
+        Entity chestBoat = level.getEntitiesOfClass(Entity.class, new AABB(s.offset(22, 1, 4)).inflate(2),
+                e -> !e.isRemoved() && e.getType() == ModEntities.DAWNWOOD_CHEST_BOAT.get()).stream().findFirst().orElse(null);
+        check(helper, chestBoat instanceof Container, "it is a chest boat now");
+        chestBoat.setData(dev.nookworks.rope.ChestVehicles.TIED, new dev.nookworks.rope.ChestVehicles.Tied(true, java.util.Optional.empty()));
         Container hold = (Container) chestBoat;
         hold.setItem(0, new ItemStack(Items.COD, 5));
         ItemStack named = new ItemStack(Items.OAK_LOG, 12);
@@ -1110,7 +1130,6 @@ final class SaveCompat {
         hold.setItem(4, named);
         hold.setItem(26, new ItemStack(ModItems.THIN_ROPE.get(), 3));
         level.addFreshEntity(boat);
-        level.addFreshEntity(chestBoat);
 
         // from 1.14: a lit lantern on a hook under a ceiling (PORT: a soul lantern, 1.21.1 having no copper ones), one gone out on a hook on a wall; three wine glasses,
         // one of water, one of an add-on's drink and one empty; a machine named at an anvil

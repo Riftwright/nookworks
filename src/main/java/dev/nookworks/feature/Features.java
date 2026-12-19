@@ -50,8 +50,28 @@ public final class Features {
     public static final Map<String, List<String>> NEEDS = needs();
     /** The part each item of a part is of, by id. */
     private static final Map<String, String> PART_OF = partOf();
-    /** How the parts list groups the parts, each group's parts in order (the file's {@code _groups}). */
-    public static final Map<String, List<String>> GROUPS = groups();
+    /** A switch of the features list that is a world setting: its path in {@code NookworksConfig}, and the item drawn by it. */
+    public record Switch(String setting, String icon) {}
+
+    /**
+     * The world's switches that are settings, not parts: each by its name - tree felling, vein mining and the like (the
+     * file's {@code _switches}). In the features list beside the parts (the user, 2026-12-17: every on/off in that list),
+     * switched in play at once.
+     */
+    public static final Map<String, Switch> SWITCHES = switches();
+    /** The item drawn by a part with no items of its own (the file's {@code _icons}). */
+    private static final Map<String, String> ICONS = strings("_icons");
+    /** The parts that also have a world setting switching what they do (the hammers' 3x3): the list's one row switches both. */
+    public static final Map<String, String> PART_SETTINGS = strings("_part_settings");
+    /**
+     * The parts and switches added after 1.15.0, the first version with locked worlds, each with the one it was split from,
+     * or "" for a new one (the file's {@code _later}): what a world's file written before makes of them ({@link WorldFeatures#unnamed}).
+     */
+    public static final Map<String, String> LATER = strings("_later");
+    /** How the features list is laid out: each group's parts and switches in order (the file's {@code _groups}). */
+    public static final Map<String, List<String>> LAYOUT = groups();
+    /** The groups with their parts alone, in order. */
+    public static final Map<String, List<String>> GROUPS = partsOnly(LAYOUT);
 
     /** The items lost, as worked out at {@code generation} of the parts' state ({@link WorldFeatures#generation()}). */
     private record Lost(int generation, Set<String> items) {}
@@ -97,6 +117,47 @@ public final class Features {
             }
         }
         return Collections.unmodifiableMap(needs);
+    }
+
+    /** The item the features list draws by part or switch {@code id}: a part's first item, or the one named for it; null for none. */
+    public static @Nullable String icon(String id) {
+        Switch s = SWITCHES.get(id);
+        if (s != null) {
+            return s.icon();
+        }
+        List<ResourceLocation> items = PARTS.getOrDefault(id, List.of());
+        return items.isEmpty() ? ICONS.get(id) : items.getFirst().toString();
+    }
+
+    private static Map<String, Switch> switches() {
+        Map<String, Switch> map = new LinkedHashMap<>();
+        if (FILE.has("_switches")) {
+            for (Map.Entry<String, JsonElement> entry : FILE.getAsJsonObject("_switches").entrySet()) {
+                if (!entry.getKey().startsWith("_")) {
+                    JsonObject o = entry.getValue().getAsJsonObject();
+                    map.put(entry.getKey(), new Switch(o.get("setting").getAsString(), o.get("icon").getAsString()));
+                }
+            }
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    private static Map<String, String> strings(String key) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (FILE.has(key)) {
+            for (Map.Entry<String, JsonElement> entry : FILE.getAsJsonObject(key).entrySet()) {
+                if (!entry.getKey().startsWith("_")) {
+                    map.put(entry.getKey(), entry.getValue().getAsString());
+                }
+            }
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    private static Map<String, List<String>> partsOnly(Map<String, List<String>> layout) {
+        Map<String, List<String>> groups = new LinkedHashMap<>();
+        layout.forEach((group, members) -> groups.put(group, members.stream().filter(PARTS::containsKey).toList()));
+        return Collections.unmodifiableMap(groups);
     }
 
     private static Map<String, String> partOf() {

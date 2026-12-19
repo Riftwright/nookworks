@@ -101,7 +101,27 @@ public final class ModConditions {
         }
     }
 
+    /**
+     * {@code {"type": "nookworks:anything"}} holds while anything of ours can be had in the world whose data packs are
+     * loading: the advancement tab's root carries it, so a world with every part switched off has no tab of ours at all.
+     */
+    public record Anything() implements ICondition {
+        public static final MapCodec<Anything> CODEC = MapCodec.unit(new Anything());
+
+        @Override
+        public boolean test(IContext context) {
+            // what nothing makes (creative mode's Generator) is no reason for the tab
+            return dev.nookworks.feature.PartGraph.ITEMS.stream().filter(dev.nookworks.feature.PartGraph::everHad).anyMatch(Features::available);
+        }
+
+        @Override
+        public MapCodec<? extends ICondition> codec() {
+            return CODEC;
+        }
+    }
+
     static {
+        CONDITIONS.register("anything", () -> Anything.CODEC);
         CONDITIONS.register("setting", () -> Setting.CODEC);
         CONDITIONS.register("feature", () -> Feature.CODEC);
         CONDITIONS.register("available", () -> Available.CODEC);

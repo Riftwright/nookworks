@@ -17,7 +17,13 @@ import dev.nookworks.port.core.BlockShapes;
  * at the foot of them, half out of the soil by harvest, when the leaves flop over.
  */
 public class OnionBlock extends CropBlock {
-    private static final VoxelShape[] SHAPES = BlockShapes.boxes(7, age -> BlockShapes.column(16.0, 0.0, 2 + age));
+    /**
+     * As tall as the picture shown at each age (two ages to a picture, as carrots have, and the last its own: KitchenTests
+     * holds them together). Ripe, the leaves have broken over and the plant is a little lower than before.
+     */
+    private static final int[] PICTURE_OF_AGE = {0, 0, 1, 1, 2, 2, 2, 3};
+    private static final int[] DRAWN = {5, 10, 14, 13};
+    private static final VoxelShape[] SHAPES = BlockShapes.boxes(7, age -> BlockShapes.column(16.0, 0.0, DRAWN[PICTURE_OF_AGE[age]]));
 
     public OnionBlock(BlockBehaviour.Properties properties) {
         super(properties);

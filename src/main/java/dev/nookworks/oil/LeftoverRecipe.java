@@ -69,9 +69,13 @@ public class LeftoverRecipe implements CraftingRecipe {
                 NonNullList.of(Ingredient.EMPTY, ingredients.toArray(Ingredient[]::new)));
     }
 
-    /** What is left in the grid, one for each of the first ingredient. Public for JEI and tests. */
+    /**
+     * What is left in the grid, one for each of the first ingredient: nothing while that item's part is switched off (the
+     * sunflower gives vanilla's yellow dye and no seeds). Public for JEI and tests.
+     */
     public ItemStack leftover() {
-        return this.leftover.copy();
+        ItemStack left = this.leftover.copy();
+        return dev.nookworks.feature.Features.enabled(left) ? left : ItemStack.EMPTY;
     }
 
     @Override
@@ -90,7 +94,7 @@ public class LeftoverRecipe implements CraftingRecipe {
         NonNullList<ItemStack> left = CraftingRecipe.super.getRemainingItems(input);
         for (int slot = 0; slot < input.size(); slot++) {
             if (left.get(slot).isEmpty() && this.ingredients.getFirst().test(input.getItem(slot))) {
-                left.set(slot, this.leftover.copy());
+                left.set(slot, this.leftover());
             }
         }
         return left;

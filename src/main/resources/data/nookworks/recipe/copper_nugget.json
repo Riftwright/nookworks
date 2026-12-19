@@ -6,6 +6,10 @@
         "type": "neoforge:mod_loaded",
         "modid": "create"
       }
+    },
+    {
+      "type": "nookworks:feature",
+      "feature": "lights"
     }
   ],
   "type": "minecraft:crafting_shapeless",

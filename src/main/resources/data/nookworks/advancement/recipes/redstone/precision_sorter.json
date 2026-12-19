@@ -4,6 +4,7 @@
       "type": "nookworks:available",
       "items": [
         "nookworks:precision_sorter",
+        "nookworks:hub_stone",
         "nookworks:item_sorter"
       ]
     }

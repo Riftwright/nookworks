@@ -116,6 +116,9 @@ public final class LiquidDispensing {
 
         @Override
         public ItemStack dispense(BlockSource source, ItemStack stack) {
+            if (this.fallback != null && !dev.nookworks.feature.Features.enabled("dispenser_liquids")) {
+                return this.fallback.dispense(source, stack); // vanilla's bucket or bottle, in a world without this (the parts list)
+            }
             Done done = this.helper.handle(source, stack);
             BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
             if (done == null && this.fallback == null && stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY

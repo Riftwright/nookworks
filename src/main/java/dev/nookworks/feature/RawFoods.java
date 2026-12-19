@@ -61,6 +61,32 @@ public final class RawFoods {
         edible(event, Items.COCOA_BEANS, 1, 0.1F, food());
     }
 
+    /** Vanilla's things made edible here: not eaten in a world that leaves them out (the parts list, raw_foods). */
+    private static final java.util.Set<Item> VANILLA = java.util.Set.of(Items.KELP, Items.SUGAR_CANE, Items.SUGAR, Items.SHORT_GRASS,
+            Items.BROWN_MUSHROOM, Items.RED_MUSHROOM, Items.CRIMSON_FUNGUS, Items.WARPED_FUNGUS, Items.HONEYCOMB, Items.COCOA_BEANS);
+
+    /**
+     * What they are is set as the game starts, for every world; a world without them (the user, 2026-12-17: a world can be
+     * vanilla's) only refuses the eating, on both sides, so the held item does as vanilla's does: the click passes on, for
+     * the other hand to have its turn (the review before 1.15.0: sugar in the main hand kept the torch in the other from
+     * being set). Last, so another mod's own use of the item is asked first.
+     */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    static void onUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (VANILLA.contains(event.getItemStack().getItem()) && !Features.enabled("raw_foods")) {
+            event.setCanceled(true);
+            event.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
+    /** The same for whatever eats without a click of a player's: another mod's mob or machine. */
+    @SubscribeEvent
+    static void onEat(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start event) {
+        if (VANILLA.contains(event.getItem().getItem()) && !Features.enabled("raw_foods")) {
+            event.setCanceled(true);
+        }
+    }
+
     /** Vanilla's plain food: eaten in 1.6 s, nothing more (26.3's {@code Consumables.defaultFood()}). */
     private static FoodProperties.Builder food() {
         return new FoodProperties.Builder();

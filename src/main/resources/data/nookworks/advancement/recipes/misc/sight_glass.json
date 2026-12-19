@@ -3,7 +3,8 @@
     {
       "type": "nookworks:available",
       "items": [
-        "nookworks:sight_glass"
+        "nookworks:sight_glass",
+        "nookworks:copper_pipe"
       ]
     }
   ],
