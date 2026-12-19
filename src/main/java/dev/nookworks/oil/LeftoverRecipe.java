@@ -65,9 +65,13 @@ public class LeftoverRecipe extends NormalCraftingRecipe {
         this.shapeless = new ShapelessRecipe(commonInfo, bookInfo, result, ingredients);
     }
 
-    /** What is left in the grid, one for each of the first ingredient. Public for JEI and tests. */
+    /**
+     * What is left in the grid, one for each of the first ingredient: nothing while that item's part is switched off (the
+     * sunflower gives vanilla's yellow dye and no seeds). Public for JEI and tests.
+     */
     public ItemStack leftover() {
-        return this.leftover.create();
+        ItemStack left = this.leftover.create();
+        return dev.nookworks.feature.Features.enabled(left) ? left : ItemStack.EMPTY;
     }
 
     @Override
@@ -86,7 +90,7 @@ public class LeftoverRecipe extends NormalCraftingRecipe {
         NonNullList<ItemStack> left = CraftingRecipe.defaultCraftingReminder(input);
         for (int slot = 0; slot < input.size(); slot++) {
             if (left.get(slot).isEmpty() && this.ingredients.getFirst().test(input.getItem(slot))) {
-                left.set(slot, this.leftover.create());
+                left.set(slot, this.leftover());
             }
         }
         return left;

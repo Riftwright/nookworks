@@ -597,6 +597,10 @@ public class HungItemEntity extends Entity implements Readout {
             }
             return;
         }
+        if (this.item().isEmpty()) {
+            this.discard(); // read with no item (a building saved with one, a mod's item gone): nothing hangs, and nothing would be seen of it
+            return;
+        }
         this.ringWhenBrushed(level);
         if (this.warming > 0 && --this.warming == 0 && this.glow() > 0) {
             this.light(level); // switched on a second ago: the filament has warmed
@@ -684,7 +688,7 @@ public class HungItemEntity extends Entity implements Readout {
 
     /** {@code ticks} more of hanging, in the sun or not: what dries, dries. Public for tests. */
     public void dry(ServerLevel level, int ticks, boolean inTheSun) {
-        Optional<Drying> drying = Optional.ofNullable(this.item().typeHolder().getData(Drying.MAP));
+        Optional<Drying> drying = Optional.ofNullable(Drying.of(this.item().typeHolder()));
         if (drying.isEmpty() || !inTheSun) {
             return;
         }
@@ -705,7 +709,7 @@ public class HungItemEntity extends Entity implements Readout {
     /** How dry it is, if it dries, and that it is out of the sun while it does not: nothing to be seen on the thing itself. */
     @Override
     public void readout(Consumer<Component> lines) {
-        Drying drying = this.item().typeHolder().getData(Drying.MAP);
+        Drying drying = Drying.of(this.item().typeHolder());
         if (drying != null && this.level() instanceof ServerLevel level) {
             lines.accept(Component.translatable(this.inTheSun(level) ? "nookworks.hung.drying" : "nookworks.hung.no_sun",
                     MachineTuning.percent(this.dried, drying.ticks())));
@@ -1339,7 +1343,9 @@ public class HungItemEntity extends Entity implements Readout {
      */
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
-        output.store("item", ItemStack.CODEC, this.item());
+        if (!this.item().isEmpty()) { // none cannot be written: a warning in the log at each save
+            output.store("item", ItemStack.CODEC, this.item());
+        }
         output.putFloat("yaw", this.yaw());
         output.putInt("dried", this.dried);
         if (isVine(this.item())) {

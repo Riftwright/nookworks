@@ -1,7 +1,11 @@
 package dev.nookworks.ifworld;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -17,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -33,6 +38,9 @@ public final class IfCommands {
 
     @SubscribeEvent
     static void register(RegisterCommandsEvent event) {
+        if (!offered(dev.nookworks.feature.WorldFeatures.folder())) {
+            return;
+        }
         tree(event.getDispatcher());
     }
 
@@ -44,6 +52,16 @@ public final class IfCommands {
                         .then(Commands.literal("home").then(Commands.argument("players", EntityArgument.players())
                                 .executes(c -> home(c.getSource(), EntityArgument.getPlayers(c, "players")))))
                         .then(Commands.literal("reset").executes(c -> reset(c.getSource())))));
+    }
+
+    /**
+     * Whether the world in folder {@code world} (null: none yet) has an If to see to: the part on, or one made before it was
+     * switched off - whoever logged out there is still in it (the review before 1.15.0). Asked as the world's data packs
+     * load, its parts known and its folder there, but no level yet. Public for tests.
+     */
+    public static boolean offered(@Nullable Path world) {
+        return dev.nookworks.feature.Features.enabled("if_world")
+                || world != null && Files.isDirectory(DimensionType.getStorageFolder(IfWorld.KEY, world));
     }
 
     private static int info(CommandSourceStack source) {

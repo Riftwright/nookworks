@@ -101,6 +101,7 @@ public class Nookworks {
         TravelLog.ATTACHMENT_TYPES.register(modEventBus);
         Squinting.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.feature.JoinOverrides.ATTACHMENT_TYPES.register(modEventBus);
+        dev.nookworks.rope.ChestVehicles.listen(modEventBus); // a vehicle's chest tied, and kept from pipes while it is
         dev.nookworks.feature.CarpetUnderlay.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.feature.DrawRights.ATTACHMENT_TYPES.register(modEventBus);
         dev.nookworks.poster.PaintingFrames.ATTACHMENT_TYPES.register(modEventBus);

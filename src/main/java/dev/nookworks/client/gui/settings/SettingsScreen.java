@@ -67,6 +67,8 @@ public abstract class SettingsScreen extends ListScreen {
     private String query = "";
     private @Nullable Entry shown;
     private final Set<ModConfigSpec> changed = new HashSet<>();
+    /** What the pointer is on (or was last) that is not a setting of a config: a row a screen made itself ({@link #ownRows}). */
+    private @Nullable Object other;
     private @Nullable EditBox search;
     /** The arrow back is to come or go beside a setting: the rows are made again once the pointer lets go. */
     private boolean later;
@@ -123,6 +125,65 @@ public abstract class SettingsScreen extends ListScreen {
         return false;
     }
 
+    /**
+     * Adds group {@code g}'s rows itself, under those there are ({@link #contentH()} down), and says so; false leaves them
+     * to this screen. While searching, {@code wanted} is what is searched for.
+     */
+    protected boolean ownRows(Group g, String wanted) {
+        return false;
+    }
+
+    /** Draws the note for {@code of}, a row a screen made itself, and says so. */
+    protected boolean otherNote(GuiGraphicsExtractor g, int mouseX, int mouseY, Object of) {
+        return false;
+    }
+
+    /** What the group on show is about, at the foot while the pointer is on no row; null for nothing. */
+    protected @Nullable Component groupNote(Group g) {
+        String on = "group." + g.id();
+        return Language.getInstance().has(this.texts + on + ".desc") ? this.text(on + ".desc") : null; // most say it all by their headings
+    }
+
+    /** How high the keys at the foot of the groups are. */
+    protected int footHeight() {
+        return 16;
+    }
+
+    /** The keys at the foot of the groups, {@code w} wide from (x, y): the game's own list, and Done. */
+    protected void addFoot(int x, int y, int w, int h) {
+        SettingsLook.ListKey all = new SettingsLook.ListKey(x, y, h, this.text("all"),
+                () -> this.minecraft.gui.setScreen(new ConfigurationScreen(this.mod, this)));
+        Component shut = this.allShut();
+        all.setTooltip(Tooltip.create(shut != null ? shut : this.text("all.tooltip")));
+        all.active = shut == null;
+        this.addRenderableWidget(all);
+        this.addRenderableWidget(new SettingsLook.Key(x + h + 3, y, w - h - 3, h, CommonComponents.GUI_DONE, this::onClose));
+    }
+
+    /** Why the game's own list of every setting may not be opened from here now, or null when it may. */
+    protected @Nullable Component allShut() {
+        return null;
+    }
+
+    /** How much room a screen keeps above the foot for keys of its own ({@link #addAboveFoot}); none here. */
+    protected int aboveFoot() {
+        return 0;
+    }
+
+    /** Adds the keys of a screen's own above the foot, {@code w} wide from (x, y). */
+    protected void addAboveFoot(int x, int y, int w) {}
+
+    /** The screen this one goes back to. */
+    protected final @Nullable Screen parent() {
+        return this.parent;
+    }
+
+    /** The rows made again from the settings as they are now: something they depend on changed. */
+    protected final void rebuild() {
+        this.later = false;
+        this.rows();
+    }
+
     // ---- laying it out
 
     protected Component text(String key, Object... args) {
@@ -154,13 +215,16 @@ public abstract class SettingsScreen extends ListScreen {
                 this.query = value;
                 this.scroll = 0;
                 this.shown = null;
+                this.other = null;
                 this.rows();
             }
         });
         this.addRenderableWidget(this.search);
-        int foot = this.bottom - 6 - 16;
+        int footH = this.footHeight();
+        int foot = this.bottom - 6 - footH;
+        int above = this.aboveFoot();
         int y = this.top + 25;
-        int step = Math.min(19, (foot - 4 - y) / Math.max(1, this.groups.size()));
+        int step = Math.min(19, (foot - 4 - above - y) / Math.max(1, this.groups.size()));
         for (int i = 0; i < this.groups.size(); i++) {
             Group g = this.groups.get(i);
             int index = i;
@@ -168,11 +232,10 @@ public abstract class SettingsScreen extends ListScreen {
                     () -> this.group == index && this.query.isBlank(), () -> this.show(index)));
             y += step;
         }
-        SettingsLook.ListKey all = new SettingsLook.ListKey(x, foot, 16, this.text("all"),
-                () -> this.minecraft.gui.setScreen(new ConfigurationScreen(this.mod, this)));
-        all.setTooltip(Tooltip.create(this.text("all.tooltip")));
-        this.addRenderableWidget(all);
-        this.addRenderableWidget(new SettingsLook.Key(x + 19, foot, inner - 19, 16, CommonComponents.GUI_DONE, this::onClose));
+        if (above > 0) {
+            this.addAboveFoot(x, foot - above, inner);
+        }
+        this.addFoot(x, foot, inner, footH);
         this.rows();
     }
 
@@ -180,6 +243,7 @@ public abstract class SettingsScreen extends ListScreen {
         this.group = index;
         this.scroll = 0;
         this.shown = null;
+        this.other = null;
         this.query = "";
         if (this.search != null) {
             this.search.setValue("");
@@ -204,6 +268,9 @@ public abstract class SettingsScreen extends ListScreen {
 
     /** Adds a group's rows under those there are: all of them, or while searching ({@code wanted}) the ones found. */
     private void group(Group g, String wanted) {
+        if (this.ownRows(g, wanted)) {
+            return;
+        }
         boolean searching = !wanted.isEmpty();
         Component groupName = this.text("group." + g.id());
         Header header = null;
@@ -280,8 +347,11 @@ public abstract class SettingsScreen extends ListScreen {
         boolean editable = this.editable(opt);
         AbstractWidget widget = this.control(opt, x, w);
         widget.active = widget.active && editable;
+        if (widget instanceof EditBox box) {
+            box.setEditable(editable); // its text grey, as the rest that cannot be changed (a locked world's list stood out white)
+        }
         SettingsLook.Reset reset = null;
-        if (editable && !Objects.equals(now(opt), opt.value().getDefault())) {
+        if (editable && !Objects.equals(this.now(opt), opt.value().getDefault())) {
             int taken = taken(widget);
             Component name = this.text("reset", this.valueText(opt, opt.value().getDefault()));
             reset = new SettingsLook.Reset(x + w - taken - SettingsLook.Reset.SIZE - 3, 0, name, () -> {
@@ -314,7 +384,12 @@ public abstract class SettingsScreen extends ListScreen {
         return null;
     }
 
-    private @Nullable Component lockedWhy() {
+    /** The note's red line over {@code opt}'s explanation: why it cannot be changed here, or {@link #aside}. */
+    protected @Nullable Component warning(Opt opt) {
+        return !opt.spec().isLoaded() ? this.text("locked.no_world") : opt.scope() == Scope.WORLD ? this.lockedWhy() : this.aside(opt);
+    }
+
+    protected final @Nullable Component lockedWhy() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getCurrentServer() != null && !mc.hasSingleplayerServer()) {
             return this.text("locked.online");
@@ -329,19 +404,24 @@ public abstract class SettingsScreen extends ListScreen {
      * What a setting is now: its default while its config is not loaded (the world's, out of a world); a start-up one as
      * it is set, which the game takes up at its next start.
      */
-    protected static Object now(Opt opt) {
+    protected Object now(Opt opt) {
         if (!opt.spec().isLoaded()) {
             return opt.value().getDefault();
         }
         return opt.scope() == Scope.STARTUP ? opt.value().getRaw() : opt.value().get();
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     protected final void set(Opt opt, Object value) {
-        boolean wasDefault = Objects.equals(now(opt), opt.value().getDefault());
+        boolean wasDefault = Objects.equals(this.now(opt), opt.value().getDefault());
+        this.store(opt, value);
+        this.later |= wasDefault != Objects.equals(this.now(opt), opt.value().getDefault());
+    }
+
+    /** Keeps {@code value} as setting {@code opt}'s: into its config, written as the screen closes. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    protected void store(Opt opt, Object value) {
         ((ModConfigSpec.ConfigValue) opt.value()).set(value);
         this.changed.add(opt.spec());
-        this.later |= wasDefault != Objects.equals(now(opt), opt.value().getDefault());
     }
 
     private static List<Enum<?>> choices(ModConfigSpec.ConfigValue<?> value, Enum<?> now) {
@@ -390,7 +470,7 @@ public abstract class SettingsScreen extends ListScreen {
     private AbstractWidget control(Opt opt, int x, int w) {
         ModConfigSpec.ConfigValue<?> value = opt.value();
         Component name = Component.translatable(opt.key());
-        Object now = now(opt);
+        Object now = this.now(opt);
         int at = x + w - CONTROL;
         if (value instanceof ModConfigSpec.BooleanValue) {
             return new SettingsLook.Switch(x, 0, w, ROW, name, (Boolean) now, on -> this.switchTo(opt, on));
@@ -402,7 +482,7 @@ public abstract class SettingsScreen extends ListScreen {
                     i -> enumName(choices.get(i)), i -> this.set(opt, choices.get(i)));
         }
         if (value.getSpec().getRange() != null && now instanceof Number number) {
-            List<Double> steps = SettingsModel.steps(opt);
+            List<Double> steps = SettingsModel.steps(opt, number);
             int index = 0;
             for (int i = 1; i < steps.size(); i++) {
                 if (Math.abs(steps.get(i) - number.doubleValue()) < Math.abs(steps.get(index) - number.doubleValue())) {
@@ -451,6 +531,11 @@ public abstract class SettingsScreen extends ListScreen {
         this.bays(g);
     }
 
+    @Override
+    protected @Nullable EditBox framed(double x, double y) {
+        return this.search != null && within(x, y, this.left + 6, this.top + 6, this.groupW - 12, 15) ? this.search : super.framed(x, y);
+    }
+
     /** The rows made again where an arrow back came or went; the setting that had the keyboard keeps it. */
     private void freshen() {
         GuiEventListener focused = this.getFocused();
@@ -482,8 +567,14 @@ public abstract class SettingsScreen extends ListScreen {
         Line at = this.drawList(g, mouseX, mouseY);
         if (at != null && at.of() instanceof Entry entry) {
             this.shown = entry;
+            this.other = null;
+        } else if (at != null && at.of() != null) {
+            this.other = at.of();
+            this.shown = null;
         }
-        this.note(g, mouseX, mouseY);
+        if (this.other == null || !this.otherNote(g, mouseX, mouseY, this.other)) {
+            this.note(g, mouseX, mouseY);
+        }
     }
 
     private static String key(Entry entry) {
@@ -509,10 +600,11 @@ public abstract class SettingsScreen extends ListScreen {
     private void note(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Entry entry = this.shown;
         if (entry == null) {
-            if (this.query.isBlank()) {
-                String on = "group." + this.groups.get(this.group).id();
-                if (Language.getInstance().has(this.texts + on + ".desc")) { // most say it all by their headings
-                    this.note(g, mouseX, mouseY, 0, this.text(on), null, null, this.text(on + ".desc"));
+            if (this.query.isBlank() && !this.groups.isEmpty()) {
+                Group on = this.groups.get(this.group);
+                Component about = this.groupNote(on);
+                if (about != null) {
+                    this.note(g, mouseX, mouseY, 0, this.text("group." + on.id()), null, null, about);
                 }
             }
             return;
@@ -527,7 +619,7 @@ public abstract class SettingsScreen extends ListScreen {
             MutableComponent kept = this.text("scope." + opt.scope().name().toLowerCase(Locale.ROOT)).copy();
             print = opt.value().getDefault() instanceof List<?> ? kept
                     : kept.append(" · ").append(this.text("default", this.valueText(opt, opt.value().getDefault())));
-            warning = !opt.spec().isLoaded() ? this.text("locked.no_world") : opt.scope() == Scope.WORLD ? this.lockedWhy() : this.aside(opt);
+            warning = this.warning(opt);
         } else if (entry instanceof Link link) {
             warning = this.shut(link);
         }
@@ -539,14 +631,19 @@ public abstract class SettingsScreen extends ListScreen {
 
     // ---- closing
 
-    @Override
-    public void onClose() {
+    /** Writes what was changed here into the configs' files now, as closing would. */
+    protected final void saveNow() {
         for (ModConfigSpec spec : this.changed) {
             if (spec.isLoaded()) {
                 spec.save();
             }
         }
         this.changed.clear();
+    }
+
+    @Override
+    public void onClose() {
+        this.saveNow();
         if (this.restartNeeded()) {
             this.minecraft.gui.setScreen(new AlertScreen(() -> this.minecraft.gui.setScreen(this.parent), this.text("restart.title"), this.text("restart.message")));
             return;

@@ -28,7 +28,9 @@ import dev.nookworks.registry.ModCrops;
 public class RicePaniclesBlock extends VegetationBlock implements BonemealableBlock {
     public static final int MAX_AGE = 3;
     public static final IntegerProperty AGE = BlockStateProperties.AGE_3;
-    private static final VoxelShape SHAPE = Block.column(12.0, 0.0, 14.0);
+    /** As tall as the heads and leaves are drawn at each stage (KitchenTests holds them together). */
+    private static final VoxelShape[] SHAPES = {Block.column(12.0, 0.0, 12.0), Block.column(12.0, 0.0, 15.0),
+            Block.column(12.0, 0.0, 15.0), Block.column(12.0, 0.0, 16.0)};
 
     public RicePaniclesBlock(Properties properties) {
         super(properties);
@@ -42,7 +44,7 @@ public class RicePaniclesBlock extends VegetationBlock implements BonemealableBl
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return SHAPES[state.getValue(AGE)];
     }
 
     /** Only on a full-grown plant. */

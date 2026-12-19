@@ -1,9 +1,12 @@
 package dev.nookworks.rope;
 
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.feature.Features;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +27,12 @@ public record Drying(Holder<Item> result, int ticks) {
 
     public static final DataMapType<Item, Drying> MAP = DataMapType.builder(Nookworks.id("drying"), Registries.ITEM, CODEC)
             .synced(CODEC, false).build();
+
+    /** What {@code item} dries into where it hangs, or null: none, or one this world's parts leave out (Dried Fish, the kitchen's). */
+    public static @Nullable Drying of(Holder<Item> item) {
+        Drying drying = item.getData(MAP);
+        return drying != null && Features.enabled(drying.result().value()) ? drying : null;
+    }
 
     @EventBusSubscriber(modid = Nookworks.MODID)
     static final class Registration {

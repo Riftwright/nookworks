@@ -1,4 +1,12 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:acacia_wall_shelf"
+      ]
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "group": "wall_shelf",

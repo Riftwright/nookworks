@@ -9,6 +9,7 @@ import dev.nookworks.fluid.WaterPumpBlockEntity;
 import dev.nookworks.machine.CrusherBlockEntity;
 import dev.nookworks.machine.MachineAlerts;
 import dev.nookworks.machine.MachineStatus;
+import dev.nookworks.machine.StoneMakerBlockEntity;
 import dev.nookworks.machine.WorkSounds;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModRope;
@@ -42,6 +43,8 @@ final class SoundFeatureTests {
         test("machine_bell_rings_and_signals_for_a_stopped_machine_but_never_to_it", 300, SoundFeatureTests::bell);
         test("a_machine_with_a_screen_of_its_own_is_watched_and_rung_for", 200, SoundFeatureTests::ownScreen);
         test("a_machine_bell_found_ringing_rings_on_without_a_second_ring", 200, SoundFeatureTests::bellLoaded);
+        test("a_machine_bell_keeps_quiet_by_a_machine_waiting_on_a_slower_line", 560, SoundFeatureTests::bellSlowLine);
+        test("a_machine_bell_by_one_waiting_does_not_ring_for_anothers_stop_of_a_moment", 200, SoundFeatureTests::bellTwo);
         test("a_machine_bell_set_gives_no_signal_until_switched_on", 300, SoundFeatureTests::bellSwitch);
         test("a_machine_bell_fits_the_face_it_is_on", SoundFeatureTests::bellFits);
         test("a_water_pump_with_its_tank_full_is_no_stop_to_see_to", SoundFeatureTests::pumpFull);
@@ -72,10 +75,10 @@ final class SoundFeatureTests {
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         MachineAlerts.Watch w = new MachineAlerts.Watch();
         check(helper, !MachineAlerts.look(level, at, MachineStatus.RUNNING, w, 0, false), "running: nothing");
-        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, w, 10, false), "just stopped: not yet");
-        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, w, 40, false), "stopped half a second ago... not yet");
-        check(helper, MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, w, 50, false), "settled two seconds: the cue");
-        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, w, 100, false), "and only once");
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 10, false), "just stopped: not yet");
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 40, false), "stopped half a second ago... not yet");
+        check(helper, MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 50, false), "settled two seconds: the cue");
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 100, false), "and only once");
         MachineAlerts.look(level, at, MachineStatus.RUNNING, w, 110, false);
         MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 120, false);
         check(helper, !MachineAlerts.look(level, at, MachineStatus.NO_POWER, w, 170, false), "stopped again soon after: no cue within thirty seconds");
@@ -95,6 +98,37 @@ final class SoundFeatureTests {
         MachineAlerts.look(level, at, MachineStatus.RUNNING, fuel, 3_000, false);
         MachineAlerts.look(level, at, MachineStatus.NO_FUEL, fuel, 3_010, false);
         check(helper, MachineAlerts.look(level, at, MachineStatus.NO_FUEL, fuel, 3_050, false), "out of fuel is heard though its tone is grey");
+
+        // waiting on its line (the user, 2026-12-18): half a minute with nothing done, counted from its last job
+        MachineAlerts.forgetRecent();
+        MachineAlerts.Watch waits = new MachineAlerts.Watch();
+        MachineAlerts.look(level, at, MachineStatus.RUNNING, waits, 5_000, false);
+        MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, waits, 5_010, false);
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, waits, 5_100, false), "its output full: not after two seconds");
+        waits.jobDone(5_300); // taken from between two looks: it made one more, seen by none
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, waits, 5_610, false),
+                "half a minute since it was seen stopped, but it made one since: not yet");
+        check(helper, MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, waits, 5_900, false), "half a minute with nothing done: the cue");
+        MachineAlerts.Watch thirsty = new MachineAlerts.Watch();
+        MachineAlerts.look(level, at, MachineStatus.RUNNING, thirsty, 7_000, false);
+        MachineAlerts.look(level, at, MachineStatus.LOW_WATER, thirsty, 7_010, false);
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.LOW_WATER, thirsty, 7_600, false)
+                && MachineAlerts.look(level, at, MachineStatus.LOW_WATER, thirsty, 7_610, false), "short of water, as long");
+        // waiting a while, then short of power for a moment: that stop is counted from when it came (the review before 1.15.0)
+        MachineAlerts.Watch both = new MachineAlerts.Watch();
+        MachineAlerts.look(level, at, MachineStatus.RUNNING, both, 9_000, false);
+        MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, both, 9_010, false);
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.NO_POWER, both, 9_200, false), "out of power just now: not yet, however long it waited");
+        check(helper, !MachineAlerts.look(level, at, MachineStatus.OUTPUT_BLOCKED, both, 9_210, false)
+                && !MachineAlerts.look(level, at, MachineStatus.NO_POWER, both, 9_400, false), "nor the next moment, the two not added up");
+        check(helper, MachineAlerts.look(level, at, MachineStatus.NO_POWER, both, 9_440, false), "two seconds without power: the cue");
+        for (MachineStatus status : MachineStatus.values()) {
+            boolean line = switch (status) {
+                case OUTPUT_BLOCKED, TANK_FULL, MERCURY_FULL, LOW_WATER, LOW_OIL, LOW_METHANOL, NO_REAGENT, NO_MERCURY -> true;
+                default -> false;
+            };
+            check(helper, status.waits() == line && (!line || status.alerts()), status + " waits on its line: " + status.waits());
+        }
 
         // a line stopping together: one cue in a place
         MachineAlerts.forgetRecent();
@@ -164,6 +198,103 @@ final class SoundFeatureTests {
                         "running again, the bell is quiet: " + machine.guiStatus()))
                 .thenExecute(() -> check(helper, helper.getBlockState(wire).getValue(RedstoneWireBlock.POWER) == 0, "and its signal gone"))
                 .thenSucceed();
+    }
+
+    /**
+     * The user, 2026-12-18: 「石製造機とかに付けると、次の粉砕機の方が遅かったら、石製造機に付けたベルがずっと鳴ってる」. A Stone
+     * Maker whose output is full, one taken from it every five seconds as a slower machine below would: it makes one, waits
+     * full again, and its bell keeps quiet; with nothing taken for half a minute it would ring, a stop of power at two seconds.
+     */
+    private static void bellSlowLine(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 2);
+        BlockPos bell = at.east();
+        for (BlockPos p : new BlockPos[] {at, bell}) {
+            helper.setBlock(p.below(), Blocks.STONE);
+        }
+        helper.setBlock(at, ModBlocks.STONE_MAKER.get());
+        helper.setBlock(bell, ModBlocks.MACHINE_BELL.get().defaultBlockState().setValue(MachineBellBlock.FACE, AttachFace.FLOOR)
+                .setValue(MachineBellBlock.FACING, Direction.EAST));
+        StoneMakerBlockEntity maker = helper.getBlockEntity(at, StoneMakerBlockEntity.class);
+        maker.setItem(StoneMakerBlockEntity.LAVA, new ItemStack(Items.LAVA_BUCKET));
+        maker.setItem(StoneMakerBlockEntity.COOLER, new ItemStack(Items.WATER_BUCKET));
+        maker.setItem(StoneMakerBlockEntity.OUTPUT, new ItemStack(Items.COBBLESTONE, 64));
+        boolean[] rang = {false};
+        int[] made = {0};
+        long[] lastJob = {MachineAlerts.NEVER};
+        boolean[] fed = {true};
+        helper.onEachTick(() -> {
+            if (fed[0]) {
+                maker.energy().set(StoneMakerBlockEntity.CAPACITY);
+            }
+            if (fed[0] && helper.getTick() % 100 == 20) {
+                maker.getItem(StoneMakerBlockEntity.OUTPUT).shrink(1); // the slower machine below takes one
+                maker.setChanged();
+            }
+            if (maker.lastJobAt() != lastJob[0]) {
+                lastJob[0] = maker.lastJobAt();
+                made[0]++;
+            }
+            rang[0] |= helper.getBlockState(bell).getValue(MachineBellBlock.POWERED);
+        });
+        helper.runAtTickTime(470, () -> {
+            check(helper, made[0] >= 4, "it made one each time one was taken: " + made[0]);
+            check(helper, !rang[0], "its bell kept quiet, the line flowing slowly");
+            check(helper, maker.guiStatus() == MachineStatus.OUTPUT_BLOCKED, "and it waits, full: " + maker.guiStatus());
+            long job = maker.lastJobAt();
+            check(helper, !MachineAlerts.stood(maker, job - 1_000, job + MachineAlerts.WAIT - 1)
+                    && MachineAlerts.stood(maker, job - 1_000, job + MachineAlerts.WAIT), "nothing taken for half a minute: rung for");
+            fed[0] = false;
+            maker.energy().set(0);
+            maker.getItem(StoneMakerBlockEntity.OUTPUT).shrink(1);
+        });
+        helper.runAtTickTime(472, () -> {
+            check(helper, maker.guiStatus() == MachineStatus.NO_POWER, "out of power: " + maker.guiStatus());
+            long now = helper.getLevel().getGameTime();
+            check(helper, MachineAlerts.stood(maker, now - MachineAlerts.SETTLE, now), "out of power: rung for at two seconds, as before");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A bell between a Stone Maker waiting on its line and a Crusher whose power fails for a moment now and then: it rings
+     * for neither (it took the Crusher's moment for as long as the Stone Maker's wait: the review before 1.15.0), and rings
+     * once the Crusher's power stays away.
+     */
+    private static void bellTwo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 2);
+        BlockPos bell = at.east();
+        BlockPos other = bell.east();
+        for (BlockPos p : new BlockPos[] {at, bell, other}) {
+            helper.setBlock(p.below(), Blocks.STONE);
+        }
+        helper.setBlock(at, ModBlocks.STONE_MAKER.get());
+        helper.setBlock(other, ModBlocks.CRUSHER.get());
+        helper.setBlock(bell, ModBlocks.MACHINE_BELL.get().defaultBlockState().setValue(MachineBellBlock.FACE, AttachFace.FLOOR)
+                .setValue(MachineBellBlock.FACING, Direction.EAST));
+        StoneMakerBlockEntity maker = helper.getBlockEntity(at, StoneMakerBlockEntity.class);
+        maker.setItem(StoneMakerBlockEntity.LAVA, new ItemStack(Items.LAVA_BUCKET));
+        maker.setItem(StoneMakerBlockEntity.COOLER, new ItemStack(Items.WATER_BUCKET));
+        maker.setItem(StoneMakerBlockEntity.OUTPUT, new ItemStack(Items.COBBLESTONE, 64));
+        CrusherBlockEntity crusher = helper.getBlockEntity(other, CrusherBlockEntity.class);
+        crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 64));
+        boolean[] rang = {false};
+        boolean[] failed = {false};
+        helper.onEachTick(() -> {
+            long tick = helper.getTick();
+            maker.energy().set(StoneMakerBlockEntity.CAPACITY);
+            boolean out = tick >= 80 && tick < 95 || tick >= 120;
+            crusher.energy().set(out ? 0 : CrusherBlockEntity.CAPACITY);
+            if (tick < 125) {
+                rang[0] |= helper.getBlockState(bell).getValue(MachineBellBlock.POWERED);
+                failed[0] |= tick >= 80 && tick < 95 && crusher.guiStatus() == MachineStatus.NO_POWER;
+            }
+        });
+        helper.runAtTickTime(125, () -> {
+            check(helper, maker.guiStatus() == MachineStatus.OUTPUT_BLOCKED && failed[0], "one waits, the other was out of power for a moment: "
+                    + maker.guiStatus() + ", " + failed[0]);
+            check(helper, !rang[0], "the bell rang for neither");
+            helper.succeedWhen(() -> check(helper, helper.getBlockState(bell).getValue(MachineBellBlock.POWERED), "power gone for two seconds: it rings"));
+        });
     }
 
     /**

@@ -103,6 +103,19 @@ public enum MachineStatus {
         return this.tone == Tone.WARN || this.tone == Tone.BAD || this == NO_FUEL;
     }
 
+    /**
+     * Whether a machine stopped like this waits on its line and starts again by itself: the next machine taking its output
+     * slower than it makes it, or the one before sending it less than it uses. Its stop is heard and rung for only once
+     * nothing has moved for {@link MachineAlerts#WAIT} ticks (the user, 2026-12-18: a Stone Maker over a slower Crusher
+     * had its bell ring on and on).
+     */
+    public boolean waits() {
+        return switch (this) {
+            case OUTPUT_BLOCKED, TANK_FULL, MERCURY_FULL, LOW_WATER, LOW_OIL, LOW_METHANOL, NO_REAGENT, NO_MERCURY -> true;
+            default -> false;
+        };
+    }
+
     public String translationKey() {
         return "gui.nookworks.machine.status." + this.name().toLowerCase(Locale.ROOT);
     }

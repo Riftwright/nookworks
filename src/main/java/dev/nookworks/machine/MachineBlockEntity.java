@@ -356,6 +356,14 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         }
     }
 
+    /** When it last finished a job, by game time (not saved): a stop waiting on its line counts from it ({@link MachineAlerts}). */
+    private long lastJob = MachineAlerts.NEVER;
+
+    /** When it last finished a job, by game time; {@link MachineAlerts#NEVER} if not since it was loaded. */
+    public final long lastJobAt() {
+        return this.lastJob;
+    }
+
     /** One job done on power that used up and made no item (a bucket of water pumped, a batch of biodiesel stirred): see {@link MachineJobs}. */
     protected final void jobDone(Level level) {
         this.jobDone(level, null, List.of(), List.of());
@@ -366,6 +374,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
      * it used up and what it made, for its owner - see {@link MachineJobs}.
      */
     protected final void jobDone(Level level, net.minecraft.resources.@Nullable Identifier recipe, List<ItemStack> consumed, List<ItemStack> made) {
+        this.lastJob = level.getGameTime();
         MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, recipe, consumed, made, true);
     }
 

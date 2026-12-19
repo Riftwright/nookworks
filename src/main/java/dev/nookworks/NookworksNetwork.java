@@ -57,6 +57,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class NookworksNetwork {
+    /** The most parts a map of them sent may hold: well over the parts there are (58 after 1.14.0), for those to come. */
+    static final int PARTS_AT_MOST = 256;
+
     /** The tables, by loot table id. */
     public record LootTables(Map<Identifier, List<LootSummaries.Drop>> tables) implements CustomPacketPayload {
         public static final Type<LootTables> TYPE = new Type<>(Nookworks.id("loot_tables"));
@@ -106,7 +109,7 @@ public final class NookworksNetwork {
         public static final Type<StartupSettings> TYPE = new Type<>(Nookworks.id("startup_settings"));
         public static final StreamCodec<RegistryFriendlyByteBuf, StartupSettings> STREAM_CODEC = ByteBufCodecs
                 .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new,
-                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, 64)
+                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, PARTS_AT_MOST)
                 .map(StartupSettings::new, StartupSettings::values);
 
         @Override
@@ -120,7 +123,7 @@ public final class NookworksNetwork {
         public static final Type<WorldParts> TYPE = new Type<>(Nookworks.id("world_parts"));
         public static final StreamCodec<RegistryFriendlyByteBuf, WorldParts> STREAM_CODEC = ByteBufCodecs
                 .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new,
-                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, 64)
+                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, PARTS_AT_MOST)
                 .map(WorldParts::new, WorldParts::parts);
 
         @Override
@@ -392,14 +395,32 @@ public final class NookworksNetwork {
     public record WorldPartsFile(WorldPartsEditing.View view) implements CustomPacketPayload {
         public static final Type<WorldPartsFile> TYPE = new Type<>(Nookworks.id("world_parts_file"));
         private static final StreamCodec<RegistryFriendlyByteBuf, Map<String, Boolean>> PARTS = ByteBufCodecs
-                .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new, ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, 64);
+                .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new, ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, PARTS_AT_MOST);
         public static final StreamCodec<RegistryFriendlyByteBuf, WorldPartsFile> STREAM_CODEC = StreamCodec.composite(
                 PARTS, WorldPartsEditing.View::parts, PARTS, WorldPartsEditing.View::offered,
                 ByteBufCodecs.BOOL, WorldPartsEditing.View::menu, ByteBufCodecs.BOOL, WorldPartsEditing.View::editable,
+                ByteBufCodecs.BOOL, WorldPartsEditing.View::locked, ByteBufCodecs.BOOL, WorldPartsEditing.View::mayLock,
                 WorldPartsEditing.View::new).map(WorldPartsFile::new, WorldPartsFile::view);
 
         @Override
         public Type<WorldPartsFile> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Client to server: lock this world's settings, as its difficulty can be (its single player owner only), with the
+     * parts switched on its screen ({@code parts}; empty: as its file has them), written at once.
+     */
+    public record LockWorld(Map<String, Boolean> parts) implements CustomPacketPayload {
+        public static final Type<LockWorld> TYPE = new Type<>(Nookworks.id("lock_world"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LockWorld> STREAM_CODEC = ByteBufCodecs
+                .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new,
+                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, PARTS_AT_MOST)
+                .map(LockWorld::new, LockWorld::parts);
+
+        @Override
+        public Type<LockWorld> type() {
             return TYPE;
         }
     }
@@ -409,7 +430,7 @@ public final class NookworksNetwork {
         public static final Type<SetWorldParts> TYPE = new Type<>(Nookworks.id("set_world_parts"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SetWorldParts> STREAM_CODEC = ByteBufCodecs
                 .<RegistryFriendlyByteBuf, String, Boolean, Map<String, Boolean>>map(LinkedHashMap::new,
-                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, 64)
+                        ByteBufCodecs.stringUtf8(64), ByteBufCodecs.BOOL, PARTS_AT_MOST)
                 .map(SetWorldParts::new, SetWorldParts::parts);
 
         @Override
@@ -435,8 +456,9 @@ public final class NookworksNetwork {
         // choose its posters. "11" since 1.13.0: rugs, carpets and beds in new colours (new blocks, so block-state ids
         // differ), the cushion entity, and the list of carpets under furniture each chunk sends.
         // "12" since the drinks API (2026-12-08): Wine Glasses and Mugs hold an add-on's liquid (a new value of their drink
-        // properties), so block-state ids differ from 1.13.0's.
-        var registrar = event.registrar("12");
+        // properties), so block-state ids differ from 1.13.0's. "13" after 1.14.0: a world's view of its parts says whether
+        // it is locked and may be, LockWorld is new and carries the parts, and the parts maps hold up to PARTS_AT_MOST.
+        var registrar = event.registrar("13");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {
@@ -453,6 +475,11 @@ public final class NookworksNetwork {
         registrar.playToServer(SetWorldParts.TYPE, SetWorldParts.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 WorldPartsEditing.set(player, payload.parts());
+            }
+        });
+        registrar.playToServer(LockWorld.TYPE, LockWorld.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                WorldPartsEditing.lock(player, payload.parts());
             }
         });
         registrar.playToClient(LootTables.TYPE, LootTables.STREAM_CODEC, (payload, context) -> LootSummaries.receive(payload.tables()));

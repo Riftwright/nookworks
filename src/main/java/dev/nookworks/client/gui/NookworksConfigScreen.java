@@ -7,10 +7,10 @@ import dev.nookworks.NookworksNetwork;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.Squint;
+import dev.nookworks.client.gui.settings.SettingsLook;
 import dev.nookworks.client.gui.settings.SettingsScreen;
 import dev.nookworks.client.settings.SettingsModel.Entry;
 import dev.nookworks.client.settings.SettingsModel.Header;
-import dev.nookworks.client.settings.SettingsModel.Link;
 import dev.nookworks.client.settings.SettingsModel.Opt;
 import dev.nookworks.client.settings.SettingsModel.Scope;
 import dev.nookworks.feature.AddonImpact;
@@ -20,7 +20,9 @@ import dev.nookworks.feature.WorldFeatures;
 import dev.nookworks.ifworld.NookOfTheDeadWarning;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -32,17 +34,18 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Mods > Nookworks > Config: every setting of the mod's three configs on one screen of its own (the user, 2026-11-22:
- * 「設定項目は、確かにもう少し作り込めるよね。説明だけではなく、アイコンや写真なども場合によっては入れていいかも」; its look and
- * workings the series' {@link SettingsScreen} since 2026-12-14). What is Nookworks' alone is here: what a part switched
- * off takes with it is asked first, the pictures some explanations have, and the row that opens this world's own choice
- * of parts (the user, 2026-10-31) - asked of the server, which says whether this player may change it.
+ * Mods > Nookworks > Config: the player's own settings and the start-up ones on one screen of its own (the user,
+ * 2026-11-22: 「設定項目は、確かにもう少し作り込めるよね。説明だけではなく、アイコンや写真なども場合によっては入れていいかも」; its look
+ * and workings the series' {@link SettingsScreen} since 2026-12-14). A world's own settings are on its screen, This World's
+ * Settings ({@link WorldSettingsScreen}; the user, 2026-12-17), opened by the key over Done - asked of the server, which
+ * says what this player may change. What is Nookworks' alone is here: what a part switched off takes with it is asked
+ * first, and the pictures some explanations have.
  */
 public final class NookworksConfigScreen extends SettingsScreen {
     private static final int TEXT = 0xFFFFFFFF;
 
     public NookworksConfigScreen(ModContainer mod, @Nullable Screen parent) {
-        super(mod, parent, Component.translatable("nookworks.configuration.title"), "nookworks.settings.", SettingsGroups.groups());
+        super(mod, parent, Component.translatable("nookworks.configuration.title"), "nookworks.settings.", SettingsGroups.modGroups());
     }
 
     /** The squint's heading says the key it is on now. */
@@ -57,9 +60,34 @@ public final class NookworksConfigScreen extends SettingsScreen {
         return NookworksStartupConfig.restartNeeded(); // not for one switched and switched back
     }
 
+    /** Room over Done for the key to this world's own screen. */
     @Override
-    protected void open(Link link) {
-        ClientPacketDistributor.sendToServer(new NookworksNetwork.AskWorldParts());
+    protected int aboveFoot() {
+        return 20;
+    }
+
+    @Override
+    protected void addAboveFoot(int x, int y, int w) {
+        Component why = this.worldShut();
+        SettingsLook.Key world = new SettingsLook.Key(x, y, w, 16, Component.translatable("nookworks.settings.world"),
+                () -> ClientPacketDistributor.sendToServer(new NookworksNetwork.AskWorldParts()));
+        world.active = why == null;
+        world.setTooltip(Tooltip.create(why != null ? why : Component.translatable("nookworks.world_settings.title")));
+        this.addRenderableWidget(world);
+    }
+
+    /** Why this world's screen cannot be opened now (out of a world: a new one's are set on the Create World screen), or null. */
+    private @Nullable Component worldShut() {
+        if (this.minecraft.getConnection() != null && this.minecraft.getConnection().hasChannel(NookworksNetwork.AskWorldParts.TYPE)) {
+            return null;
+        }
+        return Component.translatable("nookworks.settings.world.shut");
+    }
+
+    /** NeoForge's own list would change a locked world's settings: shut while it is (a single player's world, kept in this game). */
+    @Override
+    protected @Nullable Component allShut() {
+        return this.minecraft.hasSingleplayerServer() && WorldFeatures.locked() ? Component.translatable("nookworks.world_settings.locked") : null;
     }
 
     /** A part's start-up switch says what the part is, as the world's own choice of parts does. */
@@ -77,14 +105,6 @@ public final class NookworksConfigScreen extends SettingsScreen {
                 ? Component.translatable("nookworks.settings.world_parts.off_here") : null;
     }
 
-    @Override
-    protected @Nullable Component shut(Link link) {
-        // in a world, the server's config says whether its worlds choose (its screen tells): not this game's own (r19)
-        if (this.minecraft.getConnection() != null && this.minecraft.getConnection().hasChannel(NookworksNetwork.AskWorldParts.TYPE)) {
-            return null;
-        }
-        return Component.translatable(WorldFeatures.menuShown() ? "nookworks.settings.world_parts.not_in_world" : "nookworks.settings.world_parts.off");
-    }
 
     /**
      * An on/off setting changed. A part's start-up switch turned off is asked first, as the world's parts list asks
@@ -155,6 +175,11 @@ public final class NookworksConfigScreen extends SettingsScreen {
      */
     @Override
     protected int picture(GuiGraphicsExtractor g, Opt opt, int px, int py, int ph) {
+        return drawPicture(g, this.font, opt, px, py, ph);
+    }
+
+    /** {@link #picture}, for this world's screen too: how wide it came out, 0 for none. */
+    static int drawPicture(GuiGraphicsExtractor g, Font font, Opt opt, int px, int py, int ph) {
         String name = SettingsGroups.PICTURES.get(opt.key());
         if (name == null) {
             return 0;
@@ -167,8 +192,8 @@ public final class NookworksConfigScreen extends SettingsScreen {
             g.pose().translate(px, py);
             g.pose().scale(pw / (float) LIVE_W, ph / (float) LIVE_H);
             switch (name) {
-                case "@chest_sort" -> this.liveChestSort(g);
-                case "@world_menu" -> this.liveWorldMenu(g);
+                case "@chest_sort" -> liveChestSort(g, font);
+                case "@world_menu" -> liveWorldMenu(g, font);
                 default -> { }
             }
             g.pose().popMatrix();
@@ -190,18 +215,18 @@ public final class NookworksConfigScreen extends SettingsScreen {
     private static final int POINT = 0xFFFFD24A;
 
     /** A vanilla button's face with its words, as the game draws one. */
-    private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active) {
+    private static void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, Component text, boolean active) {
         g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, active ? BUTTON : BUTTON_OFF, x, y, w, h);
-        g.centeredText(this.font, text, x + w / 2, y + (h - 8) / 2, active ? TEXT : 0xFFA0A0A0);
+        g.centeredText(font, text, x + w / 2, y + (h - 8) / 2, active ? TEXT : 0xFFA0A0A0);
     }
 
     /** A chest's screen, its top rows: the order, direction and Sort buttons at its top right, pointed out. */
-    private void liveChestSort(GuiGraphicsExtractor g) {
+    private static void liveChestSort(GuiGraphicsExtractor g, Font font) {
         int x = 8;
         int y = 10;
         int w = 176;
         GuiDraw.panel(g, x, y, w, 120);
-        g.text(this.font, Component.translatable("container.chest"), x + 8, y + 6, 0xFF404040, false);
+        g.text(font, Component.translatable("container.chest"), x + 8, y + 6, 0xFF404040, false);
         ItemStack[] things = !itemsReady() ? new ItemStack[0] : new ItemStack[] {new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.OAK_LOG, 12), new ItemStack(Items.COAL, 30),
                 new ItemStack(Items.IRON_INGOT, 7), new ItemStack(Items.WHEAT_SEEDS, 20), new ItemStack(Items.COBBLESTONE, 33),
                 new ItemStack(Items.BREAD, 5), new ItemStack(Items.OAK_LOG, 40), new ItemStack(Items.TORCH, 16)};
@@ -214,18 +239,18 @@ public final class NookworksConfigScreen extends SettingsScreen {
                 if ((i * 7) % 5 < 2 && i / 2 < things.length) {
                     ItemStack stack = things[(i * 3) % things.length];
                     g.fakeItem(stack, sx + 1, sy + 1);
-                    g.itemDecorations(this.font, stack, sx + 1, sy + 1);
+                    g.itemDecorations(font, stack, sx + 1, sy + 1);
                 }
             }
         }
         Component sort = Component.translatable("gui.nookworks.storage.sort");
-        int sw = this.font.width(sort) + 10;
+        int sw = font.width(sort) + 10;
         int sx = x + w - 7 - sw;
         int by = y + 3;
-        this.button(g, sx, by, sw, 13, sort, true);
+        button(g, font, sx, by, sw, 13, sort, true);
         int turnX = sx - SortDirectionButton.WIDTH - 2;
         g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, BUTTON, turnX, by, SortDirectionButton.WIDTH, 13);
-        g.centeredText(this.font, "↓", turnX + SortDirectionButton.WIDTH / 2 + 1, by + 3, TEXT);
+        g.centeredText(font, "↓", turnX + SortDirectionButton.WIDTH / 2 + 1, by + 3, TEXT);
         int orderX = turnX - 13 - 2;
         g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, BUTTON, orderX, by, 13, 13);
         g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, ORDER_ICONS, orderX + 3, by + 3, 0, 0, 8, 8, 32, 8);
@@ -235,14 +260,14 @@ public final class NookworksConfigScreen extends SettingsScreen {
     }
 
     /** The Create World screen's More tab: vanilla's buttons there, and Nookworks Parts under them, pointed out. */
-    private void liveWorldMenu(GuiGraphicsExtractor g) {
-        g.centeredText(this.font, Component.translatable("createWorld.tab.more.title").withStyle(ChatFormatting.UNDERLINE), LIVE_W / 2, 5, TEXT);
+    private static void liveWorldMenu(GuiGraphicsExtractor g, Font font) {
+        g.centeredText(font, Component.translatable("createWorld.tab.more.title").withStyle(ChatFormatting.UNDERLINE), LIVE_W / 2, 5, TEXT);
         int bw = 150;
         int bx = (LIVE_W - bw) / 2;
-        this.button(g, bx, 17, bw, 20, Component.translatable("selectWorld.gameRules"), false);
-        this.button(g, bx, 39, bw, 20, Component.translatable("selectWorld.experiments"), false);
-        this.button(g, bx, 61, bw, 20, Component.translatable("selectWorld.dataPacks"), false);
-        this.button(g, bx, 85, bw, 20, Component.translatable("nookworks.world_features.button"), true);
+        button(g, font, bx, 17, bw, 20, Component.translatable("selectWorld.gameRules"), false);
+        button(g, font, bx, 39, bw, 20, Component.translatable("selectWorld.experiments"), false);
+        button(g, font, bx, 61, bw, 20, Component.translatable("selectWorld.dataPacks"), false);
+        button(g, font, bx, 85, bw, 20, Component.translatable("nookworks.world_features.button"), true);
         g.outline(bx - 2, 83, bw + 4, 24, POINT);
         g.outline(bx - 3, 82, bw + 6, 26, POINT);
     }

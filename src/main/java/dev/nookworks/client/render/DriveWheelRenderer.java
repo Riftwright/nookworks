@@ -32,6 +32,7 @@ import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -77,10 +78,9 @@ public class DriveWheelRenderer implements BlockEntityRenderer<DriveWheelBlockEn
         final List<Run> belts = new ArrayList<>();
     }
 
-    /** A wheel's belts' light along them, looked up again once a second (or when its belts change), as rope's is. */
+    /** A wheel's belts' light along them, looked up again as often as rope's is, and when its belts change. */
     private record Lit(long at, List<BlockPos> others, List<int[]> lights) {}
 
-    private static final int LIGHT_EVERY = 20;
     private final Map<DriveWheelBlockEntity, Lit> lit = new WeakHashMap<>();
 
     private final SpriteGetter sprites;
@@ -113,13 +113,14 @@ public class DriveWheelRenderer implements BlockEntityRenderer<DriveWheelBlockEn
                 others.add(belt.other());
             }
         }
+        long now = Util.getMillis();
         Lit known = this.lit.get(wheel);
-        if (known == null || level.getGameTime() - known.at() >= LIGHT_EVERY || !known.others().equals(others)) {
+        if (known == null || now - known.at() >= RopeDrawing.RELIGHT_MILLIS || !known.others().equals(others)) {
             List<int[]> lights = new ArrayList<>();
             for (BlockPos other : others) {
                 lights.add(lightsAlong(level, wheel.getBlockPos(), other));
             }
-            known = new Lit(level.getGameTime(), others, lights);
+            known = new Lit(now, others, lights);
             this.lit.put(wheel, known);
         }
         for (int i = 0; i < others.size(); i++) {

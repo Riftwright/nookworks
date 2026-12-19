@@ -202,6 +202,10 @@ public final class LiquidDispensing {
 
         @Override
         public DispenseResult execute(BlockSource source, ItemStack stack) {
+            if (!dev.nookworks.feature.Features.enabled("dispenser_liquids")) {
+                // a world without this (the parts list): as if nothing in front held liquid, vanilla's bucket or bottle
+                return this.otherwise.map(list -> tryEach(list.value(), source, stack)).orElse(DispenseResult.failure());
+            }
             Done done = handle(source, stack);
             BlockPos front = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
             if (done == null && this.pourOutWithinClaims && stack.getItem() instanceof BucketItem bucket && bucket.getContent() != Fluids.EMPTY

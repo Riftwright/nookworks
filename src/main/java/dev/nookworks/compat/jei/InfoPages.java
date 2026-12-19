@@ -57,8 +57,10 @@ public final class InfoPages {
         info(page, ModItems.ELECTROLYTIC_CELL.get(), "electrolytic_cell");
         info(page, ModItems.MERCURY_BUCKET.get(), "mercury");
         // where the whole mercury chain starts, which nothing else in the game says: the sulfur caves
-        info(page, Items.CINNABAR, "cinnabar");
-        info(page, Items.SULFUR, "cinnabar");
+        if (on.test("retort")) { // vanilla's things: a page only where the world has what it tells of (the parts list)
+            info(page, Items.CINNABAR, "cinnabar");
+            info(page, Items.SULFUR, "cinnabar");
+        }
         info(page, ModItems.NOOK_DOWSING_ROD.get(), "nook_dowsing_rod");
         info(page, ModItems.WOOL_SHEARS.get(), "wool_shears");
         info(page, ModItems.CAMERA.get(), "camera");
@@ -208,22 +210,30 @@ public final class InfoPages {
         info(page, ModItems.BOOKEND.get(), "bookend");
         info(page, ModItems.STANDING_MIRROR.get(), "standing_mirror");
         // books are laid down sneaking, which nothing in the game says (the bottles have their page): the r18 review
-        info(page, Items.BOOK, "placed_book");
-        info(page, Items.ENCHANTED_BOOK, "placed_book");
-        info(page, Items.WRITTEN_BOOK, "placed_book");
-        info(page, Items.WRITABLE_BOOK, "placed_book");
+        if (on.test("placed_items")) {
+            info(page, Items.BOOK, "placed_book");
+            info(page, Items.ENCHANTED_BOOK, "placed_book");
+            info(page, Items.WRITTEN_BOOK, "placed_book");
+            info(page, Items.WRITABLE_BOOK, "placed_book");
+        }
         info(page, ModItems.UNLIT_LANTERN.get(), "unlit_lantern");
         info(page, ModItems.UNLIT_SOUL_LANTERN.get(), "unlit_lantern");
         ModItems.UNLIT_COPPER_LANTERNS.values().forEach(lantern -> info(page, lantern.get(), "unlit_lantern"));
-        info(page, Items.GLASS_BOTTLE, "placed_bottle");
-        info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        if (on.test("placed_items")) {
+            info(page, Items.GLASS_BOTTLE, "placed_bottle");
+            info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        }
         // a planted flower gives cut flowers to the Fine Shears (2026-12-01), which a flower's own page says: each in
         // the tag, another mod's too; vanilla's by name if the tags are not there yet
         var tagged = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.tags.BlockItemTags.FLOWERS.item());
         // leaves stay leaves and grow back; a bed of petals loses a cluster a cut (decor/CutFlowers): each its own page (r27)
-        java.util.function.Consumer<Item> vase = flower -> info(page, flower,
+        java.util.function.Consumer<Item> vase = flower -> {
+            if (on.test("wool_shears") && on.test("garden")) {
+                info(page, flower,
                 flower == Items.CHERRY_LEAVES || flower == Items.FLOWERING_AZALEA_LEAVES ? "vase_flower.leaves"
                         : flower == Items.PINK_PETALS || flower == Items.WILDFLOWERS ? "vase_flower.bed" : "vase_flower");
+            }
+        };
         if (tagged.isPresent() && tagged.get().size() > 0) {
             tagged.get().forEach(flower -> vase.accept(flower.value()));
         } else {
@@ -267,7 +277,9 @@ public final class InfoPages {
         info(page, ModTravel.DAEMON_PANEL_ITEM.get(), "daemon_door");
         info(page, ModTravel.IF_MIRROR_ITEM.get(), "if_mirror");
         info(page, ModItems.CHARRED_LUMP.get(), "charred_lump");
-        info(page, Items.VINE, "vine");
+        if (on.test("wool_shears")) {
+            info(page, Items.VINE, "vine");
+        }
         info(page, ModWoods.RARE_SEED.get(), "rare_seed");
         // the log and the leaves have no recipe, and nothing on them named the seed they are grown from
         info(page, ModWoods.DAWNWOOD_LOG.get().asItem(), "dawnwood");

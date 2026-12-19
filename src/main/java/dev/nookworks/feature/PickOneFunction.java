@@ -75,7 +75,7 @@ public class PickOneFunction extends LootItemConditionalFunction {
         // only among what can be had: not the items of a part of the mod a pack has switched off
         List<Choice> open = this.choices.stream().filter(c -> Features.enabled(c.item().value())).toList();
         if (open.isEmpty()) {
-            return stack;
+            return ItemStack.EMPTY; // nothing of ours to sell in this world: vanilla's trade drops the offer (VillagerTrade#getOffer)
         }
         Choice choice = open.get(context.getRandom().nextInt(open.size()));
         ItemStack picked = new ItemStack(choice.item(), choice.count());

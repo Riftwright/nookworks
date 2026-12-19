@@ -136,15 +136,16 @@ public class WoolShearsItem extends ShearsItem {
         Level level = event.getLevel();
         InteractionHand hand = event.getHand();
         if (hand == InteractionHand.MAIN_HAND && stack.isEmpty() && player.getOffhandItem().getItem() instanceof WoolShearsItem
-                && leashed(target) && hasWork(target, player, player.getOffhandItem(), level)) {
+                && leashed(target) && hasWork(target, player, player.getOffhandItem(), level)
+                && !(player.isSecondaryUseActive() && dev.nookworks.rope.ChestVehicles.isTied(target))) { // untied by the bare hand
             // the Fine Shears in the other hand get their turn: the empty hand's click would let a mob you lead go first
             // (r26: a led sheep walked off, its wool on), as the tied loads' shears do
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.PASS);
             return;
         }
-        if (!(stack.getItem() instanceof WoolShearsItem)) {
-            return;
+        if (!(stack.getItem() instanceof WoolShearsItem) || dev.nookworks.rope.ChestVehicles.isTied(target)) {
+            return; // a vehicle's tied chest is ChestVehicles' to untie
         }
         if (target instanceof Sheep sheep && sheep.isShearable(player, stack, level, sheep.blockPosition())) {
             event.setCanceled(true);

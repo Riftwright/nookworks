@@ -169,6 +169,23 @@ public final class PartGraph {
         return had;
     }
 
+    private static volatile @Nullable Set<String> ever;
+
+    /**
+     * Whether item {@code id} of ours can be had at all, with every part on: not creative mode's Generator or the sorters
+     * of before the gears, which nothing makes. Such an item says nothing of whether its part is left with anything, nor
+     * whether anything of ours is had (CLI review 2026-12-17, 8). Worked out once: by the start-up settings, which change
+     * only with a restart.
+     */
+    public static boolean everHad(String id) {
+        Set<String> had = ever;
+        if (had == null) {
+            had = reachable(part -> true, List.of());
+            ever = had;
+        }
+        return had.contains(id);
+    }
+
     /**
      * The items, each still on by its own part, that nothing reaches with the parts {@code partOn} says are on but that
      * can be had with every part on: those the parts switched off take with them. Sorted.

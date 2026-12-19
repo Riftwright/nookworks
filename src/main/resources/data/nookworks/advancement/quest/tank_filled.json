@@ -6,6 +6,13 @@
         "nookworks:copper_tank"
       ],
       "any": true
+    },
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:copper_pipe"
+      ],
+      "any": true
     }
   ],
   "criteria": {

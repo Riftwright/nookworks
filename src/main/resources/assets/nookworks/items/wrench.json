@@ -7,8 +7,26 @@
       {
         "when": "recover",
         "model": {
-          "type": "minecraft:model",
-          "model": "nookworks:item/wrench_recover"
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "cases": [
+            {
+              "when": [
+                "firstperson_righthand",
+                "firstperson_lefthand",
+                "thirdperson_righthand",
+                "thirdperson_lefthand"
+              ],
+              "model": {
+                "type": "minecraft:model",
+                "model": "nookworks:item/wrench"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "nookworks:item/wrench_recover"
+          }
         }
       }
     ],

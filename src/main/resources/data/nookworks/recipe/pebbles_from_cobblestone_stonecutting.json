@@ -1,4 +1,12 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:pebbles"
+      ]
+    }
+  ],
   "type": "minecraft:stonecutting",
   "ingredient": "#c:cobblestones/normal",
   "result": {

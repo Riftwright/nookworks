@@ -32,6 +32,26 @@ public final class Earthmover {
         return Features.enabled("hammers");
     }
 
+    /**
+     * Vanilla's Ingredients tab shows a book of every enchantment there is, ours too: a book of one not offered in this
+     * world (its part off, or tree felling off for Rootbound) is taken out of the tab and the search, as a world without
+     * them is vanilla's (the user, 2026-12-17). The enchantments stay registered, or items carrying them could not be read.
+     */
+    @SubscribeEvent
+    static void onTab(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() != net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
+            return;
+        }
+        boolean earthmover = offered();
+        boolean rootbound = Rootbound.offered();
+        java.util.function.Predicate<ItemStack> hidden = stack -> {
+            var stored = stack.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+            return stored != null && stored.keySet().stream().anyMatch(e -> !earthmover && e.is(KEY) || !rootbound && e.is(Rootbound.KEY));
+        };
+        // the event's own removeIf: the sets it hands out cannot be changed (they throw, and the creative screen opens empty)
+        event.removeIf(hidden, net.minecraft.world.item.CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+    }
+
     public static boolean has(ItemStack stack) {
         return stack.getEnchantments().keySet().stream().anyMatch(holder -> holder.is(KEY));
     }

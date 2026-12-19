@@ -94,8 +94,8 @@ public final class VillageMap {
      * in his stall; {@code roll} is the trader's dice, 0 to 1. Returns the offer added, or null. Public for tests.
      */
     public static @Nullable MerchantOffer offerTo(WanderingTrader trader, ServerPlayer player, double roll) {
-        if (trader.getPersistentData().getBooleanOr(DECIDED, false) || hasBeenInAVillage(player)) {
-            return null;
+        if (!Features.enabled("village_map") || trader.getPersistentData().getBooleanOr(DECIDED, false) || hasBeenInAVillage(player)) {
+            return null; // a world without it (the parts list) has vanilla's trader
         }
         trader.getPersistentData().putBoolean(DECIDED, true);
         if (roll >= NookworksConfig.TRADER_VILLAGE_MAP_CHANCE.get()) {

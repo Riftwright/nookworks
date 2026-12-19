@@ -18,7 +18,7 @@ packs that ship with your pack. No scripting mod is needed.
 
 ### Switching parts off
 
-`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 36 parts:
+`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 58 parts:
 
 ```toml
 [features]
@@ -38,17 +38,30 @@ in a world stay and keep working.
 
 - If another mod in your pack makes a switched-off item its own way, list it in `keepItems`. It then stays available,
   along with everything made from it, even when its part is off.
-- When players create a world, they can switch off more parts with the Nookworks button on the Create World screen.
-  Set `worldMenu = false` to remove that button: every world then has exactly the parts in `[features]`.
+- When players create a world, they can switch off more parts with the "Nookworks: This World's Settings" button on the
+  Create World screen. Set `worldMenu = false` to take that choice away: every world then has exactly the parts in
+  `[features]`, and players cannot lock a world's settings.
 - Changes take effect after a restart. On a server, players use whichever parts the server has switched on,
   whatever their own config says.
 
 The parts: `kitchen`, `storage`, `sorting`, `warps`, `elevator`, `magnets`, `hammers`, `building_wand`,
-`spawner_control`, `mob_bottle`, `laser`, `liquid_experience`, `printing`, `carpet_underlay`, `dark_matter`, `lode_pearl`, `daemon_door`,
-`if_world`, `barter_terminal`, `trading_counter`, `recycling`, `generators`, `electric_furnace`, `planter`,
-`water_pump`, `motor`, `electrolytic_cell`, `stone_maker`, `velarium`, `machine_chassis`, `sifter`, `crusher`,
-`retort`, `stirring_tank`, `distiller`, `oil_press`. [`features.json`](src/main/resources/nookworks/features.json)
+`spawner_control`, `mob_bottle`, `laser`, `liquid_experience`, `printing`, `carpet_underlay`, `dark_matter`,
+`lode_pearl`, `daemon_door`, `if_world`, `barter_terminal`, `trading_counter`, `recycling`, `generators`,
+`electric_furnace`, `planter`, `water_pump`, `motor`, `electrolytic_cell`, `stone_maker`, `velarium`, `machine_chassis`,
+`sifter`, `crusher`, `retort`, `stirring_tank`, `distiller`, `oil_press`, `piping`, `redstone`, `dowsing_rod`, `wrench`,
+`fireproofing`, `wool_shears`, `furniture`, `cloth`, `lights`, `ropes`, `tableware`, `garden`, `trinkets`, `dawnwood`,
+`squint`, `inventory_tweaks`, `dispenser_liquids`, `raw_foods`, `village_map`, `extra_recipes`, `placed_items`,
+`painting_frames`.
+[`features.json`](src/main/resources/nookworks/features.json)
 lists the items in each part. With `generators` off, the machines can still run on Forge Energy from other mods.
+
+With every part off, and tree felling, vein mining and the other on/off settings too, a world plays as vanilla does.
+
+### Settings for each world
+
+In single player, each world keeps its own copy of `config/nookworks-server.toml`, in `<world>/syncedconfig/`. A new
+world starts from the file in your pack's `config` folder, with what the player changed on the Create World screen. A
+dedicated server keeps one set of settings, in its own `config` folder.
 
 ### When another mod does the same job
 

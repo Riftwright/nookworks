@@ -72,7 +72,8 @@ public final class MachineIO {
      * What takes items at {@code pos} through {@code side}, as a hopper or a dropper finds it: the block's handler, else an
      * entity there that holds items - a chest or hopper minecart on a rail, a chest boat, or another mod's that gives
      * NeoForge's automation handler. Our machines looked for blocks alone, so what a hopper would have put in a chest
-     * minecart under it a Sifter dropped onto the rail (the user, 2026-11-25: 「直していいよ」). Null with neither.
+     * minecart under it a Sifter dropped onto the rail (the user, 2026-11-25: 「直していいよ」). Null with neither. A chest
+     * tied up with rope where it rides takes and gives nothing, as for a hopper: what would have gone in waits.
      */
     public static @Nullable ResourceHandler<ItemResource> itemsAt(Level level, BlockPos pos, Direction side) {
         var handler = level.getCapability(Capabilities.Item.BLOCK, pos, side);
@@ -80,6 +81,9 @@ public final class MachineIO {
             return handler;
         }
         var found = VanillaInventoryCodeHooks.getEntityContainerOrHandler(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, side);
+        if (found.container() instanceof net.minecraft.world.entity.Entity entity && dev.nookworks.rope.ChestVehicles.isTied(entity)) {
+            return net.neoforged.neoforge.transfer.EmptyResourceHandler.instance();
+        }
         return found.container() != null ? VanillaContainerWrapper.of(found.container()) : found.itemHandler();
     }
 

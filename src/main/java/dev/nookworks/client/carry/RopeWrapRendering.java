@@ -78,16 +78,57 @@ public final class RopeWrapRendering {
                 columns.add(column);
             }
         }
-        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(ROPE);
         Box box = new Box(x0, y0, z0, x1, y1, z1);
+        List<float[]> middles = new ArrayList<>();
+        for (BlockPos column : columns) {
+            // a band through each block's middle each way (the box's middle where it is narrower than a block)
+            middles.add(new float[] {Math.max(box.x0 + WIDTH, Math.min(box.x1 - WIDTH, column.getX() + 0.5F)),
+                    Math.max(box.z0 + WIDTH, Math.min(box.z1 - WIDTH, column.getZ() + 0.5F))});
+        }
+        submit(box, middles, pose, collector, light);
+    }
+
+    /**
+     * Draws the wrap round the box from ({@code x0}, {@code y0}, {@code z0}) to ({@code x1}, {@code y1}, {@code z1}) in
+     * {@code pose}'s space, a band each way through its middle and the knot on top: round a chest a boat or minecart
+     * carries (ChestVehicleRendering), drawn where the vehicle's model draws it.
+     */
+    public static void submitAround(float x0, float y0, float z0, float x1, float y1, float z1, PoseStack pose,
+            SubmitNodeCollector collector, int light) {
+        submit(new Box(x0, y0, z0, x1, y1, z1), List.of(new float[] {(x0 + x1) / 2, (z0 + z1) / 2}), pose, collector, light);
+    }
+
+    /** How high over the top {@code y1} of a box wrapped round its knot stands: where a rope tied on to it leaves it. */
+    public static float knotTop(float y1) {
+        return y1 + GAP + THICK + OVER + KNOT_HEIGHT;
+    }
+
+    /** The cord a rope tied on to a knot hangs by: this thick. */
+    private static final float CORD = 2.5F * PX;
+
+    /**
+     * A cord straight up from ({@code x}, {@code y0}, {@code z}) to {@code y1}, in the rope of the wrap: a chest's knot up to
+     * the end of the rope tied on to it, where a boat or minecart holds the chest lower than a load would hang.
+     */
+    public static void submitCord(float x, float z, float y0, float y1, PoseStack pose, SubmitNodeCollector collector, int light) {
+        if (y1 <= y0) {
+            return;
+        }
+        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(ROPE);
+        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(sprite.atlasLocation()), (p, buffer) ->
+                new Out(p, buffer, sprite, light).box(x - CORD / 2, y0, z - CORD / 2, x + CORD / 2, y1, z + CORD / 2, Direction.Axis.Y));
+    }
+
+    /** The wrap round {@code box}, a band each way through each of {@code middles} (x, z) and a knot over each. */
+    private static void submit(Box box, List<float[]> middles, PoseStack pose, SubmitNodeCollector collector, int light) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(ROPE);
         collector.submitCustomGeometry(pose, RenderTypes.entityCutout(sprite.atlasLocation()), (p, buffer) -> {
             Out out = new Out(p, buffer, sprite, light);
             List<Float> xs = new ArrayList<>();
             List<Float> zs = new ArrayList<>();
-            for (BlockPos column : columns) {
-                // a band through each block's middle each way (the box's middle where it is narrower than a block)
-                float x = Math.max(box.x0 + WIDTH, Math.min(box.x1 - WIDTH, column.getX() + 0.5F));
-                float z = Math.max(box.z0 + WIDTH, Math.min(box.z1 - WIDTH, column.getZ() + 0.5F));
+            for (float[] middle : middles) {
+                float x = middle[0];
+                float z = middle[1];
                 if (!xs.contains(x)) {
                     xs.add(x);
                     band(out, Direction.Axis.X, x, box, 0);
@@ -99,9 +140,9 @@ public final class RopeWrapRendering {
             }
             // a knot where they cross on top, over each block's middle, and a loop out of it to tie a rope to
             float top = box.y1 + GAP + THICK + OVER;
-            for (BlockPos column : columns) {
-                float x = Math.max(box.x0 + WIDTH, Math.min(box.x1 - WIDTH, column.getX() + 0.5F));
-                float z = Math.max(box.z0 + WIDTH, Math.min(box.z1 - WIDTH, column.getZ() + 0.5F));
+            for (float[] middle : middles) {
+                float x = middle[0];
+                float z = middle[1];
                 out.box(x - KNOT / 2, top - 0.2F * PX, z - KNOT / 2, x + KNOT / 2, top + KNOT_HEIGHT, z + KNOT / 2, null);
                 float base = top + KNOT_HEIGHT - 0.2F * PX;
                 float c = LOOP_CORD / 2;

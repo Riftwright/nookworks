@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_0_1", "1_12_1", "1_13_0", "1_13_0_1", "1_14_0"); // 1_12_0_1, 1_13_0_1: 26.4 only (port-26.4), saved by 26.4, unreadable by 26.3 // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_0_1", "1_12_1", "1_13_0", "1_13_0_1", "1_14_0", "1_15_0"); // 1_12_0_1, 1_13_0_1: 26.4 only (port-26.4), saved by 26.4, unreadable by 26.3 // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -797,6 +797,13 @@ final class SaveCompat {
             }
             out.add("carries", parts);
         }
+        if (dev.nookworks.rope.ChestVehicles.isTied(entity)) { // from 1.15: a vehicle's chest tied up with rope
+            out.addProperty("tied", true);
+        }
+        net.minecraft.nbt.CompoundTag extra = entity.getExistingDataOrNull(dev.nookworks.rope.ChestVehicles.EXTRA);
+        if (extra != null && !extra.isEmpty()) { // from 1.15: the name and the like of the chest let down into it
+            out.addProperty("chest_extra", extra.toString());
+        }
         if (entity instanceof Container container) {
             JsonArray items = new JsonArray();
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
@@ -1085,10 +1092,23 @@ final class SaveCompat {
             level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
         }
         Entity boat = ModEntities.DAWNWOOD_BOAT.get().create(level, EntitySpawnReason.COMMAND);
-        Entity chestBoat = ModEntities.DAWNWOOD_CHEST_BOAT.get().create(level, EntitySpawnReason.COMMAND);
-        check(helper, boat != null && chestBoat instanceof Container, "the boats are made");
+        // from 1.15 the chest boat is a plain one a named chest was put into, and its chest is tied up again
+        Entity plain = ModEntities.DAWNWOOD_BOAT.get().create(level, EntitySpawnReason.COMMAND);
+        check(helper, boat != null && plain != null, "the boats are made");
         boat.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 1.5, 90.0F, 0.0F);
-        chestBoat.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 5.5, 0.0F, 0.0F);
+        plain.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 5.5, 0.0F, 0.0F);
+        level.addFreshEntity(plain);
+        BlockPos loading = s.offset(22, 1, 3);
+        level.setBlockAndUpdate(loading, Blocks.CHEST.defaultBlockState());
+        ItemStack namedChest = new ItemStack(Items.CHEST);
+        namedChest.set(DataComponents.CUSTOM_NAME, Component.literal("Catch"));
+        level.getBlockEntity(loading).applyComponentsFromItemStack(namedChest);
+        var chestOff = dev.nookworks.carry.Carrying.take(level, loading, null);
+        check(helper, chestOff.isPresent() && dev.nookworks.rope.ChestVehicles.putIn(level, plain, chestOff.get(), null), "the named chest goes into the boat");
+        Entity chestBoat = level.getEntitiesOfClass(Entity.class, new AABB(s.offset(22, 1, 4)).inflate(2),
+                e -> !e.isRemoved() && e.getType() == ModEntities.DAWNWOOD_CHEST_BOAT.get()).stream().findFirst().orElse(null);
+        check(helper, chestBoat instanceof Container, "it is a chest boat now");
+        chestBoat.setData(dev.nookworks.rope.ChestVehicles.TIED, new dev.nookworks.rope.ChestVehicles.Tied(true, java.util.Optional.empty()));
         Container hold = (Container) chestBoat;
         hold.setItem(0, new ItemStack(Items.COD, 5));
         ItemStack named = new ItemStack(Items.OAK_LOG, 12);
@@ -1096,7 +1116,6 @@ final class SaveCompat {
         hold.setItem(4, named);
         hold.setItem(26, new ItemStack(ModItems.THIN_ROPE.get(), 3));
         level.addFreshEntity(boat);
-        level.addFreshEntity(chestBoat);
         // from 1.13: a cushion in one of the new colours, between the boats (its colour is kept by name)
         var cushion = (dev.nookworks.furniture.NewCushion) ModEntities.NEW_CUSHION.get().create(level, EntitySpawnReason.COMMAND);
         check(helper, cushion != null, "the cushion is made");

@@ -11,7 +11,6 @@ import dev.nookworks.feature.Features;
 import dev.nookworks.client.settings.SettingsModel.Entry;
 import dev.nookworks.client.settings.SettingsModel.Group;
 import dev.nookworks.client.settings.SettingsModel.Header;
-import dev.nookworks.client.settings.SettingsModel.Link;
 import dev.nookworks.client.settings.SettingsModel.Opt;
 import dev.nookworks.client.settings.SettingsModel.Scope;
 import dev.nookworks.client.settings.SettingsModel.Unit;
@@ -19,12 +18,32 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * What the mod's settings screen ({@code client.gui.NookworksConfigScreen}) shows, kept apart from the screen so the
- * GameTests can read it on a server: every setting of the three configs in its group ({@link
- * dev.nookworks.client.settings.SettingsModel}), and the pictures some explanations have.
+ * What the settings screens show, kept apart from the screens so the GameTests can read it on a server: every setting of
+ * the three configs in its group ({@link dev.nookworks.client.settings.SettingsModel}), and the pictures some explanations
+ * have. A world's own settings are on its screen ({@link #worldGroups}, {@code client.gui.WorldSettingsScreen}), the
+ * player's own and the start-up ones on the mod's ({@link #modGroups}, {@code client.gui.NookworksConfigScreen}): the user,
+ * 2026-12-17 (DECISIONS, "Each world its own settings, and a lock").
  */
 public final class SettingsGroups {
     private SettingsGroups() {}
+
+    /** How a heading's switch over a list's rows shows: on, and partly on (some rows on, some not). */
+    public record Heading(boolean on, boolean partly) {}
+
+    /**
+     * The switch over rows {@code ids}: on when each row that may be switched ({@code switchable}) is on; partly on when
+     * some of them are. With none that may be (a locked world, one only looked at), it shows what every row shows: it
+     * showed "on" over a locked world with everything off (CLI review 2026-12-17, 2).
+     */
+    public static Heading heading(java.util.List<String> ids, java.util.function.Predicate<String> switchable,
+            java.util.function.Predicate<String> on) {
+        java.util.List<String> judged = ids.stream().filter(switchable).toList();
+        if (judged.isEmpty()) {
+            judged = ids;
+        }
+        boolean whole = !judged.isEmpty() && judged.stream().allMatch(on);
+        return new Heading(whole, !whole && judged.stream().anyMatch(on));
+    }
 
     private static Header head(String key, @Nullable String icon) {
         return new Header(key, icon);
@@ -83,14 +102,58 @@ public final class SettingsGroups {
     /** A part's start-up setting's name, before the part's own. */
     public static final String PART_KEY = "nookworks.configuration.features.";
 
-    /** The row that opens this world's own choice of parts (the server's to give). */
-    public static final String WORLD_PARTS = "nookworks.settings.world_parts";
-
     private static final String C = "nookworks.configuration.";
     private static final String H = "nookworks.settings.header.";
 
-    /** Every group, in the order shown; a setting not in one would not be on this screen (NeoForge's list has it). */
-    public static List<Group> groups() {
+    /** The mod's settings screen: the player's own settings and the start-up ones, by what they are about. */
+    public static List<Group> modGroups() {
+        return only(scope -> scope != Scope.WORLD);
+    }
+
+    /**
+     * A world's screen of settings: its own, by what they are about (its features come first, drawn by that screen), but
+     * the on/offs that are rows of its features list ({@link Features#SWITCHES}, {@link Features#PART_SETTINGS}): the
+     * settings say only how a thing works (the user, 2026-12-17).
+     */
+    public static List<Group> worldGroups() {
+        java.util.Set<String> switched = new java.util.HashSet<>(Features.PART_SETTINGS.values());
+        Features.SWITCHES.values().forEach(s -> switched.add(s.setting()));
+        return only(scope -> scope == Scope.WORLD, opt -> !switched.contains(String.join(".", opt.value().getPath())));
+    }
+
+    /** The groups with only the settings of the scopes {@code kept}: a heading with none of them under it goes, and a group with none. */
+    private static List<Group> only(java.util.function.Predicate<Scope> kept) {
+        return only(kept, opt -> true);
+    }
+
+    private static List<Group> only(java.util.function.Predicate<Scope> kept, java.util.function.Predicate<Opt> shown) {
+        List<Group> out = new ArrayList<>();
+        for (Group group : all()) {
+            List<Entry> entries = new ArrayList<>();
+            Header header = null;
+            for (Entry entry : group.entries()) {
+                if (entry instanceof Header h) {
+                    header = h;
+                } else if (!(entry instanceof Opt opt) || kept.test(opt.scope()) && shown.test(opt)) {
+                    if (header != null) {
+                        entries.add(header);
+                        header = null;
+                    }
+                    entries.add(entry);
+                }
+            }
+            if (!entries.isEmpty()) {
+                // a group whose first rows went shows what it has left: the picture of its first heading there (the tools, Squint alone)
+                String icon = entries.getFirst() != group.entries().getFirst() && entries.getFirst() instanceof Header h && h.icon() != null
+                        ? h.icon() : group.icon();
+                out.add(new Group(group.id(), icon, entries, group.columns()));
+            }
+        }
+        return out;
+    }
+
+    /** Every group, in the order shown, the world's settings and the player's side by side; a setting in none is on no screen (NeoForge's list has it). */
+    private static List<Group> all() {
         List<Group> groups = new ArrayList<>();
         groups.add(new Group("mining", "nookworks:iron_hammer", List.of(
                 head(C + "timber", "minecraft:iron_axe"),
@@ -184,14 +247,12 @@ public final class SettingsGroups {
                 world(NookworksConfig.WAND_CONFLICTS))));
         // the parts a pack switches off for every world, in the parts list's groups, each with the first of its items
         List<Entry> parts = new ArrayList<>();
-        parts.add(new Link(WORLD_PARTS, "minecraft:grass_block")); // this world's own choice first: what most come here for
         Features.GROUPS.forEach((group, members) -> {
             parts.add(head("nookworks.world_features.group." + group, null));
             for (String part : members) {
                 ModConfigSpec.BooleanValue value = NookworksStartupConfig.feature(part);
-                List<net.minecraft.resources.Identifier> items = Features.PARTS.getOrDefault(part, List.of());
                 if (value != null) {
-                    parts.add(startup(value, items.isEmpty() ? null : items.getFirst().toString()));
+                    parts.add(startup(value, Features.icon(part)));
                 }
             }
         });

@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:wrench"
+      ],
+      "any": true
+    }
+  ],
   "criteria": {
     "done": {
       "trigger": "minecraft:impossible"

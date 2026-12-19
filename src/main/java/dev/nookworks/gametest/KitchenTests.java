@@ -72,6 +72,8 @@ final class KitchenTests {
         NookworksGameTests.test("hand_quern_and_noodle_maker_turn_by_hand", KitchenTests::handMachines);
         NookworksGameTests.test("corn_grows_two_blocks_tall", KitchenTests::cornGrowsTall);
         NookworksGameTests.test("corn_is_planted_from_its_kernels", KitchenTests::cornFromKernels);
+        NookworksGameTests.test("corn_outline_is_as_tall_as_it_is_drawn", KitchenTests::cornOutlineAsDrawn);
+        NookworksGameTests.test("rice_and_onion_outlines_are_as_tall_as_they_are_drawn", KitchenTests::riceAndOnionOutlinesAsDrawn);
         NookworksGameTests.test("cream_stew_gives_the_milk_bucket_back", 900, KitchenTests::creamStew);
         NookworksGameTests.test("raw_kelp_sugar_and_mushrooms_can_be_eaten", KitchenTests::rawThingsEdible);
         NookworksGameTests.test("rice_bale_lies_on_its_side", KitchenTests::riceBale);
@@ -305,6 +307,86 @@ final class KitchenTests {
 
     private static TagKey<Item> itemTag(String id) {
         return TagKey.create(Registries.ITEM, Identifier.parse(id));
+    }
+
+    /**
+     * At each stage the box shown round the corn one looks at is as tall as the plant is drawn, its top half's picture
+     * counted on to the lower one's: neither over the tassel's head nor across the leaves.
+     */
+    private static void cornOutlineAsDrawn(GameTestHelper helper) {
+        for (int age = 0; age <= CornBlock.MAX_AGE; age++) {
+            int drawn = CornBlock.isDouble(age) ? 16 + drawnHeight(helper, "corn_top_stage" + age) : drawnHeight(helper, "corn_stage" + age);
+            BlockState foot = ModKitchen.CORN_CROP.get().defaultBlockState().setValue(CornBlock.AGE, age);
+            double top = foot.getShape(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)).max(Direction.Axis.Y) * 16;
+            if (CornBlock.isDouble(age)) {
+                check(helper, top == 16, "stage " + age + ": the lower half's outline fills its block, " + top);
+                top += foot.setValue(CornBlock.HALF, DoubleBlockHalf.UPPER).getShape(helper.getLevel(), helper.absolutePos(BlockPos.ZERO))
+                        .max(Direction.Axis.Y) * 16;
+            }
+            check(helper, Math.abs(top - drawn) < 1e-6, "stage " + age + ": outline " + top + " px, drawn " + drawn + " px");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Rice in the water, its heads above, and onions: at each age the box shown round the plant one looks at is as tall
+     * as the picture the game shows for that age, found as the game finds it - the blockstate's model, the model's texture.
+     */
+    private static void riceAndOnionOutlinesAsDrawn(GameTestHelper helper) {
+        List<BlockState> states = new java.util.ArrayList<>();
+        for (int age = 0; age <= dev.nookworks.crop.RiceBlock.MAX_AGE; age++) {
+            states.add(dev.nookworks.registry.ModCrops.RICE_CROP.get().defaultBlockState().setValue(dev.nookworks.crop.RiceBlock.AGE, age));
+            states.add(dev.nookworks.registry.ModCrops.RICE_PANICLES.get().defaultBlockState().setValue(dev.nookworks.crop.RicePaniclesBlock.AGE, age));
+        }
+        for (int age = 0; age <= 7; age++) {
+            states.add(ModKitchen.ONION_CROP.get().defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, age));
+        }
+        for (BlockState state : states) {
+            int drawn = drawnHeight(helper, shownTexture(helper, state));
+            double top = state.getShape(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)).max(Direction.Axis.Y) * 16;
+            check(helper, Math.abs(top - drawn) < 1e-6, state + ": outline " + top + " px, drawn " + drawn + " px");
+        }
+        helper.succeed();
+    }
+
+    /** The block texture of ours a single-variant state is drawn with: its blockstate's model, and that model's one texture. */
+    private static String shownTexture(GameTestHelper helper, BlockState state) {
+        String block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        String key = state.getValues().map(Object::toString).sorted().reduce((x, y) -> x + "," + y).orElse("");
+        var variants = readJson(helper, "/assets/nookworks/blockstates/" + block + ".json").getAsJsonObject("variants");
+        check(helper, variants != null && variants.has(key), block + " has no variant " + key);
+        String model = variants.getAsJsonObject(key).get("model").getAsString();
+        var textures = readJson(helper, "/assets/nookworks/models/" + model.substring("nookworks:".length()) + ".json").getAsJsonObject("textures");
+        check(helper, textures != null && textures.size() == 1, model + " is to name one texture");
+        return textures.entrySet().iterator().next().getValue().getAsString().substring("nookworks:block/".length());
+    }
+
+    private static com.google.gson.JsonObject readJson(GameTestHelper helper, String path) {
+        try (var in = KitchenTests.class.getResourceAsStream(path)) {
+            check(helper, in != null, "missing " + path);
+            return com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** How far up from its bottom edge a block texture of ours is drawn, in pixels. */
+    private static int drawnHeight(GameTestHelper helper, String texture) {
+        String path = "/assets/nookworks/textures/block/" + texture + ".png";
+        try (var in = KitchenTests.class.getResourceAsStream(path)) {
+            check(helper, in != null, "missing " + path);
+            var image = javax.imageio.ImageIO.read(in);
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    if ((image.getRGB(x, y) >>> 24) != 0) {
+                        return image.getHeight() - y;
+                    }
+                }
+            }
+            return 0;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

@@ -238,6 +238,9 @@ public class PlacedBowlsBlock extends BaseEntityBlock {
             Player player = event.getEntity();
             ItemStack held = event.getItemStack();
             boolean bowl = Plating.setsDownAsBowl(held);
+            if (!dev.nookworks.feature.Features.enabled("placed_items")) {
+                return; // a world without things set down (the parts list): a bowl is vanilla's
+            }
             if (!bowl && !Plating.plated(held) || !player.isSecondaryUseActive() || event.getFace() == null || player.isSpectator()
                     || event.getUseItem() == TriState.FALSE
                     || !player.mayUseItemAt(event.getPos().relative(event.getFace()), event.getFace(), held)) {

@@ -4,7 +4,8 @@
       "type": "nookworks:available",
       "items": [
         "nookworks:kitchen_tap",
-        "nookworks:brass_ingot"
+        "nookworks:brass_ingot",
+        "nookworks:copper_pipe"
       ]
     }
   ],

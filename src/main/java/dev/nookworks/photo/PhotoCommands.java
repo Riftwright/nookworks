@@ -1,5 +1,9 @@
 package dev.nookworks.photo;
 
+import java.nio.file.Path;
+
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.brigadier.CommandDispatcher;
 
 import dev.nookworks.Nookworks;
@@ -23,6 +27,9 @@ public final class PhotoCommands {
 
     @SubscribeEvent
     static void register(RegisterCommandsEvent event) {
+        if (!offered(dev.nookworks.feature.WorldFeatures.folder())) {
+            return;
+        }
         tree(event.getDispatcher());
     }
 
@@ -34,6 +41,15 @@ public final class PhotoCommands {
                                 .executes(c -> info(c.getSource(), IntegerArgument.getInteger(c, "number")))))
                         .then(Commands.literal("remove").then(Commands.argument("number", IntegerArgument.integer(1))
                                 .executes(c -> remove(c.getSource(), IntegerArgument.getInteger(c, "number")))))));
+    }
+
+    /**
+     * Whether the world in folder {@code world} (null: none yet) has photos to see to: the part on, or one taken before it
+     * was switched off, whose posters still hang (the review before 1.15.0). Asked as the world's data packs load. Public
+     * for tests.
+     */
+    public static boolean offered(@Nullable Path world) {
+        return dev.nookworks.feature.Features.enabled("printing") || world != null && Photos.kept(world);
     }
 
     private static int info(CommandSourceStack source, int number) {
