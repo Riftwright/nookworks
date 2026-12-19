@@ -1,4 +1,12 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:dawnwood_planks"
+      ]
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "category": "building",
   "group": "planks",

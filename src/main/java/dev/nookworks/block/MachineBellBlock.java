@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.machine.BellMounts;
 import dev.nookworks.machine.MachineAlerts;
+import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,7 +42,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Machine Bell: a small electric alarm bell fitted beside a machine - on its side, on the wall or floor next to it, under
  * the ceiling over it. When a machine on any side of it has stood stopped {@link MachineAlerts#SETTLE} ticks for a reason
- * to see to ({@code MachineStatus#alerts}: out of fuel or power, its output blocked, a tank full...), it rings once and
+ * to see to ({@code MachineStatus#alerts}: out of fuel or power...) - or, waiting on its line (its output blocked, a tank
+ * full, short of water...), {@link MachineAlerts#WAIT} ticks with nothing done ({@link MachineAlerts#stood}) - it rings once and
  * gives a redstone signal for as long as the machine stays so: to a lamp, a door, a line of dust to wherever the player
  * is. Never to a machine itself, so it cannot stop the machine it watches, nor switch it on and off with its own signal
  * (the user, 2026-11-10: 「できそうなことはぜんぶやっていいよ」, of the sound session's survey: its third item, the stop cue
@@ -70,8 +72,16 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock {
     /** {@link #SHIFT} as made: neither up nor down. */
     public static final int LEVEL = 3;
     public static final int LOOK_EVERY = 10;
-    /** When each bell's machine was first seen stopped, by level: forgotten with the level or as it runs again. */
-    private static final Map<Level, Map<BlockPos, Long>> STOPPED_SINCE = new WeakHashMap<>();
+    /**
+     * Since when, as a bell has seen it, a machine beside it has been stopped - for any reason, and for one that does not
+     * wait on its line - each {@link #NOT_NOW} while none is. Two, as one machine waiting for long made another's stop of
+     * a moment look as long (the review before 1.15.0).
+     */
+    private record Since(long any, long pressing) {}
+
+    private static final long NOT_NOW = Long.MAX_VALUE;
+    /** {@link Since} of each bell, by level: forgotten with the level or as its machines run again. */
+    private static final Map<Level, Map<BlockPos, Since>> STOPPED_SINCE = new WeakHashMap<>();
     /** Ringing bells that have seen their machine not stopped once: a second look lets go. */
     private static final Map<Level, java.util.Set<BlockPos>> CLEARING = new WeakHashMap<>();
 
@@ -167,23 +177,26 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock {
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         long now = level.getGameTime();
-        Map<BlockPos, Long> since = STOPPED_SINCE.computeIfAbsent(level, l -> new HashMap<>());
+        Map<BlockPos, Since> since = STOPPED_SINCE.computeIfAbsent(level, l -> new HashMap<>());
         java.util.Set<BlockPos> clearing = CLEARING.computeIfAbsent(level, l -> new java.util.HashSet<>());
         boolean powered = state.getValue(POWERED);
-        boolean ring;
-        if (machineStopped(level, pos)) {
-            clearing.remove(pos);
-            // found ringing with nothing noted (the world loaded again, the chunk back): it rang for this stop already, and
-            // rings on with no second ring - counted from now it let go and rang again two seconds on, and a lamp, door or
-            // counter on its signal saw it go off and on at every load (the last look before 1.5)
-            long first = since.computeIfAbsent(pos.immutable(), p -> powered ? now - MachineAlerts.SETTLE : now);
-            ring = now - first >= MachineAlerts.SETTLE;
-        } else if (powered && clearing.add(pos.immutable())) {
+        Since noted = since.get(pos);
+        // found ringing with nothing noted (the world loaded again, the chunk back): it rang for this stop already, and
+        // rings on with no second ring - counted from now it let go and rang again two seconds on, and a lamp, door or
+        // counter on its signal saw it go off and on at every load (the last look before 1.5)
+        long start = powered && noted == null ? MachineAlerts.NEVER : now;
+        Since seen = new Since(since(machineStopped(level, pos), noted == null ? NOT_NOW : noted.any(), start),
+                since(machineStopped(level, pos, true), noted == null ? NOT_NOW : noted.pressing(), start));
+        boolean ring = stood(level, pos, seen, now);
+        if (!ring && powered && clearing.add(pos.immutable())) {
             ring = true; // let go at the next look: a machine just loaded says idle until its first tick works it out
         } else {
-            since.remove(pos);
             clearing.remove(pos);
-            ring = false;
+            if (seen.any() == NOT_NOW) {
+                since.remove(pos);
+            } else {
+                since.put(pos.immutable(), seen);
+            }
         }
         if (ring != state.getValue(POWERED)) {
             level.setBlock(pos, state.setValue(POWERED, ring), Block.UPDATE_ALL);
@@ -195,12 +208,46 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock {
         level.scheduleTick(pos, this, LOOK_EVERY);
     }
 
-    /** Whether a machine on any side of {@code pos} has stopped for a reason to see to. Public for tests. */
-    public static boolean machineStopped(Level level, BlockPos pos) {
+    /** Since when it is so, {@code now} being so or not: as noted, or from {@code start} if it was not till now. */
+    private static long since(boolean now, long noted, long start) {
+        return !now ? NOT_NOW : noted != NOT_NOW ? noted : start;
+    }
+
+    /**
+     * Whether a machine on any side of {@code pos}, seen stopped from {@code seen} on, has stood so long enough at {@code now}
+     * to be rung for ({@link MachineAlerts#stood}): two seconds, or half a minute with nothing done for one waiting on its line.
+     */
+    private static boolean stood(ServerLevel level, BlockPos pos, Since seen, long now) {
         for (Direction side : Direction.values()) {
             BlockPos next = pos.relative(side);
-            if (level.isLoaded(next) && MachineAlerts.stopped(MachineAlerts.at(level, next))) {
+            if (!level.isLoaded(next)) {
+                continue;
+            }
+            BlockEntity machine = MachineAlerts.at(level, next);
+            MachineStatus status = MachineAlerts.statusOf(machine);
+            long from = status != null && status.waits() ? seen.any() : seen.pressing();
+            if (from != NOT_NOW && MachineAlerts.stood(machine, from, now)) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a machine on any side of {@code pos} has stopped for a reason to see to. Public for tests. */
+    public static boolean machineStopped(Level level, BlockPos pos) {
+        return machineStopped(level, pos, false);
+    }
+
+    /** As above; {@code pressing}: for one that does not wait on its line. */
+    private static boolean machineStopped(Level level, BlockPos pos, boolean pressing) {
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (level.isLoaded(next)) {
+                BlockEntity machine = MachineAlerts.at(level, next);
+                MachineStatus status = MachineAlerts.statusOf(machine);
+                if (MachineAlerts.stopped(machine) && !(pressing && status != null && status.waits())) {
+                    return true;
+                }
             }
         }
         return false;
@@ -223,7 +270,7 @@ public class MachineBellBlock extends FaceAttachedHorizontalDirectionalBlock {
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        Map<BlockPos, Long> since = STOPPED_SINCE.get(level);
+        Map<BlockPos, Since> since = STOPPED_SINCE.get(level);
         if (since != null) {
             since.remove(pos);
         }

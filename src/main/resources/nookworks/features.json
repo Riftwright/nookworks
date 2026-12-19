@@ -1,12 +1,45 @@
 {
   "_comment": "The parts of Nookworks a modpack can switch off (nookworks-startup.toml, [features]), and a world can leave out when it is made (<world>/serverconfig/nookworks-features.json): each name, and the items that are its. Switched off, a part's items are made by no recipe, sit in no creative tab, are hidden in JEI, come out of no sifting or trade, and its advancements are not loaded. Read by the mod (dev.nookworks.feature.Features) and by tools/gen_feature_conditions.py and tools/gen_advancements.py, which write the recipe and advancement conditions.",
   "_groups": {
-    "_comment": "How the parts list on the Create World screen and in the mod's settings is laid out: each group under its heading, with a box that switches all of it. Every part is in one group.",
-    "industry": ["machine_chassis", "generators", "sifter", "crusher", "retort", "stirring_tank", "distiller", "electrolytic_cell", "oil_press", "electric_furnace", "stone_maker", "water_pump", "planter", "motor", "recycling", "liquid_experience"],
-    "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter"],
-    "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl"],
-    "living": ["kitchen", "printing", "carpet_underlay"],
+    "_comment": "How the features list (a world's screen of settings, and the start-up settings) is laid out: each group under its heading, with a switch for all of it. Every part is in one group; the switches (_switches) stand among them.",
+    "play": ["timber", "vein_mining", "squint", "inventory_tweaks", "chest_sort", "recipe_choice", "dispenser_liquids", "raw_food_sickness", "raw_foods", "unlit_campfires", "village_map"],
+    "industry": ["machine_chassis", "generators", "sifter", "crusher", "retort", "stirring_tank", "distiller", "electrolytic_cell", "oil_press", "electric_furnace", "stone_maker", "water_pump", "planter", "motor", "recycling", "liquid_experience", "piping"],
+    "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter", "redstone"],
+    "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl", "dowsing_rod", "wrench", "fireproofing", "wool_shears"],
+    "living": ["kitchen", "printing", "player_photos", "carpet_underlay", "extra_recipes"],
+    "decor": ["furniture", "cloth", "lights", "ropes", "tableware", "garden", "trinkets", "dawnwood", "placed_items", "painting_frames"],
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
+  },
+  "_switches": {
+    "_comment": "The features list's switches that are world settings, not parts (each a boolean of NookworksConfig, by its path), with the item drawn by it: switched in play at once. In the groups above beside the parts (the user, 2026-12-17: every on/off is in that list).",
+    "timber": {"setting": "timber.enabled", "icon": "minecraft:iron_axe"},
+    "vein_mining": {"setting": "veinMining.enabled", "icon": "minecraft:iron_pickaxe"},
+    "chest_sort": {"setting": "chestSortAllowed", "icon": "minecraft:chest"},
+    "recipe_choice": {"setting": "recipeChoice", "icon": "minecraft:crafting_table"},
+    "raw_food_sickness": {"setting": "rawFoodSickness", "icon": "minecraft:chicken"},
+    "unlit_campfires": {"setting": "campfiresPlacedUnlit", "icon": "minecraft:campfire"},
+    "player_photos": {"setting": "playerPhotos", "icon": "nookworks:camera"}
+  },
+  "_part_settings": {
+    "_comment": "Parts that also have a world setting switching what they do: the features list's one row switches both, and shows on only while both are.",
+    "hammers": "hammer.enabled",
+    "magnets": "magnet.enabled",
+    "building_wand": "buildingWand.enabled"
+  },
+  "_later": {
+    "_comment": "Every part and switch added after 1.15.0, the first version with locked worlds: the one it was split from (a part from a part, a switch from a switch), or \"\" if it is new. A world's file written before does not name it: a new one is then off in a locked world, which stays as it was locked, and on in any other; a split one is as the one it came from (the user, 2026-12-19). A test fails for one not named here."
+  },
+  "_icons": {
+    "_comment": "The item drawn by a part that has no items of its own.",
+    "carpet_underlay": "minecraft:white_carpet",
+    "squint": "minecraft:spyglass",
+    "inventory_tweaks": "minecraft:hopper",
+    "dispenser_liquids": "minecraft:dispenser",
+    "raw_foods": "minecraft:dried_kelp",
+    "village_map": "minecraft:filled_map",
+    "extra_recipes": "minecraft:cobweb",
+    "placed_items": "minecraft:book",
+    "painting_frames": "minecraft:painting"
   },
   "_needs": {
     "_comment": "A part, or a single item, that needs another part on as well: with that part off it goes too. The Barter Terminal's piglin goes in by a Mob Bottle; the Absorption Pad is made with a Magnet; the Reinforced Building Wand, Velarium Hammer, Sorter Gear, Storage Barrel and Upgrade are made of velarium; the Camera's photos are seen only printed (it is in no part of its own).",
@@ -31,7 +64,8 @@
     "nookworks:pancake", "nookworks:carrot_nukazuke", "nookworks:beetroot_nukazuke", "nookworks:fried_egg",
     "nookworks:boiled_egg", "nookworks:tamagoyaki", "nookworks:plated_fried_rice", "nookworks:plated_stir_fried_vegetables",
     "nookworks:electric_stove",
-    "nookworks:kitchen_tap"
+    "nookworks:kitchen_tap",
+    "nookworks:dried_fish"
   ],
   "storage": [
     "nookworks:iron_storage_barrel", "nookworks:gold_storage_barrel", "nookworks:diamond_storage_barrel",
@@ -41,7 +75,8 @@
   ],
   "sorting": [
     "nookworks:item_sorter", "nookworks:precision_sorter", "nookworks:gold_sorter_gear", "nookworks:diamond_sorter_gear",
-    "nookworks:netherite_sorter_gear", "nookworks:velarium_sorter_gear"
+    "nookworks:netherite_sorter_gear", "nookworks:velarium_sorter_gear",
+    "nookworks:gold_sorter", "nookworks:diamond_sorter", "nookworks:netherite_sorter"
   ],
   "warps": [
     "nookworks:item_warp_sender", "nookworks:item_warp_receiver", "nookworks:horizontal_item_warp_sender",
@@ -63,7 +98,7 @@
   ],
   "printing": ["nookworks:printing_press", "nookworks:poster", "nookworks:label"],
   "carpet_underlay": [],
-  "dark_matter": ["nookworks:dark_matter", "nookworks:warp_anchor"],
+  "dark_matter": ["nookworks:dark_matter", "nookworks:warp_anchor", "nookworks:charred_lump"],
   "lode_pearl": ["nookworks:lode_pearl"],
   "daemon_door": ["nookworks:daemon_door", "nookworks:destination_panel"],
   "if_world": ["nookworks:if_mirror"],
@@ -80,7 +115,7 @@
     "nookworks:blue_corrugated_sheet", "nookworks:white_corrugated_sheet", "nookworks:patched_sheet_metal"
   ],
   "generators": [
-    "nookworks:generator", "nookworks:diesel_generator"
+    "nookworks:generator", "nookworks:diesel_generator", "nookworks:creative_generator"
   ],
   "electric_furnace": [
     "nookworks:electric_furnace"
@@ -92,7 +127,7 @@
     "nookworks:water_pump"
   ],
   "motor": [
-    "nookworks:motor"
+    "nookworks:motor", "nookworks:drive_wheel"
   ],
   "electrolytic_cell": [
     "nookworks:electrolytic_cell"
@@ -106,7 +141,8 @@
   ],
   "machine_chassis": [
     "nookworks:machine_chassis",
-    "nookworks:machine_bell"
+    "nookworks:machine_bell",
+    "nookworks:energy_cable"
   ],
   "sifter": [
     "nookworks:sifter", "nookworks:brass_mesh"
@@ -124,6 +160,73 @@
     "nookworks:distiller", "nookworks:distillation_column", "nookworks:condenser", "nookworks:methanol_bucket"
   ],
   "oil_press": [
-    "nookworks:oil_press"
-  ]
+    "nookworks:oil_press", "nookworks:sunflower_seeds"
+  ],
+  "piping": [
+    "nookworks:copper_pipe", "nookworks:copper_tank", "nookworks:mercury_pipe", "nookworks:mercury_tank", "nookworks:valve", "nookworks:sight_glass"
+  ],
+  "redstone": ["nookworks:hub_stone", "nookworks:nested_timer"],
+  "dowsing_rod": ["nookworks:nook_dowsing_rod"],
+  "wrench": ["nookworks:wrench"],
+  "fireproofing": ["nookworks:fireproof_coating"],
+  "wool_shears": ["nookworks:wool_shears"],
+  "furniture": [
+    "nookworks:oak_chair", "nookworks:oak_stool", "nookworks:oak_bench", "nookworks:oak_desk", "nookworks:oak_wall_shelf", "nookworks:oak_support",
+    "nookworks:spruce_chair", "nookworks:spruce_stool", "nookworks:spruce_bench", "nookworks:spruce_desk", "nookworks:spruce_wall_shelf",
+    "nookworks:spruce_support", "nookworks:birch_chair", "nookworks:birch_stool", "nookworks:birch_bench", "nookworks:birch_desk",
+    "nookworks:birch_wall_shelf", "nookworks:birch_support", "nookworks:jungle_chair", "nookworks:jungle_stool", "nookworks:jungle_bench",
+    "nookworks:jungle_desk", "nookworks:jungle_wall_shelf", "nookworks:jungle_support", "nookworks:acacia_chair", "nookworks:acacia_stool",
+    "nookworks:acacia_bench", "nookworks:acacia_desk", "nookworks:acacia_wall_shelf", "nookworks:acacia_support", "nookworks:dark_oak_chair",
+    "nookworks:dark_oak_stool", "nookworks:dark_oak_bench", "nookworks:dark_oak_desk", "nookworks:dark_oak_wall_shelf", "nookworks:dark_oak_support",
+    "nookworks:mangrove_chair", "nookworks:mangrove_stool", "nookworks:mangrove_bench", "nookworks:mangrove_desk", "nookworks:mangrove_wall_shelf",
+    "nookworks:mangrove_support", "nookworks:cherry_chair", "nookworks:cherry_stool", "nookworks:cherry_bench", "nookworks:cherry_desk",
+    "nookworks:cherry_wall_shelf", "nookworks:cherry_support", "nookworks:pale_oak_chair", "nookworks:pale_oak_stool", "nookworks:pale_oak_bench",
+    "nookworks:pale_oak_desk", "nookworks:pale_oak_wall_shelf", "nookworks:pale_oak_support", "nookworks:bamboo_chair", "nookworks:bamboo_stool",
+    "nookworks:bamboo_bench", "nookworks:bamboo_desk", "nookworks:bamboo_wall_shelf", "nookworks:bamboo_support", "nookworks:crimson_chair",
+    "nookworks:crimson_stool", "nookworks:crimson_bench", "nookworks:crimson_desk", "nookworks:crimson_wall_shelf", "nookworks:crimson_support",
+    "nookworks:warped_chair", "nookworks:warped_stool", "nookworks:warped_bench", "nookworks:warped_desk", "nookworks:warped_wall_shelf",
+    "nookworks:warped_support", "nookworks:poplar_chair", "nookworks:poplar_stool", "nookworks:poplar_bench", "nookworks:poplar_desk",
+    "nookworks:poplar_wall_shelf", "nookworks:poplar_support", "nookworks:dawnwood_chair", "nookworks:dawnwood_stool", "nookworks:dawnwood_bench",
+    "nookworks:dawnwood_desk", "nookworks:dawnwood_wall_shelf", "nookworks:dawnwood_support", "nookworks:iron_workbench",
+    "nookworks:brass_workbench", "nookworks:bookend", "nookworks:crate"
+  ],
+  "cloth": [
+    "nookworks:beige_bed", "nookworks:dusty_rose_bed", "nookworks:mustard_bed", "nookworks:navy_bed", "nookworks:sage_bed", "nookworks:slate_bed",
+    "nookworks:terracotta_bed", "nookworks:wine_bed", "nookworks:beige_cushion", "nookworks:dusty_rose_cushion", "nookworks:mustard_cushion",
+    "nookworks:navy_cushion", "nookworks:sage_cushion", "nookworks:slate_cushion", "nookworks:terracotta_cushion", "nookworks:wine_cushion",
+    "nookworks:beige_carpet", "nookworks:dusty_rose_carpet", "nookworks:mustard_carpet", "nookworks:navy_carpet", "nookworks:sage_carpet",
+    "nookworks:slate_carpet", "nookworks:terracotta_carpet", "nookworks:wine_carpet", "nookworks:bordered_rug", "nookworks:floral_rug",
+    "nookworks:gingham_rug", "nookworks:kilim_rug", "nookworks:medallion_rug", "nookworks:striped_rug"
+  ],
+  "lights": [
+    "nookworks:filament_bulb", "nookworks:oil_lamp", "nookworks:gas_lamp", "nookworks:sconce", "nookworks:unlit_lantern", "nookworks:unlit_soul_lantern",
+    "nookworks:unlit_copper_lantern", "nookworks:unlit_exposed_copper_lantern", "nookworks:unlit_oxidized_copper_lantern",
+    "nookworks:unlit_waxed_copper_lantern", "nookworks:unlit_waxed_exposed_copper_lantern", "nookworks:unlit_waxed_oxidized_copper_lantern",
+    "nookworks:unlit_waxed_weathered_copper_lantern", "nookworks:unlit_weathered_copper_lantern"
+  ],
+  "ropes": ["nookworks:rope", "nookworks:thin_rope", "nookworks:thin_chain", "nookworks:hook"],
+  "tableware": ["nookworks:plate", "nookworks:mug", "nookworks:wine_glass"],
+  "garden": [
+    "nookworks:glazed_flower_pot", "nookworks:hanging_planter_green", "nookworks:hanging_planter_pink", "nookworks:cut_flower", "nookworks:pebbles",
+    "nookworks:stony_dirt", "nookworks:nourished_soil"
+  ],
+  "trinkets": [
+    "nookworks:dice", "nookworks:wind_chime", "nookworks:trash_can", "nookworks:standing_mirror", "nookworks:dark_oak_item_frame",
+    "nookworks:dark_oak_glow_item_frame", "nookworks:brass_item_frame", "nookworks:brass_glow_item_frame"
+  ],
+  "dawnwood": [
+    "nookworks:rare_seed", "nookworks:dawnwood_boat", "nookworks:dawnwood_button", "nookworks:dawnwood_chest_boat", "nookworks:dawnwood_door",
+    "nookworks:dawnwood_fence", "nookworks:dawnwood_fence_gate", "nookworks:dawnwood_hanging_sign", "nookworks:dawnwood_leaves", "nookworks:dawnwood_log",
+    "nookworks:dawnwood_planks", "nookworks:dawnwood_pressure_plate", "nookworks:dawnwood_sign", "nookworks:dawnwood_slab", "nookworks:dawnwood_stairs",
+    "nookworks:dawnwood_trapdoor", "nookworks:dawnwood_wood", "nookworks:stripped_dawnwood_log", "nookworks:stripped_dawnwood_wood",
+    "nookworks:dawnwood_shelf"
+  ],
+  "squint": [],
+  "inventory_tweaks": [],
+  "dispenser_liquids": [],
+  "raw_foods": [],
+  "village_map": [],
+  "extra_recipes": [],
+  "placed_items": [],
+  "painting_frames": []
 }

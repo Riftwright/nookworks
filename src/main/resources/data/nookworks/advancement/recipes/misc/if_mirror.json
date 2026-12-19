@@ -4,6 +4,8 @@
       "type": "nookworks:available",
       "items": [
         "nookworks:if_mirror",
+        "nookworks:dawnwood_planks",
+        "nookworks:dice",
         "nookworks:mercury_bucket"
       ]
     }

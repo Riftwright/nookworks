@@ -165,7 +165,9 @@ final class DataTests {
                         if (result == null || partOf.containsKey(result)) {
                             namedItems(json, needs, partOf);
                         }
-                    } else if (json.has("display") && !entry.getKey().getPath().startsWith("advancement/recipes/")) {
+                    } else if (json.has("display") && !entry.getKey().getPath().startsWith("advancement/recipes/")
+                            && !json.toString().contains("\"nookworks:anything\"")) {
+                        // (the tab's root is there while anything of ours is: its icon, the bulb, is the mod's picture, not a goal)
                         String icon = json.getAsJsonObject("display").getAsJsonObject("icon").get("id").getAsString();
                         String part = partOf.get(Identifier.parse(icon));
                         if (part != null) {

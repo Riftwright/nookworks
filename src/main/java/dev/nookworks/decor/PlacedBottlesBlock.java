@@ -343,6 +343,9 @@ public class PlacedBottlesBlock extends BaseEntityBlock {
                     return;
                 }
             }
+            if (!dev.nookworks.feature.Features.enabled("placed_items")) {
+                return; // a world without things set down (the parts list): a bottle is vanilla's (those set down are tended still)
+            }
             if (!player.isSecondaryUseActive() || event.getFace() == null || player.isSpectator() || event.getUseItem() == TriState.FALSE
                     || !player.mayUseItemAt(event.getPos().relative(event.getFace()), event.getFace(), event.getItemStack())) {
                 return;

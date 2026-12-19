@@ -1,4 +1,15 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:rope",
+        "nookworks:thin_chain",
+        "nookworks:thin_rope"
+      ],
+      "any": true
+    }
+  ],
   "criteria": {
     "hung": {
       "trigger": "minecraft:impossible"

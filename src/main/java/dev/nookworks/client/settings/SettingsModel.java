@@ -52,6 +52,11 @@ public final class SettingsModel {
 
     /** Round values from a setting's least to its most: whole steps for a short range, 1-2-5 for a long one. */
     public static List<Double> steps(Opt opt) {
+        return steps(opt, opt.spec().isLoaded() ? (Number) opt.value().get() : null); // (a client config is not loaded on a server)
+    }
+
+    /** The same, with {@code now} among them: the value the setting has where it is shown. */
+    public static List<Double> steps(Opt opt, @Nullable Number now) {
         ModConfigSpec.Range<?> range = opt.value().getSpec().getRange();
         double min = ((Number) range.getMin()).doubleValue();
         double max = ((Number) range.getMax()).doubleValue();
@@ -60,8 +65,8 @@ public final class SettingsModel {
         out.add(min);
         out.add(max);
         out.add(((Number) opt.value().getDefault()).doubleValue());
-        if (opt.spec().isLoaded()) {
-            out.add(((Number) opt.value().get()).doubleValue()); // (a client config is not loaded on a server)
+        if (now != null) {
+            out.add(now.doubleValue());
         }
         if (opt.unit() == Unit.CHANCE) {
             for (int i = 0; i <= 20; i++) {

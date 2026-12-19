@@ -26,6 +26,14 @@ DATA = ROOT / "src/main/resources/data/nookworks"
 OURS = ("nookworks:feature", "nookworks:available")
 
 
+def ours(condition):
+    """A condition this tool writes: an availability one, or a part's of the kind it wrote before 1.3 - not one naming a
+    part with no items (a vanilla recipe of ours set apart by hand, as Cobweb to String under extra_recipes)."""
+    if condition.get("type") == "nookworks:available":
+        return True
+    return condition.get("type") == "nookworks:feature" and bool(part_graph.PARTS.get(condition.get("feature")))
+
+
 def named_items(value):
     """Item ids a recipe names (not #tags), anywhere in it but its result."""
     found = []
@@ -66,7 +74,7 @@ def with_conditions(path, items, extra=()):
     eol = "\r\n" if "\r\n" in raw else "\n"
     text = raw.replace("\r\n", "\n")
     data = json.loads(text)
-    others = [c for c in data.get("neoforge:conditions", []) if c.get("type") not in OURS and c not in extra]
+    others = [c for c in data.get("neoforge:conditions", []) if not ours(c) and c not in extra]
     wanted = others + list(extra) + ([{"type": "nookworks:available", "items": list(items)}] if items else [])
     if data.get("neoforge:conditions", []) == wanted:
         return False
@@ -95,7 +103,7 @@ def main():
         items = items_of(recipe, can_go)
         name = "nookworks:" + path.relative_to(DATA / "recipe").with_suffix("").as_posix()
         items_by_recipe[name] = items
-        settings_by_recipe[name] = [c for c in recipe.get("neoforge:conditions", []) if c.get("type") not in OURS]
+        settings_by_recipe[name] = [c for c in recipe.get("neoforge:conditions", []) if not ours(c)]
         changed += with_conditions(path, items)
     for path in sorted((DATA / "advancement/recipes").rglob("*.json")):
         unlock = json.loads(path.read_text(encoding="utf-8"))

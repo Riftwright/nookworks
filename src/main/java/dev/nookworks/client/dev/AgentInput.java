@@ -401,7 +401,7 @@ public final class AgentInput {
             // create: the Create World screen from it; newparts: the parts of the world being made, over that screen
             case "title" -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE);
             case "create" -> net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(null));
-            case "newparts" -> mc.gui.setScreen(dev.nookworks.client.gui.WorldFeaturesScreen.creating(mc.gui.screen()));
+            case "newparts" -> mc.gui.setScreen(dev.nookworks.client.gui.WorldSettingsScreen.creating(mc.gui.screen()));
             // every item of the creative tab on a flat colour, for the guide site's icons (IconSheetScreen)
             // iconsheet [list] <page> [green]
             case "iconsheet" -> {

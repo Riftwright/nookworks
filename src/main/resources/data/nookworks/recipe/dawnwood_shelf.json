@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:dawnwood_shelf",
+        "nookworks:stripped_dawnwood_log"
+      ]
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "group": "shelf",
   "key": {

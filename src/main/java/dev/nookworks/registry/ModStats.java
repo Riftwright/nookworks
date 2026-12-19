@@ -72,6 +72,42 @@ public final class ModStats {
 
     private ModStats() {}
 
+    /** The thing of ours that counts each custom statistic: the row is shown only where that can be had. */
+    private static final java.util.Map<String, String> COUNTED_BY = java.util.Map.ofEntries(
+            java.util.Map.entry("mercury_made", "nookworks:retort"),
+            java.util.Map.entry("diesel_energy", "nookworks:diesel_generator"),
+            java.util.Map.entry("amalgams_distilled", "nookworks:distiller"),
+            java.util.Map.entry("copper_restored", "nookworks:electrolytic_cell"),
+            java.util.Map.entry("durability_repaired", "nookworks:repair_box"),
+            java.util.Map.entry("items_sorted", "nookworks:item_sorter"),
+            java.util.Map.entry("items_warped", "nookworks:item_warp_sender"),
+            java.util.Map.entry("items_pulled_in", "nookworks:magnet_chest"),
+            java.util.Map.entry("counter_trades", "nookworks:trading_counter"),
+            java.util.Map.entry("piglin_barters", "nookworks:barter_terminal"),
+            java.util.Map.entry("spawner_spawns", "nookworks:spawner_controller"),
+            java.util.Map.entry("experience_absorbed", "nookworks:absorption_pad"),
+            java.util.Map.entry("trees_felled_by_laser", "nookworks:laser"),
+            java.util.Map.entry("hammer_extra_blocks", "nookworks:iron_hammer"),
+            java.util.Map.entry("crops_harvested", "nookworks:corn"),
+            java.util.Map.entry("new_door_dimensions", "nookworks:daemon_door"));
+
+    /**
+     * Whether the statistics screen lists {@code stat}: vanilla's always; ours while what counts it can be had in this
+     * world (the parts list), so a world with Nookworks switched off has vanilla's statistics alone (the user, 2026-12-17).
+     */
+    public static boolean shown(Identifier stat) {
+        if (!stat.getNamespace().equals(Nookworks.MODID)) {
+            return true;
+        }
+        String by = COUNTED_BY.get(stat.getPath());
+        return by == null || dev.nookworks.feature.Features.available(by);
+    }
+
+    /** The statistics declared and the things that count them, for a test that each is known. */
+    public static java.util.Set<String> counted() {
+        return COUNTED_BY.keySet();
+    }
+
     private static DeferredHolder<Identifier, Identifier> custom(String name) {
         return CUSTOM_STATS.register(name, () -> Nookworks.id(name));
     }

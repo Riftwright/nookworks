@@ -18,8 +18,8 @@ public final class LodestoneCompassTooltips {
 
     @SubscribeEvent
     static void onTooltip(ItemTooltipEvent event) {
-        if (event.getItemStack().getItem() instanceof dev.nookworks.pearl.LodePearlItem) {
-            return; // a pearl says it itself
+        if (event.getItemStack().getItem() instanceof dev.nookworks.pearl.LodePearlItem || !dev.nookworks.feature.Features.enabled("lode_pearl")) {
+            return; // a pearl says it itself; a world without the Lode Pearl names no lodestone
         }
         LodestoneTracker tracker = event.getItemStack().get(DataComponents.LODESTONE_TRACKER);
         if (tracker != null) {

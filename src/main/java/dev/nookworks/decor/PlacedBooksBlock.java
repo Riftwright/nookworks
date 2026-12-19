@@ -341,6 +341,9 @@ public class PlacedBooksBlock extends BaseEntityBlock {
         @SubscribeEvent(priority = EventPriority.LOW)
         static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
             Player player = event.getEntity();
+            if (!dev.nookworks.feature.Features.enabled("placed_items")) {
+                return; // a world without things set down (the parts list): a book is vanilla's
+            }
             if (!player.isSecondaryUseActive() || event.getFace() == null || player.isSpectator() || event.getUseItem() == TriState.FALSE
                     || !player.mayUseItemAt(event.getPos().relative(event.getFace()), event.getFace(), event.getItemStack())) {
                 return;

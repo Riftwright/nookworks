@@ -1,6 +1,7 @@
 package dev.nookworks.block;
 
 import dev.nookworks.feature.Permission;
+import dev.nookworks.rope.ChestVehicles;
 import dev.nookworks.rope.TiedLoadEntity;
 import dev.nookworks.rope.TiedLoads;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -150,12 +152,27 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
         if (!player.getAbilities().mayBuild) {
             return InteractionResult.PASS;
         }
-        BlockPos target = bottomOf(level, pos).below();
-        // a load tied up right under the rope's end goes down with it, a block at a time, into free space only; Thin
-        // Rope holds no load, and goes no lower through one
+        BlockPos bottom = bottomOf(level, pos);
+        BlockPos target = bottom.below();
+        if (this.holdsLoads()) {
+            // a chest boat's or chest minecart's chest right under the end: tied on to, or no lower (ChestVehicles)
+            InteractionResult onChest = ChestVehicles.ropeOntoChest(level, bottom, player);
+            if (onChest != null) {
+                return onChest;
+            }
+        }
+        // a load tied up right under the rope's end goes down with it, a block at a time, into free space only - or, one
+        // chest, into a boat or minecart right under it (ChestVehicles); Thin Rope holds no load, and goes no lower
+        // through one
         TiedLoadEntity load = TiedLoads.at(level, target);
-        if (load != null && (!this.holdsLoads() || !TiedLoads.canMove(load, -1, null))
-                || level.isOutsideBuildHeight(target) || !level.getBlockState(target).canBeReplaced()) {
+        Entity carrier = load != null && this.holdsLoads() ? ChestVehicles.carrierUnder(level, load) : null;
+        // the cell the rope comes into: where a load hangs, a piston may have pushed a block into it
+        boolean free = !level.isOutsideBuildHeight(target) && level.getBlockState(target).canBeReplaced();
+        if (carrier != null && free) {
+            if (!ChestVehicles.mayLoad(level, load, carrier, player)) {
+                return Clicks.REFUSED;
+            }
+        } else if (!free || load != null && (!this.holdsLoads() || !TiedLoads.canMove(load, -1, null))) {
             if (!level.isClientSide()) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.rope.no_lower")); // never silent (2026-11-05)
             }
@@ -164,10 +181,15 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
         if (level instanceof ServerLevel server) {
             // The far end may be a long way down from the block clicked: ask there too (claims, spawn protection).
             if (!Permission.mayPlace(server, target, Direction.UP, player)
-                    || load != null && !TiedLoads.mayMoveInto(server, load, -1, player)) {
+                    || carrier == null && load != null && !TiedLoads.mayMoveInto(server, load, -1, player)
+                    || carrier != null && !ChestVehicles.mayLoadThere(server, carrier, player)) {
                 return Clicks.REFUSED;
             }
-            if (load != null) {
+            if (carrier != null) {
+                if (!ChestVehicles.loadInto(server, load, carrier, target)) {
+                    return Clicks.REFUSED;
+                }
+            } else if (load != null) {
                 TiedLoads.moveWithRope(load, -1);
             }
             BlockState placed = this.inWater(this.defaultBlockState(), level, target); // hangs from more rope: flush
@@ -175,6 +197,9 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
             level.playSound(null, heardAt(player, target), placed.getSoundType(level, target, player).getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.9F);
             level.gameEvent(player, GameEvent.BLOCK_PLACE, target);
             stack.consume(1, player);
+            if (this.holdsLoads() && carrier == null && load == null) {
+                ChestVehicles.ropeReached(server, target); // let down to just over a tied chest in a boat: tied on
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -188,18 +213,27 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
             return InteractionResult.PASS; // an adventure map's ropes stay where the map put them
         }
         BlockPos bottom = bottomOf(level, pos);
-        // a load tied up under the rope's end comes up with it (TiedLoads)
+        // a load tied up under the rope's end comes up with it (TiedLoads); a boat's or cart's chest the rope is tied on
+        // to is lifted out of it (ChestVehicles)
         TiedLoadEntity load = this.holdsLoads() ? TiedLoads.hangingFrom(level, bottom) : null;
-        if (load != null && !TiedLoads.mayPullUp(level, player, bottom, load, this)) {
+        Entity vehicle = load == null && this.holdsLoads() ? ChestVehicles.tiedOnTo(level, bottom) : null;
+        if (load != null && !TiedLoads.mayPullUp(level, player, bottom, load, this)
+                || vehicle != null && !ChestVehicles.mayLiftOut(level, player, bottom, vehicle)) {
             return Clicks.REFUSED;
         }
         if (level instanceof ServerLevel server) {
-            if (!Permission.mayBreak(server, bottom, player) || load != null && !TiedLoads.mayMoveInto(server, load, 1, player)) {
+            if (!Permission.mayBreak(server, bottom, player) || load != null && !TiedLoads.mayMoveInto(server, load, 1, player)
+                    || vehicle != null && !ChestVehicles.mayTakeOut(server, vehicle, bottom, player)) {
                 return Clicks.REFUSED; // the bottom segment hangs where the player may not break blocks
+            }
+            if (vehicle != null && !ChestVehicles.liftOut(server, vehicle, bottom, player)) {
+                return Clicks.REFUSED;
             }
             level.removeBlock(bottom, false);
             if (load != null) {
                 TiedLoads.moveWithRope(load, 1);
+            }
+            if (load != null || vehicle != null) {
                 dev.nookworks.feature.ModAdvancements.quest(player, "load_lifted"); // the pack's quest: a load hoisted
             }
             level.playSound(null, heardAt(player, bottom), state.getSoundType(level, bottom, player).getBreakSound(), SoundSource.BLOCKS, 1.0F, 1.1F);

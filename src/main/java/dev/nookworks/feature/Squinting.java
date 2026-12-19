@@ -46,7 +46,7 @@ public final class Squinting {
 
     /** A player's word that they squint, or stop (sent as their key goes down and up). */
     public static void set(ServerPlayer player, boolean squinting) {
-        squinting &= !heldKeepsFrom(player.getMainHandItem(), player.getOffhandItem());
+        squinting &= !heldKeepsFrom(player.getMainHandItem(), player.getOffhandItem()) && Features.enabled("squint");
         if (player.getData(SQUINTING) != squinting) {
             player.setData(SQUINTING, squinting);
         }

@@ -37,7 +37,10 @@
     "CrossCollisionJoinMixin",
     "WallBlockJoinMixin",
     "PaintingMixin",
-    "BlockStateCarpetMixin"
+    "BlockStateCarpetMixin",
+    "AbstractChestBoatMixin",
+    "AbstractMinecartContainerMixin",
+    "HopperBlockEntityMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
@@ -45,7 +48,10 @@
     "client.EnchantmentScreenMixin",
     "client.AbstractContainerScreenMixin",
     "client.ClientLevelMirrorMixin",
-    "client.GameRendererMirrorLightMixin"
+    "client.GameRendererMirrorLightMixin",
+    "client.StatsScreenGeneralMixin",
+    "client.AbstractBoatRendererMixin",
+    "client.AbstractMinecartRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

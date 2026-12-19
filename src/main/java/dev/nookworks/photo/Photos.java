@@ -113,7 +113,22 @@ public final class Photos {
 
     /** Where photo {@code id} is kept. Public for tests. */
     public static Path file(MinecraftServer server, int id) {
-        return server.getWorldPath(LevelResource.DATA).resolve(Nookworks.MODID).resolve("photos").resolve(id + ".dat");
+        return folder(server.getWorldPath(LevelResource.DATA)).resolve(id + ".dat");
+    }
+
+    private static Path folder(Path data) {
+        return data.resolve(Nookworks.MODID).resolve("photos");
+    }
+
+    /** Whether the world in folder {@code world} keeps any photo, before it is open. */
+    static boolean kept(Path world) {
+        try (var files = Files.newDirectoryStream(folder(world.resolve(LevelResource.DATA.id())), "*.dat")) {
+            return files.iterator().hasNext();
+        } catch (java.nio.file.NoSuchFileException | java.nio.file.NotDirectoryException e) {
+            return false;
+        } catch (java.io.IOException e) {
+            return true; // there, and not to be read now: its commands say more
+        }
     }
 
     /** The number the next photo will be given. For tests. */

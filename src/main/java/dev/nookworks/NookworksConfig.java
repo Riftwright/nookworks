@@ -234,6 +234,14 @@ public final class NookworksConfig {
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
+    /** The world setting at {@code path} ("timber.enabled"), a switch of the features list ({@code Features.SWITCHES}). */
+    public static ModConfigSpec.BooleanValue bool(String path) {
+        if (SPEC.getValues().get(path) instanceof ModConfigSpec.BooleanValue value) {
+            return value;
+        }
+        throw new IllegalArgumentException("no on/off world setting " + path);
+    }
+
     private static String key(String path) {
         return Nookworks.MODID + ".configuration." + path;
     }

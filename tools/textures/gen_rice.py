@@ -9,8 +9,7 @@ blockstates. Deterministic.
 - block/rice_panicles_stage0..3.png the upper block: the fan carries on, heads come up green and hang heavy and gold
 - models/block/rice_stage*.json, rice_panicles_stage*.json (crop models, cutout), blockstates/rice*.json
 
-The crop is drawn flat and then finished with texkit.shade (PLANT, plain), which breaks each colour into its hue-shifted shades;
-the grains and the bran's sack are placed pixel by pixel (itemkit) and left as placed.
+The crop is shaded as it is drawn (the colours placed by light, nearer leaves lighter); the grains and the bran's sack are placed pixel by pixel (itemkit) and left as placed.
 
 The crop model shows the texture on four planes, so each texture is the plant seen side on, rooted at the middle of
 the bottom edge. The lower texture's blades leave its top edge where the upper texture's pick them up.
@@ -18,24 +17,17 @@ the bottom edge. The lower texture's blades leave its top edge where the upper t
 Run from the repo root:  python tools/textures/gen_rice.py
 """
 import json
-import math
-import random
 from pathlib import Path
 
 from PIL import Image
 
 import hand_finished
 import itemkit
-import texkit
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/main/resources/assets/nookworks"
 CLEAR = (0, 0, 0, 0)
 
-LEAF = [(40, 84, 36), (64, 118, 46), (94, 150, 60), (114, 164, 72)]          # dark, mid, light, highlight (soft)
-RIPE_LEAF = [(92, 104, 40), (126, 136, 54), (160, 164, 74), (190, 188, 104)]  # the leaves yellowing at harvest
-GREEN_GRAIN = [(98, 128, 52), (140, 168, 76), (158, 182, 96)]
-GOLD_GRAIN = [(128, 92, 30), (182, 140, 52), (218, 180, 88), (242, 216, 140)]
 # the grains as items: highlight, light, body, a cool shade - and G, brown rice's germ, a darker fleck at one end
 WHITE_GRAIN = {"H": (255, 255, 250), "L": (245, 242, 232), "B": (229, 224, 207), "S": (192, 193, 205), "G": (192, 193, 205)}
 BROWN_GRAIN = {"H": (236, 208, 150), "L": (214, 176, 114), "B": (188, 144, 86), "S": (148, 104, 60), "G": (112, 76, 36)}
@@ -47,107 +39,110 @@ def px(img, x, y, c):
         img.putpixel((x, y), c + (255,) if len(c) == 3 else c)
 
 
-def blade(img, base_x, lean, top, colours, start=15):
-    """One slender leaf blade, a pixel wide, from row {@code start} up to row {@code top}. It stands nearly upright
-    and arches out by {@code lean} pixels only near its tip, the way rice leaves do. Dark at the base, lighter up
-    its length, and pale at the very tip."""
-    dark, mid, light, high = colours
-    length = start - top
-    last = None
-    for i in range(length + 1):
-        t = i / max(1, length)
-        x = round(base_x + lean * t ** 2.4)
-        y = start - i
-        c = dark if t < 0.3 else mid if t < 0.75 else light
-        if last is not None and abs(x - last) > 1:  # keep a steep arch joined up
-            px(img, (x + last) // 2, y + 1, c)
-        px(img, x, y, c)
-        last = x
-    px(img, last, top, high)
+# The plant (2026-12-17; the user, of rice and onions after the corn: 「稲や玉ねぎもついでに見直してみて」, then 「いいよ」 to
+# the drafts in AI_review/rice_onion_2026-12-17/): three clumps to a picture, their leaves opening like fans out of the water,
+# and when it heads up, heads on bowed stalks that hang with their weight, gold when ripe over leaves still green at the
+# water, as the corn's are. Shaded as it is drawn, so texkit has no part in it.
+RICE_GREEN = {"0": (38, 72, 34), "1": (54, 100, 38), "2": (80, 136, 46), "3": (108, 158, 56), "4": (146, 188, 78)}
+RICE_STRAW = {"0": (72, 92, 36), "1": (98, 118, 42), "2": (134, 148, 54), "3": (168, 174, 72), "4": (200, 198, 98)}
+RICE_GOLD = {"k": (152, 106, 42), "K": (198, 150, 60), "y": (226, 186, 90), "Y": (246, 222, 140)}
+RICE_UNRIPE = {"k": (96, 118, 46), "K": (130, 156, 62), "y": (164, 188, 84), "Y": (200, 212, 118)}
+# Each leaf of the grown plant: its place at the water's top edge (where the block above picks it up), its root, its light
+# (0 on the far side, 1 between, 2 on the near side) and the side it bends to. The same in every picture of the grown
+# plant, so that the two blocks join.
+RICE_BLADES = [(0, 2, 0, -1), (6, 8, 0, -1), (10, 9, 0, 1), (15, 13, 0, 1), (1, 2, 1, -1), (4, 3, 1, 1), (8, 9, 1, 1),
+               (12, 12, 1, -1), (14, 13, 1, 1), (3, 3, 2, 1), (7, 8, 2, -1), (13, 13, 2, -1)]
+RICE_TONE = [("0", "0", "1", "1"), ("1", "2", "2", "3"), ("1", "2", "3", "4")]  # by light: the root, below, above, the tip
+RICE_TOPS = {0: [10, 9, 8, 10, 7, 8, 6, 9, 8, 5, 4, 6], 1: [10, 8, 9, 10, 8, 9, 6, 8, 9, 5, 4, 6],  # each leaf's top, above
+             2: [11, 9, 10, 11, 9, 10, 8, 9, 10, 7, 7, 8], 3: [12, 10, 11, 12, 10, 11, 9, 10, 11, 8, 9, 10]}
+RICE_HEADS = [(3, 3, -1, 5, 8), (4, 1, 1, 6, 9), (8, 2, 1, 6, 9), (12, 0, 1, 6, 9)]  # stalk x, top, side, length green, ripe
 
 
-def fan(img, rng, blades, colours, start=15):
-    """A clump: {@code blades} as (lean, top) pairs, all rising from the middle two columns."""
-    for i, (lean, top) in enumerate(blades):
-        base = 7 + (i % 2) + (0.4 if lean > 0 else -0.4) * (i % 3 == 0)
-        blade(img, base, lean + rng.uniform(-0.3, 0.3), max(0, top), colours, start)
-
-
-LOWER = (
-    [(-2, 11), (2, 10), (0, 9)],
-    [(-3, 7), (3, 6), (-1, 5), (1, 4), (-4, 9), (4, 8)],
-    [(-4, 3), (4, 2), (-2, 1), (2, 0), (0, 0), (-5, 6), (5, 5), (-1, 0)],
-    [(-3, 0), (3, 0), (-1, 0), (1, 0), (0, 0), (-5, 3), (5, 2), (-6, 7), (6, 6), (-2, 0)],
-)
+def leaf_curve(img, foot, bend, tip, colour):
+    """A leaf a pixel wide along the quadratic curve from its foot by its bend to its tip, one square to a step (no
+    corner squares on a diagonal); {@code colour(t, y)} gives its colour a fraction {@code t} along it, at row {@code y}."""
+    path = []
+    for i in range(201):
+        t = i / 200
+        q = (round((1 - t) ** 2 * foot[0] + 2 * (1 - t) * t * bend[0] + t * t * tip[0]),
+             round((1 - t) ** 2 * foot[1] + 2 * (1 - t) * t * bend[1] + t * t * tip[1]))
+        if not path or path[-1] != q:
+            path.append(q)
+    thin = [path[0]]
+    for i in range(1, len(path) - 1):
+        (a, b), (c, d), (e, f) = thin[-1], path[i], path[i + 1]
+        if abs(a - e) == 1 and abs(b - f) == 1 and (a == c or b == d):
+            continue
+        thin.append(path[i])
+    thin.append(path[-1])
+    for i, (x, y) in enumerate(thin):
+        px(img, x, y, colour(i / max(1, len(thin) - 1), y))
 
 
 def lower(stage):
-    """The plant in the water: a few blades at first, then a full clump that runs out of the top of the block."""
-    rng = random.Random(40 + stage)
+    """The plant in the water: three clumps of a few blades, then full fans that run out of the top of the block."""
     img = Image.new("RGBA", (16, 16), CLEAR)
-    fan(img, rng, LOWER[stage], LEAF)
-    for y in range(13, 16):  # the base of the clump, a little denser at the root
-        px(img, 7, y, LEAF[0])
-        px(img, 8, y, LEAF[0])
+    if stage == 3:
+        for i, (x, root, light, _) in enumerate(RICE_BLADES):
+            low, mid = 12 - i % 3, 5 + (i * 2) % 5
+            tone = RICE_TONE[light]
+            leaf_curve(img, (root, 15), (root, 8), (x, 0), lambda t, y, tone=tone, light=light, low=low, mid=mid: RICE_GREEN[
+                tone[0] if y >= low else tone[1] if y >= mid or light < 2 and y > 2 else tone[2]])
+        return img
+    height = (6, 10, 14)[stage]
+    for k, c in enumerate((2, 8, 13)):
+        h = height - ((0, 1, 1) if stage < 2 else (1, 0, 2))[k]
+        leaves = [(c + 1, c + 3, h * 0.75, 0), (c, c - 3, h * 0.7, 0)] if stage else []
+        leaves += [(c, c - 2, h * 0.85, 1), (c + 1, c + 2, h * 0.9, 1)]
+        if stage == 2:
+            leaves += [(c, c - 1, h * 0.95, 1)]
+        leaves += [(c + k % 2, c + k % 2, h, 2)]
+        for root, x, rise, light in leaves:
+            tone = RICE_TONE[light]
+            leaf_curve(img, (root, 15), (root, 15 - rise * 1.05), (x, 15 - rise + (2 if abs(x - root) > 1 else 0)),
+                       lambda t, y, tone=tone: RICE_GREEN[tone[3] if t > 0.85 else tone[2] if t > 0.5 else tone[1] if t > 0.2 else tone[0]])
     return img
 
 
-def upper_leaves(img, rng, colours, height):
-    """The clump's blades carried on from the block below, arching out and ending at different heights."""
-    tops = (height, height + 2, height + 4, height + 1, height + 6, height + 3)
-    leans = (-3, 3, -5, 5, -6, 1)
-    for i, (lean, top) in enumerate(zip(leans, tops)):
-        blade(img, 6 + (i % 4), lean, min(14, top), colours)
-
-
-def panicle(img, stalk_x, rise, side, hang, colours, stalk):
-    """A head of rice: a thin stalk up out of the clump that bends over and hangs {@code hang} rows back down,
-    beaded with grains - one to a row, now on this side of the stem and now on that, lit on the top."""
-    y = 15
-    for _ in range(rise):
-        px(img, stalk_x, y, stalk)
-        y -= 1
-    top = y
-    px(img, stalk_x, top, stalk)
-    bend = [(stalk_x + side, top - 1), (stalk_x + 2 * side, top - 1), (stalk_x + 3 * side, top)]
-    for x, yy in bend:
-        px(img, x, yy, stalk)
-    x = stalk_x + 3 * side
-    for j in range(1, hang + 1):
-        yy = top + j
-        if j in (3, 6):
-            x += side  # hanging a little further out as it lengthens
-        px(img, x, yy, colours[0])
-        grain = x + (side if j % 2 else -side)
-        px(img, grain, yy, colours[1] if j % 2 else colours[2])
-        if len(colours) > 3 and j % 2:
-            px(img, grain, yy - 1 if img.getpixel((grain, max(0, yy - 1)))[3] == 0 else yy, colours[3])
-    px(img, x, top + hang + 1, colours[1])  # the tip of the head
+def rice_head(img, x, top, length, grains, stalk, side, low):
+    """A head of rice: its stalk up from the water at {@code x}, over in a bow to {@code side}, and the head hanging with
+    its weight, two grains across."""
+    for y in range(15, top, -1):
+        px(img, x, y, stalk if y < top + 6 else low)
+    px(img, x + side, top, stalk)
+    for j in range(length):
+        if j < length - 2:
+            px(img, x + 2 * side, top + j, grains["yKkKykKkKk"[j]])
+        if j > 0:
+            px(img, x + 3 * side, top + j, grains["yYyYKyYyKy"[j]] if j < length - 1 else grains["K"])
 
 
 def upper(stage):
-    """The top block. 0: the clump's upper half. 1: green stalks come up out of it. 2: green heads, just bending.
-    3: heavy gold heads hanging over leaves gone yellow."""
-    rng = random.Random(70 + stage)
+    """The top block. 0: the fans' upper half. 1: green heads come up out of it. 2: green heads, bowing. 3: gold heads
+    hanging heavy, the leaves yellowing from their tips but green at the water."""
     img = Image.new("RGBA", (16, 16), CLEAR)
-    if stage == 0:
-        upper_leaves(img, rng, LEAF, 8)
-    elif stage == 1:
-        upper_leaves(img, rng, LEAF, 4)
-        for x, rise in ((7, 11), (9, 9)):
-            for y in range(15, 15 - rise, -1):
-                px(img, x, y, LEAF[1] if y > 15 - rise + 3 else LEAF[2])
-            px(img, x, 15 - rise, GREEN_GRAIN[2])
-            px(img, x, 16 - rise, GREEN_GRAIN[1])
-    elif stage == 2:
-        upper_leaves(img, rng, LEAF, 4)
-        panicle(img, 7, 11, -1, 3, GREEN_GRAIN, LEAF[1])
-        panicle(img, 9, 10, 1, 4, GREEN_GRAIN, LEAF[1])
-    else:
-        upper_leaves(img, rng, RIPE_LEAF, 5)
-        panicle(img, 7, 11, -1, 8, GOLD_GRAIN, RIPE_LEAF[1])
-        panicle(img, 9, 12, 1, 9, GOLD_GRAIN, RIPE_LEAF[1])
-        panicle(img, 8, 9, 1, 5, GOLD_GRAIN, RIPE_LEAF[2])
+
+    def colour(key, y):
+        if stage < 3:
+            return RICE_GREEN[key]
+        w = max(0.0, min(0.75, (15 - y) * 0.08))
+        return tuple(round(a * (1 - w) + b * w) for a, b in zip(RICE_GREEN[key], RICE_STRAW[key]))
+    for i, ((x, _, light, side), top) in enumerate(zip(RICE_BLADES, RICE_TOPS[stage])):
+        out = (3, 2, 1)[light] + i % 2
+        tone = RICE_TONE[light]
+        leaf_curve(img, (x, 15), (x + side * 0.6, top - 3), (x + side * (out + 1), top + (3, 3, 1)[light]),
+                   lambda t, y, tone=tone: colour(tone[3] if t > 0.72 else tone[2], y))
+    if stage == 1:
+        for x, y in ((2, 3), (8, 1), (12, 3)):
+            for row in range(15, y + 3, -1):
+                px(img, x, row, RICE_GREEN["3" if row < 11 else "2"])
+            for dx, dy, c in ((0, 0, "Y"), (0, 1, "y"), (0, 2, "K"), (1, 1, "K"), (1, 2, "y"), (0, 3, "y"), (1, 3, "k")):
+                px(img, x + dx, y + dy, RICE_UNRIPE[c])
+    for x, top, side, green, ripe in RICE_HEADS:
+        if stage == 2:
+            rice_head(img, x, top + 1, green, RICE_UNRIPE, RICE_GREEN["3"], side, RICE_GREEN["2"])
+        if stage == 3:
+            rice_head(img, x, top, ripe, RICE_GOLD, colour("3", 3), side, colour("2", 8))
     return img
 
 
@@ -282,7 +277,7 @@ def main():
         bran().save(ASSETS / "textures/item/rice_bran.png")
     for stage in range(4):
         for i, (name, fn) in enumerate((("rice", lower), ("rice_panicles", upper))):
-            texkit.shade(fn(stage), 10 + stage * 2 + i, reach=1, **texkit.PLANT).save(tex / f"{name}_stage{stage}.png")
+            fn(stage).save(tex / f"{name}_stage{stage}.png")
             write_json(ASSETS / f"models/block/{name}_stage{stage}.json", {
                 "parent": "minecraft:block/crop", "render_type": "minecraft:cutout",
                 "textures": {"crop": f"nookworks:block/{name}_stage{stage}"}})

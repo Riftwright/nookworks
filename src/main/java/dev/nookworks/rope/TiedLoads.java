@@ -66,18 +66,19 @@ public final class TiedLoads {
     /**
      * Ties up the block at {@code pos} as {@code actor} (a player, a machine's fake player, or null): taken out of the world
      * and a Tied Load set in its place, at rest. Null when it may not be - the actor, a player, told why over the hotbar:
-     * as {@link Carrying#check} says, or a full block against a side or the top that the rope would go round
-     * ({@link #walledIn}). Uses no rope: the caller does.
+     * as {@link Carrying#checkAnySize} says, or a full block against a side or the top that the rope would go round
+     * ({@link #walledIn}). However much it holds: a load is no item, and clients get its look alone. Uses no rope: the
+     * caller does.
      */
     public static @Nullable TiedLoadEntity tie(ServerLevel level, BlockPos pos, @Nullable Player actor) {
-        Carrying.Check check = Carrying.check(level, pos, actor);
+        Carrying.Check check = Carrying.checkAnySize(level, pos, actor);
         if (check.isOk() && walledIn(level, check.set())) {
             tell(actor, Component.translatable("message.nookworks.tied_load.walled_in"));
             return null;
         }
-        Optional<CarriedBlock> taken = Carrying.take(level, pos, actor);
+        Optional<CarriedBlock> taken = Carrying.takeAnySize(level, pos, actor);
         if (taken.isEmpty()) {
-            tell(actor, inRopeWords(Carrying.check(level, pos, actor))); // asked again only to say why
+            tell(actor, inRopeWords(Carrying.checkAnySize(level, pos, actor))); // asked again only to say why
             return null;
         }
         CarriedBlock carried = taken.get();
@@ -113,8 +114,8 @@ public final class TiedLoads {
     }
 
     /**
-     * Why a block cannot be tied up, as the rope says it ("This can't be tied up", not Carrying's "carried"): the five
-     * reasons at taking in the Tied Load's own words, any other - an add-on's veto - as given.
+     * Why a block cannot be tied up, as the rope says it ("This can't be tied up", not Carrying's "carried"): the four
+     * reasons it has at taking in the Tied Load's own words, any other - an add-on's veto - as given.
      */
     private static Component inRopeWords(Carrying.Check check) {
         Carrying.Why why = check.why();
@@ -123,8 +124,8 @@ public final class TiedLoads {
             return given != null ? given : Component.translatable("message.nookworks.tied_load.not_carriable");
         }
         return switch (why) {
-            case NOT_WHOLE, NOT_CARRIABLE, TOO_MUCH, TOO_MANY, NOT_YOURS -> Component.translatable("message.nookworks.tied_load." + why.id());
-            case NOT_HERE, BLOCKED -> why.text();
+            case NOT_WHOLE, NOT_CARRIABLE, TOO_MANY, NOT_YOURS -> Component.translatable("message.nookworks.tied_load." + why.id());
+            case TOO_MUCH, NOT_HERE, BLOCKED -> why.text(); // none of them at tying
         };
     }
 
@@ -170,7 +171,7 @@ public final class TiedLoads {
 
     /**
      * Takes the value out of {@code load} and removes it, for a holder of the add-on's to carry on (a gondola). The block
-     * does not go through the world.
+     * does not go through the world. It may hold more than an item may carry ({@link CarriedBlock#MAX_BYTES}).
      */
     public static CarriedBlock release(TiedLoadEntity load) {
         CarriedBlock carried = load.takeCarried();

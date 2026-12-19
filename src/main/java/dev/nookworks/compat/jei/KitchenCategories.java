@@ -143,7 +143,7 @@ public final class KitchenCategories {
         Map<List<Object>, List<ItemStack>> byResult = new LinkedHashMap<>();
         Map<List<Object>, Drying> what = new HashMap<>();
         BuiltInRegistries.ITEM.listElements().forEach(h -> {
-            Drying drying = h.getData(Drying.MAP);
+            Drying drying = Drying.of(h);
             if (drying != null) {
                 List<Object> key = List.of(drying.result().value(), drying.ticks());
                 byResult.computeIfAbsent(key, k -> new ArrayList<>()).add(new ItemStack(h));

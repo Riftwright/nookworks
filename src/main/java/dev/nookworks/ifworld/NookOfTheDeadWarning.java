@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
  * nothing. It is allowed - a pack's say - but said: in the log when the server starts, to an operator or the
  * single-player world's owner as they join, and on the If's switch, locked by the start-up config
  * (the user, 2026-10-18: 「せめてアラート…入れたほうが親切」). The Create World screen asks before switching it off
- * ({@code WorldFeaturesScreen}). The same holds when the If is on but its mirror can be made no more, the parts it is
+ * ({@code WorldSettingsScreen}). The same holds when the If is on but its mirror can be made no more, the parts it is
  * made through switched off (the Sealed Retort's mercury): said so, and named among what the parts list warns of.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)

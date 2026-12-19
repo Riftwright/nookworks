@@ -47,7 +47,6 @@ import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyE
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import dev.nookworks.client.gui.NookworksConfigScreen;
-import dev.nookworks.client.gui.WorldFeaturesScreen;
 import dev.nookworks.feature.WorldPartsEditing;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -63,6 +62,7 @@ public class NookworksClient {
         modEventBus.addListener(Squint::registerKeys);
         modEventBus.addListener(Squint::registerRenderState);
         modEventBus.addListener(dev.nookworks.client.TrayCarry::registerRenderState);
+        modEventBus.addListener(dev.nookworks.client.carry.ChestVehicleRendering::registerRenderState);
         // the Camera: its viewfinder, the photos the server sends, and a photo poster's item showing its picture
         modEventBus.addListener(CameraView::registerLayer);
         PhotoTextures.init();
@@ -105,10 +105,14 @@ public class NookworksClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> LodestoneNames.clientForget());
         // Mods > Nookworks > Config: the configs (labels from nookworks.configuration.* lang keys) and, in a world, its parts
         container.registerExtensionPoint(IConfigScreenFactory.class, NookworksConfigScreen::new);
+        // the server's word on this world: its screen of settings, or that screen again as it now is (locked from it)
         WorldPartsEditing.shown = view -> {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.gui.setScreen(WorldFeaturesScreen.playing(minecraft.gui.screen(), view,
-                    chosen -> ClientPacketDistributor.sendToServer(new NookworksNetwork.SetWorldParts(chosen))));
+            if (minecraft.gui.screen() instanceof dev.nookworks.client.gui.WorldSettingsScreen open && open.inGame()) {
+                open.heard(view);
+            } else {
+                minecraft.gui.setScreen(dev.nookworks.client.gui.WorldSettingsScreen.playing(minecraft.gui.screen(), view));
+            }
         };
     }
 

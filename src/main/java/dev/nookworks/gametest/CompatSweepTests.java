@@ -177,10 +177,12 @@ final class CompatSweepTests {
     /**
      * The GameTest run counts every hook's injections ({@code mixin.debug.countInjections}, build.gradle), so one that
      * finds no place in the game's code stops the run at load. Players' games leave such a hook out instead (since
-     * 2026-10-23); without the count, a Minecraft update that broke one would go unseen.
+     * 2026-10-23); without the count, a Minecraft update that broke one would go unseen. An add-on's test run, with our
+     * dev jar in it, counts its own or none: nothing of ours to say there.
      */
     private static void hooks(GameTestHelper helper) {
-        check(helper, Boolean.getBoolean("mixin.debug.countInjections"), "the test run counts every hook's injections");
+        boolean jar = net.neoforged.fml.ModList.get().getModFileById(dev.nookworks.Nookworks.MODID).getFile().getFilePath().toString().endsWith(".jar");
+        check(helper, jar || Boolean.getBoolean("mixin.debug.countInjections"), "the test run counts every hook's injections");
         helper.succeed();
     }
 

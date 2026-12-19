@@ -248,15 +248,21 @@ public final class CutFlowers {
         return cutOf(level, root, level.getBlockState(root).getBlock()) != null;
     }
 
+    /** Whether this world has Cut Flowers (they are the garden's; the Fine Shears are a part of their own). */
+    private static boolean had() {
+        return dev.nookworks.feature.Features.enabled(dev.nookworks.registry.ModItems.CUT_FLOWER.get());
+    }
+
     /**
      * Cuts a Cut Flower from the flower at {@code pos} with {@code shears} (by {@code player}, or a dispenser with none),
      * at its {@code face}, if it has one to give: it drops there, and the plant gives one less, gone with the last. The
      * shears are not worn here. False when there was nothing to cut. From leaves, a whole block, the sprig comes out of
-     * the face cut at (r26: dropped inside them, it rose up through the crown and landed on top of the tree).
+     * the face cut at (r26: dropped inside them, it rose up through the crown and landed on top of the tree). Nor in a
+     * world that leaves Cut Flowers out, with the garden.
      */
     public static boolean cut(ServerLevel level, BlockPos pos, @Nullable Player player, Direction face) {
         BlockState state = level.getBlockState(pos);
-        if (!cuttable(state) || left(level, pos) <= 0) {
+        if (!had() || !cuttable(state) || left(level, pos) <= 0) {
             return false;
         }
         BlockPos root = root(level, state, pos);
@@ -303,7 +309,7 @@ public final class CutFlowers {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         Player player = event.getEntity();
-        if (!(held.getItem() instanceof WoolShearsItem) || !cuttable(level.getBlockState(pos))) {
+        if (!(held.getItem() instanceof WoolShearsItem) || !had() || !cuttable(level.getBlockState(pos))) {
             return;
         }
         if (player.isSpectator() || !player.mayUseItemAt(pos, event.getHitVec().getDirection(), held) || !level.mayInteract(player, pos)) {

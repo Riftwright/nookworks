@@ -75,7 +75,7 @@ public final class Carrying {
     /**
      * Why a carry was refused, for a carrier that words it its own way: {@link Check#why()}, {@link Put#why()}.
      * {@link #text()} is Nookworks' own words, a carrier's of any kind ("This can't be carried", "No room to set it down
-     * here"); the rope says "tied up" for the five at taking (the Tied Load's own keys), and an add-on's carrier may do
+     * here"); the rope says "tied up" for four of the five at taking (the Tied Load's own keys), and an add-on's carrier may do
      * the same by {@link #id()}, showing any reason it has no words for as given ({@link Check#reason()}). An add-on's
      * own refusal ({@link CarryEvent.Gather#refuse}, {@link CarryEvent.Check#refuse}) has its text and no {@code Why}.
      */
@@ -84,7 +84,7 @@ public final class Carrying {
         NOT_WHOLE,
         /** Kept off by the tags ({@link Carrying#tagsLet}), unbreakable, not loaded, or its data would not save. */
         NOT_CARRIABLE,
-        /** Its data as saved is over {@link CarriedBlock#MAX_BYTES}. */
+        /** Its data as saved is over {@link CarriedBlock#MAX_BYTES}; never said by the any-size forms. */
         TOO_MUCH,
         /** Its set is over {@link Carrying#MAX_SET} blocks. */
         TOO_MANY,
@@ -229,7 +229,16 @@ public final class Carrying {
      * (asked as whose the block is: {@link Permission#mayTake}), and its size as saved ({@link CarriedBlock#MAX_BYTES}).
      */
     public static Check check(ServerLevel level, BlockPos pos, @Nullable Player actor) {
-        return examine(level, pos, actor).check();
+        return examine(level, pos, actor, CarriedBlock.MAX_BYTES).check();
+    }
+
+    /**
+     * {@link #check}, however much the block holds: for a holder that is an entity and syncs only the
+     * {@link CarriedLook} - the rope's load, a cart - where what is held never goes to a client (the user, 2026-12-19:
+     * 「ロープに制限つける意味あるかな。梱包材はわかるけど。」). Not for one that makes an item of it.
+     */
+    public static Check checkAnySize(ServerLevel level, BlockPos pos, @Nullable Player actor) {
+        return examine(level, pos, actor, Long.MAX_VALUE).check();
     }
 
     private record Examined(Check check, @Nullable CarriedBlock snapshot) {
@@ -238,7 +247,7 @@ public final class Carrying {
         }
     }
 
-    private static Examined examine(ServerLevel level, BlockPos pos, @Nullable Player actor) {
+    private static Examined examine(ServerLevel level, BlockPos pos, @Nullable Player actor, long maxBytes) {
         if (!level.isLoaded(pos)) {
             return Examined.no(Why.NOT_CARRIABLE);
         }
@@ -288,7 +297,11 @@ public final class Carrying {
             Nookworks.LOGGER.warn("Could not save the block at {} to carry it", pos, e);
             return Examined.no(Why.NOT_CARRIABLE);
         }
-        if (snapshot.bytes() > CarriedBlock.MAX_BYTES) {
+        long bytes = snapshot.bytes();
+        if (bytes == Long.MAX_VALUE) {
+            return Examined.no(Why.NOT_CARRIABLE); // it would not save: lost with its holder, whatever the size allowed
+        }
+        if (bytes > maxBytes) {
             return Examined.no(Why.TOO_MUCH);
         }
         return new Examined(Check.ok(set), snapshot);
@@ -331,7 +344,16 @@ public final class Carrying {
      * before the removal.
      */
     public static Optional<CarriedBlock> take(ServerLevel level, BlockPos pos, @Nullable Player actor) {
-        Examined examined = examine(level, pos, actor);
+        return take(level, pos, actor, CarriedBlock.MAX_BYTES);
+    }
+
+    /** {@link #take}, however much the block holds: for the holders {@link #checkAnySize} is for, and only those. */
+    public static Optional<CarriedBlock> takeAnySize(ServerLevel level, BlockPos pos, @Nullable Player actor) {
+        return take(level, pos, actor, Long.MAX_VALUE);
+    }
+
+    private static Optional<CarriedBlock> take(ServerLevel level, BlockPos pos, @Nullable Player actor, long maxBytes) {
+        Examined examined = examine(level, pos, actor, maxBytes);
         if (!(examined.check() instanceof Check.Ok ok) || examined.snapshot() == null) {
             return Optional.empty();
         }

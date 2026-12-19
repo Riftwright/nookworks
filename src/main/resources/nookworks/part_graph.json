@@ -9186,6 +9186,59 @@
    "nookworks:velarium_shovel",
    "nookworks:velarium_spear",
    "nookworks:velarium_sword"
-  ]
+  ],
+  "piping": [
+   "nookworks:diesel_generator",
+   "nookworks:kitchen_tap"
+  ],
+  "redstone": [
+   "nookworks:precision_sorter",
+   "nookworks:velarium_sorter_gear"
+  ],
+  "dowsing_rod": [],
+  "wrench": [],
+  "fireproofing": [],
+  "wool_shears": [
+   "nookworks:cut_flower",
+   "nookworks:dead_twig"
+  ],
+  "furniture": [],
+  "cloth": [],
+  "lights": [],
+  "ropes": [
+   "nookworks:dried_fish",
+   "nookworks:hanging_planter_green",
+   "nookworks:hanging_planter_pink"
+  ],
+  "tableware": [
+   "nookworks:plated_fried_rice",
+   "nookworks:plated_stir_fried_vegetables"
+  ],
+  "garden": [
+   "nookworks:dead_twig"
+  ],
+  "trinkets": [
+   "nookworks:if_mirror"
+  ],
+  "dawnwood": [
+   "nookworks:daemon_door",
+   "nookworks:dawnwood_bench",
+   "nookworks:dawnwood_chair",
+   "nookworks:dawnwood_desk",
+   "nookworks:dawnwood_stool",
+   "nookworks:dawnwood_support",
+   "nookworks:dawnwood_wall_shelf",
+   "nookworks:destination_panel",
+   "nookworks:if_mirror",
+   "nookworks:standing_mirror"
+  ],
+  "squint": [],
+  "inventory_tweaks": [],
+  "dispenser_liquids": [],
+  "raw_foods": [],
+  "village_map": [],
+  "extra_recipes": [],
+  "placed_items": [],
+  "painting_frames": []
  }
 }

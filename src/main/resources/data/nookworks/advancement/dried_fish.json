@@ -1,4 +1,22 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:rope",
+        "nookworks:thin_chain",
+        "nookworks:thin_rope"
+      ],
+      "any": true
+    },
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:dried_fish"
+      ],
+      "any": true
+    }
+  ],
   "criteria": {
     "fish": {
       "trigger": "minecraft:inventory_changed",
