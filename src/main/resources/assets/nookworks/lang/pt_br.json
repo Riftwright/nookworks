@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "Com um pacote de shaders (Iris), ilumina o reflexo do Espelho de Chão como o cômodo ao redor. As sombras, o céu e a água do pacote não aparecem no espelho de nenhum jeito.",
   "nookworks.configuration.hubStone.flow": "Pedra Central: luz que corre",
   "nookworks.configuration.hubStone.flow.tooltip": "A luz corre pelas Pedras Centrais com sinal. Desligado, brilham fixas. Ao mudar, os recursos recarregam.",
+  "nookworks.configuration.christmasChests": "Baús: presentes de Natal",
+  "nookworks.configuration.christmasChests.tooltip": "De 24 a 26 de dezembro, baús e baús com armadilha parecem presentes, como no jogo original. Desligado, mantêm a aparência de sempre.",
   "item.nookworks.stone_hammer": "Martelo de Pedra",
   "item.nookworks.copper_hammer": "Martelo de Cobre",
   "item.nookworks.iron_hammer": "Martelo de Ferro",

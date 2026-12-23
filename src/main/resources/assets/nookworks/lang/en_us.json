@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "With a shader pack (Iris), lights a Standing Mirror's reflection like the room around it. The pack's shadows, sky and water do not show in the mirror either way.",
   "nookworks.configuration.hubStone.flow": "Hub Stone: Running Light",
   "nookworks.configuration.hubStone.flow.tooltip": "Light runs along powered Hub Stones, away from the signal. Off, they glow steadily. Switching reloads resources.",
+  "nookworks.configuration.christmasChests": "Chests: Christmas Presents",
+  "nookworks.configuration.christmasChests.tooltip": "From December 24 to 26, chests and trapped chests look like presents, as in vanilla. Off, they keep their usual look.",
   "item.nookworks.stone_hammer": "Stone Hammer",
   "item.nookworks.copper_hammer": "Copper Hammer",
   "item.nookworks.iron_hammer": "Iron Hammer",

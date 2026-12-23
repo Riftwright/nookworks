@@ -190,6 +190,7 @@ public final class NookworksGameTests {
         WrenchModeTests.register();
         RootboundTests.register();
         CompatSweepTests.register();
+        ClientHookTests.register();
         ForeignBlockTests.register();
         MachineTabTests.register();
         CarryTests.register();

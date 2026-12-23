@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.2 (2026-12-23)
+- 1.16.2: one fix. 1.16.0, 1.16.1 and 1.16.2 clients and servers join each other (the network version stays 14)
+- Fixed: the game no longer dies while it starts when NeoForge's loading window is clicked or comes to the front at the wrong moment, on Windows. It closed with no crash report, just before Minecraft's own window came up. The fault is in SDL, the library that makes the windows; any NeoForge game of these versions can meet it.
+
+## 1.16.1 (2026-12-23)
+- 1.16.1: one new setting. 1.16.0 and 1.16.1 clients and servers join each other (the network version stays 14)
+- Added: a setting, on as vanilla has it, for the presents that chests and trapped chests turn into from December 24 to 26 (Sound and Looks, "Chests: Christmas Presents"). Off, they keep their usual look: placed, in a minecart and as items, for you alone and at once.
+
 ## 1.16.0 (2026-12-23)
 - 1.16.0: small things of different kinds share a block, REI has the recipe pages JEI has, other mods' pipes and funnels get what our machines make, and a list of fixes. 1.16.0 clients and servers join only each other (the network version is 14)
 - Added: small things of different kinds stand together on one block, four in all: Wine Glasses, Mugs, set-down bottles, dishes in bowls (two at most), candles, sea pickles and turtle eggs, and candles of different colors. Use one on what stands there; bottles and bowls are set down sneaking, as before. Each works as it does alone, by aiming at it: a glass is poured into and drunk from, a flower stands in it, the candles are lit and put out together. Sneaking, an empty hand takes back the one you click, and when one kind is left it is the block it always was. Turtle eggs on sand are left alone to hatch; among other things they are only for show. The feature "Small Things Together" switches the mixing of candles, sea pickles and turtle eggs off.

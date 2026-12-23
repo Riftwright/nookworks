@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "Con un paquete de shaders (Iris), ilumina el reflejo del Espejo de pie como la habitación que lo rodea. Las sombras, el cielo y el agua del paquete no se ven en el espejo en ningún caso.",
   "nookworks.configuration.hubStone.flow": "Piedra central: pulso de luz",
   "nookworks.configuration.hubStone.flow.tooltip": "La luz recorre las Piedras centrales con señal. Si no, brillan fijas. Cambiarlo recarga los recursos.",
+  "nookworks.configuration.christmasChests": "Cofres: regalos de Navidad",
+  "nookworks.configuration.christmasChests.tooltip": "Del 24 al 26 de diciembre, los cofres y los cofres trampa parecen regalos, como en vanilla. Si no, conservan su aspecto de siempre.",
   "item.nookworks.stone_hammer": "Martillo de piedra",
   "item.nookworks.copper_hammer": "Martillo de cobre",
   "item.nookworks.iron_hammer": "Martillo de hierro",

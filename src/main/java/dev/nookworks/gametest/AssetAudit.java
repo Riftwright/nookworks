@@ -790,7 +790,8 @@ public final class AssetAudit {
         return jar != null && jar.getEntry(path) != null;
     }
 
-    private static @Nullable InputStream open(String path) throws IOException {
+    /** A file of ours or of the game's jar (an asset, a class), or null where there is none. */
+    static @Nullable InputStream open(String path) throws IOException {
         InputStream ours = AssetAudit.class.getResourceAsStream("/" + path);
         if (ours != null) {
             return ours;
@@ -810,7 +811,7 @@ public final class AssetAudit {
      * The patched Minecraft jar. It is where the running game code came from, so its assets are the ones this
      * build would actually ship against.
      */
-    private static synchronized @Nullable ZipFile gameJar() {
+    static synchronized @Nullable ZipFile gameJar() {
         if (gameJarLooked) {
             return gameJar;
         }

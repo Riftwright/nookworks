@@ -70,6 +70,11 @@ public final class NookworksClientConfig {
                     "resource pack does.")
             .translation(Nookworks.MODID + ".configuration.hubStone.flow").define("hubStoneFlow", true);
 
+    // vanilla's presents (the user, 2026-12-23: 「クリスマスになると、チェストがプレゼントに変わるじゃん？ あれって止められないのかな」)
+    public static final ModConfigSpec.BooleanValue CHRISTMAS_CHESTS = BUILDER
+            .comment("From December 24 to 26 a chest and a trapped chest look like presents, as vanilla has it. Off: they keep their usual look.")
+            .translation(Nookworks.MODID + ".configuration.christmasChests").define("christmasChests", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private static String sound(String path) {

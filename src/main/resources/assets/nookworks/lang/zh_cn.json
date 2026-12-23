@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "使用光影包（Iris）时，穿衣镜里的景象会与周围房间的明暗、色调保持一致。无论开关，光影包的阴影、天空和水面都不会出现在镜子里。",
   "nookworks.configuration.hubStone.flow": "枢纽石：流动的光",
   "nookworks.configuration.hubStone.flow.tooltip": "充能的一排枢纽石上，会有一道光从信号源向外流动。关闭后只是稳定发光。切换时会重新加载资源。",
+  "nookworks.configuration.christmasChests": "箱子：圣诞礼物外观",
+  "nookworks.configuration.christmasChests.tooltip": "12月24日至26日，箱子和陷阱箱会变成礼物的样子（与原版相同）。关闭后保持平时的外观。",
   "item.nookworks.stone_hammer": "石锤",
   "item.nookworks.copper_hammer": "铜锤",
   "item.nookworks.iron_hammer": "铁锤",

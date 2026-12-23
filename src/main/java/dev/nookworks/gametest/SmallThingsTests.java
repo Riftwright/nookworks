@@ -632,6 +632,13 @@ final class SmallThingsTests {
                 player.getInventory().add(new ItemStack(Items.TURTLE_EGG, helper.getBlockState(AT.above()).getValue(TurtleEggBlock.EGGS)));
                 helper.setBlock(AT.above(), Blocks.AIR);
             }
+            // four of one kind are vanilla's own block: nothing goes on it and no hand takes from it, and every click left
+            // would be on it (450 of the 600 once, 2026-12-23), so it is broken and the clicks go on
+            BlockState full = helper.getBlockState(AT);
+            if (count(full) == 4) {
+                player.getInventory().add(new ItemStack(full.getBlock(), 4));
+                helper.setBlock(AT, Blocks.AIR);
+            }
             // the slot chosen, or an empty one, is the hand, so that what comes up or goes down is in the inventory
             int slot = random.nextInt(3) == 0 ? -1 : random.nextInt(all.size());
             int found = slot < 0 ? player.getInventory().getFreeSlot() : player.getInventory().findSlotMatchingItem(all.get(slot));
@@ -662,6 +669,16 @@ final class SmallThingsTests {
         }
         check(helper, mixed > 150 && most == 4, "mixed sets stood there after " + mixed + " clicks, of " + most + " at most");
         helper.succeed();
+    }
+
+    /** How many candles, sea pickles or turtle eggs vanilla's block of them has; 0 for another block. */
+    private static int count(BlockState state) {
+        for (var number : List.of(CandleBlock.CANDLES, SeaPickleBlock.PICKLES, TurtleEggBlock.EGGS)) {
+            if (state.hasProperty(number) && !state.is(ModBlocks.SMALL_THINGS.get())) {
+                return state.getValue(number);
+            }
+        }
+        return 0;
     }
 
     /** All there is of each item: with the player, standing on the block, and fallen. */

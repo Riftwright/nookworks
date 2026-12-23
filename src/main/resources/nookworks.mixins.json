@@ -54,7 +54,11 @@
     "client.GameRendererMirrorLightMixin",
     "client.StatsScreenGeneralMixin",
     "client.AbstractBoatRendererMixin",
-    "client.AbstractMinecartRendererMixin"
+    "client.AbstractMinecartRendererMixin",
+    "client.ChestRendererMixin",
+    "client.IsXmasMixin",
+    "client.LocalTimeMixin",
+    "client.GpuBackendMixin"
   ],
   "injectors": {
     "defaultRequire": 0
