@@ -3,8 +3,11 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
+import dev.nookworks.client.ChristmasChests;
 import dev.nookworks.client.NookworksClientConfig;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.settings.SettingsModel.Entry;
@@ -25,6 +28,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -44,6 +49,7 @@ final class SettingsScreenTests {
         NookworksGameTests.test("the_feature_that_took_another_is_named", SettingsScreenTests::takenBy);
         NookworksGameTests.test("a_setting_of_how_a_feature_works_knows_its_feature", SettingsScreenTests::featuresOfSettings);
         NookworksGameTests.test("a_name_on_two_lines_goes_on_where_a_word_begins", SettingsScreenTests::nameBreaks);
+        NookworksGameTests.test("a_chest_keeps_its_usual_look_at_christmas_when_told", SettingsScreenTests::christmasChests);
     }
 
     /**
@@ -241,6 +247,43 @@ final class SettingsScreenTests {
         }
         check(helper, CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide) == 8, "at the last word that fits: " + CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide));
         check(helper, CjkLines.nameBreak("とても長くて二行にも入らない名前", 10, wide) == 0, "too long for two lines");
+        helper.succeed();
+    }
+
+    /**
+     * The setting that keeps a chest a chest from December 24 to 26 (the user, 2026-12-23): its item is told no day on
+     * those days alone, and only a chest or a trapped chest; and vanilla's own models still turn those two into presents
+     * by the days we know, in the one way we answer - a day added there, or another item with a present, would slip by.
+     * That the hooks find their places in the client's code: ClientHookTests.
+     */
+    private static void christmasChests(GameTestHelper helper) {
+        check(helper, ChristmasChests.DAYS.equals(List.of("12-24", "12-25", "12-26")), "the days: " + ChristmasChests.DAYS);
+        for (var chest : List.of(Items.CHEST, Items.TRAPPED_CHEST)) {
+            ItemStack stack = new ItemStack(chest);
+            for (String day : ChristmasChests.DAYS) {
+                check(helper, ChristmasChests.dayFor(stack, day, true).isEmpty(), chest + " is no present on " + day);
+                check(helper, ChristmasChests.dayFor(stack, day, false).equals(day), chest + " is one with vanilla's look on " + day);
+            }
+            check(helper, ChristmasChests.dayFor(stack, "12-23", true).equals("12-23"), chest + " on another day");
+            check(helper, ChristmasChests.dayFor(stack, "10-31", true).equals("10-31"), chest + ", a resource pack's own day");
+            String path = "assets/minecraft/items/" + BuiltInRegistries.ITEM.getKey(chest).getPath() + ".json";
+            JsonObject model = AssetAudit.asset(path);
+            check(helper, model != null, path + " is there");
+            model = model.getAsJsonObject("model");
+            check(helper, model.get("property").getAsString().equals("minecraft:local_time") && model.get("pattern").getAsString().equals("MM-dd"),
+                    path + " asks the day: " + model.get("property") + " " + model.get("pattern"));
+            List<String> days = new ArrayList<>();
+            for (JsonElement each : model.getAsJsonArray("cases")) {
+                JsonElement when = each.getAsJsonObject().get("when");
+                (when.isJsonArray() ? when.getAsJsonArray().asList() : List.of(when)).forEach(day -> days.add(day.getAsString()));
+            }
+            check(helper, days.equals(ChristmasChests.DAYS), path + "'s presents on " + days);
+        }
+        check(helper, ChristmasChests.dayFor(new ItemStack(Items.BARREL), "12-25", true).equals("12-25"), "another item is told the day");
+        List<String> others = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals("minecraft"))
+                .filter(id -> String.valueOf(AssetAudit.asset("assets/minecraft/items/" + id.getPath() + ".json")).contains("minecraft:local_time"))
+                .map(Identifier::getPath).sorted().toList();
+        check(helper, others.equals(List.of("chest", "trapped_chest")), "vanilla's items with a look for a day: " + others);
         helper.succeed();
     }
 }

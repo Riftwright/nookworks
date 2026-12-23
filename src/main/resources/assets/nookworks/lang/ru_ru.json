@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "С набором шейдеров (Iris) отражение в напольном зеркале освещается так же, как комната вокруг. Тени, небо и вода шейдеров в зеркале не видны в любом случае.",
   "nookworks.configuration.hubStone.flow": "Узловой камень: бегущий свет",
   "nookworks.configuration.hubStone.flow.tooltip": "По узловым камням под сигналом бежит свет. Выключено — горят ровно. Смена перезагружает ресурсы.",
+  "nookworks.configuration.christmasChests": "Сундуки: подарки на Рождество",
+  "nookworks.configuration.christmasChests.tooltip": "С 24 по 26 декабря сундуки и сундуки-ловушки выглядят как подарки, как в обычной игре. Выключено — вид остаётся прежним.",
   "item.nookworks.stone_hammer": "Каменный молот",
   "item.nookworks.copper_hammer": "Медный молот",
   "item.nookworks.iron_hammer": "Железный молот",

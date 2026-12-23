@@ -332,7 +332,8 @@ public final class SettingsGroups {
                 client(NookworksClientConfig.MACHINE_STOP_CUE),
                 head(H + "looks", "nookworks:standing_mirror"),
                 client(NookworksClientConfig.MIRROR_PACK_LIGHT),
-                client(NookworksClientConfig.HUB_STONE_FLOW))));
+                client(NookworksClientConfig.HUB_STONE_FLOW),
+                client(NookworksClientConfig.CHRISTMAS_CHESTS))));
         groups.add(new Group("world", "minecraft:filled_map", List.of(
                 world(NookworksConfig.TRADER_VILLAGE_MAP_CHANCE, "minecraft:filled_map", Unit.CHANCE),
                 head("item.nookworks.end_seed", "nookworks:end_seed"),

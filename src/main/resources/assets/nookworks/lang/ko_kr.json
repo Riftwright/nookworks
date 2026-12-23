@@ -86,6 +86,8 @@
   "nookworks.configuration.mirror.packLight.tooltip": "셰이더 팩(Iris)을 쓸 때, 전신 거울에 비친 모습이 주변 방과 같은 밝기와 색감이 됩니다. 어느 쪽이든 셰이더 팩의 그림자, 하늘, 물은 거울에 비치지 않습니다.",
   "nookworks.configuration.hubStone.flow": "허브석: 흐르는 빛",
   "nookworks.configuration.hubStone.flow.tooltip": "신호가 흐르는 허브석 줄에, 신호원에서 바깥쪽으로 빛이 흐릅니다. 끄면 움직임 없이 빛납니다. 바꾸면 리소스를 다시 불러옵니다.",
+  "nookworks.configuration.christmasChests": "상자: 크리스마스 선물 모양",
+  "nookworks.configuration.christmasChests.tooltip": "12월 24일부터 26일까지 상자와 덫 상자가 바닐라처럼 선물 모양이 됩니다. 끄면 평소 모습 그대로입니다.",
   "item.nookworks.stone_hammer": "돌 망치",
   "item.nookworks.copper_hammer": "구리 망치",
   "item.nookworks.iron_hammer": "철 망치",
