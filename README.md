@@ -18,7 +18,7 @@ Nookworks is meant as one mod among many in a pack, and stays out of the others'
   and a Nookworks Motor turns Create's Shafts - nothing in between either way, stress and speed in Create's own terms,
   Engineer's Goggles and Ponder included. Like machines do each other's work.
 - **Farmer's Delight** (optional): one kitchen - each mod's pots cook on the other's heat and make the other's dishes.
-- **JEI** and **Jade** (optional) show Nookworks' recipes and machines.
+- **JEI** or **REI**, and **Jade** (optional) show Nookworks' recipes and machines.
 
 What differs from the edition for the newest Minecraft (woods and blocks 1.21.1 does not have, and the like) is small
 and listed at the top of the changelog.
