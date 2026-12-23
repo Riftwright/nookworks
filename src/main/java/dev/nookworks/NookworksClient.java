@@ -86,9 +86,11 @@ public class NookworksClient {
         modEventBus.addListener((RegisterSpecialModelRendererEvent event) -> event.register(
                 dev.nookworks.client.render.TrayItemRenderer.TYPE, dev.nookworks.client.render.TrayItemRenderer.Unbaked.MAP_CODEC));
         container.registerConfig(ModConfig.Type.CLIENT, NookworksClientConfig.SPEC);
-        // the loot tables a server sent are its own: the next one, or a world of one's own, sends its
-        NeoForge.EVENT_BUS.addListener(
-                (ClientPlayerNetworkEvent.LoggingOut event) -> LootSummaries.forget());
+        // the loot tables and the pot recipes a server sent are its own: the next one, or a world of one's own, sends its
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            LootSummaries.forget();
+            dev.nookworks.cooking.PotRecipe.received(java.util.List.of());
+        });
         // Dark Matter's disc coming or going: the sections it reaches, and their neighbours' smooth light, are drawn again.
         DarkMatter.redraw = (level, centre) -> {
             if (level instanceof ClientLevel client) {

@@ -15,6 +15,7 @@ frame colours exact. Original work, deterministic.
 Run from the repo root:  python tools/textures/gen_machine_faces.py
 """
 import math
+import shutil
 from pathlib import Path
 
 from PIL import Image
@@ -961,6 +962,20 @@ def sight_glass_glass():
     return img
 
 
+def sight_glass_oil():
+    """
+    The vegetable oil behind that glass: its still surface (gen_oil.py) deeper in colour and hardly clear. As it lies in a
+    pool, pale and more than two fifths clear, the pane over it left no colour in it, looked at from the side (2026-12-22).
+    """
+    oil = Image.open(BLOCK / "vegetable_oil_still.png").convert("RGBA")
+    out = Image.new("RGBA", oil.size)
+    out.putdata([(round(r * OIL_DEEPER[0]), round(g * OIL_DEEPER[1]), round(b * OIL_DEEPER[2]), OIL_DEEPER[3])
+                 for r, g, b, _ in oil.get_flattened_data()])
+    return out
+
+
+OIL_DEEPER = (0.97, 0.86, 0.15, 220)  # amber: a plain deeper yellow was the brass frame's own colour
+
 # Cast brass in nine shades (the user, 2026-11-10: the four flat ones read のっぺり): the four brass colours above
 # with a shade between each and a pale glint on top. The shadows go towards a warm brown, the lights towards a pale
 # straw, as vanilla's gold block and bell run; the deepest is a recess, still brass-brown, never black.
@@ -1511,6 +1526,8 @@ def main():
     for name, (surface, body) in LINE_GAUGES.items():
         line_gauge(surface, body, EMPTY_GLASS).save(BLOCK / f"copper_tank_gauge_{name}.png")
     sight_glass_glass().save(BLOCK / "sight_glass_glass.png")
+    sight_glass_oil().save(BLOCK / "sight_glass_oil.png")
+    shutil.copyfile(BLOCK / "vegetable_oil_still.png.mcmeta", BLOCK / "sight_glass_oil.png.mcmeta")
     brass_fitting().save(BLOCK / "brass_fitting.png")  # exact: turned brass is smooth
     save(valve_handle(), "valve_handle", 214)
     mercury_gauge().save(BLOCK / "mercury_tank_gauge.png")  # exact: a gauge is read, not textured

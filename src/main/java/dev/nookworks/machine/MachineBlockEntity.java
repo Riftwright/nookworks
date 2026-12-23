@@ -57,6 +57,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
      * and dropped with the rest if the machine is broken first. Saved meanwhile under {@code leftovers}.
      */
     private final List<ItemStack> leftovers = new ArrayList<>();
+    /** Read from a save, so that what it made and still holds waits for a pipe at loading ({@link ForeignOutlets#loaded}). */
+    private boolean readIn;
     protected final SimpleEnergyHandler energy;
     protected RedstoneMode redstone = RedstoneMode.DEFAULT;
     /** What the last tick found; not saved, since the next tick finds it again. */
@@ -115,6 +117,9 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     public void onLoad() {
         super.onLoad();
         MachineAlerts.track(this);
+        if (this.readIn) {
+            ForeignOutlets.loaded(this);
+        }
         PipePorts.showOnLoad(this);
     }
 
@@ -223,6 +228,18 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     /** Why what is made waits in it: held by redstone ({@link #holdsOutput}), or no room where it goes. */
     protected MachineStatus outputWaits() {
         return this.holdsOutput() ? MachineStatus.REDSTONE : MachineStatus.OUTPUT_BLOCKED;
+    }
+
+    /**
+     * Whether the machine works on over what waits in {@code slot}: it waits for another mod's outlet
+     * ({@link ForeignOutlets}), and {@code next}, the most the job in hand makes, goes onto it. The Crusher and the
+     * Compressor make nothing more while anything waits in their one slot: a pipe that looks in every second or two had
+     * them stand still between, and one set to take ten at a time waited for ever on the first.
+     */
+    protected boolean pilesForOutlet(int slot, ItemStack next) {
+        ItemStack held = this.items.get(slot);
+        return !next.isEmpty() && ItemStack.isSameItemSameComponents(held, next) && held.getCount() + next.getCount() <= held.getMaxStackSize()
+                && !this.holdsOutput() && this.level instanceof ServerLevel server && ForeignOutlets.takes(server, this.worldPosition, held);
     }
 
     // ---- what the machine's screen shows (see MachineInfo) ----
@@ -452,6 +469,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         if (!this.leftovers.isEmpty()) {
             output.store("leftovers", ItemStack.CODEC.listOf(), List.copyOf(this.leftovers));
         }
+        ForeignOutlets.save(this, output);
         this.energy.serialize(output.child("Energy"));
         this.redstone.save(output);
     }
@@ -459,6 +477,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        this.readIn = true;
+        ForeignOutlets.load(this, input);
         this.owner = input.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         this.items.clear(); // what is read fills only the slots saved: a slot emptied by /data stayed as it was
         ContainerHelper.loadAllItems(input, this.items);
@@ -490,8 +510,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         }
         this.leftoversTried = true;
         for (int i = 0; i < this.leftovers.size(); i++) {
-            ItemStack rest = MachineIO.deliverBelow(level, pos, this.leftovers.get(i));
-            if (!rest.isEmpty() && MachineIO.dropOut(level, pos, rest.copy())) {
+            ItemStack rest = MachineIO.putOutLeftover(level, pos, this.leftovers.get(i));
+            if (!rest.isEmpty() && MachineIO.dropOut(level, pos, rest.copy(), true)) {
                 rest = ItemStack.EMPTY;
             }
             this.leftovers.set(i, rest);

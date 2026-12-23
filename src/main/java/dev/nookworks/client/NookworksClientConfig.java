@@ -29,8 +29,8 @@ public final class NookworksClientConfig {
                     "The button between the order's and Sort switches it; choosing another order puts it back.")
             .translation(key("chestSortReversed")).define("chestSortReversed", false);
     public static final ModConfigSpec.BooleanValue ENGLISH_SEARCH = BUILDER
-            .comment("With JEI installed and the game in a language other than English, JEI's search finds items by their English names",
-                    "too (\"sword\" finds every sword), and its item list shows the English name under \"Search Aliases\".")
+            .comment("With JEI or REI installed and the game in a language other than English, its search finds items by their English names",
+                    "too (\"sword\" finds every sword); JEI's item list shows the English name under \"Search Aliases\" as well.")
             .translation(key("jeiEnglishNames")).define("jeiEnglishNames", true);
 
     public static final ModConfigSpec.DoubleValue SQUINT_ZOOM = BUILDER

@@ -2,37 +2,61 @@ package dev.nookworks.gametest;
 
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Lifecycle;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
+import dev.nookworks.experience.ExperienceFluids;
 import dev.nookworks.feature.Earthmover;
 import dev.nookworks.feature.Features;
+import dev.nookworks.feature.LeftOut;
 import dev.nookworks.feature.PartGraph;
 import dev.nookworks.feature.PickOneFunction;
 import dev.nookworks.feature.Squinting;
 import dev.nookworks.feature.VillageMap;
+import dev.nookworks.mercury.MercuryFluids;
 import dev.nookworks.oil.LeftoverRecipe;
+import dev.nookworks.oil.OilFluids;
 import dev.nookworks.pearl.LodestoneNames;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModConditions;
 import dev.nookworks.registry.ModStats;
+import net.minecraft.SharedConstants;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.ServerAdvancementManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.RecipeBookSettings;
+import net.minecraft.stats.ServerRecipeBook;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -60,6 +84,8 @@ final class VanillaWorldTests {
         NookworksGameTests.test("what_nothing_makes_keeps_no_tab_and_no_part", VanillaWorldTests::neverMade);
         NookworksGameTests.test("with_every_part_off_the_commands_are_there_for_what_is_left", VanillaWorldTests::commands);
         NookworksGameTests.test("every_advancement_under_our_tab_goes_with_it", VanillaWorldTests::advancementsGoWithTheTab);
+        NookworksGameTests.test("what_was_earned_and_learned_waits_for_its_part", VanillaWorldTests::earnedWaits);
+        NookworksGameTests.test("the_liquids_go_with_their_buckets_and_bottles", VanillaWorldTests::liquids);
     }
 
     /**
@@ -353,5 +379,64 @@ final class VanillaWorldTests {
         BlockPos at = helper.absolutePos(pos);
         Vec3 hit = Vec3.atCenterOf(at).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
         player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, at, false));
+    }
+
+    /**
+     * A world opened with a part off and then on again (played, 2026-12-22: 33 advancements and 350 recipes were gone for
+     * good): what the player earned and learned of the part is read back from the file; what the mod has no more is dropped.
+     */
+    private static void earnedWaits(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        Identifier earned = Nookworks.id("lode_pearl");
+        Identifier gone = Nookworks.id("no_such_advancement");
+        for (String broken : List.of("[]", "{}", "1", "null")) { // a pack's condition with no name for its type: the world would not open
+            check(helper, LeftOut.ours(JsonParser.parseString("[{\"type\": " + broken + "}, {\"type\": \"nookworks:feature_enabled\"}]"))
+                    && !LeftOut.ours(JsonParser.parseString("[{\"type\": " + broken + "}]")), "ours is found beside a type of " + broken);
+        }
+        ServerAdvancementManager none = new ServerAdvancementManager(HolderLookup.Provider.create(
+                Stream.of(new MappedRegistry<Advancement>(Registries.ADVANCEMENT, Lifecycle.stable()))));
+        check(helper, server.getAdvancements().get(earned) != null && none.get(earned) == null, "the advancement is there with its part on, not with it off");
+        try {
+            Path file = Files.createTempFile("nookworks-earned", ".json");
+            try {
+                Files.writeString(file, "{\"" + earned + "\": {\"criteria\": {\"home\": \"2026-12-01 12:00:00 +0900\"}, \"done\": true}, \"" + gone
+                        + "\": {\"criteria\": {\"home\": \"2026-12-01 12:00:00 +0900\"}, \"done\": true}, \"DataVersion\": "
+                        + SharedConstants.getCurrentVersion().dataVersion().version() + "}");
+                new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(), none, file, player).save(); // opened with it off, and saved
+                String kept = Files.readString(file);
+                check(helper, kept.contains(earned.toString()) && !kept.contains(gone.toString()), "kept in the file, what is no more dropped: " + kept);
+                PlayerAdvancements back = new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(), server.getAdvancements(), file, player);
+                check(helper, back.getOrStartProgress(server.getAdvancements().get(earned)).isDone(), "and earned with the part on again");
+            } finally {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        ResourceKey<Recipe<?>> learned = ResourceKey.create(Registries.RECIPE, Nookworks.id("wrench"));
+        ResourceKey<Recipe<?>> noMore = ResourceKey.create(Registries.RECIPE, Nookworks.id("no_such_recipe"));
+        check(helper, server.getRecipeManager().byKey(learned).isPresent(), "the Wrench has a recipe");
+        ServerRecipeBook book = new ServerRecipeBook((id, out) -> {});
+        book.loadUntrusted(new ServerRecipeBook.Packed(new RecipeBookSettings(), List.of(learned, noMore), List.of(learned)), id -> false);
+        check(helper, !book.contains(learned), "with its part off the recipe is not known");
+        check(helper, book.pack().known().equals(List.of(learned)) && book.pack().highlight().equals(List.of(learned)), "and is saved: " + book.pack());
+        ServerRecipeBook respawned = new ServerRecipeBook((id, out) -> {});
+        respawned.copyOverData(book);
+        check(helper, !respawned.contains(learned) && respawned.pack().known().equals(List.of(learned)), "after a death too: " + respawned.pack());
+        ServerRecipeBook after = new ServerRecipeBook((id, out) -> {});
+        after.loadUntrusted(respawned.pack(), id -> server.getRecipeManager().byKey(id).isPresent());
+        check(helper, after.contains(learned) && after.pack().known().size() == 1, "and known with the part on again");
+        helper.succeed();
+    }
+
+    /** JEI lists every liquid by itself: ours are out of its list while neither their bucket nor their bottle can be had, and in it otherwise. */
+    private static void liquids(GameTestHelper helper) {
+        check(helper, Features.disabledFluids().isEmpty(), "with the parts on every liquid is listed: " + Features.disabledFluids());
+        allOff(() -> check(helper, java.util.Set.copyOf(Features.disabledFluids()).equals(java.util.Set.of(MercuryFluids.SOURCE.get(), ExperienceFluids.SOURCE.get(),
+                OilFluids.SOURCE.get(), OilFluids.BIODIESEL.get(), OilFluids.METHANOL.get(), OilFluids.WOOD_VINEGAR.get())),
+                "with every part off none of ours is, and vanilla's are: " + Features.disabledFluids()));
+        helper.succeed();
     }
 }

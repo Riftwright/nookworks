@@ -261,6 +261,15 @@ public final class ModBlocks {
             PlacedBottlesBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3F).sound(SoundType.GLASS)
                     .noOcclusion().pushReaction(PushReaction.POPPED)
                     .lightLevel(state -> state.getValue(PlacedBottlesBlock.LIT) ? dev.nookworks.decor.BottleLook.LIGHT : 0));
+    /**
+     * Small things of different kinds on one block: candles, glasses, bottles, dishes in bowls (dev.nookworks.decor.SmallThings).
+     * No item: a thing set beside another makes it, and taking them up again unmakes it. What is on it is known by its block
+     * entity alone, its shape too.
+     */
+    public static final DeferredBlock<dev.nookworks.decor.SmallThingsBlock> SMALL_THINGS = BLOCKS.registerBlock("small_things",
+            dev.nookworks.decor.SmallThingsBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(SoundType.GLASS)
+                    .noOcclusion().dynamicShape().randomTicks().noLootTable().pushReaction(PushReaction.POPPED)
+                    .lightLevel(dev.nookworks.decor.SmallThingsBlock::light));
     /** A cauldron of vegetable oil, filled by bucket or pipe: Velarium is quenched in it (dev.nookworks.quench). */
     public static final DeferredBlock<dev.nookworks.quench.OilCauldronBlock> VEGETABLE_OIL_CAULDRON = BLOCKS.registerBlock(
             "vegetable_oil_cauldron", dev.nookworks.quench.OilCauldronBlock::new,

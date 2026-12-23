@@ -34,6 +34,17 @@ repositories {
         // net.mezzdev.config: the settings library JEI for 26.3 depends on (and carries inside its jar)
         content { includeGroup "mezz.jei"; includeGroup "net.mezzdev.config" }
     }
+    // REI (optional integration; see dev.nookworks.compat.rei), and the two libraries it needs
+    maven {
+        name = "Shedaniel"
+        url = "https://maven.shedaniel.me/"
+        content { includeGroup "me.shedaniel"; includeGroup "me.shedaniel.cloth" }
+    }
+    maven {
+        name = "Architectury"
+        url = "https://maven.architectury.dev/"
+        content { includeGroup "dev.architectury" }
+    }
     // Jade (optional integration; see dev.nookworks.compat.jade). Jade publishes no separate API artifact.
     maven {
         name = "Modrinth"
@@ -95,6 +106,7 @@ neoForge {
             // Sodium and Iris still name their logo the old way; a development game stops on a warning screen saying
             // so before the title screen (a player's game does not). Nothing is wrong: skip it.
             systemProperty 'neoforge.warnings.logofile.hide', 'true'
+            systemProperty 'neoforge.warnings.onlyin.hide', 'true' // REI's, for the same reason (-Prei)
             // -PagentServer joins the local test server (runAgentServer) instead of opening the test world; with
             // -PagentServerPort=N, another copy's (a second player in a two-player check, from a second review copy).
             if (project.hasProperty('agentServer')) {
@@ -189,6 +201,16 @@ neoForge {
             if (project.hasProperty('menuFuzzRounds')) {
                 systemProperty 'nookworks.menuFuzzRounds', project.property('menuFuzzRounds').toString()
             }
+            // -Pfuzz=1-40 runs random scenes of our blocks, seeds 1 to 40 of each kind (-PonlyTests=fuzz_storage for one kind),
+            // counting everything after each step; what it finds is in build/fuzz (docs/fuzz.md)
+            if (project.hasProperty('fuzz')) {
+                systemProperty 'nookworks.fuzz', project.property('fuzz').toString()
+                systemProperty 'nookworks.fuzzDir', project.file('build/fuzz').absolutePath
+                systemProperty 'nookworks.fuzzSteps', project.findProperty('fuzzSteps') ?: '250'
+                if (project.hasProperty('fuzzShrink')) {
+                    systemProperty 'nookworks.fuzzShrink', project.property('fuzzShrink').toString()
+                }
+            }
             // -PperfJfr (with -PonlyTests=perf_): a flight recording of the run, sampled every millisecond, into build/perf.jfr
             if (project.hasProperty('perfJfr')) {
                 jvmArguments.add '-XX:StartFlightRecording:settings=profile,jdk.ExecutionSample#period=1ms,dumponexit=true,filename=' + project.file('build/perf.jfr').absolutePath
@@ -244,7 +266,14 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // -Prei: REI in its place, as in the game of a player who has that one (a run has one or the other)
+    if (!project.hasProperty('rei')) {
+        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    } else {
+        localRuntime "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+        localRuntime "dev.architectury:architectury-neoforge:${architectury_version}" // the one REI names stops NeoForge's 26.3 at load
+    }
+    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
     compileOnly "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
 
@@ -277,6 +306,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_version            : mod_version,
             mod_authors            : mod_authors,
             jei_version_floor      : jei_version_floor,
+            rei_version_floor      : rei_version_floor,
             jade_version_floor     : jade_version_floor,
     ]
     inputs.properties replaceProperties

@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 
 /**
  * Stepping through an If Mirror. From home, into the If: in front of the If's mirror - set down on the first trip, near
@@ -128,6 +130,15 @@ public final class IfTravel {
             return respawn(player); // walled in at home: out of the If all the same
         }
         return arrival;
+    }
+
+    /**
+     * Whether another mod keeps {@code player} from going home out of the If now (Nook of the Dead, until its town is saved):
+     * asked as the trip itself asks, and nobody goes. One that refuses says so to the player itself.
+     */
+    static boolean homeShut(ServerPlayer player) {
+        GlobalPos home = IfWorld.get(player.level().getServer()).homeMirror();
+        return IfGates.passing(() -> !CommonHooks.onTravelToDimension(player, home == null ? Level.OVERWORLD : home.dimension()));
     }
 
     /** The player's respawn point - or the world's spawn when that is in the If (a bed there): home is out of it. */

@@ -94,6 +94,9 @@ public final class TagPickerView {
     private final List<SteelButton> registers = new ArrayList<>();
     private @Nullable SteelButton back;
     private int scroll;
+    /** The tags last listed, and what their lines say (worked out once for a sample, not each frame). */
+    private List<TagKey<Item>> named = List.of();
+    private List<Component> names = List.of();
     private boolean draggingBar;
     /** The scrollbar is held this far below its thumb's top. */
     private int barGrab;
@@ -376,6 +379,10 @@ public final class TagPickerView {
             return;
         }
         List<TagKey<Item>> choices = this.picker.choices();
+        if (!choices.equals(this.named)) {
+            this.named = List.copyOf(choices);
+            this.names = SorterTags.names(this.named);
+        }
         int lines = 1 + choices.size();
         int hovered = this.rowAt(mouseX, mouseY);
         int textRight = x + LIST_W - BAR_W - 3;
@@ -399,7 +406,7 @@ public final class TagPickerView {
             int countX = textRight - font.width(count);
             g.text(font, count, countX, ry + 2, MachineStyle.DIM, false);
             // the mod's line short ("Mod: Minecraft"), for the room beside its count; its tooltip says what it catches
-            Component name = tag == null ? Component.translatable("gui.nookworks.sorter.mod", SorterTags.modName(mod)) : SorterTags.name(tag);
+            Component name = tag == null ? Component.translatable("gui.nookworks.sorter.mod", SorterTags.modName(mod)) : this.names.get(index - 1);
             MachineStyle.fitText(g, font, name, x + 12, ry + 2, countX - x - 16, taken ? MachineStyle.DIM : MachineStyle.TEXT, false);
         }
         if (choices.isEmpty()) {

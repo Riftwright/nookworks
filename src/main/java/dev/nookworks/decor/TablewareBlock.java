@@ -160,6 +160,11 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
         return place >= 0 && place < DRINK.size() && state.hasProperty(DRINK.get(place)) ? state.getValue(DRINK.get(place)) : Drink.EMPTY;
     }
 
+    /** What a vessel holding {@code liquid} (null for nothing) has in its state. */
+    static Drink drinkOf(@Nullable Fluid liquid) {
+        return liquid == null ? Drink.EMPTY : liquid.isSame(Fluids.WATER) ? Drink.WATER : Drink.LIQUID;
+    }
+
     /** Whether {@code state} is mugs (else wine glasses). */
     public static boolean mugs(BlockState state) {
         return state.is(ModBlocks.MUG.get());
@@ -211,9 +216,17 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
         return VaseHolder.pick(hit, pos, spots(state), rim(state), vessels);
     }
 
-    /** Which vessel of the tableware at {@code pos} a click at {@code hit} is on; -1 when there is none there. For add-ons. */
+    /**
+     * Which vessel at {@code pos} a click at {@code hit} is on, of tableware or of a mixed set ({@link SmallThingsBlock}); -1
+     * when there is none there, or the click is on something else of the set. For add-ons: with {@link #liquid}, {@link #fill}
+     * and {@link #empty}, which take the place it gives, this works a vessel wherever it stands.
+     */
     public static int placeAt(Level level, BlockPos pos, BlockHitResult hit) {
         BlockState state = level.getBlockState(pos);
+        if (level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set) {
+            int place = set.placeAt(hit);
+            return SmallThings.VESSEL.is(set.thing(place)) ? place : -1;
+        }
         return state.getBlock() instanceof TablewareBlock && level.getBlockEntity(pos) instanceof TablewareBlockEntity vessels
                 ? placeAt(hit, pos, state, null, vessels) : -1;
     }
@@ -224,6 +237,9 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
      */
     public static @Nullable Fluid liquid(LevelReader level, BlockPos pos, int place) {
         BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof SmallThingsBlock) {
+            return level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set ? set.liquid(place) : null;
+        }
         if (!(state.getBlock() instanceof TablewareBlock) || place < 0 || place >= state.getValue(COUNT)) {
             return null;
         }
@@ -241,6 +257,13 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
      */
     public static boolean fill(Level level, BlockPos pos, int place, Fluid liquid) {
         BlockState state = level.getBlockState(pos);
+        if (level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set) {
+            if (level.isClientSide() || !bare(level, pos, place) || !TablewareDrinks.servable(liquid)) {
+                return false;
+            }
+            set.setLiquid(place, TablewareDrinks.source(liquid));
+            return true;
+        }
         if (level.isClientSide() || !(state.getBlock() instanceof TablewareBlock) || place < 0 || place >= state.getValue(COUNT)
                 || drink(state, place) != Drink.EMPTY || !TablewareDrinks.servable(liquid)
                 || !(level.getBlockEntity(pos) instanceof TablewareBlockEntity vessels)) {
@@ -253,11 +276,24 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
     /** Empties the vessel at {@code place} of the tableware at {@code pos} on the server, giving what it held (null for nothing). */
     public static @Nullable Fluid empty(Level level, BlockPos pos, int place) {
         Fluid was = liquid(level, pos, place);
+        if (was != null && !level.isClientSide() && level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set) {
+            set.setLiquid(place, null);
+            return was;
+        }
         if (was == null || level.isClientSide() || !(level.getBlockEntity(pos) instanceof TablewareBlockEntity vessels)) {
             return null;
         }
         set(level, pos, level.getBlockState(pos), vessels, java.util.List.of(place), null);
         return was;
+    }
+
+    /** Whether a vessel stands at {@code place} of {@code pos}, of tableware or of a mixed set, with nothing in it. */
+    private static boolean bare(Level level, BlockPos pos, int place) {
+        BlockState state = level.getBlockState(pos);
+        if (level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set) {
+            return SmallThings.VESSEL.is(set.thing(place)) && set.liquid(place) == null;
+        }
+        return state.getBlock() instanceof TablewareBlock && place >= 0 && place < state.getValue(COUNT) && drink(state, place) == Drink.EMPTY;
     }
 
     /**
@@ -266,7 +302,7 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
      */
     private static void set(Level level, BlockPos pos, BlockState state, TablewareBlockEntity vessels, java.util.List<Integer> places,
             @Nullable Fluid liquid) {
-        Drink becomes = liquid == null ? Drink.EMPTY : liquid.isSame(Fluids.WATER) ? Drink.WATER : Drink.LIQUID;
+        Drink becomes = drinkOf(liquid);
         long time = level.getGameTime();
         BlockState now = state;
         for (int i : places) {
@@ -329,27 +365,31 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
         return result == null ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
     }
 
-    /** Water poured or taken up ({@link #pour}), else a flower tended ({@link VaseHolder#tend}); null for neither. */
+    /**
+     * Water poured or taken up ({@link #pour}), else a flower tended ({@link VaseHolder#tend}); null for neither. A bottle
+     * used sneaking pours nothing: it is set down beside the vessels ({@link SmallThings}), as a bottle is anywhere else
+     * (the user, 2026-12-22, on the proposal: sneaking sets it down, not sneaking pours) - unless the world sets none down.
+     */
     static @Nullable InteractionResult tend(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
             ItemStack held, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof TablewareBlockEntity vessels)) {
             return null;
         }
         int place = placeAt(hit, pos, state, player, vessels);
-        InteractionResult poured = pour(state, level, pos, player, hand, held, place, vessels);
+        InteractionResult poured = player.isSecondaryUseActive() && SmallThings.BOTTLE.is(held) && SmallThings.BOTTLE.allowed() ? null
+                : place < state.getValue(COUNT) ? pour(level, pos, player, hand, held, place) : null;
         return poured != null ? poured : VaseHolder.tend(level, pos, player, hand, held, place, vessels);
     }
 
     /**
      * A bottle of water or of a liquid that may be served ({@link TablewareDrinks#servable}) poured into the vessel at
-     * {@code place}, if it holds nothing (the bottle left empty); a glass bottle filled from the vessel's water or liquid
+     * {@code place} (of tableware, or of a mixed set), if it holds nothing (the bottle left empty); a glass bottle filled from the vessel's water or liquid
      * (a liquid with no bottle stays). In creative the hand keeps what it held, as filling a bottle at a cauldron does. A
      * full vessel with a bottle is the end of the click, not a drink begun. A full bucket pours into no vessel, and is the
      * end of the click too: let on, it poured its water out on the floor and washed the glasses off (r26). Not in
      * adventure mode. Null when {@code held} is none of these.
      */
-    static @Nullable InteractionResult pour(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
-            ItemStack held, int place, TablewareBlockEntity vessels) {
+    static @Nullable InteractionResult pour(Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack held, int place) {
         boolean bottle = held.is(net.minecraft.world.item.Items.GLASS_BOTTLE);
         Fluid bottled = bottle ? null : dev.nookworks.fluid.Bottles.fluidOf(held);
         if (!bottle && bottled == null && held.getItem() instanceof net.minecraft.world.item.BucketItem bucket
@@ -359,19 +399,14 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
         if (!TablewareDrinks.servable(bottled)) {
             bottled = null;
         }
-        if (!bottle && bottled == null || place >= state.getValue(COUNT)) {
+        if (!bottle && bottled == null) {
             return null;
         }
         if (!player.mayBuild()) {
             return InteractionResult.PASS;
         }
-        java.util.List<Integer> filling = new java.util.ArrayList<>();
         Fluid taken = bottle ? liquid(level, pos, place) : null;
-        if (bottled != null ? drink(state, place) == Drink.EMPTY
-                : taken != null && !TablewareDrinks.bottle(taken).isEmpty()) {
-            filling.add(place);
-        }
-        if (filling.isEmpty()) {
+        if (bottled != null ? !bare(level, pos, place) : taken == null || TablewareDrinks.bottle(taken).isEmpty()) {
             // nothing to pour into: still the end of the click - a FAIL lets the game go on to the item itself, and a
             // bottle was drunk (r26)
             return bottle ? null : InteractionResult.CONSUME;
@@ -383,7 +418,11 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
             return InteractionResult.SUCCESS; // the press that poured, not one to take it up again
         }
         HeldClick.mark(player);
-        set(level, pos, state, vessels, filling, bottled == null ? null : TablewareDrinks.source(bottled));
+        if (bottled != null) {
+            fill(level, pos, place, bottled);
+        } else {
+            empty(level, pos, place);
+        }
         ItemStack left = bottle ? TablewareDrinks.bottle(taken) : new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
         player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, left));
         level.playSound(null, pos, bottle ? net.minecraft.sounds.SoundEvents.BOTTLE_FILL : net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY,
@@ -514,17 +553,18 @@ public class TablewareBlock extends HorizontalDirectionalBlock implements Entity
 
     @EventBusSubscriber(modid = Nookworks.MODID)
     static final class Sneaking {
-        /** Sneaking, the game does not ask the block about a held item: a flower or the Fine Shears are seen to here. */
+        /** Sneaking, the game does not ask the block about a held item: a flower or the Fine Shears are seen to here, in a mixed set too. */
         @SubscribeEvent(priority = EventPriority.LOW)
         static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
             Player player = event.getEntity();
             BlockState state = event.getLevel().getBlockState(event.getPos());
             if (!player.isSecondaryUseActive() || player.isSpectator() || event.getUseItem() == TriState.FALSE
-                    || !(state.getBlock() instanceof TablewareBlock)) {
+                    || !(state.getBlock() instanceof TablewareBlock || state.getBlock() instanceof SmallThingsBlock)) {
                 return;
             }
-            InteractionResult tended = tend(state, event.getLevel(), event.getPos(), player, event.getHand(), event.getItemStack(),
-                    event.getHitVec());
+            InteractionResult tended = state.getBlock() instanceof SmallThingsBlock
+                    ? SmallThingsBlock.tend(event.getLevel(), event.getPos(), player, event.getHand(), event.getItemStack(), event.getHitVec())
+                    : tend(state, event.getLevel(), event.getPos(), player, event.getHand(), event.getItemStack(), event.getHitVec());
             if (tended != null) {
                 event.setCanceled(true);
                 event.setCancellationResult(tended);

@@ -56,7 +56,7 @@ public final class NookworksStartupConfig {
                 .translation("nookworks.configuration.worldMenu").gameRestart().define("worldMenu", true);
         builder.comment("Parts of the mod a modpack can switch off, in every world (a world can leave out more when it is made:",
                 "worldMenu above). Off, a part's items are made by no recipe, sit in no creative tab, are hidden in JEI and come",
-                "out of no sifting or trade, and its advancements are gone; what a world already holds stays and works. The",
+                "out of no sifting or trade, and its advancements are gone; what a world already holds stays. The",
                 "kitchen off takes the flour bakery with it (vanilla's bread, cake, cookies and pie stay).")
                 .translation("nookworks.configuration.features").push("features");
         Map<String, String> english = english();

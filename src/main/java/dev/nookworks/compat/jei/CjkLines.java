@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * Japanese and Chinese text broken into lines before JEI sees it. JEI 31.10 (26.3) breaks a page's text at spaces and
+ * Japanese and Chinese text broken into lines before JEI, or another viewer, sees it. JEI 31.10 (26.3) breaks a page's text at spaces and
  * hyphenates any word too long for a line - and Japanese and Chinese have no spaces, so a whole paragraph was one word
  * and every line ended in a "-", read in Japanese as the long-vowel mark (r15: "ビートルー｜ート"). Broken here into
  * lines that fit, JEI leaves each as it is.
@@ -13,7 +13,7 @@ import java.util.function.ToIntFunction;
  * A line may break between any two characters, except: not before closing punctuation or a small kana (、。」ー っ...),
  * not after an opening bracket, not inside a run of Latin letters and digits, and not between a number and its unit
  * ("250 mB", "40 FE/t", written with a space as DECISIONS has it) or the counter after it ("2個", "100年"). A space at a
- * line's end is dropped.
+ * line's end is dropped. (It needs no JEI, and stays in this package: Nook Technology and others call it here.)
  */
 public final class CjkLines {
     private CjkLines() {}
@@ -37,6 +37,50 @@ public final class CjkLines {
             out.addAll(lines(paragraph, width, measure));
         }
         return String.join("\n", out);
+    }
+
+    /**
+     * Where a name too long for one line of {@code width} goes on in a second: after the last word that fits the first, a
+     * word beginning where kanji, katakana or Latin letters follow another kind of character (インベントリの｜操作,
+     * 生の肉や魚で｜食中毒). With no such place, or were a single character left over (ドッカデーモン｜ドア), after the last
+     * character that leaves two. 0 where the name does not go on two lines.
+     */
+    public static int nameBreak(String name, int width, ToIntFunction<String> measure) {
+        int fits = 0;
+        for (int i = 1; i <= name.length() && measure.applyAsInt(name.substring(0, i).stripTrailing()) <= width; i++) {
+            fits = i;
+        }
+        for (boolean words = true; ; words = false) {
+            for (int i = Math.min(fits, name.length() - 2); i > 1; i--) {
+                char before = name.charAt(i - 1);
+                char after = name.charAt(i);
+                if (NO_START.indexOf(after) >= 0 || NO_END.indexOf(before) >= 0 || latin(before) && latin(after)
+                        || Character.isLowSurrogate(after)) {
+                    continue;
+                }
+                if (words && !(before == ' ' || kind(after) != Kind.KANA && kind(after) != kind(before))) {
+                    continue;
+                }
+                if (measure.applyAsInt(name.substring(i).strip()) > width) {
+                    break; // the rest is too long already, and only grows
+                }
+                return i;
+            }
+            if (!words) {
+                return 0;
+            }
+        }
+    }
+
+    private enum Kind { KANA, KATAKANA, HAN, OTHER }
+
+    private static Kind kind(char c) {
+        return c == 'ー' ? Kind.KATAKANA : switch (Character.UnicodeScript.of(c)) {
+            case HIRAGANA -> Kind.KANA;
+            case KATAKANA -> Kind.KATAKANA;
+            case HAN -> Kind.HAN;
+            default -> Kind.OTHER;
+        };
     }
 
     private static List<String> lines(String paragraph, int width, ToIntFunction<String> measure) {

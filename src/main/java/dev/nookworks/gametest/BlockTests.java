@@ -132,6 +132,7 @@ final class BlockTests {
         test("reshaped_machines_keep_what_they_were", BlockTests::reshapedMachinesKeepWhatTheyWere);
         test("small_things_bumped_into", BlockTests::smallThingsBumpedInto);
         test("wind_chime_rings_when_brushed", BlockTests::windChimeRingsWhenBrushed);
+        test("hung_wind_chime_rings_when_shot", BlockTests::hungWindChimeRingsWhenShot);
         test("wall_shelf_hangs_joins_and_holds", BlockTests::wallShelfHangsJoinsAndHolds);
         test("sorter_mirrored_keeps_its_outlets_by_their_chests", BlockTests::sorterMirroredKeepsItsOutlets);
         test("pipe_sides_switched_off_turn_with_a_structure", BlockTests::pipeSidesTurnWithAStructure);
@@ -838,6 +839,34 @@ final class BlockTests {
         arrow.setPos(Vec3.atCenterOf(at));
         state.onProjectileHit(level, state, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false), arrow);
         check(helper, chimesHeard(player) == 1, "an arrow rings it at once");
+        helper.succeed();
+    }
+
+    /**
+     * One hung on a rope rings too as an arrow or a snowball hits it, as one set down does, and comes down as whatever hangs
+     * does; it fell without a chime. Hit by hand it comes down as ever, with none.
+     */
+    static void hungWindChimeRingsWhenShot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos end = new BlockPos(2, 4, 2);
+        helper.setBlock(end.above(), Blocks.STONE);
+        helper.setBlock(end, ModBlocks.THIN_ROPE.get());
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 4))));
+        var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(net.minecraft.world.entity.EntityTypes.ARROW, level);
+        var snowball = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, player, new ItemStack(Items.SNOWBALL));
+        for (var hit : List.of(level.damageSources().arrow(arrow, player), level.damageSources().thrown(snowball, player),
+                level.damageSources().playerAttack(player))) {
+            var chime = dev.nookworks.rope.HungItemEntity.underRope(level, helper.absolutePos(end),
+                    new ItemStack(dev.nookworks.registry.ModRope.WIND_CHIME.get()), 0.0F);
+            level.addFreshEntity(chime);
+            chimesHeard(player);
+            chime.hurtServer(level, hit, 0.0F);
+            int rings = hit.getDirectEntity() == player ? 0 : 1;
+            int heard = chimesHeard(player);
+            check(helper, heard == rings, "hit by " + hit.getDirectEntity() + " it rings " + rings + " times: " + heard);
+            check(helper, chime.isRemoved(), "and comes down");
+        }
         helper.succeed();
     }
 

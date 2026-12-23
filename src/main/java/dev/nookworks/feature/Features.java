@@ -19,11 +19,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import dev.nookworks.fluid.Bottles;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 
 /**
  * The parts of the mod a modpack can switch off, each by a start-up setting ({@code [features]} in
@@ -307,6 +309,13 @@ public final class Features {
         List<Item> items = new ArrayList<>();
         PartGraph.ITEMS.forEach(id -> BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).filter(item -> !enabled(item)).ifPresent(items::add));
         return items;
+    }
+
+    /** Every liquid of ours that cannot be had: neither its bucket nor its bottle can. JEI lists liquids beside the items. */
+    public static List<Fluid> disabledFluids() {
+        List<Item> gone = disabledItems();
+        return BuiltInRegistries.FLUID.stream().filter(fluid -> fluid.isSource(fluid.defaultFluidState())
+                && gone.contains(fluid.getBucket()) && Bottles.filled(fluid).isEmpty()).toList();
     }
 
     /** A creative tab's contents without the items of a part that is off. */

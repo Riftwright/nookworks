@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import dev.nookworks.Nookworks;
-import dev.nookworks.compat.jei.InfoPages;
+import dev.nookworks.compat.recipes.InfoPages;
 import dev.nookworks.mercury.DistillerBlockEntity;
 import dev.nookworks.mercury.RetortBlockEntity;
 import dev.nookworks.registry.ModBlocks;

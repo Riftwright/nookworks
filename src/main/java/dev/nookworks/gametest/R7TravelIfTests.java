@@ -79,6 +79,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  */
 final class R7TravelIfTests {
     static void register() {
+        test("daemon_door_is_heard_as_itself", R7TravelIfTests::doorHeardAsItself);
         test("daemon_door_comes_up_with_an_axe_or_by_hand", R7TravelIfTests::doorComesUpByHand);
         test("mobs_do_not_break_the_daemon_door", R7TravelIfTests::mobsDoNotBreakTheDoor);
         test("daemon_door_refused_trip_leaves_the_rider_mounted", 200, R7TravelIfTests::refusedTripLeavesTheRider);
@@ -653,5 +654,14 @@ final class R7TravelIfTests {
         });
         resent[0] = 0; // setting it sends everything once
         return resent;
+    }
+
+    /** The door slides with sounds of its own, registered, so that the subtitle names it (it said "Barrel opens"). */
+    private static void doorHeardAsItself(GameTestHelper helper) {
+        for (var sound : List.of(DaemonDoorBlock.TYPE.doorOpen(), DaemonDoorBlock.TYPE.doorClose())) {
+            check(helper, sound.location().getPath().startsWith("block.daemon_door.")
+                    && net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(sound.location()) == sound, "its own, registered: " + sound.location());
+        }
+        helper.succeed();
     }
 }

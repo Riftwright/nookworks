@@ -171,6 +171,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<PlacedBottlesBlockEntity>> PLACED_BOTTLES = BLOCK_ENTITY_TYPES.register(
             "placed_bottles", () -> new BlockEntityType<>(PlacedBottlesBlockEntity::new, ModBlocks.PLACED_BOTTLES.get()));
     /** The flowers standing in wine glasses and mugs (dev.nookworks.decor.TablewareBlockEntity). */
+    public static final Supplier<BlockEntityType<dev.nookworks.decor.SmallThingsBlockEntity>> SMALL_THINGS = BLOCK_ENTITY_TYPES.register(
+            "small_things", () -> new BlockEntityType<>(dev.nookworks.decor.SmallThingsBlockEntity::new, ModBlocks.SMALL_THINGS.get()));
+
     public static final Supplier<BlockEntityType<dev.nookworks.decor.TablewareBlockEntity>> TABLEWARE = BLOCK_ENTITY_TYPES.register(
             "tableware", () -> new BlockEntityType<>(dev.nookworks.decor.TablewareBlockEntity::new, ModBlocks.WINE_GLASS.get(),
                     ModBlocks.MUG.get()));

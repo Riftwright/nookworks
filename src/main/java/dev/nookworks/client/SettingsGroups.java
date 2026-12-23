@@ -1,7 +1,11 @@
 package dev.nookworks.client;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +18,10 @@ import dev.nookworks.client.settings.SettingsModel.Header;
 import dev.nookworks.client.settings.SettingsModel.Opt;
 import dev.nookworks.client.settings.SettingsModel.Scope;
 import dev.nookworks.client.settings.SettingsModel.Unit;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -35,9 +42,9 @@ public final class SettingsGroups {
      * some of them are. With none that may be (a locked world, one only looked at), it shows what every row shows: it
      * showed "on" over a locked world with everything off (CLI review 2026-12-17, 2).
      */
-    public static Heading heading(java.util.List<String> ids, java.util.function.Predicate<String> switchable,
-            java.util.function.Predicate<String> on) {
-        java.util.List<String> judged = ids.stream().filter(switchable).toList();
+    public static Heading heading(List<String> ids, Predicate<String> switchable,
+            Predicate<String> on) {
+        List<String> judged = ids.stream().filter(switchable).toList();
         if (judged.isEmpty()) {
             judged = ids;
         }
@@ -96,7 +103,111 @@ public final class SettingsGroups {
 
     /** What a part is, in a line; where it is worth knowing what goes with it, its start-up setting's words, which say both. */
     public static Component partNote(String part) {
-        return Component.translatable(MORE.contains(part) ? PART_KEY + part + ".tooltip" : "nookworks.world_features." + part);
+        return Component.translatable(MORE.contains(part) ? PART_KEY + part + ".tooltip" : "nookworks.world_features." + part,
+                Component.keybind("key.nookworks.squint")); // Squint's names its key, as the player has it
+    }
+
+    /**
+     * The things of part {@code part}, by id: its items, and those of no part that cannot be had without it (the Camera's
+     * photos are seen only printed). None for a switch that is a setting.
+     */
+    public static List<Identifier> things(String part) {
+        List<Identifier> things = new ArrayList<>(Features.PARTS.getOrDefault(part, List.of()));
+        Features.NEEDS.forEach((id, needs) -> {
+            if (id.contains(":") && needs.contains(part) && Features.PARTS.values().stream().noneMatch(items -> items.contains(Identifier.parse(id)))) {
+                things.add(Identifier.parse(id));
+            }
+        });
+        return things;
+    }
+
+    private static String nameOf(Identifier item) {
+        // by its key: out of a world an item has no components yet, and its name is one of them
+        return BuiltInRegistries.ITEM.getOptional(item).map(i -> Component.translatable(i.getDescriptionId()).getString()).orElse("");
+    }
+
+    /** Whether each word of {@code wanted}, a search in small letters, is in {@code words}. */
+    public static boolean allIn(String words, String wanted) {
+        String all = words.toLowerCase(Locale.ROOT);
+        for (String word : wanted.split("[\\s\\u3000]+")) {
+            if (!all.contains(word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The first of part {@code part}'s things whose own name a search for {@code wanted} (small letters) finds, or null. */
+    public static @Nullable Identifier thing(String part, String wanted) {
+        for (Identifier thing : things(part)) {
+            if (allIn(nameOf(thing), wanted)) {
+                return thing;
+            }
+        }
+        return null;
+    }
+
+    /** The names of part {@code part}'s things, a line each. */
+    public static String thingNames(String part) {
+        return String.join("\n", things(part).stream().map(SettingsGroups::nameOf).toList());
+    }
+
+    /**
+     * The features (rows of the features list) a setting saying only how something works is about: with all of them off in
+     * a world it does nothing there. Empty for one of no feature, or of too many to name (what all the machines share).
+     */
+    public static List<String> featuresOf(Opt opt) {
+        return FEATURES.getOrDefault(opt.value(), List.of());
+    }
+
+    private static final Map<ModConfigSpec.ConfigValue<?>, List<String>> FEATURES = new IdentityHashMap<>();
+
+    private static void of(List<String> features, ModConfigSpec.ConfigValue<?>... settings) {
+        for (ModConfigSpec.ConfigValue<?> setting : settings) {
+            FEATURES.put(setting, features);
+        }
+    }
+
+    static {
+        of(List.of("timber"), NookworksConfig.TIMBER_ACTIVATION, NookworksConfig.TIMBER_STAND_DOWN, NookworksConfig.TIMBER_CONFLICTS);
+        of(List.of("timber", "laser"), NookworksConfig.TIMBER_MAX_BLOCKS, NookworksConfig.FAST_LEAF_DECAY,
+                NookworksConfig.INSTANT_LEAF_DECAY); // the Laser's trees too
+        of(List.of("vein_mining"), NookworksConfig.VEIN_ACTIVATION, NookworksConfig.VEIN_MAX_BLOCKS, NookworksConfig.VEIN_STAND_DOWN,
+                NookworksConfig.VEIN_CONFLICTS);
+        of(List.of("hammers"), NookworksConfig.HAMMER_ACTIVATION, NookworksConfig.HAMMER_STAND_DOWN, NookworksConfig.HAMMER_CONFLICTS);
+        of(List.of("timber", "vein_mining", "hammers"), NookworksConfig.PROTECT_TOOLS);
+        of(List.of("magnets"), NookworksConfig.MAGNET_STAND_DOWN, NookworksConfig.MAGNET_CONFLICTS);
+        of(List.of("building_wand"), NookworksConfig.WAND_STAND_DOWN, NookworksConfig.WAND_CONFLICTS);
+        of(List.of("squint"), NookworksClientConfig.SQUINT_ZOOM, NookworksClientConfig.SQUINT_HAND);
+        of(List.of("machine_chassis"), NookworksConfig.ENERGY_CABLE_REACH); // the cable is of that part
+        of(List.of("generators"), NookworksConfig.GENERATOR_OUTPUT);
+        of(List.of("sifter"), NookworksConfig.SIFTER_TICKS);
+        of(List.of("elevator"), NookworksConfig.ELEVATOR_RANGE);
+        of(List.of("warps"), NookworksConfig.ITEM_WARP_RANGE);
+        of(List.of("storage"), NookworksConfig.STORAGE_BREAK_LIMIT);
+        of(List.of("village_map"), NookworksConfig.TRADER_VILLAGE_MAP_CHANCE);
+        of(List.of("chest_sort"), NookworksClientConfig.CHEST_SORT, NookworksClientConfig.CHEST_SORT_ORDER, NookworksClientConfig.CHEST_SORT_REVERSED);
+        of(List.of("inventory_tweaks"), NookworksClientConfig.WHEEL_TRANSFER, NookworksClientConfig.INVERT_WHEEL, NookworksClientConfig.SHIFT_DRAG);
+        of(List.of("trinkets"), NookworksClientConfig.MIRROR_PACK_LIGHT); // the Standing Mirror
+        of(List.of("redstone"), NookworksClientConfig.HUB_STONE_FLOW);
+        of(List.of("kitchen"), NookworksStartupConfig.FLOUR_BAKERY);
+        of(List.of("raw_foods"), NookworksStartupConfig.EDIBLE_RAW_FOODS);
+    }
+
+    /** "%s is off in this world", for a setting whose features are all off there ({@code on} says which are on); null for any other. */
+    public static @Nullable Component featureOff(Opt opt, Predicate<String> on) {
+        List<String> features = featuresOf(opt);
+        return features.isEmpty() || features.stream().anyMatch(on) ? null
+                : Component.translatable("nookworks.settings.world_parts.feature_off", names(features));
+    }
+
+    /** The names of {@code features}, one after another. */
+    public static Component names(List<String> features) {
+        MutableComponent names = Component.translatable(PART_KEY + features.getFirst());
+        for (int i = 1; i < features.size(); i++) {
+            names.append(Component.translatable("nookworks.list.separator")).append(Component.translatable(PART_KEY + features.get(i)));
+        }
+        return names;
     }
 
     /** A part's start-up setting's name, before the part's own. */
@@ -122,11 +233,11 @@ public final class SettingsGroups {
     }
 
     /** The groups with only the settings of the scopes {@code kept}: a heading with none of them under it goes, and a group with none. */
-    private static List<Group> only(java.util.function.Predicate<Scope> kept) {
+    private static List<Group> only(Predicate<Scope> kept) {
         return only(kept, opt -> true);
     }
 
-    private static List<Group> only(java.util.function.Predicate<Scope> kept, java.util.function.Predicate<Opt> shown) {
+    private static List<Group> only(Predicate<Scope> kept, Predicate<Opt> shown) {
         List<Group> out = new ArrayList<>();
         for (Group group : all()) {
             List<Entry> entries = new ArrayList<>();

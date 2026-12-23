@@ -81,8 +81,12 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
     /** The sides set to pull, a bit for each {@link Direction#ordinal()}. Saved; a pipe from before has none. */
     private int pulling;
     private int reach = NOWHERE;
-    /** Which side a tick starts handing out from, turned each tick so a branch shares fairly. */
+    /**
+     * Which side it hands out to first, and which it draws from first: the one after the last that got any, or gave any,
+     * so a branch shares fairly. Turned with the ticks instead, what came every so many ticks met the same side each time.
+     */
     private int turn;
+    private int drawTurn;
     @SuppressWarnings("unchecked")
     private final @Nullable BlockCapabilityCache<ResourceHandler<FluidResource>, @Nullable Direction>[] caches = new BlockCapabilityCache[6];
 
@@ -303,7 +307,6 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
             if (pipe.stored() > 0) {
                 pipe.give(server, pos);
             }
-            pipe.turn = (pipe.turn + 1) % SIDES.length;
             pipe.ticked(server);
             // now and then, each pipe at its own tick: a side joining nothing looks for a handler put up since
             if (Math.floorMod(server.getGameTime() + pos.hashCode(), (long) FluidPipeBlock.LOOK) == 0
@@ -446,13 +449,14 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
      * from a taker, which is what stops two pipes passing the same fluid back and forth.
      */
     private void give(ServerLevel level, BlockPos pos) {
+        int first = this.turn;
         for (int pass = 0; pass < 3; pass++) {
             for (int n = 0; n < SIDES.length; n++) {
                 int held = this.stored();
                 if (held <= 0) {
                     return;
                 }
-                Direction side = SIDES[(this.turn + n) % SIDES.length];
+                Direction side = SIDES[(first + n) % SIDES.length];
                 if (!this.open(level, pos, side)) {
                     continue;
                 }
@@ -493,7 +497,9 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
                             continue;
                         }
                     }
-                    Move.transfer(this.fluid, target, this.resource(), amount);
+                    if (Move.transfer(this.fluid, target, this.resource(), amount) > 0) {
+                        this.turn = (side.ordinal() + 1) % SIDES.length;
+                    }
                 }
             }
         }
@@ -510,8 +516,9 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
         if (this.reach >= NOWHERE) {
             return;
         }
+        int first = this.drawTurn;
         for (int n = 0; n < SIDES.length; n++) {
-            Direction side = SIDES[(this.turn + n) % SIDES.length];
+            Direction side = SIDES[(first + n) % SIDES.length];
             if (!this.pullsFrom(side) || !this.open(level, pos, side)) {
                 continue;
             }
@@ -537,6 +544,7 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
                     break; // across a claim's edge, where its owner may not take (asked only once there is something to take)
                 }
                 if (Move.transfer(source, this.fluid, held, room) > 0) {
+                    this.drawTurn = (side.ordinal() + 1) % SIDES.length;
                     break;
                 }
             }

@@ -9,6 +9,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,11 @@ public final class MockPlayers {
         return join(helper, mode, null, id);
     }
 
+    /** How many sleep: the game tells everyone in the dimension as someone lies down, in whatever test that is. */
+    private static boolean ofTheNight(Component message) {
+        return message.getContents() instanceof TranslatableContents words && words.getKey().startsWith("sleep.");
+    }
+
     private static ServerPlayer join(GameTestHelper helper, GameType mode, @Nullable List<Component> said) {
         return join(helper, mode, said, UUID.randomUUID());
     }
@@ -64,7 +70,9 @@ public final class MockPlayers {
                 : new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
                     @Override
                     public void sendOverlayMessage(Component message) {
-                        said.add(message);
+                        if (!ofTheNight(message)) {
+                            said.add(message);
+                        }
                         super.sendOverlayMessage(message);
                     }
 

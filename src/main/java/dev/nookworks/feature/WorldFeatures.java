@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +20,7 @@ import com.google.gson.JsonParser;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksStartupConfig;
+import dev.nookworks.WholeFile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -349,7 +349,7 @@ public final class WorldFeatures {
         Files.createDirectories(file.getParent());
         Path written = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(written, new GsonBuilder().setPrettyPrinting().create().toJson(json) + "\n", StandardCharsets.UTF_8);
-        Files.move(written, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        WholeFile.put(written, file);
     }
 
     /**

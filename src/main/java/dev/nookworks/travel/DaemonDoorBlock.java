@@ -10,6 +10,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -62,7 +63,7 @@ public class DaemonDoorBlock extends DoorBlock implements EntityBlock {
     /** Opened by hand and by a wind charge; a wooden leaf rolling along its rail, as it sounds. */
     public static final BlockSetType TYPE = BlockSetType.register(new BlockSetType(Nookworks.id("daemon").toString(), true, true, true,
             BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.WOOD,
-            SoundEvents.BARREL_CLOSE, SoundEvents.BARREL_OPEN, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundEvents.WOODEN_TRAPDOOR_OPEN,
+            ModSounds.DAEMON_DOOR_CLOSE, ModSounds.DAEMON_DOOR_OPEN, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundEvents.WOODEN_TRAPDOOR_OPEN,
             SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_OFF, SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_ON,
             SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundEvents.WOODEN_BUTTON_CLICK_ON));
     /**

@@ -94,6 +94,7 @@ public final class BottleTint {
                 }
             });
         }
+        event.register(SmallThingsModel.tints(water), ModBlocks.SMALL_THINGS.get());
         event.register(tableware, net.minecraft.core.registries.BuiltInRegistries.BLOCK.stream()
                 .filter(block -> block instanceof dev.nookworks.decor.TablewareBlock).toArray(net.minecraft.world.level.block.Block[]::new));
     }

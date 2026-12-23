@@ -271,7 +271,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
             this.progress = 0; // the work done belongs to what it was done on
             this.workingFromTank = fromTank;
         }
-        boolean flushed = this.flush(level, pos);
+        boolean flushed = this.flushFor(level, pos, most(recipe));
         MachineStatus blocked = !isFormed(level, pos) ? MachineStatus.INCOMPLETE
                 : !flushed ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
@@ -338,6 +338,16 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
         } else {
             savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
+    }
+
+    /** The most things {@code recipe} makes, its methanol aside, which goes into the tank; none when it cannot be told (no recipe, or a loot table's). */
+    private static List<ItemStack> most(MercuryRecipes.@Nullable Distillation recipe) {
+        if (recipe == null || recipe.result().isEmpty() && recipe.lootTable().isPresent()) {
+            return List.of();
+        }
+        ItemStack result = recipe.result().map(item -> new ItemStack(item, Math.min(recipe.count() + recipe.bonus(), new ItemStack(item).getMaxStackSize())))
+                .filter(made -> !(methanolMade(recipe) > 0 && made.is(ModOil.METHANOL.get()))).orElse(ItemStack.EMPTY);
+        return List.of(result, recipe.velariumChance() > 0.0F ? new ItemStack(ModItems.VELARIUM_NUGGET.get()) : ItemStack.EMPTY);
     }
 
     static List<ItemStack> products(ServerLevel level, BlockPos pos, MercuryRecipes.Distillation recipe) {

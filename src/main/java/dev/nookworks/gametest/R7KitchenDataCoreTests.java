@@ -20,7 +20,7 @@ import com.google.gson.JsonParser;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
-import dev.nookworks.compat.jei.InfoPages;
+import dev.nookworks.compat.recipes.InfoPages;
 import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.crop.CornBlock;
 import dev.nookworks.crop.RiceBlock;

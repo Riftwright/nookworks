@@ -143,7 +143,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0", "1_14_0", "1_15_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0", "1_14_0", "1_15_0", "1_16_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -598,6 +598,20 @@ final class SaveCompat {
             if (!drinks.isEmpty()) {
                 out.add("drinks", drinks);
             }
+        }
+        if (entity instanceof dev.nookworks.decor.SmallThingsBlockEntity set) {
+            JsonArray things = new JsonArray(); // from 1.16: in their order, with what is poured and what stands in each
+            for (int i = 0; i < set.count(); i++) {
+                ItemStack flower = set.flower(i);
+                var liquid = set.liquid(i);
+                var potion = set.thing(i).get(DataComponents.POTION_CONTENTS);
+                things.add(BuiltInRegistries.ITEM.getKey(set.thing(i).getItem())
+                        + (potion == null ? "" : " of " + potion.potion().map(net.minecraft.core.Holder::getRegisteredName).orElse("nothing"))
+                        + (liquid == null ? "" : " with " + BuiltInRegistries.FLUID.getKey(liquid))
+                        + (flower.isEmpty() ? "" : " and " + BuiltInRegistries.ITEM.getKey(flower.getItem()) + " of "
+                                + BuiltInRegistries.ITEM.getKey(dev.nookworks.decor.CutFlowers.flowerOf(flower))));
+            }
+            out.add("things", things);
         }
         TreeMap<String, Long> items = new TreeMap<>();
         if (entity instanceof dev.nookworks.decor.PlacedBooksBlockEntity pile) {
@@ -1225,6 +1239,25 @@ final class SaveCompat {
             bookend.add(new ItemStack(Items.BOOK));
             level.setBlock(pos, level.getBlockState(pos).setValue(dev.nookworks.decor.BookendBlock.BOOKS, bookend.count()),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            return;
+        }
+        // small things of four kinds on one block (1.16): water and a flower in the glass, a potion that stays that potion
+        if (entity instanceof dev.nookworks.decor.SmallThingsBlockEntity set) {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            net.minecraft.nbt.ListTag things = new net.minecraft.nbt.ListTag();
+            List<ItemStack> stand = List.of(new ItemStack(ModItems.WINE_GLASS.get()), net.minecraft.world.item.alchemy.PotionContents
+                    .createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.NIGHT_VISION), new ItemStack(Items.SEA_PICKLE), new ItemStack(Items.TURTLE_EGG));
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            for (int i = 0; i < stand.size(); i++) {
+                net.minecraft.nbt.CompoundTag thing = (net.minecraft.nbt.CompoundTag) ItemStack.CODEC.encodeStart(ops, stand.get(i)).getOrThrow();
+                thing.putByte("Slot", (byte) i);
+                things.add(thing);
+            }
+            tag.put("Items", things);
+            tag.putString("liquid_0", "minecraft:water");
+            set.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+            set.putFlower(0, dev.nookworks.decor.CutFlowers.of(Items.ALLIUM), 0.0F);
+            set.setChanged();
             return;
         }
         if (entity instanceof Container container) {
