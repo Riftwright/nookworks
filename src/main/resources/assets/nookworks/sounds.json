@@ -995,6 +995,24 @@
       }
     ]
   },
+  "block.daemon_door.open": {
+    "subtitle": "subtitles.nookworks.block.daemon_door.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.open",
+        "type": "event"
+      }
+    ]
+  },
+  "block.daemon_door.close": {
+    "subtitle": "subtitles.nookworks.block.daemon_door.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.barrel.close",
+        "type": "event"
+      }
+    ]
+  },
   "block.warp_anchor.on": {
     "subtitle": "subtitles.nookworks.block.warp_anchor.on",
     "sounds": [

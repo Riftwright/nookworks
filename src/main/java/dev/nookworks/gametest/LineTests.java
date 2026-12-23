@@ -2,12 +2,14 @@ package dev.nookworks.gametest;
 
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import dev.nookworks.experience.Move;
 import dev.nookworks.fluid.CopperFittingBlock;
 import dev.nookworks.fluid.CopperPipeBlockEntity;
 import dev.nookworks.fluid.CopperTankBlockEntity;
+import dev.nookworks.fluid.FluidPipeBlockEntity;
 import dev.nookworks.fluid.LineContent;
 import dev.nookworks.fluid.SightGlassBlockEntity;
 import dev.nookworks.fluid.ValveBlock;
@@ -37,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import dev.nookworks.port.transfer.FluidResource;
 
-/** The copper line's fittings and tank: the Sight Glass, the Valve, the Copper Tank. */
+/** The copper line's fittings and tank: the Sight Glass, the Valve, the Copper Tank; and how a pipe's branch shares. */
 final class LineTests {
     static void register() {
         NookworksGameTests.test("sight_glass_passes_fluid_on_as_a_pipe", 60, LineTests::sightGlassPassesFluidOn);
@@ -47,6 +49,64 @@ final class LineTests {
         NookworksGameTests.test("copper_tank_takes_buckets_and_bottles", LineTests::copperTankTakesBucketsAndBottles);
         NookworksGameTests.test("copper_tank_keeps_its_contents_when_broken", LineTests::copperTankKeepsItsContents);
         NookworksGameTests.test("copper_tank_says_which_liquid_it_does_not_hold", LineTests::copperTankSaysWhy);
+        NookworksGameTests.test("pipe_branch_shares_what_comes_at_a_beat", 200, helper -> branchShares(helper, 0, 12, 250, 9));
+        NookworksGameTests.test("pipe_branch_shares_what_comes_at_a_beat_among_its_arms", 200, helper -> branchShares(helper, 1, 12, 250, 9));
+        NookworksGameTests.test("pipe_branch_shares_a_steady_trickle", 200, helper -> branchShares(helper, 0, 1, 20, 90));
+        NookworksGameTests.test("pipe_draws_on_two_tanks_alike", 200, LineTests::drawsOnTwoTanksAlike);
+    }
+
+    /**
+     * A pipe that branches three ways into tanks as far off as each other, {@code arm} pipes between, gives each as much,
+     * whether {@code each} mB comes every tick or, as a machine's work does, every so many (a multiple of six: the side
+     * it began with turned with the ticks, and one tank had it all; found by Nook Cask & Cup's session, 2026-12-21).
+     */
+    private static void branchShares(GameTestHelper helper, int arm, int every, int each, int times) {
+        BlockPos branch = new BlockPos(3, 2, 3);
+        List<BlockPos> positions = new ArrayList<>(List.of(branch, branch.above()));
+        List<BlockState> states = new ArrayList<>(List.of(ModBlocks.COPPER_PIPE.get().defaultBlockState(), ModBlocks.COPPER_PIPE.get().defaultBlockState()));
+        List<BlockPos> tanks = new ArrayList<>();
+        for (Direction way : List.of(Direction.EAST, Direction.WEST, Direction.SOUTH)) {
+            for (int along = 1; along <= arm; along++) {
+                positions.add(branch.relative(way, along));
+                states.add(ModBlocks.COPPER_PIPE.get().defaultBlockState());
+            }
+            tanks.add(branch.relative(way, arm + 1));
+            positions.add(tanks.getLast());
+            states.add(ModBlocks.COPPER_TANK.get().defaultBlockState());
+        }
+        lay(helper, positions, states);
+        var feeder = helper.getBlockEntity(branch.above(), CopperPipeBlockEntity.class);
+        int[] tick = {-10}; // by then every pipe knows how far a taker is
+        helper.onEachTick(() -> {
+            int now = tick[0]++;
+            if (now >= 0 && now % every == 0 && now < every * times) {
+                check(helper, Move.insert(feeder.handlerFor(null), FluidResource.of(Fluids.WATER), each) == each, "the line takes it");
+            }
+        });
+        helper.startSequence().thenExecuteAfter(every * times + 30, () -> {
+            List<Integer> got = tanks.stream().map(at -> helper.getBlockEntity(at, CopperTankBlockEntity.class).amount()).toList();
+            check(helper, got.stream().allMatch(amount -> amount == each * times / 3), "each tank as much: " + got);
+        }).thenSucceed();
+    }
+
+    /** A pipe pulling from a tank on either side, into one below, draws on both, not on the one until it is empty. */
+    private static void drawsOnTwoTanksAlike(GameTestHelper helper) {
+        BlockPos pipe = new BlockPos(3, 3, 3);
+        lay(helper, List.of(pipe, pipe.east(), pipe.west(), pipe.below()), List.of(ModBlocks.COPPER_PIPE.get().defaultBlockState(),
+                ModBlocks.COPPER_TANK.get().defaultBlockState(), ModBlocks.COPPER_TANK.get().defaultBlockState(), ModBlocks.COPPER_TANK.get().defaultBlockState()));
+        List<CopperTankBlockEntity> sources = List.of(helper.getBlockEntity(pipe.east(), CopperTankBlockEntity.class),
+                helper.getBlockEntity(pipe.west(), CopperTankBlockEntity.class));
+        sources.forEach(tank -> tank.fluidHandler().set(0, FluidResource.of(Fluids.WATER), 12_000));
+        var puller = helper.getBlockEntity(pipe, CopperPipeBlockEntity.class);
+        for (Direction side : List.of(Direction.EAST, Direction.WEST)) {
+            check(helper, puller.cycle(helper.getLevel(), side) == FluidPipeBlockEntity.SideSetting.PULLING, "it pulls from the " + side);
+        }
+        var into = helper.getBlockEntity(pipe.below(), CopperTankBlockEntity.class);
+        helper.succeedWhen(() -> {
+            check(helper, into.amount() >= 12_000, "it fills: " + into.amount());
+            int apart = Math.abs(sources.getFirst().amount() - sources.getLast().amount());
+            check(helper, apart <= CopperPipeBlockEntity.BUFFER, "both drawn alike: " + sources.getFirst().amount() + " and " + sources.getLast().amount());
+        });
     }
 
     private static BlockState fitting(Block block, Direction.Axis axis) {

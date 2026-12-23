@@ -3,7 +3,6 @@ package dev.nookworks.photo;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -22,6 +21,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksNetwork;
+import dev.nookworks.WholeFile;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
@@ -203,7 +203,7 @@ public final class Photos {
         try {
             Files.createDirectories(file.getParent());
             NbtIo.writeCompressed((CompoundTag) Photo.CODEC.encodeStart(NbtOps.INSTANCE, photo).getOrThrow(), partial);
-            Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            WholeFile.put(partial, file);
         } catch (IOException e) {
             Nookworks.LOGGER.warn("Could not save photo {}", id, e);
             try {

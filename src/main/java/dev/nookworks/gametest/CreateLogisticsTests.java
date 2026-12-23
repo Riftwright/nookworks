@@ -165,16 +165,23 @@ final class CreateLogisticsTests {
                 "one out of the crate, 19 kept: " + loose(helper, Items.DIAMOND) + ", " + held(helper, target, Items.DIAMOND)));
     }
 
-    /** A Crusher holding cobblestone to crush and gravel it made: the funnel takes the gravel, never the cobblestone. */
+    /**
+     * A Crusher holding cobblestone to crush and gravel it made: the funnel takes the gravel, never the cobblestone. The
+     * gravel is counted where the funnel lets it fall: counted anywhere, what the Crusher itself dropped passed for the
+     * funnel's work (until 2026-12-20, when the owner saw that the funnel got nothing: CreateOutletTests).
+     */
     private static void funnelOutOfCrusher(GameTestHelper helper) {
-        BlockPos target = new BlockPos(3, 1, 3);
+        BlockPos target = new BlockPos(3, 4, 3);
         helper.setBlock(target, ModBlocks.CRUSHER.get());
         CrusherBlockEntity crusher = helper.getBlockEntity(target, CrusherBlockEntity.class);
         crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 10));
         crusher.setItem(CrusherBlockEntity.OUTPUT, new ItemStack(Items.GRAVEL, 7));
         funnel(helper, target.east(), Direction.EAST, true, false);
-        helper.startSequence().thenExecuteAfter(40, () -> {
-            check(helper, loose(helper, Items.GRAVEL) == 7 && held(helper, target, Items.GRAVEL) == 0, "the gravel came out: " + loose(helper, Items.GRAVEL));
+        helper.startSequence().thenExecuteAfter(80, () -> {
+            int east = helper.getLevel().getEntities(EntityType.ITEM, new AABB(helper.absolutePos(target.east())).expandTowards(0, -5, 0),
+                    e -> e.getItem().is(Items.GRAVEL)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            check(helper, east == 7 && loose(helper, Items.GRAVEL) == 7 && held(helper, target, Items.GRAVEL) == 0,
+                    "the gravel came out by the funnel: " + east + " of " + loose(helper, Items.GRAVEL));
             check(helper, loose(helper, Items.COBBLESTONE) == 0 && held(helper, target, Items.COBBLESTONE) == 10,
                     "the cobblestone stays to be crushed: " + held(helper, target, Items.COBBLESTONE));
         }).thenSucceed();

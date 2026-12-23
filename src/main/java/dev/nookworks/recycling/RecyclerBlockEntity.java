@@ -154,6 +154,9 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
         if (onto != null) {
             return onto;
         }
+        if (dev.nookworks.machine.ForeignOutlets.takes(level, pos, stack) || dev.nookworks.machine.ForeignOutlets.takes(level, pos.above(), stack)) {
+            return stack; // PORT: waiting for Create's funnel, on the body or the intake, to take it out
+        }
         if (open(level, pos.below())) {
             MachineIO.popOut(level, pos, stack.copy());
             return ItemStack.EMPTY;

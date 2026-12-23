@@ -150,6 +150,7 @@ final class MachineTests {
         test("machine_screens_shift_click_across_inventory", MachineTests::machineScreensShiftAcrossInventory);
         test("repair_box_pair_screen_shows_its_whole_store", MachineTests::repairBoxScreenWholeStore);
         test("printing_press_waits_for_redstone", MachineTests::printingPressWaitsForRedstone);
+        test("printing_press_loaded_with_no_design_has_none", MachineTests::printingPressLoadedWithNoDesign);
         test("spawner_controller_redstone_switches_spawners_off", MachineTests::controllerRedstoneOff);
         test("other_mods_pipes_meet_a_machine_from_any_face_but_a_sorter_keeps_its_faces", MachineTests::anyFace);
         test("sorter_feeds_a_retort_both_its_things", 300, MachineTests::sorterFeedsRetort);
@@ -869,6 +870,33 @@ final class MachineTests {
         run.run();
         check(helper, press.getItem(PrintingPressBlockEntity.OUTPUT).is(ModItems.POSTER.get()),
                 "without it the copy comes out");
+        helper.succeed();
+    }
+
+    /**
+     * A press nobody has chosen a design in is saved and loaded with none: the name left out read as one with no path,
+     * {@code minecraft:}, and the press took it for a design and started (found by the fuzz scenes, 2026-12-22). One saved
+     * so by such a press has none either; and one with a design keeps it (the control).
+     */
+    private static void printingPressLoadedWithNoDesign(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(3, 1, 3);
+        helper.setBlock(pos, ModBlocks.PRINTING_PRESS.get());
+        var press = helper.getBlockEntity(pos, PrintingPressBlockEntity.class);
+        var registries = helper.getLevel().registryAccess();
+        var saved = press.saveWithFullMetadata(registries);
+        check(helper, !saved.contains("Design"), "a design saved for none: " + saved);
+        for (String design : new String[] {null, "", "minecraft:", "nookworks:beer"}) {
+            var data = saved.copy();
+            if (design != null) {
+                data.putString("Design", design);
+            }
+            ValueIO.loadWithComponents(press, dev.nookworks.port.storage.TagValueInput.create(dev.nookworks.port.storage.ProblemReporter.DISCARDING, registries, data));
+            boolean chosen = "nookworks:beer".equals(design);
+            press.setRunning(true);
+            check(helper, (press.selected() != null) == chosen && press.running() == chosen, "loaded with " + design + ": the design is " + press.selected()
+                    + ", running " + press.running());
+            press.setRunning(false);
+        }
         helper.succeed();
     }
 

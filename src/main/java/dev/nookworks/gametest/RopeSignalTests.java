@@ -37,8 +37,9 @@ final class RopeSignalTests {
     private RopeSignalTests() {}
 
     static void register() {
-        NookworksGameTests.test("a_signal_at_a_post_switches_the_lights_on_its_lines", 120, RopeSignalTests::post);
-        NookworksGameTests.test("a_hook_takes_the_signal_of_its_wall", 80, RopeSignalTests::hook);
+        // long limits: the lights of the chunks round about come in late in a crowded run, and the knot waits for them (200 ticks at most)
+        NookworksGameTests.test("a_signal_at_a_post_switches_the_lights_on_its_lines", 400, RopeSignalTests::post);
+        NookworksGameTests.test("a_hook_takes_the_signal_of_its_wall", 400, RopeSignalTests::hook);
         NookworksGameTests.test("a_filament_bulb_set_down_switches_by_redstone", RopeSignalTests::placed);
     }
 
@@ -64,11 +65,9 @@ final class RopeSignalTests {
             level.addFreshEntity(hung);
         }
         // the redstone set only once the knot has looked at its post unpowered: under load in a full run it could first
-        // look after, take the signal as how it stood and switch nothing (failed once, 2026-11-01); and its looks waited for.
-        // PORT: and once the entities of every chunk its lines reach are in (RopeSignals.linesLoaded): a knot holds back a
-        // changed signal until they are, and 1.21.1's tests are set down in new ground far out, whose chunks round the
-        // arena read their entities on another thread in real time - in a full run they were now and then not in yet
-        afterTicks(helper, RopeKnotEntity.at(level, a), 8, () -> {
+        // look after, take the signal as how it stood and switch nothing (failed once, 2026-11-01); and its looks waited for;
+        // and only once its lines' lights are in, which it waits for itself before it switches (failed once, 2026-12-22)
+        afterTicks(helper, RopeKnotEntity.at(level, a), 8, () -> onceLinesAreIn(helper, a, () -> {
             bulb.switchLight(level, false);
             lantern.switchLight(level, false);
             check(helper, bulb.switchedOff() && lantern.item().is(ModItems.UNLIT_LANTERN.get()), "the bulb off and the lantern out, to start");
@@ -97,7 +96,7 @@ final class RopeSignalTests {
                     });
                 });
             });
-        });
+        }));
     }
 
     /** A Hook on a wall, a redstone block behind the wall: the wall is powered, and the bulb on the hook's line goes on. */
@@ -121,13 +120,23 @@ final class RopeSignalTests {
         level.addFreshEntity(bulb);
         // the wall powered only once the knot has looked at its post's signal, unpowered: in a full run, under load, it
         // could first look after the wall was powered, take that as how it stands, and see no change (failed now and then);
-        // PORT: and its lines' chunks in, as above
-        afterTicks(helper, RopeKnotEntity.at(level, a), 8, () -> {
+        // and only once its lines' lights are in, as above (failed once, 2026-12-22)
+        afterTicks(helper, RopeKnotEntity.at(level, a), 8, () -> onceLinesAreIn(helper, a, () -> {
             bulb.switchLight(level, false);
             helper.setBlock(wall.west(), Blocks.REDSTONE_BLOCK); // behind the wall: the hook's own neighbours have no signal
             check(helper, !level.hasNeighborSignal(a), "nothing by the hook itself");
-            helper.succeedWhen(() -> check(helper, !bulb.switchedOff(), "its wall powered, the hook's line goes on"));
-        });
+            helper.succeedWhen(() -> check(helper, !bulb.switchedOff(), "its wall powered, the hook's line goes on; its lines' lights in: "
+                    + RopeSignals.linesLoaded(level, a)));
+        }));
+    }
+
+    /** {@code then}, once the lights on the lines of the knot at {@code post} are loaded, however late under load. */
+    private static void onceLinesAreIn(GameTestHelper helper, BlockPos post, Runnable then) {
+        if (RopeSignals.linesLoaded(helper.getLevel(), post)) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> onceLinesAreIn(helper, post, then));
+        }
     }
 
     /**

@@ -114,14 +114,14 @@ public interface VaseHolder {
     float turn(int place);
 
     /**
-     * Boxes round what stands in each vessel of a set at {@code spots} (in pixels, their rim at {@code rim}), as the
+     * Boxes round what stands in each vessel of a set at {@code spots} (in pixels, their rims at {@code rims}), as the
      * renderer stands and leans it ({@link VaseFlowers}): a thin one round its stem from the rim up, a wider one round its
      * bloom at the top - {x0, y0, z0, x1, y1, z1} in pixels, by vessel (none where nothing stands). What a click up among
      * the flowers lands on, so a flower in front does not stand in the way of the one behind beyond its own stem and
      * bloom (seen in the agent client, 2026-12-01: a column the width of a bloom from rim to top, round each, took the
      * clicks meant for the ones behind).
      */
-    static double[][][] flowerBoxes(double[][] spots, double rim, VaseHolder vases) {
+    static double[][][] flowerBoxes(double[][] spots, double[] rims, VaseHolder vases) {
         boolean[] shown = new boolean[spots.length];
         float[] turns = new float[spots.length];
         for (int i = 0; i < spots.length; i++) {
@@ -134,6 +134,7 @@ public interface VaseHolder {
                 boxes[i] = new double[0][];
                 continue;
             }
+            double rim = rims[i];
             int height = VaseFlowers.height(vases.cut(i), VaseFlowers.rise(i, shown, turns, spots));
             double length = 10 + 1.5 * (VaseFlowers.WHOLE - height); // a whole flower's bloom is about ten pixels over the rim
             float[] lean = VaseFlowers.lean(i, shown, turns, spots);
@@ -150,16 +151,32 @@ public interface VaseHolder {
         return boxes;
     }
 
+    /** The same with every rim at {@code rim}: a set of one kind (as 1.15's add-ons call it). */
+    static double[][][] flowerBoxes(double[][] spots, double rim, VaseHolder vases) {
+        return flowerBoxes(spots, same(rim, spots.length), vases);
+    }
+
     /** The boxes of {@link #flowerBoxes} as a shape, within the block. */
     static net.minecraft.world.phys.shapes.VoxelShape flowerShape(double[][] spots, double rim, VaseHolder vases) {
+        return flowerShape(spots, same(rim, spots.length), vases);
+    }
+
+    /** The same, each vessel's rim its own ({@code rims}, by place). */
+    static net.minecraft.world.phys.shapes.VoxelShape flowerShape(double[][] spots, double[] rims, VaseHolder vases) {
         net.minecraft.world.phys.shapes.VoxelShape shape = dev.nookworks.port.core.Shapes.empty();
-        for (double[][] vessel : flowerBoxes(spots, rim, vases)) {
+        for (double[][] vessel : flowerBoxes(spots, rims, vases)) {
             for (double[] box : vessel) {
                 shape = dev.nookworks.port.core.Shapes.or(shape, net.minecraft.world.level.block.Block.box(
                         clamp(box[0]), clamp(box[1]), clamp(box[2]), clamp(box[3]), clamp(box[4]), clamp(box[5])));
             }
         }
         return shape;
+    }
+
+    private static double[] same(double rim, int count) {
+        double[] rims = new double[count];
+        java.util.Arrays.fill(rims, rim);
+        return rims;
     }
 
     private static double clamp(double px) {
@@ -174,36 +191,42 @@ public interface VaseHolder {
         double hx = (hit.getLocation().x - pos.getX()) * 16;
         double hy = (hit.getLocation().y - pos.getY()) * 16;
         double hz = (hit.getLocation().z - pos.getZ()) * 16;
-        int best = -1;
-        double nearest = Double.MAX_VALUE;
         if (hy > rim + 0.01) {
-            double[][][] boxes = flowerBoxes(spots, rim, vases);
-            for (int i = 0; i < boxes.length; i++) {
-                for (double[] box : boxes[i]) {
-                    double e = 0.05;
-                    if (hx >= box[0] - e && hx <= box[3] + e && hy >= box[1] - e && hy <= box[4] + e && hz >= box[2] - e && hz <= box[5] + e) {
-                        double cx = (box[0] + box[3]) / 2 - hx;
-                        double cy = (box[1] + box[4]) / 2 - hy;
-                        double cz = (box[2] + box[5]) / 2 - hz;
-                        double d = cx * cx + cy * cy + cz * cz;
-                        if (d < nearest) {
-                            nearest = d;
-                            best = i;
-                        }
-                    }
-                }
-            }
-            if (best >= 0) {
-                return best;
+            int flower = flowerAt(hx, hy, hz, spots, same(rim, spots.length), vases);
+            if (flower >= 0) {
+                return flower;
             }
         }
-        best = 0;
-        nearest = Double.MAX_VALUE;
+        int best = 0;
+        double nearest = Double.MAX_VALUE;
         for (int i = 0; i < spots.length; i++) {
             double d = (spots[i][0] - hx) * (spots[i][0] - hx) + (spots[i][1] - hz) * (spots[i][1] - hz);
             if (d < nearest) {
                 nearest = d;
                 best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Which vessel's flower the point {@code hx}, {@code hy}, {@code hz} (in pixels) is on ({@link #flowerBoxes}); -1 for none. */
+    static int flowerAt(double hx, double hy, double hz, double[][] spots, double[] rims, VaseHolder vases) {
+        int best = -1;
+        double nearest = Double.MAX_VALUE;
+        double[][][] boxes = flowerBoxes(spots, rims, vases);
+        for (int i = 0; i < boxes.length; i++) {
+            for (double[] box : boxes[i]) {
+                double e = 0.05;
+                if (hx >= box[0] - e && hx <= box[3] + e && hy >= box[1] - e && hy <= box[4] + e && hz >= box[2] - e && hz <= box[5] + e) {
+                    double cx = (box[0] + box[3]) / 2 - hx;
+                    double cy = (box[1] + box[4]) / 2 - hy;
+                    double cz = (box[2] + box[5]) / 2 - hz;
+                    double d = cx * cx + cy * cy + cz * cz;
+                    if (d < nearest) {
+                        nearest = d;
+                        best = i;
+                    }
+                }
             }
         }
         return best;

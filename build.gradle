@@ -41,6 +41,17 @@ repositories {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
     }
+    // REI (optional integration; see dev.nookworks.compat.rei), and the two libraries it needs
+    maven {
+        name = "Shedaniel"
+        url = "https://maven.shedaniel.me/"
+        content { includeGroup "me.shedaniel"; includeGroup "me.shedaniel.cloth" }
+    }
+    maven {
+        name = "Architectury"
+        url = "https://maven.architectury.dev/"
+        content { includeGroup "dev.architectury" }
+    }
     // Create and the two libraries its classes stand on (optional integration; see dev.nookworks.compat.create):
     // compiled against only, never in the jar nor asked for by it
     maven {
@@ -222,6 +233,16 @@ neoForge {
             if (project.hasProperty('menuFuzzRounds')) {
                 systemProperty 'nookworks.menuFuzzRounds', project.property('menuFuzzRounds').toString()
             }
+            // -Pfuzz=1-40 runs random scenes of our blocks, seeds 1 to 40 of each kind (-PonlyTests=fuzz_storage for one kind),
+            // counting everything after each step; what it finds is in build/fuzz (docs/fuzz.md)
+            if (project.hasProperty('fuzz')) {
+                systemProperty 'nookworks.fuzz', project.property('fuzz').toString()
+                systemProperty 'nookworks.fuzzDir', project.file('build/fuzz').absolutePath
+                systemProperty 'nookworks.fuzzSteps', project.findProperty('fuzzSteps') ?: '250'
+                if (project.hasProperty('fuzzShrink')) {
+                    systemProperty 'nookworks.fuzzShrink', project.property('fuzzShrink').toString()
+                }
+            }
             // -PperfJfr (with -PonlyTests=perf_): a flight recording of the run, sampled every millisecond, into build/perf.jfr
             if (project.hasProperty('perfJfr')) {
                 jvmArguments.add '-XX:StartFlightRecording:settings=profile,jdk.ExecutionSample#period=1ms,dumponexit=true,filename=' + project.file('build/perf.jfr').absolutePath
@@ -284,7 +305,15 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    if (withViewers) localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    // -Prei: REI in its place, as in the game of a player who has that one (a run has one or the other)
+    def rei = ["me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}", "dev.architectury:architectury-neoforge:${architectury_version}",
+               "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"]
+    if (withViewers && !project.hasProperty('rei')) {
+        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    } else if (withViewers) {
+        rei.each { localRuntime(it) { transitive = false } }
+    }
+    rei.each { compileOnly(it) { transitive = false } }
     compileOnly "maven.modrinth:jade:${jade_version}"
     if (withViewers) localRuntime "maven.modrinth:jade:${jade_version}"
     // Create (dev.nookworks.compat.create): compile time only. In dev runs it is there when its jar is copied into the
@@ -328,6 +357,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_authors            : mod_authors,
             jei_version_floor      : jei_version_floor,
             jade_version_floor     : jade_version_floor,
+            rei_version_floor      : rei_version_floor,
             create_version_floor   : create_version_floor,
     ]
     inputs.properties replaceProperties

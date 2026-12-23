@@ -7,7 +7,7 @@
     "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter", "redstone"],
     "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl", "dowsing_rod", "wrench", "fireproofing", "wool_shears"],
     "living": ["kitchen", "printing", "player_photos", "carpet_underlay", "extra_recipes"],
-    "decor": ["furniture", "cloth", "lights", "ropes", "tableware", "garden", "trinkets", "dawnwood", "placed_items", "painting_frames"],
+    "decor": ["furniture", "cloth", "lights", "ropes", "tableware", "garden", "trinkets", "dawnwood", "placed_items", "small_things", "painting_frames"],
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
   },
   "_switches": {
@@ -27,7 +27,8 @@
     "building_wand": "buildingWand.enabled"
   },
   "_later": {
-    "_comment": "Every part and switch added after 1.15.0, the first version with locked worlds: the one it was split from (a part from a part, a switch from a switch), or \"\" if it is new. A world's file written before does not name it: a new one is then off in a locked world, which stays as it was locked, and on in any other; a split one is as the one it came from (the user, 2026-12-19). A test fails for one not named here."
+    "_comment": "Every part and switch added after 1.15.0, the first version with locked worlds: the one it was split from (a part from a part, a switch from a switch), or \"\" if it is new. A world's file written before does not name it: a new one is then off in a locked world, which stays as it was locked, and on in any other; a split one is as the one it came from (the user, 2026-12-19). A test fails for one not named here.",
+    "small_things": ""
   },
   "_icons": {
     "_comment": "The item drawn by a part that has no items of its own.",
@@ -39,6 +40,7 @@
     "village_map": "minecraft:filled_map",
     "extra_recipes": "minecraft:cobweb",
     "placed_items": "minecraft:book",
+    "small_things": "minecraft:candle",
     "painting_frames": "minecraft:painting"
   },
   "_needs": {
@@ -223,5 +225,6 @@
   "village_map": [],
   "extra_recipes": [],
   "placed_items": [],
+  "small_things": [],
   "painting_frames": []
 }

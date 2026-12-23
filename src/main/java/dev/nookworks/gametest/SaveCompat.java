@@ -103,6 +103,7 @@ import dev.nookworks.port.transfer.ItemResource;
 import dev.nookworks.port.transfer.ItemUtil;
 import dev.nookworks.port.transfer.Transaction;
 import dev.nookworks.port.core.ColorItems;
+import dev.nookworks.port.storage.ValueIO;
 import dev.nookworks.port.storage.Nbt;
 
 /**
@@ -151,7 +152,7 @@ final class SaveCompat {
      * version as for the 26.3 line's.
      */
     static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1", "1_10_0_mc1_21_1", "1_10_0_1_mc1_21_1", "1_14_0_mc1_21_1",
-            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1", "1_15_0_mc1_21_1");
+            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1", "1_15_0_mc1_21_1", "1_16_0_mc1_21_1");
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -614,6 +615,20 @@ final class SaveCompat {
             if (!drinks.isEmpty()) {
                 out.add("drinks", drinks);
             }
+        }
+        if (entity instanceof dev.nookworks.decor.SmallThingsBlockEntity set) {
+            JsonArray things = new JsonArray(); // from 1.16: in their order, with what is poured and what stands in each
+            for (int i = 0; i < set.count(); i++) {
+                ItemStack flower = set.flower(i);
+                var liquid = set.liquid(i);
+                var potion = set.thing(i).get(DataComponents.POTION_CONTENTS);
+                things.add(BuiltInRegistries.ITEM.getKey(set.thing(i).getItem())
+                        + (potion == null ? "" : " of " + potion.potion().map(net.minecraft.core.Holder::getRegisteredName).orElse("nothing"))
+                        + (liquid == null ? "" : " with " + BuiltInRegistries.FLUID.getKey(liquid))
+                        + (flower.isEmpty() ? "" : " and " + BuiltInRegistries.ITEM.getKey(flower.getItem()) + " of "
+                                + BuiltInRegistries.ITEM.getKey(dev.nookworks.decor.CutFlowers.flowerOf(flower))));
+            }
+            out.add("things", things);
         }
         TreeMap<String, Long> items = new TreeMap<>();
         if (entity instanceof dev.nookworks.decor.PlacedBooksBlockEntity pile) {
@@ -1229,6 +1244,25 @@ final class SaveCompat {
             bookend.add(new ItemStack(Items.BOOK));
             level.setBlock(pos, level.getBlockState(pos).setValue(dev.nookworks.decor.BookendBlock.BOOKS, bookend.count()),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            return;
+        }
+        // small things of four kinds on one block (1.16): water and a flower in the glass, a potion that stays that potion
+        if (entity instanceof dev.nookworks.decor.SmallThingsBlockEntity set) {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            net.minecraft.nbt.ListTag things = new net.minecraft.nbt.ListTag();
+            List<ItemStack> stand = List.of(new ItemStack(ModItems.WINE_GLASS.get()), net.minecraft.world.item.alchemy.PotionContents
+                    .createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.NIGHT_VISION), new ItemStack(Items.SEA_PICKLE), new ItemStack(Items.TURTLE_EGG));
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            for (int i = 0; i < stand.size(); i++) {
+                net.minecraft.nbt.CompoundTag thing = (net.minecraft.nbt.CompoundTag) ItemStack.CODEC.encodeStart(ops, stand.get(i)).getOrThrow();
+                thing.putByte("Slot", (byte) i);
+                things.add(thing);
+            }
+            tag.put("Items", things);
+            tag.putString("liquid_0", "minecraft:water");
+            ValueIO.loadCustomOnly(set, dev.nookworks.port.storage.TagValueInput.create(dev.nookworks.port.storage.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+            set.putFlower(0, dev.nookworks.decor.CutFlowers.of(Items.ALLIUM), 0.0F);
+            set.setChanged();
             return;
         }
         if (entity instanceof Container container) {

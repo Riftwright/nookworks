@@ -1,14 +1,18 @@
-package dev.nookworks.compat.jei;
+package dev.nookworks.compat.recipes;
 
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.block.StorageBlock;
+import dev.nookworks.compat.jei.CjkLines;
+import dev.nookworks.decor.CutFlowers;
 import dev.nookworks.feature.Features;
+import dev.nookworks.label.LabelItem;
 import dev.nookworks.machine.MachineTuning;
 import dev.nookworks.registry.GlazedPots;
 import dev.nookworks.registry.ModBarter;
@@ -27,14 +31,44 @@ import dev.nookworks.storage.StorageTier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The information pages JEI shows on our things, and on the few of vanilla's our features change. They are kept
- * apart from the plugin, which needs JEI, so a test can read them and see every page is written in both languages.
+ * The information pages a recipe viewer shows on our things, and on the few of vanilla's our features change. They are kept
+ * apart from the viewers' plugins, so a test can read them and see every page is written in both languages.
  */
 public final class InfoPages {
+    /** Every page as a viewer's list wants it: the stack it goes on, and its text. None on the items of a part switched off. */
+    public static void shown(BiConsumer<ItemStack, Component> page) {
+        each((item, text) -> {
+            if (!Features.enabled(item)) {
+                return;
+            }
+            if (item == ModItems.LABEL.get()) {
+                // a label is listed by what it shows (its subtypes): the page goes on the one listed, the creative
+                // tab's, since on a blank label - listed nowhere - nobody found it
+                page.accept(LabelItem.sample(), text);
+            } else if (item == ModItems.CUT_FLOWER.get()) {
+                // listed by the flower it was cut from: the page on each of them
+                CutFlowers.all().forEach(flower -> page.accept(flower, text));
+            } else {
+                page.accept(new ItemStack(item), text);
+            }
+        });
+    }
+
+    /**
+     * A page's text as a viewer can show it: Japanese and Chinese broken here into lines of {@code width} as {@code measure}
+     * measures them ({@link CjkLines}), since no viewer knows where those may break; anything else as it is. A font measures on the
+     * render thread alone: a letter not drawn before is drawn into its texture there.
+     */
+    public static Component fitted(Component text, int width, ToIntFunction<String> measure) {
+        String plain = text.getString();
+        return CjkLines.needed(plain) ? Component.literal(CjkLines.wrap(plain, width, measure)) : text;
+    }
+
     /** Every page: the item it is shown on, and its text, worded for the parts of the mod that are on. */
     public static void each(BiConsumer<Item, Component> page) {
         each(page, Features::enabled);
@@ -43,8 +77,8 @@ public final class InfoPages {
     /**
      * Every page, worded for the parts {@code on} says are on (by name, the parts they need counted). A page that names
      * a thing of a part switched off - Soap's Iron Pot, the Electric Furnace's Experience Pipe - reads as its
-     * {@code .without_<part>} text instead, and the Spawner's, about nothing but the hammers, is left out with them. The
-     * plugin drops the pages on a switched-off part's own items. Public for tests.
+     * {@code .without_<part>} text instead, and the Spawner's, about nothing but the hammers, is left out with them. {@link
+     * #shown} drops the pages on a switched-off part's own items. Public for tests.
      */
     public static void each(BiConsumer<Item, Component> page, Predicate<String> on) {
         info(page, ModItems.IRON_WORKBENCH.get(), "workbench");
@@ -118,7 +152,7 @@ public final class InfoPages {
         for (var gear : List.of(ModItems.GOLD_SORTER_GEAR, ModItems.DIAMOND_SORTER_GEAR, ModItems.NETHERITE_SORTER_GEAR, ModItems.VELARIUM_SORTER_GEAR)) {
             info(page, gear.get(), "sorter_gear");
         }
-        // The page names the hand-breaking limit, which is a server setting: JEI may be reading it before the
+        // The page names the hand-breaking limit, which is a server setting: a viewer may be reading it before the
         // server's copy has arrived, and then the default is the best there is.
         int breakLimit;
         try {
@@ -221,6 +255,16 @@ public final class InfoPages {
         if (on.test("placed_items")) {
             info(page, Items.GLASS_BOTTLE, "placed_bottle");
             info(page, Items.HONEY_BOTTLE, "placed_bottle");
+        }
+        if (on.test(dev.nookworks.decor.SmallThings.PART)) {
+            for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+                if (item instanceof net.minecraft.world.item.BlockItem block
+                        && block.getBlock() instanceof net.minecraft.world.level.block.CandleBlock) {
+                    info(page, item, "small_things");
+                }
+            }
+            info(page, Items.SEA_PICKLE, "small_things");
+            info(page, Items.TURTLE_EGG, "small_things");
         }
         // a planted flower gives cut flowers to the Fine Shears (2026-12-01), which a flower's own page says: each in
         // the tag, another mod's too; vanilla's by name if the tags are not there yet

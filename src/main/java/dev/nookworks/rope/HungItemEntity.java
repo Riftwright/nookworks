@@ -44,6 +44,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -1289,6 +1290,10 @@ public class HungItemEntity extends Entity implements Readout {
         }
         if (source.getEntity() instanceof Player player && !player.mayBuild()) {
             return false;
+        }
+        if (source.getDirectEntity() instanceof Projectile && this.item().is(ModRope.WIND_CHIME.get())) {
+            // shot at, a Wind Chime rings here as one set down does (it fell without a sound), and then comes down
+            dev.nookworks.block.WindChimeBlock.ring(level, this.getBoundingBox().getCenter());
         }
         if (source.getEntity() instanceof Player player && player.hasInfiniteMaterials()) {
             this.discard();

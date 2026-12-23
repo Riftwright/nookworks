@@ -458,7 +458,8 @@ public final class NookworksNetwork {
         // "12" since the drinks API (2026-12-08): Wine Glasses and Mugs hold an add-on's liquid (a new value of their drink
         // properties), so block-state ids differ from 1.13.0's. "13" after 1.14.0: a world's view of its parts says whether
         // it is locked and may be, LockWorld is new and carries the parts, and the parts maps hold up to PARTS_AT_MOST.
-        var registrar = event.registrar("13");
+        // "14" since 1.16.0: small things of different kinds on one block (a new block, so block-state ids differ).
+        var registrar = event.registrar("14");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {

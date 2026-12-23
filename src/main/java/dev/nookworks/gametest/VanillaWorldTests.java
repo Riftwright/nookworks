@@ -2,37 +2,57 @@ package dev.nookworks.gametest;
 
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
+import dev.nookworks.experience.ExperienceFluids;
 import dev.nookworks.feature.Earthmover;
 import dev.nookworks.feature.Features;
+import dev.nookworks.feature.LeftOut;
 import dev.nookworks.feature.PartGraph;
 import dev.nookworks.feature.PickOneFunction;
 import dev.nookworks.feature.Squinting;
 import dev.nookworks.feature.VillageMap;
+import dev.nookworks.mercury.MercuryFluids;
 import dev.nookworks.oil.LeftoverRecipe;
+import dev.nookworks.oil.OilFluids;
 import dev.nookworks.pearl.LodestoneNames;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModConditions;
 import dev.nookworks.registry.ModStats;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import dev.nookworks.port.test.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.ServerAdvancementManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.ServerRecipeBook;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -63,6 +83,8 @@ final class VanillaWorldTests {
         NookworksGameTests.test("every_advancement_under_our_tab_goes_with_it", VanillaWorldTests::advancementsGoWithTheTab);
         NookworksGameTests.test("a_recipe_made_of_nothing_of_ours_has_a_condition", VanillaWorldTests::recipesOfNothingOfOurs);
         NookworksGameTests.test("every_wandering_trader_has_his_rare_trade", VanillaWorldTests::rareTrade);
+        NookworksGameTests.test("what_was_earned_and_learned_waits_for_its_part", VanillaWorldTests::earnedWaits);
+        NookworksGameTests.test("the_liquids_go_with_their_buckets_and_bottles", VanillaWorldTests::liquids);
     }
 
     /**
@@ -417,5 +439,71 @@ final class VanillaWorldTests {
         BlockPos at = helper.absolutePos(pos);
         Vec3 hit = Vec3.atCenterOf(at).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
         player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, at, false));
+    }
+
+    /**
+     * A world opened with a part off and then on again (played, 2026-12-22: 33 advancements and 350 recipes were gone for
+     * good): what the player earned and learned of the part is read back from the file; what the mod has no more is dropped.
+     */
+    private static void earnedWaits(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        MinecraftServer server = helper.getLevel().getServer();
+        ResourceLocation earned = Nookworks.id("lode_pearl");
+        ResourceLocation gone = Nookworks.id("no_such_advancement");
+        for (String broken : List.of("[]", "{}", "1", "null")) { // a pack's condition with no name for its type: the world would not open
+            check(helper, LeftOut.ours(JsonParser.parseString("[{\"type\": " + broken + "}, {\"type\": \"nookworks:feature_enabled\"}]"))
+                    && !LeftOut.ours(JsonParser.parseString("[{\"type\": " + broken + "}]")), "ours is found beside a type of " + broken);
+        }
+        ServerAdvancementManager none = new ServerAdvancementManager(server.registryAccess());
+        check(helper, server.getAdvancements().get(earned) != null && none.get(earned) == null, "the advancement is there with its part on, not with it off");
+        try {
+            Path file = Files.createTempFile("nookworks-earned", ".json");
+            try {
+                Files.writeString(file, "{\"" + earned + "\": {\"criteria\": {\"home\": \"2026-12-01 12:00:00 +0900\"}, \"done\": true}, \"" + gone
+                        + "\": {\"criteria\": {\"home\": \"2026-12-01 12:00:00 +0900\"}, \"done\": true}, \"DataVersion\": "
+                        + SharedConstants.getCurrentVersion().getDataVersion().getVersion() + "}");
+                new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(), none, file, player).save(); // opened with it off, and saved
+                String kept = Files.readString(file);
+                check(helper, kept.contains(earned.toString()) && !kept.contains(gone.toString()), "kept in the file, what is no more dropped: " + kept);
+                PlayerAdvancements back = new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(), server.getAdvancements(), file, player);
+                check(helper, back.getOrStartProgress(server.getAdvancements().get(earned)).isDone(), "and earned with the part on again");
+            } finally {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        ResourceLocation learned = Nookworks.id("wrench");
+        CompoundTag saved = new CompoundTag(); // PORT: 1.21.1's book is read from a tag and written to one
+        saved.put("recipes", ids(learned, Nookworks.id("no_such_recipe")));
+        saved.put("toBeDisplayed", ids(learned));
+        check(helper, server.getRecipeManager().byKey(learned).isPresent(), "the Wrench has a recipe");
+        ServerRecipeBook book = new ServerRecipeBook();
+        book.fromNbt(saved, new RecipeManager(server.registryAccess()));
+        check(helper, !book.contains(learned), "with its part off the recipe is not known");
+        check(helper, book.toNbt().get("recipes").equals(ids(learned)) && book.toNbt().get("toBeDisplayed").equals(ids(learned)), "and is saved: " + book.toNbt());
+        ServerRecipeBook respawned = new ServerRecipeBook();
+        respawned.copyOverData(book);
+        check(helper, !respawned.contains(learned) && respawned.toNbt().get("recipes").equals(ids(learned)), "after a death too: " + respawned.toNbt());
+        ServerRecipeBook after = new ServerRecipeBook();
+        after.fromNbt(respawned.toNbt(), server.getRecipeManager());
+        check(helper, after.contains(learned) && after.toNbt().get("recipes").equals(ids(learned)), "and known with the part on again: " + after.toNbt());
+        helper.succeed();
+    }
+
+    private static ListTag ids(ResourceLocation... ids) {
+        ListTag list = new ListTag();
+        java.util.stream.Stream.of(ids).forEach(id -> list.add(StringTag.valueOf(id.toString())));
+        return list;
+    }
+
+    /** JEI lists every liquid by itself: ours are out of its list while neither their bucket nor their bottle can be had, and in it otherwise. */
+    private static void liquids(GameTestHelper helper) {
+        check(helper, Features.disabledFluids().isEmpty(), "with the parts on every liquid is listed: " + Features.disabledFluids());
+        allOff(() -> check(helper, java.util.Set.copyOf(Features.disabledFluids()).equals(java.util.Set.of(MercuryFluids.SOURCE.get(), ExperienceFluids.SOURCE.get(),
+                OilFluids.SOURCE.get(), OilFluids.BIODIESEL.get(), OilFluids.METHANOL.get(), OilFluids.WOOD_VINEGAR.get())),
+                "with every part off none of ours is, and vanilla's are: " + Features.disabledFluids()));
+        helper.succeed();
     }
 }

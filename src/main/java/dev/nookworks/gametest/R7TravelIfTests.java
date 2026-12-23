@@ -86,6 +86,7 @@ import dev.nookworks.port.core.ColorBlocks;
  */
 final class R7TravelIfTests {
     static void register() {
+        test("daemon_door_is_heard_as_itself", R7TravelIfTests::doorHeardAsItself);
         test("daemon_door_comes_up_with_an_axe_or_by_hand", R7TravelIfTests::doorComesUpByHand);
         test("mobs_do_not_break_the_daemon_door", R7TravelIfTests::mobsDoNotBreakTheDoor);
         test("daemon_door_refused_trip_leaves_the_rider_mounted", 200, R7TravelIfTests::refusedTripLeavesTheRider);
@@ -679,5 +680,14 @@ final class R7TravelIfTests {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("DistanceManager.getTickets not found", e);
         }
+    }
+
+    /** The door slides with sounds of its own, registered, so that the subtitle names it (it said "Barrel opens"). */
+    private static void doorHeardAsItself(GameTestHelper helper) {
+        for (var sound : List.of(DaemonDoorBlock.TYPE.doorOpen(), DaemonDoorBlock.TYPE.doorClose())) {
+            check(helper, sound.getLocation().getPath().startsWith("block.daemon_door.")
+                    && net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(sound.getLocation()) == sound, "its own, registered: " + sound.getLocation());
+        }
+        helper.succeed();
     }
 }

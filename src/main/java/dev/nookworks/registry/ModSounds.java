@@ -148,6 +148,15 @@ public final class ModSounds {
     /** A Nested Timer's pulse. */
     public static final Supplier<SoundEvent> NESTED_TIMER_TICK = event("block.nested_timer.tick");
 
+    /** The Dock-a-Daemon Door's leaf along its rail: made here, not at their registering, as its kind of door is made before that. */
+    public static final SoundEvent DAEMON_DOOR_OPEN = SoundEvent.createVariableRangeEvent(Nookworks.id("block.daemon_door.open"));
+    public static final SoundEvent DAEMON_DOOR_CLOSE = SoundEvent.createVariableRangeEvent(Nookworks.id("block.daemon_door.close"));
+
+    static {
+        SOUND_EVENTS.register("block.daemon_door.open", () -> DAEMON_DOOR_OPEN);
+        SOUND_EVENTS.register("block.daemon_door.close", () -> DAEMON_DOOR_CLOSE);
+    }
+
     private ModSounds() {}
 
     private static Supplier<SoundEvent> event(String name) {

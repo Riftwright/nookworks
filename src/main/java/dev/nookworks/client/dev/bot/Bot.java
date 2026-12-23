@@ -2435,6 +2435,9 @@ public final class Bot {
     }
 
     static BlockPos pos(String[] a, int at) {
+        if (a.length < at + 3) {
+            throw new IllegalArgumentException(a[0] + " needs X Y Z");
+        }
         return new BlockPos((int) Math.floor(Double.parseDouble(a[at])), (int) Math.floor(Double.parseDouble(a[at + 1])),
                 (int) Math.floor(Double.parseDouble(a[at + 2])));
     }
@@ -2540,11 +2543,15 @@ public final class Bot {
         } else {
             j.put("lookingAt", "");
         }
-        List<String> near = new ArrayList<>();
+        List<Entity> around = new ArrayList<>();
         for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) {
-            if (e == player || e.distanceToSqr(player) > 24 * 24 || near.size() >= 24) {
-                continue;
+            if (e != player && e.distanceToSqr(player) <= 24 * 24) {
+                around.add(e);
             }
+        }
+        around.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(player))); // the nearest: in a room full of frames a zombie went untold
+        List<String> near = new ArrayList<>();
+        for (Entity e : around.subList(0, Math.min(24, around.size()))) {
             Json ej = new Json().put("id", e.getId()).put("type", e.getType().toShortString()).put("name", e.getName().getString())
                     .put("x", e.getX()).put("y", e.getY()).put("z", e.getZ()).put("dist", e.distanceTo(player))
                     .put("hostile", e instanceof Enemy);

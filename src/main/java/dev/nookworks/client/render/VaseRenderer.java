@@ -92,13 +92,13 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
         boolean asItem;
     }
 
-    public static final class State extends BlockEntityRenderState {
+    public static class State extends BlockEntityRenderState {
         final Vase[] vases = new Vase[MAX];
         final boolean[] shown = new boolean[MAX];
         final float[] turns = new float[MAX];
         double[][] spots = new double[0][];
-        /** How far above a bottle's neck the vessels' rims are, in pixels. */
-        double lift;
+        /** How far above a bottle's neck each vessel's rim is, in pixels. */
+        final double[] lifts = new double[MAX];
 
         State() {
             for (int i = 0; i < this.vases.length; i++) {
@@ -119,6 +119,11 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
 
     /** The vessels' rim, where a stem leaves them, in pixels up. */
     protected abstract double rim(B vessels);
+
+    /** The rim of the vessel at {@code place}, where the vessels of a set are not all alike. */
+    protected double rim(B vessels, int place) {
+        return this.rim(vessels);
+    }
 
     /** What stands in the vessel at {@code place} now; empty when nothing does. */
     protected abstract ItemStack shown(B vessels, int place);
@@ -160,12 +165,12 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
     public void extractRenderState(B vessels, State state, float partialTicks, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(vessels, state, partialTicks, camera, breakProgress);
         state.spots = this.spots(vessels);
-        state.lift = this.rim(vessels) - NECK;
         ItemStack[] stacks = new ItemStack[MAX];
         for (int place = 0; place < MAX; place++) {
             stacks[place] = place < state.spots.length ? this.shown(vessels, place) : ItemStack.EMPTY;
             state.shown[place] = !stacks[place].isEmpty();
             state.turns[place] = state.shown[place] ? this.turn(vessels, place) : 0;
+            state.lifts[place] = state.shown[place] ? this.rim(vessels, place) - NECK : 0;
         }
         for (int place = 0; place < MAX; place++) {
             Vase vase = state.vases[place];
@@ -252,7 +257,7 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
             }
             double[] at = state.spots[place];
             pose.pushPose();
-            pose.translate(at[0] / 16, state.lift / 16, at[1] / 16);
+            pose.translate(at[0] / 16, state.lifts[place] / 16, at[1] / 16);
             // the lean pivots at the rim
             pose.translate(0, NECK / 16, 0);
             dev.nookworks.port.render.Poses.rotate(pose, Axis.YP.rotationDegrees(vase.toward));

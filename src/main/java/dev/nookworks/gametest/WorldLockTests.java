@@ -19,13 +19,20 @@ import com.google.gson.JsonParser;
 
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
+import dev.nookworks.WholeFile;
 import dev.nookworks.feature.Features;
 import dev.nookworks.feature.WorldFeatures;
 import dev.nookworks.feature.WorldPartsEditing;
 import dev.nookworks.feature.WorldSettingsFile;
+import dev.nookworks.photo.Photo;
+import dev.nookworks.photo.Photos;
 import dev.nookworks.port.test.GameTestHelper;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.Util;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -47,6 +54,7 @@ final class WorldLockTests {
         NookworksGameTests.test("a_lock_holds_with_world_menu_off_and_not_on_a_dedicated_server", WorldLockTests::lockAndMenu);
         NookworksGameTests.test("a_locked_world_stays_without_what_a_later_version_adds", WorldLockTests::staysAsLocked);
         NookworksGameTests.test("a_part_or_switch_after_1_15_says_where_it_came_from", WorldLockTests::laterOnesSaySo);
+        NookworksGameTests.test("a_save_refused_for_a_moment_is_made_again", WorldLockTests::refusedForAMoment);
     }
 
     /** The parts and switches of 1.15.0, the first version with locked worlds: every file of a locked world names these. Never added to. */
@@ -149,6 +157,80 @@ final class WorldLockTests {
             check(helper, from.isEmpty() || Features.PARTS.containsKey(one) == Features.PARTS.containsKey(from), "_later: a part comes from a part, a switch from a switch: " + one);
         });
         helper.succeed();
+    }
+
+    /**
+     * A world's parts, its settings and a photo's mark are saved though another program has the file open for a moment, as a
+     * virus scanner does (Windows alone refuses to replace it then); held for good, the save says so and the old file is whole.
+     */
+    private static void refusedForAMoment(GameTestHelper helper) {
+        boolean windows = Util.getPlatform() == Util.OS.WINDOWS;
+        MinecraftServer server = helper.getLevel().getServer();
+        inTemp(helper, base -> {
+            Path world = base.resolve("world");
+            Path parts = world.resolve(WorldFeatures.FILE);
+            Path own = WorldSettingsFile.own(world);
+            String timber = String.join(".", NookworksConfig.TIMBER_MAX_BLOCKS.getPath());
+            try {
+                WorldFeatures.write(world, Map.of(), false);
+                WorldSettingsFile.write(own, TomlFormat.newConfig(), Map.of());
+                int photo = Photos.add(server, new Photo(new byte[Photo.BYTES], "test", java.util.UUID.randomUUID(), 0, false));
+
+                int waited = held(parts, 2, () -> WorldFeatures.write(world, Map.of("kitchen", false), true));
+                WorldFeatures.Choice choice = WorldFeatures.read(world);
+                check(helper, choice != null && choice.locked() && !choice.parts().get("kitchen"), "the parts and the lock are saved: " + choice);
+                check(helper, waited == (windows ? 2 : 0), "once the file was let go: " + waited);
+                waited = held(own, 2, () -> WorldSettingsFile.write(own, TomlFormat.newConfig(), Map.of(timber, 77)));
+                check(helper, ((Number) parse(own).get(timber)).intValue() == 77 && waited == (windows ? 2 : 0), "the settings are saved: " + waited);
+                waited = held(Photos.file(server, photo), 2, () -> Photos.printed(server, photo));
+                Photo marked = Photo.CODEC.parse(NbtOps.INSTANCE, NbtIo.readCompressed(Photos.file(server, photo), NbtAccounter.unlimitedHeap())).getOrThrow();
+                check(helper, marked.printed() && waited == (windows ? 2 : 0), "the photo's file has its mark: " + waited);
+
+                if (windows) {
+                    String was = Files.readString(parts, StandardCharsets.UTF_8);
+                    boolean[] said = {false};
+                    waited = held(parts, Integer.MAX_VALUE, () -> {
+                        try {
+                            WorldFeatures.write(world, Map.of(), false);
+                        } catch (IOException e) {
+                            said[0] = true;
+                        }
+                    });
+                    check(helper, said[0] && waited == WholeFile.TRIES - 1, "held for good, it is given up and said: " + waited);
+                    check(helper, Files.readString(parts, StandardCharsets.UTF_8).equals(was), "and the old file is whole");
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        helper.succeed();
+    }
+
+    /** A save. */
+    private interface Save {
+        void run() throws IOException;
+    }
+
+    /** Runs {@code save} with {@code file} open in another's hand until it has been refused {@code tries} times; how often it waited. */
+    private static int held(Path file, int tries, Save save) throws IOException {
+        int[] waited = {0};
+        Runnable was = WholeFile.between;
+        // java.io's streams open a file so that Windows lets nobody replace it meanwhile, as most programs do
+        try (var hand = new java.io.FileInputStream(file.toFile())) {
+            WholeFile.between = () -> {
+                if (++waited[0] == tries) {
+                    try {
+                        hand.close();
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                }
+            };
+            save.run();
+        } finally {
+            WholeFile.between = was;
+        }
+        return waited[0];
     }
 
     private static void lockKept(GameTestHelper helper) {

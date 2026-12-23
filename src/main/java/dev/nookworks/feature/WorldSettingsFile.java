@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +17,7 @@ import com.electronwill.nightconfig.toml.TomlFormat;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
+import dev.nookworks.WholeFile;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
@@ -323,7 +323,7 @@ public final class WorldSettingsFile {
         Files.createDirectories(file.getParent());
         Path written = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(written, TomlFormat.instance().createWriter().writeToString(out), StandardCharsets.UTF_8);
-        Files.move(written, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        WholeFile.put(written, file);
     }
 
     /** {@code v} if setting {@code value} takes it, else the nearest it does, or its default; null for null. */

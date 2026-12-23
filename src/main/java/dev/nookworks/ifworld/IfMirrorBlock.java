@@ -76,7 +76,7 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
         super.setPlacedBy(level, pos, state, by, stack);
         if (level instanceof ServerLevel server) {
             IfMirrors.placed(server, pos);
-            if (by instanceof Player player) {
+            if (by instanceof Player player && !shut(server, player)) {
                 IfWorld world = IfWorld.get(server.getServer());
                 player.displayClientMessage(server.dimension().equals(IfWorld.KEY) ? Component.translatable("message.nookworks.if_mirror.way_home")
                         : world.rolled() ? Component.translatable("message.nookworks.if_mirror.number", world.number())
@@ -101,7 +101,8 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
             if (stack.isEmpty()) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
-            if (level instanceof ServerLevel server && hand == InteractionHand.MAIN_HAND && !Clicks.setsDown(stack, player, hand, hit)) {
+            if (level instanceof ServerLevel server && hand == InteractionHand.MAIN_HAND && !Clicks.setsDown(stack, player, hand, hit)
+                    && !shut(server, player)) {
                 player.displayClientMessage(handsFirst(server), true);
             }
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
@@ -110,7 +111,9 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
             IfWorld world = IfWorld.get(server.getServer());
             BlockPos lower = lower(state, pos);
             if (world.rolled()) {
-                player.displayClientMessage(handsFirst(server), true); // the Dice are still in hand when the sixth has fallen
+                if (!shut(server, player)) {
+                    player.displayClientMessage(handsFirst(server), true); // the Dice are still in hand when the sixth has fallen
+                }
             } else if (server.dimension().equals(IfWorld.KEY) || !IfMirrors.isHome(server, lower)) {
                 player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.not_home"), true);
             } else {
@@ -132,6 +135,14 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
             }
         }
         return ItemInteractionResult.SUCCESS;
+    }
+
+    /**
+     * Whether the mirror here is a way home that another mod keeps {@code player} from ({@link IfTravel#homeShut}): that mod
+     * has said so, and it is not called a way home (it was, in Nook of the Dead's If with no way out: played, 2026-12-22).
+     */
+    private static boolean shut(ServerLevel level, Player player) {
+        return level.dimension().equals(IfWorld.KEY) && player instanceof ServerPlayer traveller && IfTravel.homeShut(traveller);
     }
 
     /** To a click with something in hand: how one goes through, and where to; or what it waits for. */

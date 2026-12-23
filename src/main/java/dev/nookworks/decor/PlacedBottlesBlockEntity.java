@@ -204,6 +204,11 @@ public class PlacedBottlesBlockEntity extends BlockEntity implements PreRemoveSi
         return taken;
     }
 
+    /** The bottles go to stand among other things ({@link SmallThings}), which has them now: none is left here to drop. */
+    void leave() {
+        this.bottles.clear();
+    }
+
     private void updated() {
         this.setChanged();
         if (this.level != null) {

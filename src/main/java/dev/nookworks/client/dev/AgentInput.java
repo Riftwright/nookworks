@@ -395,6 +395,14 @@ public final class AgentInput {
             case "wait" -> waitTicks = Integer.parseInt(a[1]);
             // the agent's own player (dev.nookworks.client.dev.bot.Bot): bot <command...>
             case "bot" -> dev.nookworks.client.dev.bot.Bot.command(mc, Arrays.copyOfRange(a, 1, a.length));
+            // the recipe viewer's pages (JeiPages, ReiPages): pages dump FILE | pages sheet N | pages open CATEGORY N | pages info ITEM
+            case "pages" -> {
+                if (net.neoforged.fml.ModList.get().isLoaded("jei")) {
+                    JeiPages.command(mc, a);
+                } else {
+                    ReiPages.command(mc, a);
+                }
+            }
             // NookAI's eyes: the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
             // (dev.nookworks.client.dev.vision): vision on [HZ] | off | (nothing: how it is going, in vision_status.txt)
             case "vision" -> {

@@ -297,6 +297,10 @@ final class OtherModPipesTests {
                 CrusherBlockEntity.INPUT, Items.COBBLESTONE, CrusherBlockEntity.OUTPUT, Items.GRAVEL));
         test(kind, "out_of_an_electric_furnace_only_what_it_made", 400, h -> outOfMachine(h, kind, ModBlocks.ELECTRIC_FURNACE.get(),
                 ElectricFurnaceBlockEntity.INPUT, Items.RAW_IRON, ElectricFurnaceBlockEntity.OUTPUT, Items.IRON_INGOT));
+        for (String machine : List.of("crusher", "electric_furnace", "compressor", "sifter")) { // PORT (2026-12-20)
+            test(kind, "out_of_a_" + machine + "_in_the_open", 500, h -> outInTheOpen(h, kind, machine));
+        }
+        test(kind, "out_of_a_crusher_at_work_in_the_open", 1200, h -> outAtWork(h, kind));
         test(kind, "out_of_a_generator_never_its_fuel", 200, h -> outOfGenerator(h, kind));
         test(kind, "far_end_full_loses_nothing", 300, h -> farEndFull(h, kind));
         test(kind, "broken_midway_loses_nothing", 400, h -> brokenMidway(h, kind));
@@ -515,6 +519,34 @@ final class OtherModPipesTests {
                         + loose(helper, output) + " lying")).thenExecuteAfter(40, () ->
                 check(helper, countIn(chest(helper, TARGET), input) == 0 && machine.getItem(inputSlot).getCount() == 10,
                         kind.mod() + ": what it works on stays: " + machine.getItem(inputSlot))).thenSucceed();
+    }
+
+    /**
+     * PORT: a machine with nothing round it but the pipe: what it made goes down the pipe, none of it falls (found
+     * 2026-12-20: it all fell, the machine having let it go before the pipe looked in; ForeignOutlets.Asks).
+     */
+    private static void outInTheOpen(GameTestHelper helper, Kind kind, String id) {
+        helper.setBlock(SOURCE, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(dev.nookworks.Nookworks.id(id)));
+        helper.setBlock(TARGET, Blocks.CHEST);
+        Container machine = (Container) helper.getLevel().getBlockEntity(helper.absolutePos(SOURCE));
+        lay(helper, kind);
+        helper.startSequence().thenExecuteAfter(60, () -> machine.setItem(1, new ItemStack(Items.GRAVEL, 7)))
+                .thenWaitUntil(() -> check(helper, countIn(chest(helper, TARGET), Items.GRAVEL) == 7 && loose(helper, Items.GRAVEL) == 0,
+                        kind.mod() + ": what it made came out: " + countIn(chest(helper, TARGET), Items.GRAVEL) + " in the chest, " + machine.getItem(1)
+                                + " in the machine, " + inTransit(helper, kind) + " on the way, " + loose(helper, Items.GRAVEL) + " lying")).thenSucceed();
+    }
+
+    /** PORT: the same of a Crusher that makes them one by one. */
+    private static void outAtWork(GameTestHelper helper, Kind kind) {
+        helper.setBlock(SOURCE, ModBlocks.CRUSHER.get());
+        helper.setBlock(TARGET, Blocks.CHEST);
+        CrusherBlockEntity crusher = helper.getBlockEntity(SOURCE, CrusherBlockEntity.class);
+        lay(helper, kind);
+        helper.onEachTick(() -> crusher.energy().set((int) crusher.energy().getCapacityAsLong()));
+        crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 10));
+        helper.succeedWhen(() -> check(helper, countIn(chest(helper, TARGET), Items.GRAVEL) == 10 && loose(helper, Items.GRAVEL) == 0,
+                kind.mod() + ": ten made and come out: " + countIn(chest(helper, TARGET), Items.GRAVEL) + " in the chest, " + crusher.getItem(CrusherBlockEntity.OUTPUT)
+                        + " in the machine, " + loose(helper, Items.GRAVEL) + " lying"));
     }
 
     /** A Generator's coal is its fuel: no pipe draws it out. */

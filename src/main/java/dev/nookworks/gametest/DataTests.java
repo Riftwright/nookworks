@@ -36,7 +36,7 @@ import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.HintTooltips;
 import dev.nookworks.client.NookworksClientConfig;
 import dev.nookworks.compat.jade.JadeConfigs;
-import dev.nookworks.compat.jei.InfoPages;
+import dev.nookworks.compat.recipes.InfoPages;
 import dev.nookworks.feature.Features;
 import dev.nookworks.machine.GuiTank;
 import dev.nookworks.machine.MachineStatus;

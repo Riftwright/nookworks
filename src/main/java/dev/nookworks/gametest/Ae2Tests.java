@@ -35,6 +35,9 @@ final class Ae2Tests {
         NookworksGameTests.test("xmod_ae2_storage_bus_on_a_storage_barrel", 100, h -> storageBus(h, true));
         NookworksGameTests.test("xmod_ae2_storage_bus_on_a_crate", 100, Ae2Tests::storageBusOnCrate);
         NookworksGameTests.test("xmod_ae2_import_bus_takes_only_what_a_crusher_made", 400, Ae2Tests::importBus);
+        NookworksGameTests.test("xmod_ae2_import_bus_gets_what_a_crusher_in_the_open_makes", 1400, Ae2Tests::importInTheOpen); // PORT
+        NookworksGameTests.test("xmod_ae2_import_bus_with_its_network_full_has_a_crushers_gravel_wait", 1600, Ae2Tests::importFull); // PORT
+        NookworksGameTests.test("xmod_ae2_import_bus_set_to_flint_gets_a_sifters_flint", 1200, Ae2Tests::importFiltered); // PORT
     }
 
     static final BlockPos BUS = new BlockPos(3, 1, 3);
@@ -133,6 +136,61 @@ final class Ae2Tests {
             long held = OtherModPipesTests.held(helper, at, Items.DIAMOND);
             check(helper, in == 20 && out == 55 && held == 35, "20 in, 55 out: " + in + ", " + out + "; the crate holds " + held);
         }).thenSucceed();
+    }
+
+    /**
+     * PORT: the import bus on a Crusher with nothing round it, at work: it looks before it draws, and gets all ten; the
+     * first made waits for it to look in (ForeignOutlets.Asks).
+     */
+    private static void importInTheOpen(GameTestHelper helper) {
+        helper.setBlock(BUS.west(), Blocks.CHEST);
+        helper.setBlock(BUS.east(), ModBlocks.CRUSHER.get());
+        CrusherBlockEntity crusher = helper.getBlockEntity(BUS.east(), CrusherBlockEntity.class);
+        network(helper, BUS, Direction.WEST, "ae2:storage_bus", Direction.EAST, "ae2:import_bus");
+        helper.onEachTick(() -> crusher.energy().set((int) crusher.energy().getCapacityAsLong()));
+        crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 10));
+        var chest = helper.getBlockEntity(BUS.west(), ChestBlockEntity.class);
+        helper.succeedWhen(() -> check(helper, OtherModPipesTests.countIn(chest, Items.GRAVEL) == 10 && OtherModPipesTests.loose(helper, Items.GRAVEL) == 0,
+                "all ten in the network: " + OtherModPipesTests.countIn(chest, Items.GRAVEL) + ", " + OtherModPipesTests.loose(helper, Items.GRAVEL) + " lying"));
+    }
+
+    /** PORT: the same with room for two in the network: the rest wait in the Crusher, the bus only looking at them, and come in once there is room. */
+    private static void importFull(GameTestHelper helper) {
+        helper.setBlock(BUS.west(), Blocks.CHEST);
+        helper.setBlock(BUS.east(), ModBlocks.CRUSHER.get());
+        CrusherBlockEntity crusher = helper.getBlockEntity(BUS.east(), CrusherBlockEntity.class);
+        var chest = helper.getBlockEntity(BUS.west(), ChestBlockEntity.class);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            chest.setItem(slot, slot == 0 ? new ItemStack(Items.GRAVEL, 62) : new ItemStack(Items.STONE, 64));
+        }
+        network(helper, BUS, Direction.WEST, "ae2:storage_bus", Direction.EAST, "ae2:import_bus");
+        helper.onEachTick(() -> crusher.energy().set((int) crusher.energy().getCapacityAsLong()));
+        crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 10));
+        helper.startSequence().thenExecuteAfter(1100, () -> {
+            check(helper, OtherModPipesTests.countIn(chest, Items.GRAVEL) == 64 && crusher.getItem(CrusherBlockEntity.OUTPUT).getCount() == 8
+                    && OtherModPipesTests.loose(helper, Items.GRAVEL) == 0, "two in, eight waiting: " + OtherModPipesTests.countIn(chest, Items.GRAVEL) + ", "
+                            + crusher.getItem(CrusherBlockEntity.OUTPUT) + ", " + OtherModPipesTests.loose(helper, Items.GRAVEL) + " lying");
+            chest.setItem(1, ItemStack.EMPTY);
+        }).thenWaitUntil(() -> check(helper, OtherModPipesTests.countIn(chest, Items.GRAVEL) == 72 && OtherModPipesTests.loose(helper, Items.GRAVEL) == 0,
+                "then all ten: " + OtherModPipesTests.countIn(chest, Items.GRAVEL))).thenSucceed();
+    }
+
+    /** PORT: the bus set to flint alone, on a Sifter with nothing round it: the flint found after gravel comes in, the gravel falls. */
+    private static void importFiltered(GameTestHelper helper) {
+        helper.setBlock(BUS.west(), Blocks.CHEST);
+        helper.setBlock(BUS.east(), ModBlocks.SIFTER.get());
+        var sifter = (net.minecraft.world.Container) helper.getLevel().getBlockEntity(helper.absolutePos(BUS.east()));
+        network(helper, BUS, Direction.WEST, "ae2:storage_bus", Direction.EAST, "ae2:import_bus");
+        Object bus = Foreign.callStatic("appeng.api.parts.PartHelper", "getPart", helper.getLevel(), helper.absolutePos(BUS), Direction.EAST);
+        Foreign.call(Foreign.call(bus, "getConfig"), "setStack", 0, Foreign.callStatic("appeng.api.stacks.GenericStack", "fromItemStack", new ItemStack(Items.FLINT)));
+        var chest = helper.getBlockEntity(BUS.west(), ChestBlockEntity.class);
+        helper.startSequence().thenExecuteAfter(100, () -> sifter.setItem(1, new ItemStack(Items.GRAVEL, 4)))
+                .thenExecuteAfter(150, () -> {
+                    check(helper, OtherModPipesTests.loose(helper, Items.GRAVEL) == 4, "the gravel falls: " + OtherModPipesTests.loose(helper, Items.GRAVEL));
+                    sifter.setItem(1, new ItemStack(Items.FLINT, 4));
+                }).thenWaitUntil(() -> check(helper, OtherModPipesTests.countIn(chest, Items.FLINT) == 4 && OtherModPipesTests.loose(helper, Items.FLINT) == 0,
+                        "all the flint in the network: " + OtherModPipesTests.countIn(chest, Items.FLINT) + ", " + OtherModPipesTests.loose(helper, Items.FLINT) + " lying"))
+                .thenSucceed();
     }
 
     /** A storage bus on a chest (west) and an import bus on a Crusher (east): the gravel it made comes in, the cobblestone stays. */

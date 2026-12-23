@@ -54,6 +54,7 @@ public final class CreateCompat {
         modEventBus.addListener(CreateCompat::setup);
         NeoForge.EVENT_BUS.addListener(CreateDrives::sweep);
         ForeignDrives.set(CreateDrives.INSTANCE);
+        dev.nookworks.machine.ForeignOutlets.set(CreateOutlets.INSTANCE);
         CreateRecipes.register();
         if (FMLEnvironment.dist.isClient()) {
             dev.nookworks.compat.create.client.CreateClient.register(modEventBus, modContainer);

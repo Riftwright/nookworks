@@ -145,7 +145,7 @@ public final class MachineIO {
     /**
      * Into the container below {@code pos} if there is one (returns what did not fit), otherwise dropped out where there
      * is room ({@link #dropOut}); with no room, or a rail under it with no cart on it, all of it comes back and waits in
-     * the machine.
+     * the machine - as it does for another mod's pipe set on it to take it out ({@link ForeignOutlets}).
      */
     public static ItemStack deliverBelow(ServerLevel level, BlockPos pos, ItemStack stack) {
         var handler = itemsAt(level, pos.below(), Direction.UP);
@@ -156,7 +156,21 @@ public final class MachineIO {
         if (onto != null) {
             return onto; // into a cart on a rail further down, or waiting for one
         }
+        if (ForeignOutlets.takes(level, pos, stack)) {
+            return stack;
+        }
         return dropOut(level, pos, stack.copy()) ? ItemStack.EMPTY : stack;
+    }
+
+    /**
+     * The same for what an old world kept in a slot the machine no longer has: put out by the mod's doing, maybe with its
+     * owner far away, it lies until it is fetched, as what a broken barrel spills does, and does not go in five minutes.
+     */
+    static ItemStack putOutLeftover(ServerLevel level, BlockPos pos, ItemStack stack) {
+        if (itemsAt(level, pos.below(), Direction.UP) != null || railBelow(level, pos.below()) != null) {
+            return deliverBelow(level, pos, stack);
+        }
+        return dropOut(level, pos, stack.copy(), true) ? ItemStack.EMPTY : stack;
     }
 
     /** Into the container below {@code pos} if there is one; what did not go in, or all of it with none, comes back. */
@@ -171,8 +185,8 @@ public final class MachineIO {
      * gathered): into a container under it, as before, else into one in front of it, else out of its front - the spout
      * or chute each is drawn with - dropping onto the ground just in front, for a hopper set in the floor there or a
      * Magnet Chest to gather. {@code stack} is shrunk by what went; with a block in front that is neither a container nor
-     * open where things come out, or a rail with no cart on it ({@link #railAt}), the rest waits in the machine. Nothing
-     * goes into a chunk not loaded.
+     * open where things come out, or a rail with no cart on it ({@link #railAt}), the rest waits in the machine, as it
+     * does for another mod's pipe set on it ({@link ForeignOutlets}). Nothing goes into a chunk not loaded.
      */
     public static void handOut(ServerLevel level, BlockPos pos, Direction front, ItemStack stack) {
         for (Direction side : new Direction[] {Direction.DOWN, front}) {
@@ -186,7 +200,8 @@ public final class MachineIO {
             } else if (side == front && mouthOpen(level, next, front) && entitiesLoaded(level, next)
                     && ontoRail(level, next, stack) instanceof ItemStack onto) {
                 stack.setCount(onto.getCount()); // landing on a rail: into a cart there, else it waits
-            } else if (side == front && mouthOpen(level, next, front) && entitiesLoaded(level, next)) {
+            } else if (side == front && mouthOpen(level, next, front) && entitiesLoaded(level, next)
+                    && !ForeignOutlets.takes(level, pos, stack)) {
                 // out of the spout, a fifth of a block up, with a little push: it drops in the block in front, not two or
                 // three blocks off as a dropper throws (seen in the game: a press on a pipe sent its cakes four blocks)
                 var random = level.getRandom();
@@ -237,6 +252,10 @@ public final class MachineIO {
      * beside instead - and one on top or beside is passed over.
      */
     public static boolean dropOut(ServerLevel level, BlockPos pos, ItemStack stack) {
+        return dropOut(level, pos, stack, false);
+    }
+
+    static boolean dropOut(ServerLevel level, BlockPos pos, ItemStack stack, boolean lasting) {
         if (railBelow(level, pos.below()) != null) {
             return false;
         }
@@ -260,7 +279,11 @@ public final class MachineIO {
         if (at == null) {
             return false;
         }
-        level.addFreshEntity(new ItemEntity(level, at.x, at.y, at.z, stack, 0.0, 0.0, 0.0));
+        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack, 0.0, 0.0, 0.0);
+        if (lasting) {
+            item.setUnlimitedLifetime();
+        }
+        level.addFreshEntity(item);
         return true;
     }
 

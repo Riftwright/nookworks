@@ -513,7 +513,9 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
         super.loadAdditional(portTag, portLookup);
         this.progress = input.getIntOr("Progress", 0);
         this.running = input.getBooleanOr("Running", false);
-        this.selected = ResourceLocation.tryParse(input.getStringOr("Design", ""));
+        // none saved is none: "" read as a name is one with no path, minecraft: (saved so by a press loaded before, too)
+        ResourceLocation design = ResourceLocation.tryParse(input.getStringOr("Design", ""));
+        this.selected = design == null || design.getPath().isEmpty() ? null : design;
         this.labelText = LabelText.clean(input.getStringOr("LabelText", ""));
         this.photo = Math.max(0, input.getIntOr("Photo", 0));
         String[] size = input.getStringOr("PhotoSize", "").split("x");

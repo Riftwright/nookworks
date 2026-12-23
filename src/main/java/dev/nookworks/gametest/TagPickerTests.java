@@ -4,7 +4,9 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import dev.nookworks.inventory.GhostSlots;
 import dev.nookworks.registry.ModBlocks;
@@ -45,6 +47,7 @@ final class TagPickerTests {
         test("tag_picker_ids_start_at_the_menus_first", TagPickerTests::ids);
         test("tag_picker_on_the_precision_sorter_is_the_shared_one", TagPickerTests::sorter);
         test("tag_picker_and_the_sorters_take_items_dropped_from_jei", TagPickerTests::dropped);
+        test("tag_picker_tells_tags_that_read_the_same_apart", TagPickerTests::toldApart);
     }
 
     /** A menu as an add-on's: two lists of nine, and the picker from 200, its sample slot first. */
@@ -323,6 +326,28 @@ final class TagPickerTests {
         check(helper, !lists.picker.ghost(1, new ItemStack(Items.OAK_LOG)) && lists.picker.ghost(0, new ItemStack(Items.OAK_LOG))
                 && lists.picker.sample().is(Items.OAK_LOG), "and while open, on its own slot only");
         player.containerMenu = player.inventoryMenu;
+        helper.succeed();
+    }
+
+    /** Oak planks are in two tags of the same fourteen: both lines read "Oak Planks and 13 more"; no two lines may read alike. */
+    private static void toldApart(GameTestHelper helper) {
+        int twice = 0;
+        for (Item item : List.of(Items.OAK_PLANKS, Items.STICK, Items.IRON_INGOT, Items.OAK_LOG, Items.STONE, Items.DIAMOND_SWORD)) {
+            List<TagKey<Item>> tags = SorterTags.choices(new ItemStack(item));
+            List<String> plain = tags.stream().map(tag -> SorterTags.name(tag).getString()).toList();
+            List<String> told = SorterTags.names(tags).stream().map(Component::getString).toList();
+            check(helper, told.size() == tags.size() && Set.copyOf(told).size() == told.size(), item + ": no two lines alike: " + told);
+            for (int i = 0; i < tags.size(); i++) {
+                boolean alone = Collections.frequency(plain, plain.get(i)) == 1;
+                check(helper, alone ? told.get(i).equals(plain.get(i)) : told.get(i).startsWith("#") && told.get(i).endsWith(plain.get(i)),
+                        item + ": the id only before one that reads as another does: " + told.get(i));
+                twice += alone ? 0 : 1;
+            }
+        }
+        // PORT: beside other mods, whose woods and tools make those tags' sizes differ, there may be none (Create, Farmer's Delight)
+        boolean ours = net.neoforged.fml.ModList.get().getMods().stream()
+                .allMatch(mod -> Set.of("minecraft", "neoforge", "nookworks", "jei", "jade").contains(mod.getModId()));
+        check(helper, twice >= 2 || !ours, "there are such lines: " + twice);
         helper.succeed();
     }
 }

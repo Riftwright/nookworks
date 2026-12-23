@@ -3,7 +3,9 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import dev.nookworks.ifworld.IfChunkGenerator;
 import dev.nookworks.ifworld.IfGates;
 import dev.nookworks.ifworld.IfLevel;
@@ -50,6 +52,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.minecraft.world.level.GameRules;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 
 /**
  * The If. It is the server's (one If, one pair of mirrors), so these run in batches of their own (their names start
@@ -67,6 +71,7 @@ final class IfTests {
         test("if_mirror_taken_up_is_set_down_again_from_the_pocket", 300, IfTests::mirrorFromThePocket);
         test("if_lode_pearl_goes_in_and_out", 300, IfTests::lodePearlInAndOut);
         test("if_mirror_set_down_in_tall_grass_stands_whole", 300, IfTests::mirrorInTallGrass);
+        test("if_mirror_with_the_way_home_shut_is_not_called_a_way_home", 300, IfTests::mirrorWithHomeShut);
     }
 
     /**
@@ -141,6 +146,54 @@ final class IfTests {
             BlockPos.betweenClosed(spot.offset(-3, -1, -3), spot.offset(3, 3, 3)).forEach(cell -> ifLevel.setBlock(cell,
                     Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
             server.getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Set down in the If, the mirror is called the way home; not where another mod keeps the player in (Nook of the Dead's
+     * If with no way out): asked as a trip is, that mod says why, and nobody goes.
+     */
+    private static void mirrorWithHomeShut(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel ifLevel = rolled(server);
+        IfWorld world = IfWorld.get(server);
+        if (world.ifMirror() != null) {
+            world.forget(IfWorld.KEY, world.ifMirror());
+        }
+        BlockPos spot = new BlockPos(40, (ifLevel.getMaxBuildHeight() - 1) - 12, 40);
+        BlockState mirror = ModTravel.IF_MIRROR.get().defaultBlockState().setValue(IfMirrorBlock.HALF, DoubleBlockHalf.LOWER);
+        List<Component> said = new ArrayList<>();
+        ServerPlayer player = MockPlayers.hearing(helper, GameType.SURVIVAL, said);
+        Component shutWords = Component.literal("no way out");
+        Consumer<EntityTravelToDimensionEvent> shut = event -> {
+            if (event.getEntity() == player && !event.getDimension().equals(IfWorld.KEY)) {
+                event.setCanceled(true);
+                player.displayClientMessage(shutWords, true);
+            }
+        };
+        try {
+            said.clear();
+            mirror.getBlock().setPlacedBy(ifLevel, spot, mirror, player, ItemStack.EMPTY);
+            check(helper, said.equals(List.of(Component.translatable("message.nookworks.if_mirror.way_home"))), "a way home, and called one: " + said);
+            world.forget(IfWorld.KEY, spot);
+            said.clear();
+            NeoForge.EVENT_BUS.addListener(EntityTravelToDimensionEvent.class, shut);
+            mirror.getBlock().setPlacedBy(ifLevel, spot, mirror, player, ItemStack.EMPTY);
+            check(helper, said.equals(List.of(shutWords)), "shut, only the other mod's word: " + said);
+            check(helper, player.level() == helper.getLevel(), "and nobody goes: " + player.level().dimension());
+            for (ItemStack held : List.of(new ItemStack(Items.STICK), new ItemStack(ModItems.DICE.get()))) {
+                said.clear();
+                player.setItemInHand(InteractionHand.MAIN_HAND, held);
+                mirror.useItemOn(held, ifLevel, player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(spot), mirror.getValue(IfMirrorBlock.FACING), spot, false));
+                check(helper, said.equals(List.of(shutWords)), "nor does a click with " + held + " in hand say how to go home: " + said);
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(shut);
+            world.forget(IfWorld.KEY, spot);
+            ifLevel.setBlock(spot, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            ifLevel.setBlock(spot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         helper.succeed();
     }

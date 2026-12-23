@@ -123,6 +123,7 @@ final class CarryTests {
         test("carry_takes_both_halves_of_a_double_chest", CarryTests::doubleChest);
         test("carry_takes_a_full_storage_barrel_with_no_spill", CarryTests::fullBarrel);
         test("carry_takes_a_machine_with_power_mercury_and_leftovers", CarryTests::machine);
+        test("what_a_machine_has_no_slot_for_any_more_lies_until_it_is_fetched", CarryTests::leftoversLast);
         test("carry_takes_an_experience_tank_with_no_orbs", CarryTests::experienceTank);
         test("carry_takes_an_iron_pot_with_what_is_in_it", CarryTests::ironPot);
         test("carry_refuses_what_is_not_a_whole_block_and_says_why", CarryTests::refusals);
@@ -338,6 +339,26 @@ final class CarryTests {
         check(helper, StorageTests.storageTotal(helper.getBlockEntity(StorageTests.STORAGE_POS, StorageBlockEntity.class), Items.COBBLESTONE)
                 == each * storage.inventory().size(), "every stone in it again");
         helper.succeed();
+    }
+
+    /** Put out by an update, maybe with its owner far away: no five minutes for it, unlike what the machine makes. */
+    private static void leftoversLast(GameTestHelper helper) {
+        BlockPos at = new BlockPos(3, 3, 3);
+        helper.setBlock(at, ModBlocks.RETORT.get());
+        CompoundTag diamond = new CompoundTag();
+        diamond.putString("id", "minecraft:diamond");
+        diamond.putInt("count", 3);
+        net.minecraft.nbt.ListTag leftovers = new net.minecraft.nbt.ListTag();
+        leftovers.add(diamond);
+        CompoundTag old = new CompoundTag();
+        old.put("leftovers", leftovers);
+        ValueIO.loadCustomOnly(helper.getBlockEntity(at, MachineBlockEntity.class), TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), old));
+        helper.succeedWhen(() -> {
+            var lying = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(helper.absolutePos(at)).inflate(3), item -> item.getItem().is(Items.DIAMOND));
+            check(helper, lying.size() == 1 && lying.getFirst().getItem().getCount() == 3, "the three diamonds are put out: " + lying);
+            check(helper, lying.getFirst().getAge() == -32768, "and do not go: age " + lying.getFirst().getAge());
+        });
     }
 
     private static void machine(GameTestHelper helper) {
@@ -657,7 +678,7 @@ final class CarryTests {
             "copper_pipe", "experience_pipe", "valve", "sight_glass", "absorption_pad", "kitchen_tap",
             // small things set on or against blocks: books, bottles, bowls, a plate, a tray, dice, a grill under a pot, the
             // wine glasses and mugs (a block entity for the flowers in them since 2026-12-01)
-            "book_row", "bookend", "placed_books", "placed_bottles", "placed_bowls", "plate", "wooden_tray", "dice", "grill",
+            "book_row", "bookend", "placed_books", "placed_bottles", "placed_bowls", "small_things", "plate", "wooden_tray", "dice", "grill",
             "wine_glass", "mug",
             // signs and a shelf, as vanilla's; a redstone timer; a mirror; a counter a villager is bound to
             "dawnwood_sign", "dawnwood_wall_sign", "dawnwood_hanging_sign", "dawnwood_wall_hanging_sign", // PORT: no dawnwood_shelf in 1.21.1

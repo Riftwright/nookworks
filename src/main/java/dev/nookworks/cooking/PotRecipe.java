@@ -272,9 +272,10 @@ public record PotRecipe(List<Part> ingredients, Liquid liquid, int amount, int t
     }
 
     // PORT: 26.3 sends the pot recipes to every player on joining and on a /reload (OnDatapackSyncEvent.sendRecipes);
-    // 1.21.1 sends every recipe to every client itself
+    // 1.21.1 sends every recipe to every client itself. So 26.3's sending them ahead for REI has no place here either: REI 16
+    // builds its pages on the same event, after PotRecipesClient
 
-    /** What a client was sent ({@code RecipesUpdatedEvent}, client side). */
+    /** What a client was sent ({@code RecipesUpdatedEvent}, client side); none on leaving. */
     public static void received(Collection<RecipeHolder<PotRecipe>> recipes) {
         received = List.copyOf(recipes);
     }

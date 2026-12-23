@@ -1,5 +1,8 @@
 package dev.nookworks.port.transfer;
 
+import org.jspecify.annotations.Nullable;
+
+import dev.nookworks.machine.ForeignOutlets;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -26,8 +29,12 @@ final class LegacyOut {
         return current != null ? Transaction.open(current) : Transaction.openRoot();
     }
 
-    /** {@code IItemHandler} over a handler of ours. */
-    record Items(ResourceHandler<ItemResource> handler) implements IItemHandler {
+    /** {@code IItemHandler} over a handler of ours; {@code watch} is told what a machine is asked for (ForeignOutlets). */
+    record Items(ResourceHandler<ItemResource> handler, ForeignOutlets.@Nullable Watch watch) implements IItemHandler {
+        Items(ResourceHandler<ItemResource> handler) {
+            this(handler, null);
+        }
+
         @Override
         public int getSlots() {
             return this.handler.size();
@@ -35,6 +42,9 @@ final class LegacyOut {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
+            if (this.watch != null) {
+                this.watch.looked(this.handler.getResource(slot));
+            }
             return ItemUtil.getStack(this.handler, slot);
         }
 
@@ -42,6 +52,9 @@ final class LegacyOut {
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             if (stack.isEmpty()) {
                 return ItemStack.EMPTY;
+            }
+            if (this.watch != null) {
+                this.watch.put();
             }
             int moved;
             try (Transaction tx = open()) {
@@ -58,6 +71,9 @@ final class LegacyOut {
             if (amount <= 0) {
                 return ItemStack.EMPTY;
             }
+            if (this.watch != null) {
+                this.watch.drew();
+            }
             ItemResource resource = this.handler.getResource(slot);
             if (resource.isEmpty()) {
                 return ItemStack.EMPTY;
@@ -68,6 +84,9 @@ final class LegacyOut {
                 if (!simulate) {
                     tx.commit();
                 }
+            }
+            if (this.watch != null && moved > 0) {
+                this.watch.took(resource);
             }
             return resource.toStack(moved);
         }

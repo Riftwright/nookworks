@@ -93,7 +93,8 @@ public final class TransferBridges {
             // 26.3 (ModCapabilities.Sided): mixin.VanillaInventoryCodeHooksMixin keeps NeoForge 21.1's hopper hooks from
             // taking this adapter instead.
             ResourceHandler<ItemResource> ours = Capabilities.Item.BLOCK.getCapability(level, pos, state, be, side);
-            return ours == null ? null : ours instanceof LegacyIn.Items legacy ? legacy.real() : new LegacyOut.Items(ours);
+            return ours == null ? null : ours instanceof LegacyIn.Items legacy ? legacy.real()
+                    : new LegacyOut.Items(ours, dev.nookworks.machine.ForeignOutlets.watch(level, pos, state, be, side));
         });
         register(event, realFluids, fluids.ours, (level, pos, state, be, side) -> {
             ResourceHandler<FluidResource> ours = Capabilities.Fluid.BLOCK.getCapability(level, pos, state, be, side);

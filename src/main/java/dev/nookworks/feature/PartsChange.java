@@ -59,6 +59,17 @@ public final class PartsChange {
     }
 
     /**
+     * The parts switched off ({@code on}) that took part {@code part}: each would alone, switched on again, give something
+     * to make its items with. Empty where more than one has to come back.
+     */
+    public static List<String> takenBy(String part, Predicate<String> on, Collection<String> kept) {
+        return Features.PARTS.keySet().stream().filter(other -> !other.equals(part) && !on.test(other)).filter(other -> {
+            Predicate<String> with = p -> p.equals(other) || p.equals(part) || on.test(p);
+            return !taken(part, with, PartGraph.lost(with, kept));
+        }).toList();
+    }
+
+    /**
      * Whether part {@code part}, on as {@code on} has it, is left with nothing of its own to be had - every item of it
      * in {@code lost} (the Printing Press and its posters and labels with the Electrolytic Cell off): shown off.
      */

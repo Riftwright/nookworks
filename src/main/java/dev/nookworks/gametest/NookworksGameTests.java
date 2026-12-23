@@ -97,6 +97,7 @@ public final class NookworksGameTests {
         ReviewThreeTests.register();
         ReviewFourTests.register();
         CompatTests.register();
+        RecipePageTests.register();
         BlockTests.register();
         MiningTests.register();
         TransportTests.register();
@@ -156,6 +157,7 @@ public final class NookworksGameTests {
         EndSeedTests.register();
         WarpAnchorTests.register();
         TablewareTests.register();
+        SmallThingsTests.register();
         OilPressPortTests.register();
         SoundFeatureTests.register();
         HandOutTests.register();
@@ -213,6 +215,7 @@ public final class NookworksGameTests {
         if (net.neoforged.fml.ModList.get().isLoaded("create")) {
             CreateTests.register(); // the 1.21.1 port's Create part: its tests name Create's classes, so only with Create
             CreateLogisticsTests.register();
+            CreateOutletTests.register();
             CreateContraptionTests.register();
             CreateRecipeTests.register();
         }
@@ -240,6 +243,10 @@ public final class NookworksGameTests {
         PerfTests.register(); // benchmarks: run only when -PonlyTests names them (perf_)
         B7ClientTests.register();
         CarpetUnderlayTests.register();
+        ForeignOutletTests.register();
+        if (dev.nookworks.gametest.fuzz.FuzzTests.wanted()) {
+            dev.nookworks.gametest.fuzz.FuzzTests.register(NookworksGameTests::test); // -Pfuzz only (docs/fuzz.md)
+        }
     }
 
     public static void register(IEventBus modEventBus) {
@@ -445,6 +452,9 @@ public final class NookworksGameTests {
             if (!onlyPrefixes.isEmpty() && onlyPrefixes.stream().noneMatch(name::startsWith)) {
                 return;
             }
+            if (onlyPrefixes.isEmpty() && dev.nookworks.gametest.fuzz.FuzzTests.wanted() && !name.startsWith(dev.nookworks.gametest.fuzz.FuzzTests.PREFIX)) {
+                return; // -Pfuzz runs its scenes and nothing else
+            }
             if (name.startsWith(PerfTests.PREFIX) && !PerfTests.wanted()) {
                 return; // a benchmark, not a check: only when named (-PonlyTests=perf_)
             }
@@ -460,7 +470,7 @@ public final class NookworksGameTests {
             boolean own = name.startsWith("daemon_door_") || name.startsWith("if_") || name.startsWith("recipe_choice_")
                     || name.startsWith("xmod_loop_") // (a ring of two mods' cables measures the tick time)
                     || name.startsWith(ClaimModTests.PREFIX) // (a claim covers the chunks round its arena)
-                    || name.startsWith(PerfTests.PREFIX);
+                    || name.startsWith(PerfTests.PREFIX) || name.startsWith("fuzz_");
             String batch = own ? Nookworks.id(name).toString()
                     : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners
                     : name.startsWith("dark_matter_") ? dark
