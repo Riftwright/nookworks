@@ -186,6 +186,16 @@ public final class VaseSlots {
         this.flowers[from] = ItemStack.EMPTY;
     }
 
+    /** What stands in each vase to the same place of {@code other}, as it stands, in place of what was there; then none stands here. */
+    void giveTo(VaseSlots other) {
+        for (int place = 0; place < Math.min(this.flowers.length, other.flowers.length); place++) {
+            other.flowers[place] = this.flowers[place];
+            other.turns[place] = this.turns[place];
+            other.since[place] = this.since[place];
+        }
+        this.clear();
+    }
+
     public void clear() {
         Arrays.fill(this.flowers, ItemStack.EMPTY);
     }

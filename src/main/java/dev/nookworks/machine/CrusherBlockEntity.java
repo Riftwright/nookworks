@@ -36,15 +36,15 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
         if (!(level instanceof ServerLevel server)) {
             return;
         }
-        if (!crusher.flush(server, pos)) {
-            if (CrushingRecipe.of(crusher.items.get(INPUT)) == null) {
+        CrushingRecipe recipe = CrushingRecipe.of(crusher.items.get(INPUT));
+        if (!crusher.flush(server, pos) && (recipe == null || !crusher.pilesForOutlet(OUTPUT, recipe.output()))) {
+            if (recipe == null) {
                 // what it was crushing is gone while it waited for room: the next thing put in starts from nothing
                 crusher.progress = 0;
             }
             crusher.status = crusher.outputWaits();
             return;
         }
-        CrushingRecipe recipe = CrushingRecipe.of(crusher.items.get(INPUT));
         if (recipe == null) {
             crusher.progress = 0;
             crusher.status = MachineStatus.IDLE;
@@ -66,7 +66,11 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
             ItemStack out = recipe.outputFor(crusher.items.get(INPUT), level.getRandom());
             crusher.jobDone(level, null, java.util.List.of(used), java.util.List.of(out));
             crusher.items.get(INPUT).shrink(1);
-            crusher.items.set(OUTPUT, out);
+            if (crusher.items.get(OUTPUT).isEmpty()) {
+                crusher.items.set(OUTPUT, out);
+            } else {
+                crusher.items.get(OUTPUT).grow(out.getCount()); // the same thing, piled for an outlet (pilesForOutlet)
+            }
             crusher.flush(server, pos);
             crusher.setChanged();
         } else {

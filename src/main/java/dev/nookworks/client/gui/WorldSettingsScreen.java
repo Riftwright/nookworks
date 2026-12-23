@@ -1,10 +1,10 @@
 package dev.nookworks.client.gui;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -35,7 +35,6 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -97,6 +96,7 @@ public final class WorldSettingsScreen extends SettingsScreen {
     /** What nothing reaches any more with the parts as switched here, and the parts left with nothing. */
     private Set<String> lost = Set.of();
     private Set<String> taken = Set.of();
+    private final Map<String, Component> takenBy = new HashMap<>();
     private @Nullable LockIconButton padlock;
     /** The world settings the features list switches: each switch's, and each part's that has one, by name. */
     private final Map<String, Opt> settings = new LinkedHashMap<>();
@@ -178,10 +178,8 @@ public final class WorldSettingsScreen extends SettingsScreen {
 
     @Override
     protected @Nullable Component warning(Opt opt) {
-        if (this.creating) {
-            return null;
-        }
-        return this.frozen() ? LOCKED : super.warning(opt);
+        Component shut = this.creating ? null : this.frozen() ? LOCKED : super.warning(opt);
+        return shut != null ? shut : SettingsGroups.featureOff(opt, this::rowOn); // how something works that this world has not
     }
 
     @Override
@@ -254,7 +252,7 @@ public final class WorldSettingsScreen extends SettingsScreen {
             this.saveNow();
             // the parts go with the lock, written at once; the screen shows it locked when the server says it is (heard)
             this.commitParts(true, () -> this.minecraft.gui.setScreen(this));
-        }, Component.translatable("nookworks.world_settings.lock.title"), Component.translatable("nookworks.world_settings.lock.message")));
+        }, Component.translatable("nookworks.world_settings.lock.title"), NookworksConfigScreen.asked(this.font, this.width, "nookworks.world_settings.lock.message")));
     }
 
     /** The server's word on the world, {@code view}, came while this screen was open (after locking it): shown as it now is. */
@@ -286,7 +284,16 @@ public final class WorldSettingsScreen extends SettingsScreen {
             if (!found.isEmpty()) {
                 this.lines.add(new Line(null, this.text("group." + FEATURES), "nookworks:machine_chassis", true, null, null, this.listX, this.listW,
                         y == 0 ? y : y + 3, HEADING));
+                int first = this.lines.size();
                 this.rows((y == 0 ? y : y + 3) + HEADING, found);
+                // found by the name of one of its things: that thing is its picture
+                for (int i = first; i < this.lines.size(); i++) {
+                    String id = (String) this.lines.get(i).of();
+                    Identifier thing = SettingsGroups.allIn(own(id), wanted) ? null : SettingsGroups.thing(id, wanted);
+                    if (thing != null) {
+                        this.lines.set(i, this.lines.get(i).pictured(thing.toString()));
+                    }
+                }
             }
         }
         this.refresh.forEach(Runnable::run);
@@ -294,14 +301,12 @@ public final class WorldSettingsScreen extends SettingsScreen {
     }
 
     private boolean found(String id, String wanted) {
-        String words = (Component.translatable(SettingsGroups.PART_KEY + id).getString() + "\n" + SettingsGroups.partNote(id).getString())
-                .toLowerCase(Locale.ROOT);
-        for (String word : wanted.split("[\\s\\u3000]+")) {
-            if (!words.contains(word)) {
-                return false;
-            }
-        }
-        return true;
+        return SettingsGroups.allIn(own(id) + "\n" + SettingsGroups.thingNames(id), wanted);
+    }
+
+    /** The words of row {@code id} itself: its name and what it says it is. */
+    private static String own(String id) {
+        return Component.translatable(SettingsGroups.PART_KEY + id).getString() + "\n" + SettingsGroups.partNote(id).getString();
     }
 
     /** A heading at {@code y} with a switch for every row of {@code ids} that may be switched; where it ends. */
@@ -419,7 +424,10 @@ public final class WorldSettingsScreen extends SettingsScreen {
         }
         // the picture its setting had on the settings' list (the Building Wand's, the hammers' 3x3), where it has one
         int pictured = setting == null ? 0 : this.picture(g, setting, this.rightX + 11, this.noteTop + 5, this.noteH < 76 ? 50 : this.noteH - 10);
-        this.note(g, mouseX, mouseY, pictured == 0 ? 0 : pictured + 3, Component.translatable(SettingsGroups.PART_KEY + part), null, why,
+        // when a switch takes hold, beside its name: a part at the world's next opening, a setting at once
+        Component when = this.creating || !this.switchable(part) ? null : Component.translatable("nookworks.world_features.when."
+                + (Features.PARTS.containsKey(part) && this.partSwitchable(part) ? "next" : "now"));
+        this.note(g, mouseX, mouseY, pictured == 0 ? 0 : pictured + 3, Component.translatable(SettingsGroups.PART_KEY + part), when, why,
                 SettingsGroups.partNote(part));
         return true;
     }
@@ -448,6 +456,16 @@ public final class WorldSettingsScreen extends SettingsScreen {
             }
         }
         this.taken = taken;
+        this.takenBy.clear();
+    }
+
+    /** Why part {@code part} is taken, worked out when first asked: which part switched off took it, where one alone did. */
+    private Component takenWhy(String part) {
+        return this.takenBy.computeIfAbsent(part, p -> {
+            List<String> by = PartsChange.takenBy(p, this::on, WorldFeatures.kept());
+            return by.isEmpty() ? Component.translatable("nookworks.world_features.taken")
+                    : Component.translatable("nookworks.world_features.taken_by", SettingsGroups.names(by));
+        });
     }
 
     /** Whether part {@code part} may be switched here: the start-up config leaves it on, what it needs is on, and something still reaches its items. */
@@ -484,13 +502,9 @@ public final class WorldSettingsScreen extends SettingsScreen {
         }
         List<String> off = Features.NEEDS.getOrDefault(part, List.of()).stream().filter(need -> !Features.enabled(need, this::on)).toList();
         if (!off.isEmpty()) {
-            MutableComponent names = Component.translatable(SettingsGroups.PART_KEY + off.getFirst());
-            for (int i = 1; i < off.size(); i++) {
-                names.append(Component.translatable("nookworks.list.separator")).append(Component.translatable(SettingsGroups.PART_KEY + off.get(i)));
-            }
-            return Component.translatable("nookworks.world_features.needs", names);
+            return Component.translatable("nookworks.world_features.needs", SettingsGroups.names(off));
         }
-        return this.taken.contains(part) ? Component.translatable("nookworks.world_features.taken") : null;
+        return this.taken.contains(part) ? this.takenWhy(part) : null;
     }
 
     // ---- closing
@@ -534,7 +548,8 @@ public final class WorldSettingsScreen extends SettingsScreen {
                 } else {
                     this.minecraft.gui.setScreen(this);
                 }
-            }, Component.translatable("nookworks.world_features.notd.title"), Component.translatable("nookworks.world_features.notd.message")));
+            }, Component.translatable("nookworks.world_features.notd.title"),
+                    NookworksConfigScreen.asked(this.font, this.width, "nookworks.world_features.notd.message")));
             return;
         }
         save.run();

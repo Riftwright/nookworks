@@ -9,7 +9,7 @@ iconFile="nookworks.png"
 # an arm pose of our own (the hand raised to the brow while squinting), added to vanilla's
 enumExtensions="META-INF/enumextensions.json"
 authors="${mod_authors}"
-credits="Made with AI under the author's direction: the code and most textures by Claude (Anthropic), the poster pictures with an image AI. A few hand-finished textures are the author's own work."
+credits="Made with the help of AI, under the author's direction. The poster pictures are AI-made. A few hand-finished textures are the author's own work."
 displayURL="https://www.curseforge.com/minecraft/mc-mods/nookworks"
 description='''
 Small vanilla-friendly additions for the nooks and crannies of your builds - ropes, sconces, furniture, crates, storage barrels, sorters, tree felling and vein mining - and behind them a modest workshop: FE machines, a mercury chemistry chain, liquid experience and a paper mill, and a kitchen with rice, corn and onions from sifted soil.
@@ -43,6 +43,12 @@ config="nookworks.compat.mixins.json"
     ordering="NONE"
     side="BOTH"
 
+[[dependencies.${mod_id}]]
+    modId="roughlyenoughitems"
+    type="optional"
+    versionRange="[${rei_version_floor},)"
+    ordering="NONE"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="jade"

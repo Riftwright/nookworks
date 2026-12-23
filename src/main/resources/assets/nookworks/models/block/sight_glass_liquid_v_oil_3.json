@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "nookworks:block/vegetable_oil_still",
-    "liquid": "nookworks:block/vegetable_oil_still"
+    "particle": "nookworks:block/sight_glass_oil",
+    "liquid": "nookworks:block/sight_glass_oil"
   },
   "elements": [
     {

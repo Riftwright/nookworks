@@ -724,7 +724,7 @@ def sight_glass_model():
             "elements": parts}
 
 
-LIQUID_TEXTURE = {"water": "minecraft:block/water_still", "oil": nw("vegetable_oil_still"),
+LIQUID_TEXTURE = {"water": "minecraft:block/water_still", "oil": nw("sight_glass_oil"),
                   "biodiesel": nw("biodiesel_still"), "methanol": nw("methanol_still"),
                   "other": "minecraft:block/water_still"}
 STEP_HEIGHT = (0, 1, 3, 4, 5, 7, 8)  # of the chamber's 8 px, at each LEVEL

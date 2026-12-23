@@ -51,7 +51,7 @@ The parts: `kitchen`, `storage`, `sorting`, `warps`, `elevator`, `magnets`, `ham
 `sifter`, `crusher`, `retort`, `stirring_tank`, `distiller`, `oil_press`, `piping`, `redstone`, `dowsing_rod`, `wrench`,
 `fireproofing`, `wool_shears`, `furniture`, `cloth`, `lights`, `ropes`, `tableware`, `garden`, `trinkets`, `dawnwood`,
 `squint`, `inventory_tweaks`, `dispenser_liquids`, `raw_foods`, `village_map`, `extra_recipes`, `placed_items`,
-`painting_frames`.
+`small_things`, `painting_frames`.
 [`features.json`](src/main/resources/nookworks/features.json)
 lists the items in each part. With `generators` off, the machines can still run on Forge Energy from other mods.
 
@@ -122,9 +122,7 @@ The textures, sounds and much of the generated data are made by the scripts unde
 
 ## How it is made
 
-Nookworks is made with AI (Claude, by Anthropic) under the author's direction: the author decides what goes in, plays
-it and judges it; the AI writes the code and most of the textures, drawn by the scripts kept here. The poster pictures
-are AI-made too.
+Nookworks is made with the help of AI, under the author's direction. The poster pictures are AI-made.
 
 ## License
 

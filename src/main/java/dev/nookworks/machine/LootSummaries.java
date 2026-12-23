@@ -58,6 +58,11 @@ public final class LootSummaries {
                 ByteBufCodecs.VAR_INT, Drop::max,
                 ByteBufCodecs.DOUBLE, Drop::chance,
                 Drop::new);
+
+        /** How many, as a page shows it: "1", or "2-5". */
+        public String countText() {
+            return this.min == this.max ? Integer.toString(this.min) : this.min + "-" + this.max;
+        }
     }
 
     /** At most this many tables are taken from the server, and this many drops a table: more is no table of ours. */

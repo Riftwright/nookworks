@@ -131,6 +131,44 @@ public abstract class MercuryMachineBlockEntity extends MachineBlockEntity imple
         return clear;
     }
 
+    /**
+     * {@link #flush}, and true as well while all that waits waits for another mod's outlet
+     * ({@link dev.nookworks.machine.ForeignOutlets}) and {@code next}, the most the work in hand makes, goes in with it: the
+     * machine works on meanwhile (MachineBlockEntity#pilesForOutlet says why). {@code next} empty: not known, so only with
+     * every slot free.
+     */
+    protected boolean flushFor(ServerLevel level, BlockPos pos, List<ItemStack> next) {
+        if (this.flush(level, pos)) {
+            return true;
+        }
+        if (next.isEmpty() || this.holdsOutput()) {
+            return false;
+        }
+        ItemStack[] trial = new ItemStack[this.outputSlots.length];
+        for (int i = 0; i < trial.length; i++) {
+            trial[i] = this.items.get(this.outputSlots[i]).copy();
+            if (!trial[i].isEmpty() && !dev.nookworks.machine.ForeignOutlets.takes(level, pos, trial[i])) {
+                return false;
+            }
+        }
+        for (ItemStack made : next) {
+            boolean placed = made.isEmpty();
+            for (int i = 0; i < trial.length && !placed; i++) {
+                if (trial[i].isEmpty()) {
+                    trial[i] = made.copy();
+                    placed = true;
+                } else if (ItemStack.isSameItemSameComponents(trial[i], made) && trial[i].getCount() + made.getCount() <= trial[i].getMaxStackSize()) {
+                    trial[i].grow(made.getCount());
+                    placed = true;
+                }
+            }
+            if (!placed) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Puts a result into the first output slot that takes it; false if none does (nothing is changed then). */
     protected boolean addOutput(ItemStack stack) {
         for (int slot : this.outputSlots) {

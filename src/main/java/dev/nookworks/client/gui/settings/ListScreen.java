@@ -43,7 +43,12 @@ public abstract class ListScreen extends Screen {
      * the arrow putting it back, and where it stands, before scrolling.
      */
     public record Line(@Nullable Object of, Component name, @Nullable String icon, boolean heading, @Nullable AbstractWidget widget,
-            SettingsLook.@Nullable Reset reset, int x, int w, int top, int height) {}
+            SettingsLook.@Nullable Reset reset, int x, int w, int top, int height) {
+        /** The same row with another picture. */
+        public Line pictured(@Nullable String icon) {
+            return new Line(this.of, this.name, icon, this.heading, this.widget, this.reset, this.x, this.w, this.top, this.height);
+        }
+    }
 
     protected final List<Line> lines = new ArrayList<>();
     protected int scroll;
@@ -355,8 +360,8 @@ public abstract class ListScreen extends Screen {
             return;
         }
         int colour = w == null || w.active ? SettingsLook.TEXT : SettingsLook.FAINT;
-        List<FormattedCharSequence> split = this.font.width(line.name()) <= room ? List.of() : this.font.split(line.name(), Math.max(20, room));
-        if (split.size() != 2) {
+        List<FormattedCharSequence> split = this.font.width(line.name()) <= room ? List.of() : SettingsLook.twoLines(this.font, line.name(), Math.max(20, room));
+        if (split.isEmpty()) {
             SettingsLook.fit(g, this.font, line.name(), x, y + 5, room, colour);
             return;
         }

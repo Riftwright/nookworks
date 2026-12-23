@@ -9,8 +9,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 
 /**
- * Keeps the pot recipes the server sends ({@link PotRecipe}): first of all who hear of them, so JEI, which builds its
- * pages on the same event, finds them there.
+ * Keeps the pot recipes the server sends ({@link PotRecipe}), in the place of those sent ahead ({@link PotRecipe#ahead}):
+ * first of all who hear of them, so JEI, which builds its pages on the same event, finds them there.
  */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class PotRecipesClient {

@@ -1,5 +1,6 @@
 package dev.nookworks;
 
+import dev.nookworks.cooking.PotRecipe;
 import dev.nookworks.feature.Squinting;
 import dev.nookworks.inventory.ChestSorting;
 import dev.nookworks.inventory.RecipeChoice;
@@ -40,6 +41,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -68,6 +70,18 @@ public final class NookworksNetwork {
 
         @Override
         public Type<LootTables> type() {
+            return TYPE;
+        }
+    }
+
+    /** The pot recipes ({@link PotRecipe#ahead}), there before a recipe viewer is set going by the game's own. */
+    public record PotRecipes(List<RecipeHolder<PotRecipe>> recipes) implements CustomPacketPayload {
+        public static final Type<PotRecipes> TYPE = new Type<>(Nookworks.id("pot_recipes"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PotRecipes> STREAM_CODEC =
+                PotRecipe.HOLDER_STREAM_CODEC.apply(ByteBufCodecs.list()).map(PotRecipes::new, PotRecipes::recipes);
+
+        @Override
+        public Type<PotRecipes> type() {
             return TYPE;
         }
     }
@@ -458,7 +472,8 @@ public final class NookworksNetwork {
         // "12" since the drinks API (2026-12-08): Wine Glasses and Mugs hold an add-on's liquid (a new value of their drink
         // properties), so block-state ids differ from 1.13.0's. "13" after 1.14.0: a world's view of its parts says whether
         // it is locked and may be, LockWorld is new and carries the parts, and the parts maps hold up to PARTS_AT_MOST.
-        var registrar = event.registrar("13");
+        // "14" since 1.16.0: small things of different kinds on one block (a new block, so block-state ids differ).
+        var registrar = event.registrar("14");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {
@@ -483,6 +498,7 @@ public final class NookworksNetwork {
             }
         });
         registrar.playToClient(LootTables.TYPE, LootTables.STREAM_CODEC, (payload, context) -> LootSummaries.receive(payload.tables()));
+        registrar.playToClient(PotRecipes.TYPE, PotRecipes.STREAM_CODEC, (payload, context) -> PotRecipe.received(payload.recipes()));
         registrar.playToClient(RecipeChoices.TYPE, RecipeChoices.STREAM_CODEC, (payload, context) -> RecipeChoice.shown.accept(payload));
         registrar.playToServer(PickRecipe.TYPE, PickRecipe.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) {
@@ -569,6 +585,10 @@ public final class NookworksNetwork {
         event.getRelevantPlayers()
                 .filter((ServerPlayer player) -> player.connection.hasChannel(LootTables.TYPE)) // a test's stand-in player has none
                 .forEach(player -> PacketDistributor.sendToPlayer(player, payload));
+        PotRecipes pots = new PotRecipes(PotRecipe.ahead(PotRecipe.all(event.getPlayerList().getServer().overworld())));
+        event.getRelevantPlayers()
+                .filter((ServerPlayer player) -> player.connection.hasChannel(PotRecipes.TYPE))
+                .forEach(player -> PacketDistributor.sendToPlayer(player, pots));
         ServerPlayer joining = event.getPlayer();
         if (joining != null && joining.connection.hasChannel(StartupSettings.TYPE)) {
             PacketDistributor.sendToPlayer(joining, new StartupSettings(NookworksStartupConfig.values()));

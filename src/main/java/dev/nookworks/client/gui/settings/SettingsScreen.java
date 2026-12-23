@@ -138,6 +138,11 @@ public abstract class SettingsScreen extends ListScreen {
         return false;
     }
 
+    /** Other words a search finds {@code entry} by, besides its name, explanation and place. */
+    protected String alsoFound(Entry entry) {
+        return "";
+    }
+
     /** What the group on show is about, at the foot while the pointer is on no row; null for nothing. */
     protected @Nullable Component groupNote(Group g) {
         String on = "group." + g.id();
@@ -328,6 +333,7 @@ public abstract class SettingsScreen extends ListScreen {
         String file = key.substring(key.indexOf('.') + 1);
         words.append('\n').append(Component.translatable(key).getString()).append('\n').append(explanation(entry).getString());
         words.append('\n').append(file).append('\n').append(file.replaceAll("([A-Z])", " $1"));
+        words.append('\n').append(this.alsoFound(entry));
         String all = words.toString().toLowerCase(Locale.ROOT);
         for (String word : wanted.split("[\\s\\u3000]+")) {
             if (!all.contains(word)) {

@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_EventFilter;
@@ -297,7 +298,7 @@ public final class AgentInput {
                     new Class<?>[] {long.class, double.class, double.class}, handle, 0.0, Double.parseDouble(a[1]));
             case "keydown", "keyup" -> invoke(KeyboardHandler.class, mc.keyboardHandler, "keyPress",
                     new Class<?>[] {long.class, int.class, KeyEvent.class},
-                    handle, a[0].equals("keydown") ? 1 : 0, new KeyEvent(sdlKey(Integer.parseInt(a[1])), 0, sdlMods(mods), false));
+                    handle, a[0].equals("keydown") ? 1 : 0, keyEvent(sdlKey(Integer.parseInt(a[1])), sdlMods(mods)));
             // In-world clicking, without going near MouseHandler: posting a real button press there would
             // capture the cursor. These are the same calls the game makes for the attack and use keys.
             // characters typed into whatever has focus, as the keyboard sends them: type <text>
@@ -339,6 +340,14 @@ public final class AgentInput {
             case "wait" -> waitTicks = Integer.parseInt(a[1]);
             // the agent's own player (dev.nookworks.client.dev.bot.Bot): bot <command...>
             case "bot" -> dev.nookworks.client.dev.bot.Bot.command(mc, Arrays.copyOfRange(a, 1, a.length));
+            // the recipe viewer's pages (JeiPages, ReiPages): pages dump FILE | pages sheet N | pages open CATEGORY N | pages info ITEM
+            case "pages" -> {
+                if (net.neoforged.fml.ModList.get().isLoaded("jei")) {
+                    JeiPages.command(mc, a);
+                } else {
+                    ReiPages.command(mc, a);
+                }
+            }
             // NookAI's eyes: the frame, depth and what the game knows of it streamed to run-agent/vision/stream.bin
             // (dev.nookworks.client.dev.vision): vision on [HZ] | off | (nothing: how it is going, in vision_status.txt)
             case "vision" -> {
@@ -742,6 +751,11 @@ public final class AgentInput {
             case 2 -> InputConstants.MOUSE_BUTTON_MIDDLE;
             default -> glfw + 1; // the side buttons: GLFW counts from 0, SDL from 1
         };
+    }
+
+    /** A key as SDL tells it: its place on the board and what it types there. Text boxes read the second (Backspace, Ctrl+A). */
+    private static KeyEvent keyEvent(int scancode, int mods) {
+        return new KeyEvent(scancode, SDLKeyboard.SDL_GetKeyFromScancode(scancode, (short) 0, false), mods, false);
     }
 
     private static int sdlMods(int glfw) {

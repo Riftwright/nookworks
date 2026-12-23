@@ -9,8 +9,11 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.fluid.Bottles;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -36,6 +39,39 @@ public final class TablewareDrinks {
          * the server. False leaves the vessel full: nothing was drunk.
          */
         boolean drink(Player player, Fluid liquid, BlockState vessels);
+    }
+
+    /** What an empty hand on a vessel of a mixed set ({@link SmallThingsBlock}) does in place of drinking from it there. */
+    @FunctionalInterface
+    public interface Taking {
+        /**
+         * {@code player}'s empty hand is on the vessel at {@code place} of the set at {@code pos}, on either side: what came
+         * of it, or null to have it drunk from as it stands. {@link TablewareBlock#liquid} says what it holds, and
+         * {@link SmallThings#take} gives it, on the server, out of the set.
+         */
+        @Nullable InteractionResult take(Level level, BlockPos pos, Player player, int place);
+    }
+
+    private static final java.util.List<Taking> TAKINGS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** An add-on's {@link Taking}: drinks taken up into the hand. At setup. */
+    public static void register(Taking taking) {
+        TAKINGS.add(taking);
+    }
+
+    /** Takes one away again (for tests). */
+    public static void unregister(Taking taking) {
+        TAKINGS.remove(taking);
+    }
+
+    static @Nullable InteractionResult taken(Level level, BlockPos pos, Player player, int place) {
+        for (Taking taking : TAKINGS) {
+            InteractionResult result = taking.take(level, pos, player, place);
+            if (result != null) {
+                return result;
+            }
+        }
+        return null;
     }
 
     private static final Map<Fluid, Sip> SIPS = new ConcurrentHashMap<>();

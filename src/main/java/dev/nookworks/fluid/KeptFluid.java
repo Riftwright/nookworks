@@ -10,8 +10,10 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
@@ -108,6 +110,14 @@ public class KeptFluid extends BaseFlowingFluid {
     protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
         return !this.heavy && !state.isSource() && super.canBeReplacedWith(state, level, pos, other, direction);
     }
+
+    /**
+     * Nothing: 26.4's {@code spreadTo} drops what the liquid flows over itself, and NeoForge's own fluids did so here as well
+     * until 26.4.1.3, as they had to before 26.4. A string or a torch washed away came down twice (found by the random
+     * scenes, 2026-12-22). To be taken out once the line's floor is 26.4.1.3.
+     */
+    @Override
+    protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state) {}
 
     /** {@code drag}: what is left of the speed each tick ({@link Fluid#getDrag}), water's 0.8, lava's 0.5. */
     @Override

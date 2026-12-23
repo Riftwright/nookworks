@@ -1,5 +1,6 @@
 package dev.nookworks.sorter;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -111,6 +113,22 @@ public final class SorterTags {
         int more = size(tag) - 1;
         return more > 0 ? Component.translatable("gui.nookworks.sorter.tag_like", first.get(0).getHoverName(), more)
                 : Component.translatable("gui.nookworks.sorter.tag_of", first.get(0).getHoverName());
+    }
+
+    /**
+     * {@link #name} of each of {@code tags}, those that would read the same with their ids before them: oak planks are in two
+     * tags of the same fourteen things, both "Oak Planks and 13 more" (played, 2026-12-22).
+     */
+    public static List<Component> names(List<TagKey<Item>> tags) {
+        List<Component> names = tags.stream().map(SorterTags::name).toList();
+        List<String> texts = names.stream().map(Component::getString).toList();
+        List<Component> told = new ArrayList<>();
+        for (int i = 0; i < tags.size(); i++) {
+            boolean twice = texts.indexOf(texts.get(i)) != texts.lastIndexOf(texts.get(i));
+            Identifier id = tags.get(i).location();
+            told.add(!twice ? names.get(i) : Component.literal("#" + (id.getNamespace().equals("minecraft") ? id.getPath() : id) + " ").append(names.get(i)));
+        }
+        return told;
     }
 
     /**

@@ -273,7 +273,29 @@ public record PotRecipe(List<Part> ingredients, Liquid liquid, int amount, int t
         private Sync() {}
     }
 
-    /** What a client was sent ({@code RecipesReceivedEvent}, client side). */
+    /** A pot recipe with its name, as {@link #ahead} are sent. */
+    public static final StreamCodec<RegistryFriendlyByteBuf, RecipeHolder<PotRecipe>> HOLDER_STREAM_CODEC = StreamCodec.composite(
+            net.minecraft.resources.ResourceKey.streamCodec(Registries.RECIPE), RecipeHolder::id, STREAM_CODEC, RecipeHolder::value, RecipeHolder::new);
+
+    /**
+     * {@code recipes} as a client is sent them ahead of the game's own ({@code NookworksNetwork.PotRecipes}): REI gathers its
+     * pages as the game's recipes come, one packet before these would, and had none of the pot's in the first world and the
+     * last world's in the next (found by reading, 2026-12-22). A /reload sends this before the new tags, and a client that
+     * meets a tag it does not know is thrown out: so each ingredient is written as the items it is now. One that is nothing
+     * now is left out. The recipes as they are written follow with the game's own ({@link Sync}), and take their place.
+     */
+    public static List<RecipeHolder<PotRecipe>> ahead(Collection<RecipeHolder<PotRecipe>> recipes) {
+        return recipes.stream().filter(holder -> holder.value().ingredients.stream().noneMatch(part -> part.ingredient().isEmpty()))
+                .map(holder -> new RecipeHolder<>(holder.id(), holder.value().ofItems())).toList();
+    }
+
+    private PotRecipe ofItems() {
+        return new PotRecipe(this.ingredients.stream()
+                .map(part -> new Part(Ingredient.of(net.minecraft.core.HolderSet.direct(part.ingredient().items().toList())), part.count())).toList(),
+                this.liquid, this.amount, this.time, this.container, this.result, this.pan, this.color);
+    }
+
+    /** What a client was sent: {@link #ahead}, then the recipes themselves ({@code RecipesReceivedEvent}); none on leaving. */
     public static void received(Collection<RecipeHolder<PotRecipe>> recipes) {
         received = List.copyOf(recipes);
     }

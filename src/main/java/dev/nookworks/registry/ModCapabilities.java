@@ -118,7 +118,7 @@ public final class ModCapabilities {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, ModRecycling.COMPRESSOR_ENTITY.get(), (be, side) -> be.energy());
         event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, be, side) ->
                 level.getBlockEntity(RecyclerBlock.lower(state, pos)) instanceof RecyclerBlockEntity body
-                        ? Sided.of(body, side) : null, ModRecycling.RECYCLER.get());
+                        ? Sided.askedAt(pos, body, side) : null, ModRecycling.RECYCLER.get());
         event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, be, side) ->
                 level.getBlockEntity(RecyclerBlock.lower(state, pos)) instanceof RecyclerBlockEntity body
                         ? body.energy() : null, ModRecycling.RECYCLER.get());
@@ -152,9 +152,14 @@ public final class ModCapabilities {
 
         /** A machine's slots from any face ({@link AnyFace}); anything else's by its own faces ({@link Faced}). */
         static net.neoforged.neoforge.transfer.ResourceHandler<ItemResource> of(WorldlyContainer container, @Nullable Direction side) {
-            boolean machine = container instanceof net.minecraft.world.level.block.entity.BlockEntity be
-                    && dev.nookworks.machine.MachineAlerts.isMachine(be);
-            return machine ? new AnyFace(container) : new Faced(container, side);
+            return askedAt(container instanceof net.minecraft.world.level.block.entity.BlockEntity be ? be.getBlockPos() : null, container, side);
+        }
+
+        /** The same, asked at {@code at}: a machine's other block, the Recycler's intake. */
+        static net.neoforged.neoforge.transfer.ResourceHandler<ItemResource> askedAt(net.minecraft.core.@Nullable BlockPos at,
+                WorldlyContainer container, @Nullable Direction side) {
+            return container instanceof net.minecraft.world.level.block.entity.BlockEntity be && dev.nookworks.machine.MachineAlerts.isMachine(be)
+                    ? new AnyFace(container, dev.nookworks.machine.ForeignOutlets.watch(be, side, at)) : new Faced(container, side);
         }
     }
 
@@ -182,14 +187,19 @@ public final class ModCapabilities {
         }
     }
 
-    /** A machine from any face: in by some face's own rule, out only what some face lets out (see {@link Sided}). */
+    /**
+     * A machine from any face: in by some face's own rule, out only what some face lets out (see {@link Sided}). It tells
+     * what is asked of it: what the machine makes waits for a pipe that draws it ({@link dev.nookworks.machine.ForeignOutlets}).
+     */
     static final class AnyFace implements net.neoforged.neoforge.transfer.ResourceHandler<ItemResource> {
         private final WorldlyContainer container;
+        private final dev.nookworks.machine.ForeignOutlets.@Nullable Watch watch;
         private final WorldlyContainerWrapper all;
         private final java.util.Map<Direction, WorldlyContainerWrapper> byFace = new java.util.EnumMap<>(Direction.class);
 
-        AnyFace(WorldlyContainer container) {
+        AnyFace(WorldlyContainer container, dev.nookworks.machine.ForeignOutlets.@Nullable Watch watch) {
             this.container = container;
+            this.watch = watch;
             this.all = new WorldlyContainerWrapper(container, null);
             for (Direction face : Direction.values()) {
                 this.byFace.put(face, new WorldlyContainerWrapper(container, face));
@@ -203,11 +213,18 @@ public final class ModCapabilities {
 
         @Override
         public ItemResource getResource(int index) {
-            return this.all.getResource(index);
+            ItemResource held = this.all.getResource(index);
+            if (this.watch != null) {
+                this.watch.looked(held);
+            }
+            return held;
         }
 
         @Override
         public long getAmountAsLong(int index) {
+            if (this.watch != null) {
+                this.watch.looked(this.all.getResource(index));
+            }
             return this.all.getAmountAsLong(index);
         }
 
@@ -243,6 +260,9 @@ public final class ModCapabilities {
 
         @Override
         public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+            if (this.watch != null) {
+                this.watch.put();
+            }
             amount = (int) Math.min(amount, Math.max(0, limit(index) - this.all.getAmountAsLong(index)));
             if (amount <= 0) {
                 return 0;
@@ -261,7 +281,11 @@ public final class ModCapabilities {
             for (Direction face : Direction.values()) {
                 int at = place(this.container.getSlotsForFace(face), index);
                 if (at >= 0 && this.container.canTakeItemThroughFace(index, resource.toStack(), face)) {
-                    return this.byFace.get(face).extract(at, resource, amount, transaction);
+                    int out = this.byFace.get(face).extract(at, resource, amount, transaction);
+                    if (out > 0 && this.watch != null) {
+                        this.watch.drew(resource);
+                    }
+                    return out;
                 }
             }
             return 0;

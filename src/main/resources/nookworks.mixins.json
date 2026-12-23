@@ -41,11 +41,14 @@
     "BlockStateCarpetMixin",
     "AbstractChestBoatMixin",
     "AbstractMinecartContainerMixin",
-    "HopperBlockEntityMixin"
+    "HopperBlockEntityMixin",
+    "PlayerAdvancementsMixin",
+    "ServerRecipeBookMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
     "client.CreateWorldMoreTabMixin",
+    "client.WorldOptionsScreenMixin",
     "client.EnchantmentScreenMixin",
     "client.EnchantmentOptionButtonMixin",
     "client.AbstractContainerScreenMixin",

@@ -86,6 +86,8 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
     private MachineStatus status = MachineStatus.IDLE;
     /** When the buffer is next passed on below: a hopper's beat after a try that found no room. */
     private final OutputRetry outputRetry = new OutputRetry();
+    /** Read from a save, so that what it made and still holds waits for a pipe at loading ({@link dev.nookworks.machine.ForeignOutlets#loaded}). */
+    private boolean readIn;
 
     /**
      * Who set it down, as {@link dev.nookworks.feature.DrawRights} records it; null for one set down before owners were
@@ -304,6 +306,7 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        dev.nookworks.machine.ForeignOutlets.save(this, output);
         ContainerHelper.saveAllItems(output, this.items);
         output.putInt("Cooldown", this.cooldown);
         output.storeNullable("owner", net.minecraft.core.UUIDUtil.CODEC, this.owner);
@@ -316,6 +319,8 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        dev.nookworks.machine.ForeignOutlets.load(this, input);
+        this.readIn = true;
         this.items.clear(); // what is read fills only the slots saved: a slot emptied by /data stayed as it was
         ContainerHelper.loadAllItems(input, this.items);
         this.cooldown = input.getIntOr("Cooldown", 0);
@@ -458,5 +463,8 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
     public void onLoad() {
         super.onLoad();
         dev.nookworks.machine.MachineAlerts.track(this);
+        if (this.readIn) {
+            dev.nookworks.machine.ForeignOutlets.loaded(this);
+        }
     }
 }

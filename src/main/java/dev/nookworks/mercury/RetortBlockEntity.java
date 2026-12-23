@@ -181,7 +181,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
             this.workingOn = recipe;
             this.workingFromTank = fromTank;
         }
-        MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
+        MachineStatus blocked = !this.flushFor(level, pos, made(recipe, fromTank)) ? this.outputWaits()
                 : recipe == null ? (named(this.inputs()).isEmpty() ? MachineStatus.IDLE : MachineStatus.NO_REAGENT)
                 : this.mercury.space() < recipe.mercury() ? MachineStatus.MERCURY_FULL
                 : !this.roomFor(recipe) ? MachineStatus.TANK_FULL
@@ -215,12 +215,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
                 }
             }
             this.mercury.fill(recipe.mercury(), false);
-            if (recipe.count() > 0) {
-                this.addOutput(new ItemStack(recipe.byproduct(), Math.min(recipe.count(), new ItemStack(recipe.byproduct()).getMaxStackSize())));
-            }
-            if (!fromTank) {
-                recipe.remainder().ifPresent(item -> this.addOutput(new ItemStack(item))); // no bucket came in with piped water
-            }
+            made(recipe, fromTank).forEach(this::addOutput);
             recipe.liquid().ifPresent(given -> Tanks.set(this.liquid, given.getFluid(), this.liquidStored() + given.getAmount()));
             // a data map's job: what went in from the slots (with piped water, the bucket its entry is for), what came out
             List<ItemStack> used = this.usedSince(before);
@@ -238,6 +233,17 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
         } else {
             savePower(this); // only its progress to keep: what it holds, all a comparator reads, did not change (as the Crusher)
         }
+    }
+
+    /** The things a charge of {@code recipe} leaves: its byproduct and its empties (none for no recipe; an empty stack for nothing). */
+    private static List<ItemStack> made(MercuryRecipes.@Nullable Retorting recipe, boolean fromTank) {
+        if (recipe == null) {
+            return List.of();
+        }
+        ItemStack byproduct = recipe.count() > 0
+                ? new ItemStack(recipe.byproduct(), Math.min(recipe.count(), new ItemStack(recipe.byproduct()).getMaxStackSize())) : ItemStack.EMPTY;
+        // no bucket came in with piped water
+        return List.of(byproduct, fromTank ? ItemStack.EMPTY : recipe.remainder().map(item -> new ItemStack(item)).orElse(ItemStack.EMPTY));
     }
 
     /** Whether the liquid tank has room for what a charge of {@code recipe} gives off (and holds nothing else). */

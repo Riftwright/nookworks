@@ -53,6 +53,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
     private static final int DISPLAY_X = 7;
     private static final int DISPLAY_H = 12;
 
+    /** Where the screen's left edge is: REI asks where on it the arrow is that opens the machine's recipe pages. */
+    public int left() {
+        return this.leftPos;
+    }
+
+    /** Where the screen's top edge is. */
+    public int top() {
+        return this.topPos;
+    }
+
     /**
      * A tank an add-on gives a machine, drawn in the bay's row after the machine's own ({@link MachineLayout#addTanks})
      * as they are: its icon, the flow mark, the glass gauge in its liquid's colour, and on hover the same lines. What

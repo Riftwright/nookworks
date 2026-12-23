@@ -7,13 +7,24 @@ import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.NookworksClientConfig;
 import dev.nookworks.client.SettingsGroups;
+import dev.nookworks.client.settings.SettingsModel.Entry;
+import dev.nookworks.client.settings.SettingsModel.Group;
+import dev.nookworks.client.settings.SettingsModel.Opt;
 import dev.nookworks.client.settings.SettingsModel;
+import dev.nookworks.compat.jei.CjkLines;
+import dev.nookworks.feature.Features;
+import dev.nookworks.feature.PartGraph;
+import dev.nookworks.feature.PartsChange;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -29,6 +40,10 @@ final class SettingsScreenTests {
         NookworksGameTests.test("settings_screen_numbers_step_within_their_range", SettingsScreenTests::stepsInRange);
         NookworksGameTests.test("settings_screen_pictures_belong_to_settings_and_exist", SettingsScreenTests::pictures);
         NookworksGameTests.test("a_headings_switch_shows_its_rows_even_where_none_may_be_switched", SettingsScreenTests::headings);
+        NookworksGameTests.test("a_feature_is_found_by_the_names_of_its_things", SettingsScreenTests::foundByThings);
+        NookworksGameTests.test("the_feature_that_took_another_is_named", SettingsScreenTests::takenBy);
+        NookworksGameTests.test("a_setting_of_how_a_feature_works_knows_its_feature", SettingsScreenTests::featuresOfSettings);
+        NookworksGameTests.test("a_name_on_two_lines_goes_on_where_a_word_begins", SettingsScreenTests::nameBreaks);
     }
 
     /**
@@ -129,6 +144,8 @@ final class SettingsScreenTests {
         collect(NookworksStartupConfig.SPEC.getValues(), all);
         check(helper, all.size() > 50, "the configs' settings read: " + all.size());
         SettingsGroups.MORE.forEach(part -> check(helper, dev.nookworks.feature.Features.PARTS.containsKey(part), part + " is a part"));
+        String squint = SettingsGroups.partNote("squint").getString(); // the key as the player has it: it said C to one who had moved it
+        check(helper, squint.contains("key.nookworks.squint"), "Squint's line names its key from the controls: " + squint);
         for (ModConfigSpec.ConfigValue<?> value : all) {
             String path = String.join(".", value.getPath());
             if (path.equals("features.keepItems")) {
@@ -159,6 +176,71 @@ final class SettingsScreenTests {
                 }
             }
         }
+        helper.succeed();
+    }
+
+    /** Every thing of a feature is found in the features list by its own name (324 of 375 were not, 2026-12-22). */
+    private static void foundByThings(GameTestHelper helper) {
+        for (String part : Features.PARTS.keySet()) {
+            for (Identifier thing : SettingsGroups.things(part)) {
+                String name = Component.translatable(BuiltInRegistries.ITEM.getValue(thing).getDescriptionId()).getString();
+                check(helper, !name.isBlank() && !name.contains("nookworks."), thing + " has a name: " + name);
+                check(helper, SettingsGroups.thing(part, name.toLowerCase(Locale.ROOT)) != null
+                        && SettingsGroups.allIn(SettingsGroups.thingNames(part), name.toLowerCase(Locale.ROOT)), part + " is found by " + name);
+            }
+        }
+        check(helper, "nookworks:frying_pan".equals(String.valueOf(SettingsGroups.thing("kitchen", "frying pan"))), "the kitchen by its Frying Pan");
+        check(helper, "nookworks:camera".equals(String.valueOf(SettingsGroups.thing("printing", "camera"))), "printing by the Camera, seen only printed");
+        check(helper, SettingsGroups.thing("kitchen", "crusher") == null, "and not by another feature's");
+        helper.succeed();
+    }
+
+    /** With the Machine Chassis alone off, each machine gone with it says so; with what it takes two to bring back, none is named. */
+    private static void takenBy(GameTestHelper helper) {
+        java.util.function.Predicate<String> on = part -> !part.equals("machine_chassis");
+        var lost = PartGraph.lost(on, List.of());
+        List<String> taken = Features.PARTS.keySet().stream().filter(on).filter(part -> PartsChange.taken(part, on, lost)).toList();
+        check(helper, taken.contains("crusher") && taken.contains("electric_furnace"), "the machines go with the chassis: " + taken);
+        for (String part : taken) {
+            check(helper, PartsChange.takenBy(part, on, List.of()).equals(List.of("machine_chassis")), part + " by " + PartsChange.takenBy(part, on, List.of()));
+        }
+        java.util.function.Predicate<String> none = part -> false;
+        check(helper, PartsChange.takenBy("generators", none, List.of()).isEmpty() || !PartsChange.takenBy("crusher", none, List.of()).contains("kitchen"),
+                "with everything off nothing beside the matter is named");
+        helper.succeed();
+    }
+
+    /** A feature named beside a setting is a row of the features list, and only what a world can switch off has settings said to be off. */
+    private static void featuresOfSettings(GameTestHelper helper) {
+        int of = 0;
+        for (Group group : java.util.stream.Stream.concat(SettingsGroups.modGroups().stream(), SettingsGroups.worldGroups().stream()).toList()) {
+            for (Entry entry : group.entries()) {
+                if (!(entry instanceof Opt opt)) {
+                    continue;
+                }
+                List<String> features = SettingsGroups.featuresOf(opt);
+                check(helper, features.stream().allMatch(id -> Features.PARTS.containsKey(id) || Features.SWITCHES.containsKey(id)), opt.key() + " of " + features);
+                check(helper, SettingsGroups.featureOff(opt, id -> true) == null, opt.key() + " with everything on");
+                check(helper, features.isEmpty() == (SettingsGroups.featureOff(opt, id -> false) == null), opt.key() + " with everything off");
+                of += features.isEmpty() ? 0 : 1;
+            }
+        }
+        check(helper, of >= 28, "the settings of features: " + of);
+        helper.succeed();
+    }
+
+    /** Nine wide cells a line, a Latin letter half of one. */
+    private static void nameBreaks(GameTestHelper helper) {
+        java.util.function.ToIntFunction<String> wide = text -> text.chars().map(c -> c < 0x2000 ? 1 : 2).sum();
+        String[] names = {"インベントリの｜操作", "生の肉や魚で｜食中毒", "焚き火は消して｜置く", "レッドストーン｜部品", "ドッカデーモン｜ドア", "チェストの｜並べ方"};
+        for (String name : names) {
+            String whole = name.replace("｜", "");
+            int room = (whole.length() - 1) * 2; // all but the last character, which was left alone on the second line
+            int at = CjkLines.nameBreak(whole, room, wide);
+            check(helper, at == name.indexOf('｜'), whole + " goes on at " + at + ": " + whole.substring(0, at) + " / " + whole.substring(at));
+        }
+        check(helper, CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide) == 8, "at the last word that fits: " + CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide));
+        check(helper, CjkLines.nameBreak("とても長くて二行にも入らない名前", 10, wide) == 0, "too long for two lines");
         helper.succeed();
     }
 }

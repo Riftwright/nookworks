@@ -7,6 +7,7 @@ import java.util.function.IntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import dev.nookworks.compat.jei.CjkLines;
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.gui.MachineStyle;
 import net.minecraft.client.Minecraft;
@@ -223,6 +224,21 @@ public final class SettingsLook {
     /** {@code text} in lines {@code width} wide, Japanese and Chinese broken between words and never before a 、 or 。 */
     public static List<FormattedCharSequence> wrap(Font font, Component text, int width) {
         return MachineStyle.wrap(font, text, width);
+    }
+
+    /**
+     * A name too long for {@code width} on two lines, Japanese and Chinese going on where a word begins, with never one
+     * character alone; empty where it does not go on two.
+     */
+    public static List<FormattedCharSequence> twoLines(Font font, Component name, int width) {
+        String text = name.getString();
+        int at = CjkLines.needed(text) ? CjkLines.nameBreak(text, width, font::width) : 0;
+        if (at > 0) {
+            return List.of(Component.literal(text.substring(0, at).stripTrailing()).withStyle(name.getStyle()).getVisualOrderText(),
+                    Component.literal(text.substring(at).strip()).withStyle(name.getStyle()).getVisualOrderText());
+        }
+        List<FormattedCharSequence> split = font.split(name, width);
+        return split.size() == 2 ? split : List.of();
     }
 
     // ---- the controls

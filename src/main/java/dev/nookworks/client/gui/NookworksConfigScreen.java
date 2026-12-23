@@ -1,8 +1,11 @@
 package dev.nookworks.client.gui;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksNetwork;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.SettingsGroups;
@@ -13,6 +16,7 @@ import dev.nookworks.client.settings.SettingsModel.Entry;
 import dev.nookworks.client.settings.SettingsModel.Header;
 import dev.nookworks.client.settings.SettingsModel.Opt;
 import dev.nookworks.client.settings.SettingsModel.Scope;
+import dev.nookworks.compat.jei.CjkLines;
 import dev.nookworks.feature.AddonImpact;
 import dev.nookworks.feature.Features;
 import dev.nookworks.feature.PartsChange;
@@ -100,11 +104,34 @@ public final class NookworksConfigScreen extends SettingsScreen {
     /** A part on for every world, and off in the one being played by its own choice: the list said no more than "on" of it. */
     @Override
     protected @Nullable Component aside(Opt opt) {
+        if (this.minecraft.level == null) {
+            return null;
+        }
         String part = partOf(opt);
-        return part != null && this.minecraft.level != null && startupOn(part) && !Features.switchedOn(part)
-                ? Component.translatable("nookworks.settings.world_parts.off_here") : null;
+        if (part == null) {
+            return SettingsGroups.featureOff(opt, NookworksConfigScreen::onHere); // how something works that this world has not
+        }
+        return startupOn(part) && !Features.switchedOn(part) ? Component.translatable("nookworks.settings.world_parts.off_here") : null;
     }
 
+    /** Whether the world being played has feature {@code id}, a part or a switch, on. */
+    private static boolean onHere(String id) {
+        Features.Switch s = Features.SWITCHES.get(id);
+        if (s != null) {
+            return !NookworksConfig.SPEC.isLoaded() || NookworksConfig.bool(s.setting()).get();
+        }
+        String setting = Features.PART_SETTINGS.get(id);
+        List<Identifier> things = Features.PARTS.getOrDefault(id, List.of());
+        return Features.enabled(id) && (setting == null || !NookworksConfig.SPEC.isLoaded() || NookworksConfig.bool(setting).get())
+                && (things.isEmpty() || things.stream().anyMatch(thing -> Features.available(thing.toString())));
+    }
+
+    /** A part is found by the names of its things. */
+    @Override
+    protected String alsoFound(Entry entry) {
+        String part = entry instanceof Opt opt ? partOf(opt) : null;
+        return part == null ? "" : SettingsGroups.thingNames(part);
+    }
 
     /**
      * An on/off setting changed. A part's start-up switch turned off is asked first, as the world's parts list asks
@@ -136,12 +163,22 @@ public final class NookworksConfigScreen extends SettingsScreen {
                 } else {
                     this.minecraft.gui.setScreen(this);
                 }
-            }, Component.translatable("nookworks.world_features.notd.title"), Component.translatable("nookworks.world_features.notd.message")));
+            }, Component.translatable("nookworks.world_features.notd.title"), asked(this.font, this.width, "nookworks.world_features.notd.message")));
         } else if (loss.none()) {
             this.set(opt, false);
         } else {
             shown.run();
         }
+    }
+
+    /**
+     * The question {@code key} for the game's yes/no screen, {@code width} wide. That screen breaks Japanese and Chinese
+     * between any two characters (a line of the lock's question began with its full stop, 2026-12-22): broken here first.
+     */
+    static Component asked(net.minecraft.client.gui.Font font, int width, String key) {
+        Component question = Component.translatable(key);
+        String text = question.getString();
+        return CjkLines.needed(text) ? Component.literal(CjkLines.wrap(text, width - 50, font::width)) : question;
     }
 
     /** The part {@code opt} is the start-up switch of, or null. */

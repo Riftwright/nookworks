@@ -93,6 +93,7 @@ public final class ClientRenderers {
             blockEntity(blockEntities, ModBlockEntities.PLACED_BOWLS.get(), PlacedBowlsRenderer::new);
             blockEntity(blockEntities, ModBlockEntities.PLACED_BOTTLES.get(), PlacedBottlesRenderer::new);
             blockEntity(blockEntities, ModBlockEntities.TABLEWARE.get(), TablewareRenderer::new);
+            blockEntity(blockEntities, ModBlockEntities.SMALL_THINGS.get(), SmallThingsRenderer::new);
             blockEntity(blockEntities, ModBlockEntities.PLACED_BOOKS.get(), PlacedBooksRenderer::new);
             blockEntity(blockEntities, ModBlockEntities.BOOKEND.get(), BookendRenderer::new);
             blockEntity(blockEntities, ModBlockEntities.NOODLE_MAKER.get(), c -> new CrankRenderer<>(c, CrankRenderer.NOODLE_MAKER));

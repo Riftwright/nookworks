@@ -71,11 +71,12 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
         if (!(level instanceof ServerLevel server)) {
             return;
         }
-        if (!press.flush(server, pos)) {
+        boolean clear = press.flush(server, pos);
+        int slot = press.ready(server);
+        if (!clear && (slot < 0 || !press.pilesForOutlet(OUTPUT, resultOf(server, press.items.get(slot))))) {
             press.status = press.outputWaits();
             return;
         }
-        int slot = press.ready(server);
         if (slot < 0) {
             press.progress = 0;
             press.status = press.anyWaiting(server) ? MachineStatus.NEEDS_NINE : MachineStatus.IDLE;
@@ -101,7 +102,11 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
             press.progress = 0;
             press.jobDone(level, null, java.util.List.of(in.copyWithCount(Compressing.TAKES)), java.util.List.of(result));
             in.shrink(Compressing.TAKES);
-            press.items.set(OUTPUT, result);
+            if (press.items.get(OUTPUT).isEmpty()) {
+                press.items.set(OUTPUT, result);
+            } else {
+                press.items.get(OUTPUT).grow(result.getCount()); // the same thing, piled for an outlet (pilesForOutlet)
+            }
             press.flush(server, pos);
             press.setChanged();
         } else {
