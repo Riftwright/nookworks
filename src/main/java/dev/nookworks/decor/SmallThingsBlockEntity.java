@@ -225,17 +225,7 @@ public class SmallThingsBlockEntity extends BlockEntity implements VaseHolder {
 
     /** No gaps between the places: each thing moves up over one that is gone, what stands in it with it. */
     private void closeUp() {
-        int to = 0;
-        for (int from = 0; from < this.things.size(); from++) {
-            if (!this.things.get(from).isEmpty()) {
-                if (from != to) {
-                    this.things.set(to, this.things.get(from));
-                    this.things.set(from, ItemStack.EMPTY);
-                    this.vases.move(from, to);
-                }
-                to++;
-            }
-        }
+        SetPlaces.closeUp(this.things, this.vases::move);
     }
 
     /** Nothing left here: the things go (whoever calls has them), what stood in them to {@code vases}. */

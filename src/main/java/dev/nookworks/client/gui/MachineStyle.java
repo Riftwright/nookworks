@@ -9,8 +9,10 @@ import dev.nookworks.machine.GuiTank;
 import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.machine.RedstoneMode;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -51,7 +53,6 @@ public final class MachineStyle {
     private static final int BRASS_DARK = 0xFF6E5424;
     private static final int BAY_TINT = 0xFFB4B8C0;
     private static final int DISPLAY = 0xFF0C0E11;
-    private static final int MESH_HINT = 0x40C8A050;
     private static final int BRASS_LIT = 0xFFE2C27A;
     private static final int FACE = 0xFF3B4048;
     private static final int FACE_LIT = 0xFF4A5059;
@@ -122,6 +123,16 @@ public final class MachineStyle {
         }
         return broken;
     }
+
+    /** A button's hover text, Japanese and Chinese broken between words: vanilla's breaks at 170 between any two characters. */
+    public static Tooltip hover(Component text) {
+        String words = text.getString();
+        return Tooltip.create(CjkLines.needed(words)
+                ? Component.literal(CjkLines.wrap(words, HOVER_W, Minecraft.getInstance().font::width)).withStyle(text.getStyle()) : text);
+    }
+
+    /** Where vanilla breaks a button's hover text ({@code Tooltip.MAX_WIDTH}). */
+    private static final int HOVER_W = 170;
 
     public static final int ARROW_W = 24;
     public static final int ARROW_H = 16;
@@ -664,7 +675,8 @@ public final class MachineStyle {
     public static void tank(GuiGraphicsExtractor g, int x, int y, int h, int amount, int capacity, int colour, int lit) {
         g.fill(x, y, x + 14, y + h, EDGE);
         g.fill(x + 1, y + 1, x + 13, y + h - 1, WELL);
-        int level = capacity <= 0 ? 0 : (int) ((long) (h - 2) * amount / capacity);
+        // (a little in it shows, as a line along the bottom: 96 of 4,000 mB was drawn as none)
+        int level = capacity <= 0 || amount <= 0 ? 0 : Math.max(1, (int) ((long) (h - 2) * amount / capacity));
         if (level > 0) {
             int top = y + h - 1 - level;
             g.fill(x + 1, top, x + 13, y + h - 1, colour);

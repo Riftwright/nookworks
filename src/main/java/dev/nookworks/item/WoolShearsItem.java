@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.Nookworks;
 import dev.nookworks.mixin.MobAccessor;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -15,7 +16,6 @@ import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -225,7 +225,7 @@ public class WoolShearsItem extends ShearsItem {
                     || !state.hasProperty(BeehiveBlock.HONEY_LEVEL) || state.getValue(BeehiveBlock.HONEY_LEVEL) < BeehiveBlock.MAX_HONEY_LEVELS) {
                 return false;
             }
-            level.playSound(null, pos, SoundEvents.BEEHIVE_SHEAR, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, ModSounds.WOOL_SHEARS_COMB.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             BeehiveBlock.dropHoneycomb(level, stack, state, level.getBlockEntity(pos), null, pos);
             hive.releaseBeesAndResetHoneyLevel(level, state, pos, null, BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
             level.gameEvent(null, GameEvent.SHEAR, pos);

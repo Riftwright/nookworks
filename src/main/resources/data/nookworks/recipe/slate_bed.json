@@ -12,8 +12,8 @@
   "group": "new_bed",
   "ingredients": [
     "minecraft:white_bed",
-    "minecraft:light_blue_dye",
-    "minecraft:gray_dye"
+    "#c:dyes/light_blue",
+    "#c:dyes/gray"
   ],
   "result": {
     "count": 1,

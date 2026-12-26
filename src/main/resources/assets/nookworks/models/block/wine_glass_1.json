@@ -573,16 +573,33 @@
         1.5
       ]
     },
-    "thirdperson_righthand": {
+    "thirdperson_lefthand": {
       "rotation": [
-        75,
-        45,
+        72,
+        90,
         0
       ],
       "translation": [
         0.0,
-        3.12,
-        2.33
+        1.17,
+        3.42
+      ],
+      "scale": [
+        0.54,
+        0.54,
+        0.54
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        72,
+        -90,
+        0
+      ],
+      "translation": [
+        0.0,
+        1.17,
+        3.42
       ],
       "scale": [
         0.54,

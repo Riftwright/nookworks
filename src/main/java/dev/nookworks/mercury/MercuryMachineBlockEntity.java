@@ -3,6 +3,7 @@ package dev.nookworks.mercury;
 import java.util.List;
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.machine.GuiTank;
 import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.MachineIO;
@@ -27,6 +28,8 @@ public abstract class MercuryMachineBlockEntity extends MachineBlockEntity imple
     public static final int MERCURY_CAPACITY = 4_000;
     /** mB moved to or from the network per tick. */
     public static final int PIPE_RATE = 100;
+    /** When it next asks its line for mercury, or offers it some: with none moved at the last try, a beat later. */
+    protected final OutputRetry mercuryRetry = new OutputRetry();
 
     private final int[] inputSlots;
     private final int[] outputSlots;
@@ -56,10 +59,6 @@ public abstract class MercuryMachineBlockEntity extends MachineBlockEntity imple
         for (int i = 0; i < outputs; i++) {
             this.outputSlots[i] = inputs + i;
         }
-    }
-
-    protected int[] inputSlots() {
-        return this.inputSlots;
     }
 
     /** The work in hand belonged to what was in the input (or a reagent) before: start it again. */
@@ -191,7 +190,7 @@ public abstract class MercuryMachineBlockEntity extends MachineBlockEntity imple
     }
 
     protected Component mercuryText() {
-        return Component.translatable("nookworks.mercury.amount", this.mercury.amount(), this.mercury.capacity());
+        return Component.translatable("nookworks.mercury.amount", Decimals.grouped(this.mercury.amount()), Decimals.grouped(this.mercury.capacity()));
     }
 
     // ---- MercuryHandler ----

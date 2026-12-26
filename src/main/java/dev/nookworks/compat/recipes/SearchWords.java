@@ -54,6 +54,7 @@ public final class SearchWords {
         word.accept(ModCrops.BROWN_RICE.get(), List.of("block.nookworks.rice")); // the plant's own name, in the field and on Jade: 稲 found nothing
         word.accept(ModItems.STANDING_MIRROR.get(), List.of("jei.nookworks.alias.mirror")); // 姿見 is found by neither 鏡 nor ミラー
         word.accept(ModKitchen.WOODEN_TRAY_ITEM.get(), List.of("jei.nookworks.alias.tray"));
+        word.accept(ModItems.COPPER_PIPE.get(), List.of("jei.nookworks.alias.pipe")); // 銅管 is not found by パイプ, nor 铜管 by 管道, as our other pipes are
     }
 
     /**

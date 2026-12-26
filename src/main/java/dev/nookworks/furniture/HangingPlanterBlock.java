@@ -3,12 +3,12 @@ package dev.nookworks.furniture;
 import dev.nookworks.block.RopeBlock;
 import dev.nookworks.item.WoolShearsItem;
 import dev.nookworks.registry.GlazedPots;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -33,6 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.CommonHooks;
 
 /**
  * Hanging Planter: a glazed bowl on four cords, hung from whatever is above it (anything a lantern can hang from,
@@ -119,8 +120,13 @@ public class HangingPlanterBlock extends Block implements BonemealableBlock {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(TRIMMED) && random.nextInt(GROWTH_CHANCE) == 0) {
-            grow(level, pos);
+        if (state.getValue(TRIMMED)) {
+            return;
+        }
+        BlockPos spot = growthSpot(level, pos);
+        // another mod may stop it, or hurry it, as our corn and rice (a season, a greenhouse)
+        if (spot != null && CommonHooks.canCropGrow(level, spot, state, random.nextInt(GROWTH_CHANCE) == 0) && grow(level, pos)) {
+            CommonHooks.fireCropGrowPost(level, spot, state);
         }
     }
 
@@ -147,7 +153,7 @@ public class HangingPlanterBlock extends Block implements BonemealableBlock {
             return InteractionResult.SUCCESS;
         }
         level.setBlockAndUpdate(planter, state.setValue(TRIMMED, true));
-        level.playSound(null, clicked, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, clicked, ModSounds.PLANT_SNIP.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(GameEvent.BLOCK_CHANGE, planter, GameEvent.Context.of(player, state.setValue(TRIMMED, true)));
         if (player instanceof ServerPlayer server) {
             CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(server, clicked, held);

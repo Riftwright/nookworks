@@ -48,20 +48,23 @@ public final class ModRope {
         SERIALIZERS.register("positions", () -> POSITIONS);
         // a carried block's look, for any mod's entity to sync (dev.nookworks.carry; a Tied Load's)
         SERIALIZERS.register("carried_look", () -> CarriedLook.ENTITY_SERIALIZER);
+        SERIALIZERS.register("blows", () -> dev.nookworks.punchingbag.Blows.ENTITY_SERIALIZER);
     }
 
+    // Nothing in play makes one of these four from an item's data; a spawn egg made in creative could, and a Tied Load of a
+    // command block set down a running one. So that data is an operator's alone, as a falling block's is.
     public static final Supplier<EntityType<RopeKnotEntity>> ROPE_KNOT = ModEntities.ENTITY_TYPES.register("rope_knot",
             () -> EntityType.Builder.<RopeKnotEntity>of(RopeKnotEntity::new, MobCategory.MISC)
-                    .noLootTable().sized(0.375F, 0.375F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
+                    .noLootTable().setOnlyOpCanSetNbt(true).sized(0.375F, 0.375F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("rope_knot"))));
     public static final Supplier<EntityType<HungItemEntity>> HUNG_ITEM = ModEntities.ENTITY_TYPES.register("hung_item",
             () -> EntityType.Builder.<HungItemEntity>of(HungItemEntity::new, MobCategory.MISC)
-                    .noLootTable().sized(0.3F, 0.4F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
+                    .noLootTable().setOnlyOpCanSetNbt(true).sized(0.3F, 0.4F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("hung_item"))));
     /** A banner hung on a rope, its bar under it: big enough for a box of its own (turned and leaning as it hangs). */
     public static final Supplier<EntityType<HungBannerEntity>> HUNG_BANNER = ModEntities.ENTITY_TYPES.register("hung_banner",
             () -> EntityType.Builder.<HungBannerEntity>of(HungBannerEntity::new, MobCategory.MISC)
-                    .noLootTable().sized((float) HungBannerEntity.WIDTH, (float) HungBannerEntity.HEIGHT).clientTrackingRange(10)
+                    .noLootTable().setOnlyOpCanSetNbt(true).sized((float) HungBannerEntity.WIDTH, (float) HungBannerEntity.HEIGHT).clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("hung_banner"))));
 
@@ -71,7 +74,7 @@ public final class ModRope {
      */
     public static final Supplier<EntityType<TiedLoadEntity>> TIED_LOAD = ModEntities.ENTITY_TYPES.register("tied_load",
             () -> EntityType.Builder.<TiedLoadEntity>of(TiedLoadEntity::new, MobCategory.MISC)
-                    .noLootTable().sized(1.0F, 1.0F).fireImmune().clientTrackingRange(10).updateInterval(1)
+                    .noLootTable().setOnlyOpCanSetNbt(true).sized(1.0F, 1.0F).fireImmune().clientTrackingRange(10).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("tied_load"))));
 
     public static final DeferredBlock<FilamentBulbBlock> FILAMENT_BULB = ModBlocks.BLOCKS.registerBlock("filament_bulb", FilamentBulbBlock::new,

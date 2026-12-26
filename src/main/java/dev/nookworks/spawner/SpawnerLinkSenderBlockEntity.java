@@ -29,6 +29,14 @@ public class SpawnerLinkSenderBlockEntity extends BlockEntity {
         super(ModBlockEntities.SPAWNER_LINK_SENDER.get(), pos, state);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level != null) {
+            SpawnersDark.look(this.level, this.worldPosition);
+        }
+    }
+
     public @Nullable UUID owner() {
         return this.owner;
     }

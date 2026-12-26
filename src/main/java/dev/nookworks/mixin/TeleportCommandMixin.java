@@ -28,7 +28,7 @@ abstract class TeleportCommandMixin {
     private static void nookworks$byAnOperator(CommandSourceStack source, Entity victim, ServerLevel level, double x, double y, double z,
             Set<Relative> relatives, float yRot, float xRot, @Nullable LookAt lookAt, Operation<Void> original) {
         if (source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-            IfGates.passing(() -> original.call(source, victim, level, x, y, z, relatives, yRot, xRot, lookAt));
+            IfGates.byAnOperator(() -> original.call(source, victim, level, x, y, z, relatives, yRot, xRot, lookAt));
         } else {
             original.call(source, victim, level, x, y, z, relatives, yRot, xRot, lookAt);
         }

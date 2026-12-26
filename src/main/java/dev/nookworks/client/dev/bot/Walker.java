@@ -46,6 +46,9 @@ final class Walker {
     private Acts.@Nullable Breaker breaker;
     private int breakIndex;
     private int phaseTicks;
+    /** Ticks stood ready on an elevator, and ticks waited there for whoever rode first to step off above. */
+    private int rideTicks;
+    private int rideWait;
     private boolean placed;
     private int stuck;
     private double bestDistance = Double.MAX_VALUE;
@@ -246,6 +249,8 @@ final class Walker {
         this.breaker = null;
         this.breakIndex = 0;
         this.phaseTicks = 0;
+        this.rideTicks = 0;
+        this.rideWait = 0;
         this.placed = false;
         this.stuck = 0;
         this.bestDistance = Double.MAX_VALUE;
@@ -389,6 +394,7 @@ final class Walker {
             case SWIM -> this.swim(player, c, target, horizontal,
                     this.pointAhead(player, this.passed(player, this.index) ? this.index + 1 : this.index, 2.5));
             case PARKOUR -> this.parkour(player, c, step, target);
+            case RIDE -> this.ride(player, c, step);
             default -> {
                 if (step.placesBlock() && !this.bridge(mc, c, step)) {
                     return;
@@ -399,7 +405,9 @@ final class Walker {
         // a little nudge when it makes no headway: a jump frees it from most corners (not on a step down: off its edge,
         // the jump made a drop of three one of four, stage C)
         // (nor crouched by an edge, nor shuffling onto the last cell: it hopped onto a block at a tunnel's end, stage C2)
-        if (this.stuck > 25 && this.stuck % 15 == 0 && (player.onGround() || player.isInWater()) && step.move() != Move.DESCEND && !c.sneak
+        // (nor on an elevator, where a jump is a ride)
+        if (this.stuck > 25 && this.stuck % 15 == 0 && (player.onGround() || player.isInWater()) && step.move() != Move.DESCEND
+                && step.move() != Move.RIDE && !c.sneak
                 && !(this.index + 1 >= this.path.size() && horizontal < 1.5)) {
             c.jump = true;
         }
@@ -468,6 +476,13 @@ final class Walker {
             BlockPos p = s.to();
             if (world.kind(p.getX(), p.getY(), p.getZ(), false) == PathWorld.Kind.NONE) {
                 return false;
+            }
+            if (s.move() == Move.RIDE) {
+                // the elevators still there, and nothing set down over the one it is to come up on
+                BlockPos off = i == this.index ? this.from : this.path.get(i - 1).to();
+                if (!p.equals(world.ride(off.getX(), world.standY(off.getX(), off.getY(), off.getZ(), false), off.getZ(), p.getY() > off.getY()))) {
+                    return false;
+                }
             }
         }
         return true;
@@ -1278,11 +1293,55 @@ final class Walker {
         }
     }
 
+    /**
+     * Up or down a ladder, vines or a rope, in the middle of its column: the keys go by where the body's speed is taking it, for
+     * in the air they hardly brake it. A ladder's wall stops a body that comes at it on the run; a rope hangs free, and it went
+     * through and out on the other side, turned round and went through again (2026-12-25). Off the floor, up, from the middle
+     * and at a stand (or, where it cannot get there, all the same after a second).
+     */
     private void climb(LocalPlayer player, Controls c, Step step, Vec3 target, double horizontal) {
         c.headFor(player, target.x, target.z);
-        c.forward = horizontal > 0.3;
+        Vec3 v = player.getDeltaMovement();
+        double ahead = player.onGround() ? 2.0 : 6.0;
+        shuffleToward(player, c, target.x - v.x * ahead, target.z - v.z * ahead, false);
         if (step.to().getY() > this.from.getY()) {
-            c.jump = true;
+            c.jump = !player.onGround() || horizontal < 0.25 && v.horizontalDistance() < 0.08 || this.stuck > 20;
+        }
+    }
+
+    /** How long it waits on an elevator for someone stood where it would come up (ticks). */
+    private static final int RIDE_WAIT = 80;
+
+    /**
+     * On one of Nookworks' elevators: from the middle of its block a jump goes up to the next one, a crouch begun there down
+     * (the elevator does the rest on the server, within the tick). The key is held a moment and let go, and pressed again when
+     * nothing has come of it for a second; a ride that never comes ends as any step it sticks on. Whoever rode first is let
+     * step off before it comes up in the same place.
+     */
+    private void ride(LocalPlayer player, Controls c, Step step) {
+        c.riding = true;
+        if (Math.abs(player.getY() - step.standY()) < 1.0) {
+            return; // there: the arrival test takes over
+        }
+        double x = this.from.getX() + 0.5;
+        double z = this.from.getZ() + 0.5;
+        if (Math.hypot(x - player.getX(), z - player.getZ()) > 0.3) {
+            shuffleToward(player, c, x, z, false);
+            return;
+        }
+        if (this.rideWait < RIDE_WAIT && player.level().players().stream().anyMatch(p -> p != player && !p.isSpectator()
+                && Math.abs(p.getY() - step.standY()) < 1.8 && Math.hypot(p.getX() - x, p.getZ() - z) < 0.8)) {
+            this.rideWait++;
+            this.rideTicks = 0;
+            this.stuck = 0;
+            return;
+        }
+        int beat = this.rideTicks++ % 25;
+        boolean press = beat >= 5 && beat < 10;
+        if (step.to().getY() > this.from.getY()) {
+            c.jump = press && player.onGround();
+        } else {
+            c.sneak = press;
         }
     }
 

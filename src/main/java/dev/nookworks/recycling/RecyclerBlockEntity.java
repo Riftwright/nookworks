@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -62,12 +61,12 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
             recycler.status = MachineStatus.REDSTONE;
             return;
         }
-        if (recycler.energyStored() < recycler.workCost(FE_PER_TICK)) {
+        if (recycler.energyStored() < recycler.jobCost(FE_PER_TICK, recipe.ticks())) {
             recycler.status = MachineStatus.NO_POWER;
             return;
         }
         recycler.status = MachineStatus.RUNNING;
-        recycler.payWork(FE_PER_TICK);
+        recycler.payJob(FE_PER_TICK, recipe.ticks());
         if (++recycler.progress >= MachineTuning.time(recipe.ticks())) {
             recycler.progress = 0;
             ItemStack used = recycler.items.get(INPUT).copyWithCount(1);
@@ -160,16 +159,7 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
         }
         BlockPos at = pos.above(2);
         if (!open(level, at) || MachineIO.railAt(level, at)) {
-            at = null;
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                BlockPos beside = pos.relative(side);
-                // as MachineIO.dropOut: not into lava, fire or water beside it, nor a chunk not loaded (round two of r21)
-                if (level.isLoaded(beside) && open(level, beside) && level.getFluidState(beside).isEmpty()
-                        && !level.getBlockState(beside).is(BlockTags.FIRE) && MachineIO.railBelow(level, beside) == null) {
-                    at = beside;
-                    break;
-                }
-            }
+            at = MachineIO.openBeside(level, pos);
             if (at == null) {
                 return stack;
             }
@@ -230,8 +220,13 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
 
     /** The time the piece in the input takes, or the longest. */
     private int pieceTicks() {
+        return MachineTuning.time(this.madeTicks());
+    }
+
+    /** The same as made, before the workTime setting. */
+    private int madeTicks() {
         RecyclingRecipe recipe = RecyclingRecipe.of(this.items.get(INPUT));
-        return MachineTuning.time(recipe == null ? TICKS_PER_PIECE : recipe.ticks());
+        return recipe == null ? TICKS_PER_PIECE : recipe.ticks();
     }
 
     @Override
@@ -248,7 +243,7 @@ public class RecyclerBlockEntity extends MachineBlockEntity implements MachineIn
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, this.madeTicks());
     }
 
     @Override

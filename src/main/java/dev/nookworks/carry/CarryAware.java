@@ -14,7 +14,8 @@ public interface CarryAware {
     /**
      * Called at take, after the block's data is saved into the value and before the block is removed: stop work that
      * holds things outside the block (chunk tickets, a quarry's frame). What is changed here is not in the value: the
-     * block comes back as it was saved.
+     * block comes back as it was saved - where it stood as well, by a new block entity and with {@link #afterPut}, when
+     * another mod keeps it from going after this.
      */
     default void beforeCarried(ServerLevel level) {}
 

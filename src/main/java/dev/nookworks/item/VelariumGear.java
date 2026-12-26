@@ -3,9 +3,9 @@ package dev.nookworks.item;
 import java.util.Map;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -34,7 +34,7 @@ public final class VelariumGear {
     /** Netherite is 37 / 3,6,8,3,19 / 15 / 3.0F / 0.1F. */
     public static final ArmorMaterial ARMOR = new ArmorMaterial(50,
             Map.of(ArmorType.BOOTS, 4, ArmorType.LEGGINGS, 7, ArmorType.CHESTPLATE, 9, ArmorType.HELMET, 4, ArmorType.BODY, 20),
-            18, SoundEvents.ARMOR_EQUIP_NETHERITE, 4.0F, 0.15F, ARMOR_MATERIALS, ASSET);
+            18, ModSounds.ARMOR_EQUIP_VELARIUM, 4.0F, 0.15F, ARMOR_MATERIALS, ASSET);
 
     private VelariumGear() {}
 }

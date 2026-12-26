@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:punching_bag"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_transmute",
+  "category": "misc",
+  "group": "punching_bag_dye",
+  "input": "nookworks:punching_bag",
+  "material": "#c:dyes/white",
+  "result": {
+    "id": "nookworks:punching_bag",
+    "components": {
+      "nookworks:punching_bag_leather": "white"
+    }
+  }
+}

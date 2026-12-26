@@ -14,6 +14,7 @@ import com.mojang.logging.LogUtils;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Permission;
+import dev.nookworks.pearl.LodestoneNames;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.ObserverBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -324,12 +328,21 @@ public final class Carrying {
                 && there.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing ? other.immutable() : null;
     }
 
+    /** Where a carried lodestone's data holds the name a player gave it: the stone is still called that, set down anywhere. */
+    static final String LODESTONE_NAME = "lodestone_name";
+
     private static CarriedBlock snapshot(ServerLevel level, BlockPos pos, Set<BlockPos> set) {
         List<CarriedBlock.Part> parts = new ArrayList<>(set.size());
         for (BlockPos at : set) {
             BlockEntity entity = level.getBlockEntity(at);
-            parts.add(new CarriedBlock.Part(at.subtract(pos), level.getBlockState(at),
-                    entity == null ? null : entity.saveWithFullMetadata(level.registryAccess())));
+            BlockState state = level.getBlockState(at);
+            CompoundTag data = entity == null ? null : entity.saveWithFullMetadata(level.registryAccess());
+            String name = state.is(Blocks.LODESTONE) ? LodestoneNames.given(level, at) : null;
+            if (name != null) {
+                data = new CompoundTag();
+                data.putString(LODESTONE_NAME, name);
+            }
+            parts.add(new CarriedBlock.Part(at.subtract(pos), state, data));
         }
         return new CarriedBlock(parts);
     }
@@ -341,7 +354,8 @@ public final class Carrying {
      * skipped. Neighbours are told once the whole set is gone, as for any block removed, so no part of the set hears
      * another go: a two-high block's other half would break as a door's does, dropping a copy of what is carried
      * (nookTechnology's Large Battery, 2026-11-10). Empty, with the world untouched, when it may not go or anything fails
-     * before the removal.
+     * before the removal; empty too, with whatever had gone set back as it was, when another mod keeps a part of it there: the
+     * value and the block were both had (a review, 2026-12-26).
      */
     public static Optional<CarriedBlock> take(ServerLevel level, BlockPos pos, @Nullable Player actor) {
         return take(level, pos, actor, CarriedBlock.MAX_BYTES);
@@ -357,15 +371,23 @@ public final class Carrying {
         if (!(examined.check() instanceof Check.Ok ok) || examined.snapshot() == null) {
             return Optional.empty();
         }
-        for (BlockPos at : ok.set()) {
-            if (level.getBlockEntity(at) instanceof CarryAware aware) {
+        List<BlockPos> set = List.copyOf(ok.set());
+        List<@Nullable BlockEntity> stood = new ArrayList<>(set.size());
+        for (BlockPos at : set) {
+            BlockEntity entity = level.getBlockEntity(at);
+            stood.add(entity);
+            if (entity instanceof CarryAware aware) {
                 aware.beforeCarried(level);
             }
         }
-        List<BlockState> was = new ArrayList<>(ok.set().size());
-        for (BlockPos at : ok.set()) {
+        List<BlockState> was = new ArrayList<>(set.size());
+        for (BlockPos at : set) {
             was.add(level.getBlockState(at));
             level.setBlock(at, level.getFluidState(at).createLegacyBlock(), TAKE_QUIETLY);
+            if (level.getBlockState(at).is(was.getLast().getBlock())) {
+                setBack(level, set, stood, examined.snapshot());
+                return Optional.empty();
+            }
         }
         // what Level.setBlock does after a removal told to neighbours (Block.UPDATE_ALL), the set gone first; not by
         // markAndNotifyBlock again, which would have a barrel's or a composter's point of interest removed twice
@@ -373,6 +395,9 @@ public final class Carrying {
         for (BlockPos at : ok.set()) {
             BlockState old = was.get(i++);
             BlockState now = level.getBlockState(at);
+            if (old.is(Blocks.LODESTONE)) {
+                LodestoneNames.forget(level, at); // gone from here as one broken is: its name would be kept for good
+            }
             old.affectNeighborsAfterRemoval(level, at, false);
             level.updateNeighborsAt(at, old.getBlock());
             old.updateIndirectNeighbourShapes(level, at, Block.UPDATE_CLIENTS, Block.UPDATE_LIMIT - 1);
@@ -382,6 +407,50 @@ public final class Carrying {
         return Optional.of(examined.snapshot());
     }
 
+    /**
+     * A take that cannot go through, another mod keeping a part of it where it is: every part stands as it was saved again, and
+     * each is told that it is down. One that went is set back with what it held; one that never did (its block entity the one
+     * {@code stood} there) is left alone - unless it had been told it was being carried off: it has stopped by then, and starts
+     * again as one set down does, by a new block entity with what it held (nookTechnology's Chunk Loader is on its owner's
+     * list from its onLoad).
+     */
+    private static void setBack(ServerLevel level, List<BlockPos> set, List<@Nullable BlockEntity> stood, CarriedBlock snapshot) {
+        for (int i = 0; i < set.size(); i++) {
+            BlockPos at = set.get(i);
+            CarriedBlock.Part part = snapshot.parts().get(i);
+            if (level.getBlockState(at) != part.state()) {
+                level.setBlock(at, part.state(), SET_QUIETLY);
+            }
+            BlockEntity now = level.getBlockEntity(at);
+            if (now != null && now == stood.get(i)) {
+                BlockEntity again = now instanceof CarryAware && part.state().getBlock() instanceof EntityBlock block
+                        ? block.newBlockEntity(at, part.state()) : null;
+                if (again == null) {
+                    continue;
+                }
+                level.setBlockEntity(again);
+            }
+            filled(level, at, part.dataView());
+        }
+        for (BlockPos at : set) {
+            if (level.getBlockEntity(at) instanceof CarryAware aware) {
+                aware.afterPut(level, Rotation.NONE);
+            }
+        }
+    }
+
+    /** What a carried block held, {@code data}, into the block entity now at {@code cell}. */
+    private static void fill(ServerLevel level, BlockPos cell, @Nullable CompoundTag data) {
+        BlockEntity entity = level.getBlockEntity(cell);
+        if (data == null || entity == null) {
+            return;
+        }
+        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), LogUtils.getLogger())) {
+            entity.loadWithComponents(TagValueInput.create(reporter, level.registryAccess(), data));
+        }
+        entity.setChanged();
+    }
+
     /** One part as it would be put: where, and in what state (turned, and waterlogged as the cell is). */
     private record Placing(BlockPos cell, BlockState state, CarriedBlock.Part part) {}
 
@@ -389,9 +458,11 @@ public final class Carrying {
      * Puts {@code carried} back with its first part at {@code at}, turned by {@code rotation}, as {@code actor} (null
      * for nobody known). Every cell must be free (replaceable, nothing standing in it) - else {@link Put#BLOCKED} - and
      * the actor may place there ({@link Permission#mayPlace}) - else refused, with a reason. On anything but
-     * {@link Put#PLACED} nothing changes and the holder keeps the value. Placed: each state turned, its block entity
-     * loaded with the data, {@link CarryAware#afterPut}, then {@code onPlace} and neighbour and shape updates as if it
-     * were placed; the block entity's {@code onLoad} comes as any new block entity's does, at the next tick.
+     * {@link Put#PLACED} nothing changes and the holder keeps the value - {@link Put#BLOCKED} as well where another mod keeps
+     * a part of it from standing, or its data cannot be loaded, what was set taken away again. Placed: each state turned, its block entity
+     * loaded with the data, {@link CarryAware#afterPut}, its state made to fit what is beside it there, then {@code
+     * onPlace} and neighbour and shape updates as if it were placed; the block entity's {@code onLoad} comes as any new
+     * block entity's does, at the next tick.
      */
     public static Put put(ServerLevel level, BlockPos at, Rotation rotation, CarriedBlock carried, @Nullable Player actor) {
         return put(level, at, rotation, carried, actor, null);
@@ -410,19 +481,36 @@ public final class Carrying {
             before.add(level.getBlockState(placing.cell()));
             level.setBlock(placing.cell(), placing.state(), SET_QUIETLY);
         }
+        if (!stands(level, placings) || !placings.stream().allMatch(placing -> filled(level, placing.cell(), placing.part().dataView()))) {
+            for (int i = placings.size() - 1; i >= 0; i--) {
+                if (level.getBlockState(placings.get(i).cell()) != before.get(i)) {
+                    level.setBlock(placings.get(i).cell(), before.get(i), TAKE_QUIETLY | Block.UPDATE_SKIP_ON_PLACE);
+                }
+            }
+            return Put.BLOCKED;
+        }
         for (Placing placing : placings) {
             CompoundTag data = placing.part().dataView();
-            BlockEntity entity = level.getBlockEntity(placing.cell());
-            if (data != null && entity != null) {
-                try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), LogUtils.getLogger())) {
-                    entity.loadWithComponents(TagValueInput.create(reporter, level.registryAccess(), data));
-                }
-                entity.setChanged();
+            if (placing.state().is(Blocks.LODESTONE)) {
+                LodestoneNames.setDown(level, placing.cell(), data == null ? null : data.getStringOr(LODESTONE_NAME, null));
             }
         }
         for (Placing placing : placings) {
             if (level.getBlockEntity(placing.cell()) instanceof CarryAware aware) {
                 aware.afterPut(level, rotation);
+            }
+        }
+        for (Placing placing : placings) {
+            // as the game does with what a piston or an enderman sets down: what it shows of its neighbours (a machine's
+            // axle, a tank's pipe ports, a note block's instrument) is of these ones, not of those it was taken from
+            BlockState set = level.getBlockState(placing.cell());
+            if (set.getBlock() instanceof ObserverBlock) {
+                continue; // it would blink, as one put down by hand does not
+            }
+            BlockState here = Block.updateFromNeighbourShapes(set, level, placing.cell());
+            // what cannot stay there goes in its own time, as before; nothing that holds something becomes another block
+            if (here != set && (here.is(set.getBlock()) || !here.isAir() && !set.hasBlockEntity())) {
+                level.setBlock(placing.cell(), here, SET_QUIETLY);
             }
         }
         for (int i = 0; i < placings.size(); i++) {
@@ -433,6 +521,23 @@ public final class Carrying {
                     Block.UPDATE_ALL, Block.UPDATE_LIMIT);
         }
         return Put.PLACED;
+    }
+
+    /** Whether every part set down is there, with a block entity for what it held. */
+    private static boolean stands(ServerLevel level, List<Placing> placings) {
+        return placings.stream().allMatch(placing -> level.getBlockState(placing.cell()).is(placing.state().getBlock())
+                && (placing.part().dataView() == null || !placing.state().hasBlockEntity() || level.getBlockEntity(placing.cell()) != null));
+    }
+
+    /** What a part held put into it ({@link #fill}); false where its block entity cannot load what it saved. */
+    private static boolean filled(ServerLevel level, BlockPos cell, @Nullable CompoundTag data) {
+        try {
+            fill(level, cell, data);
+            return true;
+        } catch (RuntimeException e) {
+            Nookworks.LOGGER.warn("Could not load the carried block set down at {}", cell, e);
+            return false;
+        }
     }
 
     /** Whether {@link #put} would place it: the same questions, nothing done. */

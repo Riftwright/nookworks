@@ -1,8 +1,8 @@
 """Dawnwood: every texture of the wood that comes back from a Rare Seed. All original pixel art. Deterministic.
 
 Dawnwood is a relict: a conifer thought long gone, whose seeds still turn up in old soil. It is drawn to sit apart
-from every vanilla wood - a shaggy cinnamon bark that peels in long strips, over pale sage-grey heartwood, under
-soft, feathery bright-green needles. The heartwood is a pale olive, greener than oak and duller than bamboo.
+from every vanilla wood - a red-brown bark in long stringy strips, over pale olive timber, greener than oak and duller
+than bamboo, with the dawn at its heart: the middle of a cut log is amber - under soft, feathery bright-green needles.
 
 block/dawnwood_log, dawnwood_log_top                 bark in long peeling strips; the cut end, rings round a pith
 block/stripped_dawnwood_log, stripped_dawnwood_log_top
@@ -13,12 +13,13 @@ block/dawnwood_door_top, dawnwood_door_bottom, dawnwood_trapdoor
 item/dawnwood_door, item/rare_seed                    (the door's icon the author's own drawing since 2026-11-21:
                                                       left as it is, hand_finished.py)
 
-Every face is drawn flat in a few shades, then finished with texkit.shade (wood, the leaves plain; which gives each shade its hue-shifted ramp and
-a little grain, as vanilla's woods are shaded); outlines and the colours that mark something are kept exact.
+The timber - logs, planks, door (and the shelf, gen_dawnwood_extras.py) - is placed pixel by pixel, in seven or eight
+shades, as vanilla's woods are: drawn anew on 2026-12-24, the best of four painters' sets joined, and taken by the author
+from a page of before and after (docs/decisions/icons-and-textures.md). The leaves, the sapling and the trapdoor are
+drawn flat in a few shades, then finished with texkit.shade; outlines and the colours that mark something are kept exact.
 
 Run from the repo root:  python tools/textures/gen_dawnwood.py
 """
-import math
 import random
 from pathlib import Path
 
@@ -33,12 +34,21 @@ BLOCK = ROOT / "src/main/resources/assets/nookworks/textures/block"
 ITEM = ROOT / "src/main/resources/assets/nookworks/textures/item"
 CLEAR = (0, 0, 0, 0)
 
-# Cinnamon bark, darkest to palest, and the pale inner bark that shows where a strip has peeled: a brown cinnamon,
-# not a red one, so the bark and the olive wood inside it read as one tree.
+# The sapling's stem and the Rare Seed's cones: a brown cinnamon, darkest to palest, and the pale inner bark.
 BARK = [(46, 30, 22), (68, 47, 34), (90, 64, 44), (114, 82, 56), (140, 104, 72), (166, 129, 92)]
 INNER = (188, 155, 112)
-# Sage heartwood, darkest to palest.
+# Sage heartwood, darkest to palest: the trapdoor, and the edges and fittings of the signs and boats.
 SAGE = [(76, 72, 45), (96, 92, 59), (118, 114, 75), (140, 136, 91), (160, 156, 107), (180, 176, 125), (200, 196, 146)]
+# The timber's olive, palest to darkest: greener in the shade, warmer in the light. The planks' own is a hair clearer.
+OLIVE = itemkit.tones("a c4be89 b b4ae7a c a59f6e d 979162 e 8a8359 k 817a51 j 78714b f 6a6343 g 585237")
+PLANK = itemkit.tones("a c6c08b b b5af7b c a59f6e d 979162 e 877f55 h 786f49 f 716946 g 5b5538")
+# The bark, a red-brown, darkest to palest.
+RIND = itemkit.tones("0 311f17 1 482e20 2 5e3f2a 3 734d33 4 86603f 5 9a714b")
+# The rim of bark round a cut end, and the dawn at the log's heart: the pith (p, o) and the rings next to it.
+RIM = itemkit.tones("2 5e3f2a 3 774f34 4 8e633f")
+DAWN = itemkit.tones("m b19c64 n a59160 o b88d50 p a3774a")
+# The door's handle.
+HANDLE = itemkit.tones("H 2f2d2a h 6a6761 i 474440")
 # Feathery needles, deepest shade to the lit tips.
 NEEDLE = [(30, 66, 32), (46, 94, 38), (68, 124, 48), (96, 158, 62), (114, 170, 72), (140, 190, 94)]  # the lit tips soft, not glaring
 
@@ -72,159 +82,122 @@ def value_noise(size, cells, seed):
 
 def bark():
     """
-    Long vertical strips of bark, as a vanilla log's bark runs - four to a face, so each reads: a ridge lit along its
-    left, the strip's own shade, and a furrow in shade down its right, the strip wandering a pixel left or right down
-    its length. Here and there a strip peels back from its top, the pale inner bark showing under its curled lit edge.
-    Tiles up and down: a log is a column of these.
+    Long stringy strips, lit along their left and in shade at their right, between narrow furrows; each strip steps a pixel
+    aside and back at a height of its own, so that no wedge or scale stands out on a wall, and nothing pale marks the
+    tile. Tiles up and down: a log is a column of these.
     """
-    rng = random.Random(21)
-    img = Image.new("RGBA", (16, 16))
-    # strips across the face: (start column, width, shade)
-    strips = [(0, 4, 3), (4, 5, 2), (9, 3, 3), (12, 4, 2)]
-    for y in range(16):
-        for x in range(16):
-            px(img, x, y, BARK[2])
-    for x0, w, shade in strips:
-        # each column of the strip in long runs of one shade, as bark's fibres run: no pixel-by-pixel speckle
-        columns = []
-        for i in range(w - 1):
-            run, tones = 0, []
-            while len(tones) < 16:
-                tone = BARK[shade + 1] if i == 0 else BARK[shade] if rng.random() < 0.7 else BARK[shade - 1]
-                tones += [tone] * rng.randint(3, 7)
-            columns.append(tones[:16])
-        furrow, tones = [], []
-        while len(furrow) < 16:
-            furrow += [BARK[0] if rng.random() < 0.35 else BARK[1]] * rng.randint(3, 6)
-        drift = 0
-        for y in range(16):
-            if y in (5, 11) and rng.random() < 0.6:
-                drift = rng.choice((-1, 0, 1))  # the strip wanders
-            for i in range(w - 1):  # the strip: its lit ridge, then its body; the last column is the furrow
-                px(img, x0 + i + drift, y, columns[i][y], wrap=True)
-            px(img, x0 + w - 1 + drift, y, furrow[y], wrap=True)
-    # peeling: one strip curling back from its top, the pale inner bark under its lit edge
-    for x0, y0, length in ((6, 3, 4),):
-        for i in range(length):
-            px(img, x0, y0 + i, INNER, wrap=True)
-        px(img, x0 + 1, y0, BARK[5], wrap=True)
-        px(img, x0 + 1, y0 + 1, BARK[4], wrap=True)
-        px(img, x0, y0 + length, BARK[0], wrap=True)
-    return texkit.shade(img, 21, keep=(BARK[0], INNER), tile=True, material="wood", clusters=0.45, grain=0.2, size=3)
+    return itemkit.paint([
+        "2431243203530250",
+        "2421243103530350",
+        "2420243103530340",
+        "0420243102430340",
+        "0320243202530340",
+        "0320443102520330",
+        "1420443103420331",
+        "2421442104421320",
+        "2531442023421320",
+        "2530432023411310",
+        "0521342023300410",
+        "0521242023300431",
+        "0511242012300332",
+        "1512254003310342",
+        "2522254103230342",
+        "2432253103330250",
+    ], RIND)
 
 
 def rings(stripped):
     """
-    The cut end: growth rings round a dark pith, wobbling as a real stem's do, a lighter band of sapwood outside
-    them, two checks (cracks) running out from the middle, and a rim of bark - or, once stripped, the pale outer wood.
+    The cut end, clear growth rings with their corners cut, as vanilla's are, round a small amber heart: the dawn in
+    Dawnwood. Round it a rim of bark - or, stripped, of the pale outer wood, its rings drawn for itself.
     """
-    rng = random.Random(33 if stripped else 31)
-    wobble = value_noise(16, 4, 35 if stripped else 34)
-    img = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - 7.5, y - 7.5
-            # between a square and a circle (vanilla's ends are squarish), and pushed about by the noise
-            r = 0.7 * max(abs(dx), abs(dy)) + 0.3 * math.hypot(dx, dy) + (wobble(x, y) - 0.5) * 1.3
-            if x in (0, 15) or y in (0, 15):
-                c = SAGE[5] if stripped else BARK[rng.choice((2, 3, 3, 4))]
-            elif x in (1, 14) or y in (1, 14):
-                c = SAGE[6] if stripped else INNER  # the sapwood (or the inner bark) just under the rim
-            elif r < 1.3:
-                c = SAGE[1]  # the pith
-            else:
-                ring = int(r * 1.15)
-                c = SAGE[4] if ring % 2 else SAGE[3]
-                if ring % 3 == 0 and r > 2:
-                    c = SAGE[2]  # a darker late-wood ring now and then
-            px(img, x, y, c)
-    # checks: thin cracks out from the pith
-    for (sx, sy), (dx, dy), n in (((8, 8), (1, -1), 5), ((7, 8), (-1, 1), 4)):
-        for i in range(1, n):
-            px(img, sx + dx * i, sy + dy * i if i % 2 else sy + dy * (i - 1), SAGE[0])
-    keep = (SAGE[0], SAGE[1]) + (() if stripped else tuple(BARK))
-    return texkit.shade(img, 33 if stripped else 31, keep=keep, material="wood", **texkit.SMOOTH)
+    rows = [
+        "3443322344332233",
+        "4cbaaabbddcbbbc3",
+        "4cejjjkkfffjjeb2",
+        "3cfcccbbcbcjceb2",
+        "3ajbdeedbbdfckb3",
+        "2ajcdjjeedfccfb3",
+        "2bebdemmmneccec2",
+        "3bebckmopmedcfb2",
+        "4bjcckmppneccjb2",
+        "4bkcddmnnneccjc2",
+        "3bkcdjdeeeddcjd3",
+        "3bjcckkkdddcced3",
+        "3becccccccccceb2",
+        "2bejjjjjddjjfkc2",
+        "2cbbbbcccbbbbdc2",
+        "2332223233322232",
+    ]
+    if stripped:
+        rows = [
+            "ccckkcccceeccccd",
+            "ccbaaabbbbbbbbcd",
+            "dbdjjjeejjjjjebd",
+            "dbjcbbbbccdjdecd",
+            "cajbddddccdfcjcd",
+            "cajbdeeeedfccjcd",
+            "cbebdemmmnecbebd",
+            "dbebcemopmeddjdd",
+            "dbjccemppnjddjbc",
+            "cbfcddmnnnjccjcc",
+            "cbfcdjdeedddcjcd",
+            "dbfccddeeedcdedd",
+            "dbeccccccccceebk",
+            "dbejjjjkeejkkeee",
+            "ccbbbbcccccddccd",
+            "ceecceddccddbddc",
+        ]
+    return itemkit.paint(rows, {**OLIVE, **RIM, **DAWN})
 
 
 def stripped_side():
-    """
-    Stripped: the smooth sage wood with its grain running straight up it - long fine lines of a darker and a paler
-    shade - bending once round a small knot. Tiles up and down.
-    """
-    rng = random.Random(41)
-    img = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        for x in range(16):
-            px(img, x, y, SAGE[4])
-    knot = (10, 6)
-    for x in range(16):
-        if x % 2 == 0 or rng.random() < 0.3:
-            shade = SAGE[3] if rng.random() < 0.75 else SAGE[5]
-            start = rng.randrange(16)
-            for i in range(rng.randint(7, 16)):
-                y = (start + i) % 16
-                bend = 0
-                if abs(y - knot[1]) <= 2 and abs(x - knot[0]) <= 2 and x != knot[0]:
-                    bend = 1 if x > knot[0] else -1  # the grain parts round the knot
-                px(img, x + bend, y, shade, wrap=True)
-    px(img, knot[0], knot[1], SAGE[1])
-    px(img, knot[0], knot[1] - 1, SAGE[2])
-    px(img, knot[0], knot[1] + 1, SAGE[2])
-    return texkit.shade(img, 41, keep=(SAGE[1],), tile=True, material="wood", strength=0.6, **texkit.SMOOTH)
+    """Stripped: long quiet fibres running up one base, a breath of shade at both edges for the trunk's round. Tiles up and down."""
+    return itemkit.paint([
+        "cdbcdcdbcacdcdcd",
+        "cdbcdddbcacdaccd",
+        "cbbcdccbcaddaccd",
+        "dbbbecbbcaddaccd",
+        "dbabecbceaddabbc",
+        "ecacdcadebddabbc",
+        "ecbcdcadebcdbbbc",
+        "cddcdbadecccbbbd",
+        "cddadbadecccbbbe",
+        "bddadaadebbdccbe",
+        "bddacbadecbdddbd",
+        "bddbcbbddcbddddd",
+        "cedcdbbbccbcdddc",
+        "cecbdbcbccbcdddc",
+        "cebbdccbcccccddc",
+        "cdbbdcdbcbcdcdcd",
+    ], OLIVE)
 
 
 def planks():
     """
-    Four boards across, all of one wood, read as wood by their grain as vanilla's planks are: every board on the same
-    sage, its top row catching the light (dipping to the board's own shade here and there), runs of grain a shade
-    darker along it and now and then a shade paler, the board mostly its own shade between them, and under it a seam
-    two and three shades down, as vanilla's seams sit well under their boards - the same seam under every board, so a
-    wall of them is an even run of boards. (Boards on bases of their own, a whole step apart, banded a wall into a
-    stack of pillowed bricks beside oak; a seam only a step down did not read as one from across a room.) A butt joint
-    where two boards meet end to end, staggered board to board, is the seam's shade, the end grain after it catching
-    the light. The palest shade is only ever a single pixel on a lit edge.
+    Four boards of one base, a seam two and three shades down under each: the upper row of a board lit, the lower in
+    shade, and streaks of grain broken into both. Between the first planks, whose speckle read as thatch from afar, and
+    the ones that followed them, too smooth (the user, 2026-12-24). Where two boards meet end to end there is only a
+    soft upright cut, no darker than the grain: a firmer one reads as brick on a wall.
     """
-    rng = random.Random(51)
-    img = Image.new("RGBA", (16, 16))
-    base, darker, paler, lit, palest, seam = SAGE[4], SAGE[3], SAGE[5], SAGE[5], SAGE[6], SAGE[2]
-    joints = (9, 3, 13, 6)
-    for board in range(4):
-        y0 = board * 4
-        for x in range(16):
-            px(img, x, y0, lit)  # the board's lit edge
-            px(img, x, y0 + 1, base)
-            px(img, x, y0 + 2, base)
-            px(img, x, y0 + 3, seam)  # the seam under it
-        x = rng.randrange(16)
-        for _ in range(3):  # where the lit edge dips
-            n = rng.randint(1, 3)
-            for i in range(n):
-                px(img, (x + i) % 16, y0, base)
-            x = (x + n + rng.randint(3, 6)) % 16
-        for row in (y0 + 1, y0 + 2):  # grain, in runs the length of the board
-            x, covered = rng.randrange(16), 0
-            while covered < 16:
-                length = rng.randint(2, 5)
-                shade = darker if rng.random() > 0.12 else paler
-                for i in range(length):
-                    px(img, (x + i) % 16, row, shade)
-                gap = rng.randint(3, 6)
-                x = (x + length + gap) % 16
-                covered += length + gap
-        touching = rng.sample(range(16), 10)
-        for x in touching[:2]:  # the seam a step lighter where the boards touch, deeper where they part
-            px(img, x, y0 + 3, SAGE[3])
-        for x in touching[2:]:
-            px(img, x, y0 + 3, SAGE[1])
-        j = joints[board]
-        px(img, j, y0, darker)  # the butt joint, over the grain
-        for y in (y0 + 1, y0 + 2):
-            px(img, j, y, seam)
-        px(img, (j + 1) % 16, y0, palest)  # the end grain after it, lit
-        for x in ((j + 6) % 16, (j + 11) % 16):  # and a pixel or two more of the edge catching the light
-            if img.getpixel((x, y0))[:3] == lit:
-                px(img, x, y0, palest)
-    return texkit.shade(img, 51, keep=(seam, palest, SAGE[1]), tile=True, material="wood", strength=0.6, clusters=0.4, grain=0.02, size=5, reach=1)
+    return itemkit.paint([
+        "bbabbccbabbdabbb",
+        "cbceddcccccdccbc",
+        "ddcddeeddcceeedd",
+        "fffgffhfffggfhff",
+        "babdabbbccbabbcb",
+        "cccdccdeedccccbc",
+        "edeeccdddeeddcdd",
+        "ffhgfgffffhfffff",
+        "bbccbbabbbbbbdab",
+        "cddeccbcccdccdec",
+        "ddddeedcccdedecd",
+        "fhffffgffhffggff",
+        "babbbcbdabbccbbb",
+        "ccceddcdccccdecc",
+        "deedddceccdddeed",
+        "gffhffggffffhfff",
+    ], PLANK)
 
 
 # ---------------------------------------------------------------- needles
@@ -311,65 +284,46 @@ def sapling():
 # ---------------------------------------------------------------- door and trapdoor
 
 
-def frame_rect(img, x0, y0, x1, y1, lit, dark):
-    """A raised frame's edge: lit along its top and left, shadowed along its bottom and right."""
-    for x in range(x0, x1 + 1):
-        px(img, x, y0, lit)
-        px(img, x, y1, dark)
-    for y in range(y0, y1 + 1):
-        px(img, x0, y, lit)
-        px(img, x1, y, dark)
-
-
 def door(top):
     """
-    A frame-and-panel door: stiles down both sides and rails across, a darker sage than the boards they hold. The
-    upper half has a window of four panes (cut out, as vanilla's doors are see-through there); the lower half two
-    boarded panels, set back in the frame, and the handle.
+    A garden door: a window of four panes above, cut out as vanilla's doors are see-through there; below, upright boards
+    set back in one frame, and the handle.
     """
-    img = Image.new("RGBA", (16, 16))
-    board = planks().rotate(90)  # boards standing up
-    for y in range(16):
-        for x in range(16):
-            px(img, x, y, board.getpixel((x, y)))
-    # stiles and rails: the frame, 2 px, in the darker wood
-    for y in range(16):
-        for x in (0, 1, 14, 15):
-            px(img, x, y, SAGE[2] if x in (0, 15) else SAGE[3])
-    rails = (0, 1) if top else (7, 8, 14, 15)
-    for y in rails:
-        for x in range(16):
-            px(img, x, y, SAGE[3] if y % 2 == 0 else SAGE[2])
-    for y in range(16):
-        px(img, 0, y, SAGE[1])  # the door's edges, darkest
-        px(img, 15, y, SAGE[1])
-    if top:
-        px(img, 0, 0, SAGE[1])
-        for x in range(16):
-            px(img, x, 0, SAGE[1])
-        # the window: four panes in a cross of glazing bars, set in a lit frame
-        frame_rect(img, 3, 3, 12, 12, SAGE[5], SAGE[1])
-        for y in range(4, 12):
-            for x in range(4, 12):
-                if x in (7, 8) or y in (7, 8):
-                    px(img, x, y, SAGE[3] if (x in (7,) or y in (7,)) else SAGE[2])  # the glazing bars
-                else:
-                    img.putpixel((x, y), CLEAR)
-        # a rail under the window
-        for x in range(2, 14):
-            px(img, x, 14, SAGE[2])
-            px(img, x, 15, SAGE[3])
-    else:
-        # two panels, set back: a shadow along their top and left edges, light along the bottom and right
-        for y0, y1 in ((2, 6), (9, 13)):
-            frame_rect(img, 3, y0, 12, y1, SAGE[1], SAGE[5])
-        # the handle, iron
-        px(img, 12, 3, (38, 36, 34))
-        px(img, 12, 4, (84, 80, 74))
-        px(img, 12, 5, (38, 36, 34))
-        for x in range(16):
-            px(img, x, 15, SAGE[1])
-    return texkit.shade(img, 81 if top else 82, keep=(SAGE[1], (38, 36, 34), (84, 80, 74)), material="wood", **texkit.SMOOTH)
+    return itemkit.paint([
+        "gggggggggggggggg",
+        "gjecddcddceekkjg",
+        "gjedddccdckkkejg",
+        "gjebcbaacbdddejg",
+        "gdeb...bj...gkkg",
+        "geea...cj...gkkg",
+        "geda...cj...gekg",
+        "gddadbccjcbcgejg",
+        "gddcjjjjjkkjgejg",
+        "gdec...dj...gejg",
+        "geec...dj...gejg",
+        "gcec...dj...gejg",
+        "gkdkggggggggfdjg",
+        "gkdceeddededddjg",
+        "gkdceedddkkeedjg",
+        "gkdceedddeeeekjg",
+    ] if top else [
+        "gjdcddeecdekkkjg",
+        "gjdbcbcccddddejg",
+        "gjdbffffffffgejg",
+        "gedbdejcejceHkjg",
+        "gddbdejcejcdhkjg",
+        "gdebccjcejddiejg",
+        "gdebccjdejdegekg",
+        "gdeddcjedjcegekg",
+        "gdkdddjddjckgekg",
+        "gdkccdjddjckgekg",
+        "gjeccdjedjdegekg",
+        "gjeccejedjddgdjg",
+        "gjecdkkeejdegdjg",
+        "gjejggggggggfdjg",
+        "gjjdekkedjjjjkjg",
+        "gggggggggggggggg",
+    ], {**OLIVE, **HANDLE})
 
 
 def trapdoor():
@@ -402,14 +356,12 @@ def trapdoor():
 
 
 # The Dawnwood items' colours (itemkit): the sage of its planks with a wider range than a block face needs - a slot
-# shows an item small, and a narrow range read as washed out - shadows a little cooler, lights a little warmer; the
-# stripped log a step darker for posts and beams; iron, glass and nail heads for the fittings.
+# shows an item small, and a narrow range read as washed out - shadows a little cooler, lights a little warmer; iron and
+# glass for the fittings.
 ITEM_WOOD = {"1": (88, 92, 58), "2": (112, 114, 74), "3": (136, 134, 88), "4": (160, 156, 104), "5": (184, 178, 124),
              "6": (210, 202, 150), "d": (66, 70, 44)}
-ITEM_POST = {"p": (96, 90, 62), "q": (124, 116, 80), "r": (150, 142, 98)}
 ITEM_IRON = {"k": (168, 170, 176), "j": (110, 112, 120), "K": (62, 64, 72)}
 ITEM_GLASS = {"a": (220, 232, 216), "b": (180, 202, 190), "c": (146, 168, 158)}
-ITEM_NAIL = {"n": (70, 70, 64), "m": (150, 150, 140)}
 
 
 def door_item():

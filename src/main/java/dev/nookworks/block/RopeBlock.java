@@ -2,6 +2,7 @@ package dev.nookworks.block;
 
 import dev.nookworks.feature.Permission;
 import dev.nookworks.rope.ChestVehicles;
+import dev.nookworks.rope.HeldClick;
 import dev.nookworks.rope.TiedLoadEntity;
 import dev.nookworks.rope.TiedLoads;
 import net.minecraft.core.BlockPos;
@@ -222,6 +223,9 @@ public class RopeBlock extends Block implements SimpleWaterloggedBlock {
             return Clicks.REFUSED;
         }
         if (level instanceof ServerLevel server) {
+            if (HeldClick.emptied(player) || HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the press that let the last of it down, or took a lantern off its end
+            }
             if (!Permission.mayBreak(server, bottom, player) || load != null && !TiedLoads.mayMoveInto(server, load, 1, player)
                     || vehicle != null && !ChestVehicles.mayTakeOut(server, vehicle, bottom, player)) {
                 return Clicks.REFUSED; // the bottom segment hangs where the player may not break blocks

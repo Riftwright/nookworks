@@ -26,7 +26,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -76,7 +75,7 @@ public final class NookworksConfigScreen extends SettingsScreen {
         SettingsLook.Key world = new SettingsLook.Key(x, y, w, 16, Component.translatable("nookworks.settings.world"),
                 () -> ClientPacketDistributor.sendToServer(new NookworksNetwork.AskWorldParts()));
         world.active = why == null;
-        world.setTooltip(Tooltip.create(why != null ? why : Component.translatable("nookworks.world_settings.title")));
+        world.setTooltip(MachineStyle.hover(why != null ? why : Component.translatable("nookworks.world_settings.title")));
         this.addRenderableWidget(world);
     }
 
@@ -287,7 +286,7 @@ public final class NookworksConfigScreen extends SettingsScreen {
         button(g, font, sx, by, sw, 13, sort, true);
         int turnX = sx - SortDirectionButton.WIDTH - 2;
         g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BUTTON, turnX, by, SortDirectionButton.WIDTH, 13);
-        g.centeredText(font, "↓", turnX + SortDirectionButton.WIDTH / 2 + 1, by + 3, TEXT);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SortDirectionButton.ICONS, turnX + 3, by + 3, 0, 0, 8, 8, 16, 8);
         int orderX = turnX - 13 - 2;
         g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BUTTON, orderX, by, 13, 13);
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ORDER_ICONS, orderX + 3, by + 3, 0, 0, 8, 8, 32, 8);

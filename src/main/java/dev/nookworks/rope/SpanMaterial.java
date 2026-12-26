@@ -55,12 +55,12 @@ public enum SpanMaterial {
 
     /** Let go of, or cut. */
     public SoundEvent untied() {
-        return this == CHAIN ? ModSounds.THIN_CHAIN_UNTIE.get() : SoundEvents.LEAD_UNTIED;
+        return (this == CHAIN ? ModSounds.THIN_CHAIN_UNTIE : ModSounds.ROPE_UNTIE).get();
     }
 
     /** Come down as a post it was tied to goes. */
     public SoundEvent snapped() {
-        return this == CHAIN ? ModSounds.THIN_CHAIN_BREAK.get() : SoundEvents.LEAD_BREAK;
+        return (this == CHAIN ? ModSounds.THIN_CHAIN_BREAK : ModSounds.ROPE_BREAK).get();
     }
 
     /**

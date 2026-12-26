@@ -194,6 +194,17 @@ public class PlacedBooksBlockEntity extends BlockEntity implements Readout {
                 this.books.set(i, this.books.get(i).copyWithCount(1)); // one book to a place, whatever a command wrote
             }
         }
+        SetPlaces.closeUp(this.books, (from, to) -> { // over a book whose mod is gone, each lying as it did
+            this.yaw[to] = this.yaw[from];
+            this.dx[to] = this.dx[from];
+            this.dz[to] = this.dz[from];
+        });
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        SetPlaces.matchCount(this, PlacedBooksBlock.BOOKS, this::count);
     }
 
     /** A number read from saved data, a garbled one (NaN, infinite - an NBT editor's) taken as none. */

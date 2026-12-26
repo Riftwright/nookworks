@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import dev.nookworks.client.gui.MachineStyle;
+import dev.nookworks.client.gui.SpawnEggBrewerScreen;
 import dev.nookworks.feature.Features;
 import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.registry.ModCooking;
@@ -85,6 +86,15 @@ public final class RecipePages {
         return pages == null || !Features.enabled(pages.machine().asItem()) ? List.of() : pages.pages();
     }
 
+    /** The Spawn Egg Brewer's arrow, on a screen of its own: what it opens, and where it is. */
+    public static List<Opens> openedByBrewer() {
+        return Features.enabled(ModItems.SPAWN_EGG_BREWER.get().asItem()) ? List.of(MachinePages.BREWING) : List.of();
+    }
+
+    public static Area brewerArrow() {
+        return new Area(SpawnEggBrewerScreen.ARROW_X, SpawnEggBrewerScreen.ARROW_Y, MachineStyle.ARROW_W, MachineStyle.ARROW_H);
+    }
+
     /** Where that click goes: the arrow or the flame, where the machine's screen draws it. */
     public static Area gauge(MachineLayout layout) {
         // the Stirring Tank crowded by an add-on's tanks points its arrow down (r23 self-review)
@@ -106,6 +116,7 @@ public final class RecipePages {
         item.accept(ModItems.MOB_BOTTLE.get(), by(ModDataComponents.CAPTURED_ENTITY.get(), DataComponents.ITEM_MODEL));
         // a cut flower by the flower it was cut from (not by its stem's cut, nor how fresh it is)
         item.accept(ModItems.CUT_FLOWER.get(), by(ModDataComponents.FLOWER.get()));
+        item.accept(ModItems.PUNCHING_BAG.get(), by(ModDataComponents.PUNCHING_BAG_LEATHER.get()));
     }
 
     private static DataComponentType<?>[] by(DataComponentType<?>... components) {

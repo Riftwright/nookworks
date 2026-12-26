@@ -242,6 +242,7 @@ public class PlacedBottlesBlockEntity extends BlockEntity implements VaseHolder 
     @Override
     public void onLoad() {
         super.onLoad();
+        SetPlaces.matchCount(this, PlacedBottlesBlock.BOTTLES, this::count);
         if (this.level instanceof net.minecraft.server.level.ServerLevel server) {
             net.minecraft.core.BlockPos pos = this.worldPosition;
             server.getServer().execute(() -> {
@@ -262,6 +263,7 @@ public class PlacedBottlesBlockEntity extends BlockEntity implements VaseHolder 
         this.bottles.clear();
         ContainerHelper.loadAllItems(input, this.bottles);
         this.vases.load(input, place -> !this.bottles.get(place).isEmpty());
+        SetPlaces.closeUp(this.bottles, this.vases::move); // over a bottle whose mod is gone
         if (this.level != null && this.level.isClientSide()) {
             // the colours are drawn from these: draw the block again, whichever of it and its state came first
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);

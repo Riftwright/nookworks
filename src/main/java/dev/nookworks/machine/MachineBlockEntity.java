@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.fluid.Tanks;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
@@ -82,10 +83,10 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         // (r21 round three: an Electric Furnace at energyUse 10 ran at half speed)
         int baseInsert = maxInsert;
         int baseExtract = maxExtract;
-        this.energy = new SimpleEnergyHandler(capacity, insertCap(baseInsert), extractCap(baseExtract)) {
+        this.energy = new SimpleEnergyHandler(capacity, this.intake(baseInsert), extractCap(baseExtract)) {
             @Override
             public int insert(int amount, TransactionContext transaction) {
-                this.maxInsert = insertCap(baseInsert);
+                this.maxInsert = MachineBlockEntity.this.intake(baseInsert);
                 return super.insert(amount, transaction);
             }
 
@@ -102,8 +103,8 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         };
     }
 
-    /** What a machine of base intake {@code base} takes in a call, at the settings now. */
-    private static int insertCap(int base) {
+    /** What this machine, of base intake {@code base}, takes in a call at the settings now. (Asked in the constructor too.) */
+    protected int intake(int base) {
         return base == 0 ? 0 : Math.max(base, Math.max(MachineTuning.energy(base), MachineTuning.workEnergy(base)));
     }
 
@@ -157,23 +158,55 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     /** Fractions of a FE the ticks of this machine's jobs owe, carried to the next tick (MachineTuning#due). */
     private double workOwed;
 
-    /** What this tick of a job costs: its exact share of the job's power, with the fraction the last ones left. */
+    /**
+     * What this tick of a job costs: its exact share of the job's power, with the fraction the last ones left. {@code ticks} is
+     * how long the job is as made, before the workTime setting: what {@link MachineTuning#time} is asked for it.
+     */
+    protected int jobCost(int base, int ticks) {
+        return this.jobCost(base, ticks, 1);
+    }
+
+    /** {@link #jobCost(int, int)} for {@code count} jobs side by side (a Motor turning several machines). */
+    protected int jobCost(int base, int ticks, int count) {
+        return MachineTuning.due(this.workOwed, MachineTuning.workEnergyExact(base, ticks) * count);
+    }
+
+    /** Pays this tick of a job, {@link #jobCost(int, int)}, and carries the fraction on. */
+    protected void payJob(int base, int ticks) {
+        this.payJob(base, ticks, 1);
+    }
+
+    protected void payJob(int base, int ticks, int count) {
+        this.pay(MachineTuning.workEnergyExact(base, ticks) * count);
+    }
+
+    /** What a tick with no job costs, and pays ({@link MachineTuning#idleEnergyExact}). */
+    protected int idleCost(int base) {
+        return MachineTuning.due(this.workOwed, MachineTuning.idleEnergyExact(base));
+    }
+
+    protected void payIdle(int base) {
+        this.pay(MachineTuning.idleEnergyExact(base));
+    }
+
+    /** {@link #jobCost(int, int)} for an add-on's machine that does not say how long its job is. */
     protected int workCost(int base) {
         return this.workCost(base, 1);
     }
 
-    /** {@link #workCost(int)} for {@code count} jobs side by side (a Motor turning several machines). */
     protected int workCost(int base, int count) {
         return MachineTuning.due(this.workOwed, MachineTuning.workEnergyExact(base) * count);
     }
 
-    /** Pays this tick of a job, {@link #workCost(int)}, and carries the fraction on. */
     protected void payWork(int base) {
         this.payWork(base, 1);
     }
 
     protected void payWork(int base, int count) {
-        double exact = MachineTuning.workEnergyExact(base) * count;
+        this.pay(MachineTuning.workEnergyExact(base) * count);
+    }
+
+    private void pay(double exact) {
         int cost = MachineTuning.due(this.workOwed, exact);
         this.workOwed += exact - cost;
         this.addEnergy(-cost);
@@ -313,7 +346,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     }
 
     protected Component energyText() {
-        return Component.translatable("nookworks.machine.energy", this.energy.getAmountAsLong(), this.energy.getCapacityAsLong());
+        return Component.translatable("nookworks.machine.energy", Decimals.grouped(this.energy.getAmountAsLong()), Decimals.grouped(this.energy.getCapacityAsLong()));
     }
 
     // ---- the liquids it keeps in its item ----

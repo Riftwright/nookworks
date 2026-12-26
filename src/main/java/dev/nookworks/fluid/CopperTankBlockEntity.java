@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.Move;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.machine.Readout;
@@ -290,16 +291,16 @@ public class CopperTankBlockEntity extends BlockEntity implements Readout, DrawR
         CopperTankColumn column = CopperTankColumn.of(this);
         if (column != null) { // a tank of a column: the column's whole, and how many tanks it is
             int amount = column.amount();
-            lines.accept(amount <= 0 ? Component.translatable("nookworks.copper_tank.column.empty", column.tanks().size(), column.capacity())
+            lines.accept(amount <= 0 ? Component.translatable("nookworks.copper_tank.column.empty", column.tanks().size(), Decimals.grouped(column.capacity()))
                     : Component.translatable("nookworks.copper_tank.column", column.tanks().size(), column.getResource(0).toStack(1).getHoverName(),
-                            amount, column.capacity()));
+                            Decimals.grouped(amount), Decimals.grouped(column.capacity())));
             return;
         }
         if (this.amount() <= 0) {
-            lines.accept(Component.translatable("nookworks.copper_tank.empty", CAPACITY));
+            lines.accept(Component.translatable("nookworks.copper_tank.empty", Decimals.grouped(CAPACITY)));
         } else {
             lines.accept(Component.translatable("nookworks.copper_tank.holds", this.resource().toStack(1).getHoverName(),
-                    this.amount(), CAPACITY));
+                    Decimals.grouped(this.amount()), Decimals.grouped(CAPACITY)));
         }
     }
 

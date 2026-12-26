@@ -15,13 +15,13 @@ import dev.nookworks.feature.Permission;
 import dev.nookworks.item.WoolShearsItem;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
@@ -248,6 +248,11 @@ public final class CutFlowers {
         return cutOf(level, root, level.getBlockState(root).getBlock()) != null;
     }
 
+    /** What is kept of the flower standing at {@code pos} (its foot), or null when it was never cut from. */
+    public static @Nullable Cut cutAt(Level level, BlockPos pos) {
+        return cutOf(level, pos, level.getBlockState(pos).getBlock());
+    }
+
     /** Whether this world has Cut Flowers (they are the garden's; the Fine Shears are a part of their own). */
     private static boolean had() {
         return dev.nookworks.feature.Features.enabled(dev.nookworks.registry.ModItems.CUT_FLOWER.get());
@@ -273,7 +278,7 @@ public final class CutFlowers {
         } else {
             Block.popResource(level, pos, sprig);
         }
-        level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.2F);
+        level.playSound(null, pos, ModSounds.PLANT_SNIP.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.SHEAR, pos);
         if (bed(whole)) {
             int amount = whole.getValue(FlowerBedBlock.AMOUNT);
@@ -403,8 +408,8 @@ public final class CutFlowers {
      */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onDetonate(ExplosionEvent.Detonate event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
-            return;
+        if (!(event.getLevel() instanceof ServerLevel level) || !event.getExplosion().getBlockInteraction().shouldAffectBlocklikeEntities()) {
+            return; // (the blocks it reaches are listed for a Wind Charge too, which breaks none of them)
         }
         event.getAffectedBlocks().removeIf(pos -> {
             BlockState state = level.getBlockState(pos);

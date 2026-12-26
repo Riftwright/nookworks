@@ -41,7 +41,8 @@
           "texture": "#liquid",
           "tintindex": 2
         }
-      }
+      },
+      "shade_direction_override": "up"
     },
     {
       "from": [
@@ -79,7 +80,8 @@
           "texture": "#liquid",
           "tintindex": 2
         }
-      }
+      },
+      "shade_direction_override": "up"
     },
     {
       "from": [
@@ -117,7 +119,8 @@
           "texture": "#liquid",
           "tintindex": 2
         }
-      }
+      },
+      "shade_direction_override": "up"
     }
   ],
   "render_type": "minecraft:translucent"

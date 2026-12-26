@@ -64,14 +64,14 @@ final class CameraTests {
         return pixels;
     }
 
-    private static ServerPlayer withCamera(GameTestHelper helper) {
+    static ServerPlayer withCamera(GameTestHelper helper) {
         ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CAMERA.get()));
         return player;
     }
 
     /** Takes a photo, the camera's cooling down put aside (a test has no time to wait). */
-    private static int shoot(ServerPlayer player, int shade) {
+    static int shoot(ServerPlayer player, int shade) {
         player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(player.getMainHandItem()));
         return Photos.take(player, pixels(shade));
     }

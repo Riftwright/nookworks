@@ -186,6 +186,8 @@ def conditions_of(name, can_go):
         own = {"type": "nookworks:available", "items": sorted(set(items)), "any": True}
         if own not in found:
             found.append(own)
+    if name == "food_poisoning":
+        found.append({"type": "nookworks:anything"})  # it stands for no item, and goes with the tab, everything off
     return found
 
 

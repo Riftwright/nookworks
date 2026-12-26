@@ -48,8 +48,6 @@ public class SpawnerControllerBlock extends BaseEntityBlock {
             MachineBlock.soundNowAndThen(level, pos, random, ModSounds.SPAWNER_CONTROLLER_RUN.get(), true);
         }
     }
-    /** What the lit screen gives off: a glow, well short of a torch. */
-    public static final int LIGHT_LEVEL = 7;
 
     public SpawnerControllerBlock(Properties properties) {
         super(properties);

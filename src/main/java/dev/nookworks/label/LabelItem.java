@@ -2,6 +2,7 @@ package dev.nookworks.label;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -118,8 +119,10 @@ public class LabelItem extends Item {
         }
         label.setText(text);
         if (level instanceof ServerLevel server) {
+            if (!server.addFreshEntity(label)) {
+                return Clicks.notSetDown(player);
+            }
             label.playPlacementSound();
-            server.addFreshEntity(label);
         }
         stack.consume(1, player);
         return InteractionResult.SUCCESS;

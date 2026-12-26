@@ -125,6 +125,13 @@ public class PrintingPressMenu extends AbstractContainerMenu implements TabbedMe
         this.tabs.enable(MachineTab.SETTINGS);
     }
 
+    /** A double-click gathers like things out of every slot, shown or not: the label's sample stays where it was put. */
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) {
+        return !(slot.container == this.container && slot.getContainerSlot() == PrintingPressBlockEntity.SAMPLE)
+                && super.canTakeItemForPickAll(carried, slot);
+    }
+
     /** Labels, then every design the pack defines, in the order the GUI shows them. */
     public List<Identifier> designs() {
         return this.designs;

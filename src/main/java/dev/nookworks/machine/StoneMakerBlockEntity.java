@@ -122,12 +122,12 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
             return;
         }
         int energy = energyFor(product);
-        if (maker.energyStored() < maker.workCost(energy)) {
+        if (maker.energyStored() < maker.jobCost(energy, TICKS_PER_ITEM)) {
             maker.status = MachineStatus.NO_POWER;
             return;
         }
         maker.status = MachineStatus.RUNNING;
-        maker.payWork(energy);
+        maker.payJob(energy, TICKS_PER_ITEM);
         if (++maker.progress >= MachineTuning.time(TICKS_PER_ITEM)) {
             maker.progress = 0;
             maker.jobDone(level, null, java.util.List.of(), java.util.List.of(new ItemStack(product)));
@@ -169,7 +169,7 @@ public class StoneMakerBlockEntity extends MachineBlockEntity implements Machine
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(energyFor(this.product()));
+        return MachineTuning.workEnergy(energyFor(this.product()), TICKS_PER_ITEM);
     }
 
     @Override

@@ -7,6 +7,7 @@ import dev.nookworks.feature.Permission;
 import dev.nookworks.mobcapture.MobBottleItem;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModTrading;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -121,8 +122,8 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
         if (held != null && held != EntityTypes.VILLAGER) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!(level instanceof ServerLevel server)) {
-            return InteractionResult.SUCCESS;
+        if (!(level instanceof ServerLevel server) || HeldClick.repeats(player)) {
+            return InteractionResult.SUCCESS; // (the button held on from letting the villager out, or taking it back)
         }
         BlockPos cell = TradingCounterBlockEntity.stand(pos, state);
         Villager there = TradingCounterBlockEntity.behind(level, pos, state);
@@ -142,6 +143,7 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
                         // the pack's quest: a villager bottled in the If, brought home and set to work behind a counter
                         dev.nookworks.feature.ModAdvancements.quest(player, "rescued_trader");
                     }
+                    HeldClick.mark(player); // the same press with the empty bottle would take it back
                     ItemStack empty = MobBottleItem.emptied(stack);
                     if (!player.hasInfiniteMaterials()) {
                         stack.shrink(1);

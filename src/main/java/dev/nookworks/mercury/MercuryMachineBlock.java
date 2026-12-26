@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.serialization.Codec;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.block.MachineBlock;
 import dev.nookworks.fluid.Tanks;
@@ -134,7 +135,8 @@ public class MercuryMachineBlock extends MachineBlock {
             // Stirring Tank busy with biodiesel or mud (the click refused what the gauge took)
             MercuryStore store = machine.mercuryStore();
             if (store.fill(GaugePouring.BUCKET, true) < GaugePouring.BUCKET) {
-                player.sendOverlayMessage(Component.translatable("message.nookworks.mercury_bucket.no_room", store.amount(), store.capacity()));
+                player.sendOverlayMessage(Component.translatable("message.nookworks.mercury_bucket.no_room",
+                        Decimals.grouped(store.amount()), Decimals.grouped(store.capacity())));
                 return Clicks.REFUSED;
             }
             store.fill(GaugePouring.BUCKET, false);

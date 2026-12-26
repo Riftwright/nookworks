@@ -36,6 +36,9 @@ public final class ChestSorting {
     /** The orders a chest sorts in: a barrel's, but for "last added", which a chest does not keep. The first is the default. */
     public static final List<SortOrder> ORDERS = List.of(SortOrder.ID, SortOrder.COUNT, SortOrder.MOD);
 
+    /** Mods with Sort buttons of their own on chests: with one of them in, ours are not added ({@code client/ChestSortClient}). */
+    public static final List<String> SORTING_MODS = List.of("inventoryprofilesnext", "inventorysorter", "quark", "invtweaks", "inventorytweaksremaked");
+
     /** Whether this menu is one of vanilla's that the button sorts. */
     public static boolean sortable(AbstractContainerMenu menu) {
         return menu.getClass() == ChestMenu.class || menu.getClass() == ShulkerBoxMenu.class;

@@ -26,6 +26,7 @@ public class WarpAnchorBlockEntity extends BlockEntity implements Readout {
         super.onLoad();
         if (this.level != null && !this.level.isClientSide()) {
             WarpAnchors.add(this.level, this.worldPosition);
+            dev.nookworks.spawner.SpawnersDark.look(this.level, this.worldPosition);
         }
     }
 

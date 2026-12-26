@@ -15,7 +15,7 @@
     " I "
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
+    "C": "#c:ingots/copper",
     "R": "minecraft:redstone",
     "I": "minecraft:iron_ingot"
   },

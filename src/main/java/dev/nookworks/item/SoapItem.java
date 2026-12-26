@@ -66,6 +66,8 @@ public class SoapItem extends Item {
     public static @Nullable Block washed(Block block) {
         if (UNDYED.isEmpty()) {
             washTo(Blocks.WOOL, Blocks.WOOL.pick(DyeColor.WHITE));
+            washTo(Blocks.WOOL_STAIRS, Blocks.WOOL_STAIRS.pick(DyeColor.WHITE));
+            washTo(Blocks.WOOL_SLAB, Blocks.WOOL_SLAB.pick(DyeColor.WHITE));
             washTo(Blocks.CARPET, Blocks.CARPET.pick(DyeColor.WHITE));
             washTo(Blocks.BED, Blocks.BED.pick(DyeColor.WHITE));
             washTo(Blocks.STAINED_GLASS, Blocks.GLASS);

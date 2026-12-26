@@ -12,6 +12,7 @@ import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -49,7 +50,8 @@ public final class PaintingFrames {
         painting.setData(FRAME, frame.copy());
     }
 
-    @SubscribeEvent
+    /** After claim mods have had their say: a click they stop never comes here. */
+    @SubscribeEvent(priority = EventPriority.LOW)
     static void onInteract(PlayerInteractEvent.EntityInteract event) {
         if (event.getTarget() instanceof Painting painting && painting.isAlive()
                 && (dev.nookworks.feature.Features.enabled("painting_frames") || !frame(painting).isEmpty())) {

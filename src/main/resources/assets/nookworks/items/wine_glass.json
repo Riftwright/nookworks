@@ -22,7 +22,7 @@
                 "model": "nookworks:block/wine_glass_1"
               },
               {
-                "type": "minecraft:model",
+                "type": "nookworks:poured",
                 "model": "nookworks:block/wine_glass_water_1_0",
                 "tints": [
                   {
@@ -42,7 +42,7 @@
             "model": "nookworks:block/wine_glass_1"
           },
           {
-            "type": "minecraft:model",
+            "type": "nookworks:poured",
             "model": "nookworks:block/wine_glass_liquid_1_0",
             "tints": [
               {

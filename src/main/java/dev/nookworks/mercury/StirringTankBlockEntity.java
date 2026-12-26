@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.Move;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.fluid.FluidPipeBlockEntity;
@@ -224,7 +225,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
         MercuryRecipes.Amalgamation recipe = MercuryRecipes.amalgamation(this.items.get(INPUT));
         // kept at least half full - and as full as the charge in it needs, should a datapack ask more than half
         if (this.mercury.amount() < Math.max(this.mercury.capacity() / 2, recipe == null ? 0 : recipe.mercury())) {
-            MercuryNetwork.pull(level, pos, this, PIPE_RATE);
+            this.mercuryRetry.moving(level, () -> MercuryNetwork.pull(level, pos, this, PIPE_RATE));
         }
         MachineStatus blocked = !this.flushFor(level, pos, recipe == null ? List.of() : List.of(recipe.output())) ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
@@ -240,12 +241,12 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
             this.status = MachineStatus.REDSTONE;
             return;
         }
-        if (this.energyStored() < this.workCost(FE_PER_TICK)) {
+        if (this.energyStored() < this.jobCost(FE_PER_TICK, TICKS)) {
             this.status = MachineStatus.NO_POWER;
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             this.jobDone(level, null, List.of(this.items.get(INPUT).copyWithCount(1)), List.of(recipe.output()));
@@ -278,12 +279,12 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
             this.status = MachineStatus.REDSTONE;
             return;
         }
-        if (this.energyStored() < this.workCost(FE_PER_TICK)) {
+        if (this.energyStored() < this.jobCost(FE_PER_TICK, TICKS)) {
             this.status = MachineStatus.NO_POWER;
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             // what it used of items: the methanol's bottle, unless piped, and a caustic soda when one is opened
@@ -329,12 +330,12 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
             this.status = MachineStatus.REDSTONE;
             return;
         }
-        if (this.energyStored() < this.workCost(FE_PER_TICK)) {
+        if (this.energyStored() < this.jobCost(FE_PER_TICK, TICKS)) {
             this.status = MachineStatus.NO_POWER;
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             this.jobDone(level, null, List.of(this.items.get(INPUT).copyWithCount(1)), List.of(new ItemStack(Items.MUD)));
@@ -490,7 +491,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS);
     }
 
     @Override
@@ -501,7 +502,7 @@ public class StirringTankBlockEntity extends MercuryMachineBlockEntity implement
     @Override
     public Component status() {
         // making mud, the water it stirs in is what counts, not the mercury it has no use for
-        Component held = this.makingMud() ? Component.translatable("nookworks.water.amount", this.waterStored(), WATER_TANK)
+        Component held = this.makingMud() ? Component.translatable("nookworks.water.amount", Decimals.grouped(this.waterStored()), Decimals.grouped(WATER_TANK))
                 : this.mercuryText();
         return Component.translatable("nookworks.machine.mercury_status", this.energyText(), held, MachineTuning.percent(this.progress, MachineTuning.time(TICKS)));
     }

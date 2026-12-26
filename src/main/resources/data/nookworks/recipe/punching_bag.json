@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:punching_bag"
+      ]
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:leather",
+    "C": "minecraft:iron_chain",
+    "S": "#minecraft:sand",
+    "B": "minecraft:smooth_stone_slab"
+  },
+  "pattern": [
+    "LCL",
+    "LSL",
+    "LBL"
+  ],
+  "result": {
+    "id": "nookworks:punching_bag"
+  }
+}

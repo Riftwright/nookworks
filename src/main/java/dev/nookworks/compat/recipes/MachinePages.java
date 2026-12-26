@@ -1,7 +1,5 @@
 package dev.nookworks.compat.recipes;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +7,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.feature.Features;
 import dev.nookworks.label.LabelItem;
@@ -162,18 +161,13 @@ public final class MachinePages {
         page.input(1, 5).item(recipe.input());
         page.output(61, 5).large().item(recipe.output()).tip(shown -> {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable("jei.nookworks.recycling.average", figure(recipe.average())).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("jei.nookworks.recycling.average", Decimals.of(recipe.average(), 2)).withStyle(ChatFormatting.GRAY));
             if (recipe.input().isDamageableItem()) {
                 lines.add(Component.translatable("jei.nookworks.recycling.worn").withStyle(ChatFormatting.GRAY));
             }
             return lines;
         });
         page.arrow(26, 5, recipe.ticks());
-    }
-
-    /** 4, 22.5, 0.19: whole numbers bare, the rest to two places at most. */
-    private static String figure(float value) {
-        return new BigDecimal(value).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     // ---- electrolysis ----
@@ -197,9 +191,9 @@ public final class MachinePages {
         if (r.recipe().bonusChance() > 0) {
             lines.add(Component.translatable("jei.nookworks.bonus", Math.round(r.recipe().bonusChance() * 100), r.recipe().bonus()));
         }
-        lines.add(Component.translatable("jei.nookworks.electrolysis.water", r.recipe().water()));
+        lines.add(Component.translatable("jei.nookworks.electrolysis.water", Decimals.grouped(r.recipe().water())));
         if (r.recipe().needsMercury()) {
-            lines.add(Component.translatable("jei.nookworks.electrolysis.mercury", r.recipe().mercury()));
+            lines.add(Component.translatable("jei.nookworks.electrolysis.mercury", Decimals.grouped(r.recipe().mercury())));
         }
         int y = 28; // under the output's frame
         for (Component line : lines) {

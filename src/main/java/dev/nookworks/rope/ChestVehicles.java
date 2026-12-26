@@ -18,6 +18,7 @@ import dev.nookworks.carry.CarriedLook;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -77,6 +78,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.transfer.EmptyResourceHandler;
+import net.neoforged.neoforge.transfer.item.ContainerOrHandler;
 
 /**
  * A chest boat's or a chest minecart's chest tied up with rope, craned out, and let down into a boat or minecart (the
@@ -406,12 +408,15 @@ public final class ChestVehicles {
         InteractionHand hand = event.getHand();
         ItemStack stack = event.getItemStack();
         InteractionResult result = null;
-        if (!isTied(vehicle)) {
+        if (!vehicle.level().isClientSide() && HeldClick.repeats(player)) {
+            result = InteractionResult.SUCCESS; // the button held on from tying it, or untying: not a click to do the next thing
+        } else if (!isTied(vehicle)) {
             if (stack.is(ModItems.ROPE.get()) && player.isSecondaryUseActive() && player.mayBuild()) {
                 result = InteractionResult.SUCCESS;
                 if (vehicle.level() instanceof ServerLevel level) {
                     if (mayTie(level, vehicle, player)) {
                         tie(level, vehicle, player);
+                        HeldClick.mark(player); // the last rope gone, the same press would untie it
                         stack.consume(1, player); // none in creative
                     } else {
                         result = Clicks.REFUSED;
@@ -427,9 +432,10 @@ public final class ChestVehicles {
                     result = Clicks.REFUSED;
                 } else if (vehicle.level() instanceof ServerLevel level) {
                     untie(level, vehicle);
+                    HeldClick.mark(player); // untied, the same press would open it
                     ItemStack rope = new ItemStack(ModItems.ROPE.get());
                     if (shears) {
-                        level.playSound(null, vehicle.getX(), vehicle.getY() + 0.5, vehicle.getZ(), SoundEvents.SHEARS_SNIP, SoundSource.PLAYERS, 1.0F, 1.0F);
+                        level.playSound(null, vehicle.getX(), vehicle.getY() + 0.5, vehicle.getZ(), ModSounds.ROPE_CUT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
                         vehicle.spawnAtLocation(level, rope, 0.8F); // cut: the rope falls off
                         stack.hurtAndBreak(1, player, hand);
                     } else if (!player.hasInfiniteMaterials()) {
@@ -485,7 +491,7 @@ public final class ChestVehicles {
     /** Unties {@code vehicle}'s chest: it opens again, the rope that was tied on to it let go. Gives no rope: the caller does. */
     public static void untie(ServerLevel level, Entity vehicle) {
         vehicle.setData(TIED, Tied.NONE);
-        level.playSound(null, vehicle.getX(), vehicle.getY() + 0.5, vehicle.getZ(), SoundEvents.LEAD_UNTIED, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, vehicle.getX(), vehicle.getY() + 0.5, vehicle.getZ(), ModSounds.ROPE_UNTIE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     // ---- the crane ----
@@ -765,9 +771,17 @@ public final class ChestVehicles {
     // ---- nothing takes from a tied chest ----
 
     /**
+     * Said of a tied vehicle where NeoForge is asked for a container (mixin/VanillaInventoryCodeHooksMixin): one with no slot,
+     * as a pipe is told ({@link #registerCapabilities}). A machine of ours or of another mod's holds what it would have put in
+     * until the rope is off; told there is none, Nook Technology 1.6.0 set it down beside the vehicle (2026-12-26). Vanilla's
+     * hopper, dropper and crafter find none (mixin/HopperBlockEntityMixin).
+     */
+    public static final ContainerOrHandler KEPT_SHUT = new ContainerOrHandler(null, EmptyResourceHandler.instance());
+
+    /**
      * Pipes (another mod's, asking for an entity's items) find nothing in a tied vehicle's chest: asked before NeoForge's
      * own answer for the vanilla ones, and for any mod's, by what the entity is rather than its type. A hopper takes
-     * the vehicle as a container itself: mixin/HopperBlockEntityMixin.
+     * the vehicle as a container itself: mixin/VanillaInventoryCodeHooksMixin.
      */
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
@@ -790,7 +804,7 @@ public final class ChestVehicles {
             return List.of();
         }
         untie(level, vehicle);
-        vehicle.playSound(SoundEvents.SHEARS_SNIP, 1.0F, 1.0F);
+        vehicle.playSound(ModSounds.ROPE_CUT.get(), 1.0F, 1.0F);
         return List.of(new ItemStack(ModItems.ROPE.get()));
     }
 

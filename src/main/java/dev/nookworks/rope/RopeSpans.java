@@ -134,14 +134,7 @@ public final class RopeSpans {
         return Math.max(1, Mth.ceil(tie(from).distanceTo(tie(to))));
     }
 
-    /** What a span's rope and droop take up, for culling. */
-    public static AABB bounds(BlockPos from, BlockPos to) {
-        Vec3 a = tie(from);
-        Vec3 b = tie(to);
-        return new AABB(a, b).expandTowards(0, -sag(a, b), 0).inflate(0.1);
-    }
-
-    /** The same, tied as the posts at either end are. */
+    /** What a span's rope and droop take up, for culling, tied as the posts at either end are. */
     public static AABB bounds(BlockGetter level, BlockPos from, BlockPos to) {
         Vec3 a = tie(level, from);
         Vec3 b = tie(level, to);

@@ -1,11 +1,13 @@
 package dev.nookworks.spawner;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.RedstoneMode;
 import dev.nookworks.registry.ModBlockEntities;
@@ -43,6 +45,10 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
 
     private SpawnerSettings settings = SpawnerSettings.DEFAULT;
     private int linked;
+    /** How many of them wait, everybody being too far off for their mobs to stay: see {@link NobodyNear}. */
+    private int waiting;
+    /** Within how many blocks of those that wait there is nobody: the least of what their mobs need, so it is so of each. */
+    private int within;
     private boolean powered;
     private RedstoneMode redstone = RedstoneMode.DEFAULT;
     /** Whether the redstone mode is holding the spawners off right now. */
@@ -64,7 +70,8 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
                 case 7 -> SpawnerControllerBlockEntity.this.linked;
                 case 8 -> SpawnerControllerBlockEntity.this.powered ? 1 : 0;
                 case 9 -> SpawnerControllerBlockEntity.this.redstone.ordinal();
-                case 10 -> SpawnerControllerBlockEntity.this.held ? 1 : 0;
+                case 10 -> (SpawnerControllerBlockEntity.this.held ? 1 : 0) | (SpawnerControllerBlockEntity.this.allWait() ? 2 : 0)
+                        | SpawnerControllerBlockEntity.this.within << 2;
                 case 11 -> SpawnerControllerBlockEntity.this.storedEnergy() >>> 16;
                 // in two halves, as the energy is: a slot is sent as 16 bits, and six strong spawners cost more
                 case 12 -> SpawnerControllerBlockEntity.this.costPerTick() & 0xFFFF;
@@ -111,6 +118,14 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         super(ModBlockEntities.SPAWNER_CONTROLLER.get(), pos, state);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level != null) {
+            SpawnersDark.look(this.level, this.worldPosition);
+        }
+    }
+
     /** The receiver this console stands on, or null when it is not on one (it does nothing then). */
     public @Nullable SpawnerLinkReceiverBlockEntity receiver() {
         return this.level != null && this.level.getBlockEntity(this.worldPosition.below()) instanceof SpawnerLinkReceiverBlockEntity receiver
@@ -141,6 +156,16 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         return this.linked;
     }
 
+    /** Whether every spawner it has in hand waits, everybody too far off for its mobs to stay: see {@link NobodyNear}. */
+    public boolean allWait() {
+        return this.waiting > 0 && this.waiting == this.linked;
+    }
+
+    /** Within how many blocks of its waiting spawners there is nobody; 0 while none waits. */
+    public int within() {
+        return this.within;
+    }
+
     public RedstoneMode redstoneMode() {
         return this.redstone;
     }
@@ -162,16 +187,19 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
             lines.accept(Component.translatable(k + "status.none"));
             return;
         }
-        String state = !this.powered ? "no_power" : this.held ? "redstone" : !this.settings.enabled() ? "off" : "active";
+        String state = !this.powered ? "no_power" : this.held ? "redstone" : !this.settings.enabled() ? "off"
+                : this.allWait() ? "waiting" : "active";
         lines.accept(Component.translatable(k + "status." + state + (this.linked == 1 ? ".one" : ""), this.linked));
         if (state.equals("active")) {
-            lines.accept(Component.translatable(k + "using", this.costPerTick()));
+            lines.accept(Component.translatable(k + "using", Decimals.grouped(this.costPerTick())));
+        } else if (state.equals("waiting")) {
+            lines.accept(Component.translatable(k + "nobody_near", this.within));
         }
     }
 
-    /** FE a tick the spawners it holds cost it now: each at its settings, nothing while redstone holds them off. */
+    /** FE a tick the spawners it holds cost it now: each at its settings, nothing while redstone holds them off or for one that waits. */
     public int costPerTick() {
-        return this.held ? 0 : this.linked * this.settings.energyPerTick();
+        return this.held ? 0 : (this.linked - this.waiting) * this.settings.energyPerTick();
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpawnerControllerBlockEntity controller) {
@@ -204,7 +232,12 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
                 SpawnerHold.changed(level, spawner);
             }
         }
-        int cost = spawners.size() * PERIOD * applied.energyPerTick();
+        // one whose mobs the game would take away at once, everybody being too far off, is let be and not paid for
+        List<SpawnerBlockEntity> atWork = applied.enabled() && !applied.needsPlayer()
+                ? spawners.stream().filter(spawner -> !NobodyNear.wasted(level, spawner)).toList() : List.copyOf(spawners);
+        this.waiting = spawners.size() - atWork.size();
+        this.within = this.waiting == 0 ? 0 : spawners.stream().filter(spawner -> !atWork.contains(spawner)).mapToInt(NobodyNear::distance).min().orElse(0);
+        int cost = atWork.size() * PERIOD * applied.energyPerTick();
         long stored = receiver == null ? 0 : receiver.energy().getAmountAsLong();
         this.powered = !spawners.isEmpty() && stored >= cost;
         // The screen is on while the console works and has power to work on, as a furnace glows while it burns; off
@@ -215,7 +248,7 @@ public class SpawnerControllerBlockEntity extends BlockEntity implements MenuPro
         }
         receiver.energy().set((int) (stored - cost));
         long until = level.getGameTime() + PERIOD + 5;
-        for (SpawnerBlockEntity spawner : spawners) {
+        for (SpawnerBlockEntity spawner : atWork) {
             ControlledSpawner control = ControlledSpawner.of(spawner.getSpawner());
             control.nookworks$control(applied, until);
             control.nookworks$paidBy(this.owner, this.worldPosition); // each mob it makes on this power is its owner's

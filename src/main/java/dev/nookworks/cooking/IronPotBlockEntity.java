@@ -1,5 +1,6 @@
 package dev.nookworks.cooking;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -878,7 +879,7 @@ public class IronPotBlockEntity extends BlockEntity implements Readout, DrawRigh
         }
         PotRecipe.Liquid held = this.liquid();
         MutableComponent line = Component.translatable(held == PotRecipe.Liquid.OIL ? "nookworks.iron_pot.oil"
-                : held == PotRecipe.Liquid.WATER ? "nookworks.iron_pot.water" : "nookworks.iron_pot.empty", this.amount(), this.capacity());
+                : held == PotRecipe.Liquid.WATER ? "nookworks.iron_pot.water" : "nookworks.iron_pot.empty", Decimals.grouped(this.amount()), Decimals.grouped(this.capacity()));
         for (ItemStack stack : this.contents) {
             if (!stack.isEmpty()) {
                 line = line.append(Component.translatable("nookworks.list.separator")).append(Component.translatable("nookworks.iron_pot.item", stack.getHoverName(), stack.getCount()));
@@ -913,7 +914,7 @@ public class IronPotBlockEntity extends BlockEntity implements Readout, DrawRigh
             // a dish the pot has all of but the liquid for, whatever else lies beside it
             if (recipe.liquid() == held && recipe.batchesAmong(this.contents, held, Integer.MAX_VALUE) > 0) {
                 return Component.translatable(held == PotRecipe.Liquid.WATER ? "nookworks.iron_pot.needs_water"
-                        : "nookworks.iron_pot.needs_oil", recipe.amount()).withColor(0xE0A548);
+                        : "nookworks.iron_pot.needs_oil", Decimals.grouped(recipe.amount())).withColor(0xE0A548);
             }
             if (this.allPartOf(recipe)) {
                 mayBecome |= recipe.liquid() == held; // cream stew begun: the chicken is in, the rest to come

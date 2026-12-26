@@ -2,6 +2,7 @@ package dev.nookworks.fluid;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.Move;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.machine.MachineBlockEntity;
@@ -10,7 +11,6 @@ import dev.nookworks.machine.MachineTuning;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -87,7 +87,7 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
         MachineStatus blocked = !sourceAt(level, below) ? MachineStatus.NO_WATER
                 : TANK - this.stored() < BUCKET ? MachineStatus.TANK_FULL
                 : !this.redstoneAllows() ? MachineStatus.REDSTONE
-                : this.energyStored() < this.workCost(FE_PER_TICK) ? MachineStatus.NO_POWER
+                : this.energyStored() < this.jobCost(FE_PER_TICK, TICKS) ? MachineStatus.NO_POWER
                 : this.progress >= MachineTuning.time(TICKS) - 1 && refills(level, below) == null ? MachineStatus.UNLOADED : null;
         if (blocked != null) {
             this.status = blocked;
@@ -98,7 +98,7 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             this.jobDone(level);
@@ -167,7 +167,7 @@ public class WaterPumpBlockEntity extends MachineBlockEntity {
 
     @Override
     public Component status() {
-        return Component.translatable("nookworks.machine.water_pump", this.energyText(), this.stored(), TANK,
+        return Component.translatable("nookworks.machine.water_pump", this.energyText(), Decimals.grouped(this.stored()), Decimals.grouped(TANK),
                 Component.translatable(this.status.translationKey()));
     }
 

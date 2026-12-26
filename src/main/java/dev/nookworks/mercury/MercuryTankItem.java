@@ -2,6 +2,7 @@ package dev.nookworks.mercury;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,7 +21,7 @@ public class MercuryTankItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder,
             TooltipFlag flag) {
-        builder.accept(Component.translatable("nookworks.mercury.amount", stack.getOrDefault(ModDataComponents.MERCURY.get(), 0),
-                MercuryTankBlockEntity.CAPACITY).withStyle(ChatFormatting.GRAY));
+        builder.accept(Component.translatable("nookworks.mercury.amount",
+                Decimals.grouped(stack.getOrDefault(ModDataComponents.MERCURY.get(), 0)), Decimals.grouped(MercuryTankBlockEntity.CAPACITY)).withStyle(ChatFormatting.GRAY));
     }
 }

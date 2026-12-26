@@ -357,11 +357,6 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
         return this.picker.anyChosen();
     }
 
-    /** Filter slots still free. */
-    public int freeSlots() {
-        return this.picker.free(0);
-    }
-
     /** Keep Out slots still free. */
     public int freeDenySlots() {
         return this.picker.free(1);
@@ -372,19 +367,9 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
         return this.picker.holds(0, tag, null);
     }
 
-    /** Whether a mod entry for the mod {@code namespace} is in the filter already. */
-    public boolean hasModEntryFor(String namespace) {
-        return this.picker.holds(0, null, namespace);
-    }
-
     /** Whether a tag entry for {@code tag} is in the Keep Out row already. */
     public boolean hasDenyEntryFor(TagKey<Item> tag) {
         return this.picker.holds(1, tag, null);
-    }
-
-    /** Whether a mod entry for the mod {@code namespace} is in the Keep Out row already. */
-    public boolean hasDenyModEntryFor(String namespace) {
-        return this.picker.holds(1, null, namespace);
     }
 
     /**
@@ -402,7 +387,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
                 return; // shift, number keys, Q, double-click: none of them register or clear a filter
             }
             ItemStack carried = this.getCarried();
-            this.filter.setItem(slotIndex, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
+            this.filter.setItem(slotIndex, GhostSlots.of(carried, player.level().registryAccess()));
             return;
         }
         if (this.picker.clicked(this, slotIndex, input)) {
@@ -415,7 +400,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
             // the Keep Out row, as the filter: an item clicked in registers a copy, an empty hand clears
             if (input == ContainerInput.PICKUP && !this.picker.open()) {
                 ItemStack carried = this.getCarried();
-                this.deny.setItem(slotIndex - DENY_SLOT, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
+                this.deny.setItem(slotIndex - DENY_SLOT, GhostSlots.of(carried, player.level().registryAccess()));
             }
             return;
         }
@@ -499,7 +484,7 @@ public class SorterMenu extends AbstractContainerMenu implements GhostSlots, dev
         }
         for (int i = 0; i < usable; i++) {
             if (this.filter.getItem(i).isEmpty()) {
-                this.filter.setItem(i, stack.copyWithCount(1));
+                this.filter.setItem(i, GhostSlots.of(stack, player.level().registryAccess()));
                 return ItemStack.EMPTY;
             }
         }

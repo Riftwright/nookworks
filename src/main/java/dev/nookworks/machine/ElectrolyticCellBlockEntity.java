@@ -85,14 +85,14 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
     private boolean work(ServerLevel level, BlockPos pos) {
         Electrolysis recipe = Electrolysis.of(this.items.get(INPUT));
         if (this.mercury.amount() < Math.max(this.mercury.capacity() / 2, recipe == null ? 0 : Math.max(MERCURY_NEEDED, recipe.mercury()))) {
-            MercuryNetwork.pull(level, pos, this, PIPE_RATE);
+            this.mercuryRetry.moving(level, () -> MercuryNetwork.pull(level, pos, this, PIPE_RATE));
         }
         MachineStatus blocked = !this.flush(level, pos) ? this.outputWaits()
                 : recipe == null ? MachineStatus.IDLE
                 : this.waterStored() < recipe.water() ? MachineStatus.LOW_WATER
                 : recipe.needsMercury() && this.mercury.amount() < Math.max(MERCURY_NEEDED, recipe.mercury()) ? MachineStatus.NO_MERCURY
                 : !this.redstoneAllows() ? MachineStatus.REDSTONE
-                : this.energyStored() < this.workCost(FE_PER_TICK) ? MachineStatus.NO_POWER : null;
+                : this.energyStored() < this.jobCost(FE_PER_TICK, TICKS) ? MachineStatus.NO_POWER : null;
         if (blocked != null) {
             if (blocked == MachineStatus.IDLE || recipe == null) {
                 this.progress = 0; // nothing to work on, even while it waits for room
@@ -101,7 +101,7 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
             return false;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             ItemStack used = this.items.get(INPUT).copyWithCount(1);
@@ -193,7 +193,7 @@ public class ElectrolyticCellBlockEntity extends MercuryMachineBlockEntity imple
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS);
     }
 
     @Override

@@ -2,6 +2,9 @@ package dev.nookworks.dev.bot.path;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.feature.Elevators;
+import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.travel.DaemonDoorBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -154,7 +157,12 @@ public final class PathWorld {
 
     /** A door or a gate a hand opens: a wall to the planner's collision test, but a way through. */
     public static boolean openable(BlockState state) {
-        return DoorBlock.isWoodenDoor(state) || state.getBlock() instanceof FenceGateBlock;
+        return DoorBlock.isWoodenDoor(state) && !leadsAway(state) || state.getBlock() instanceof FenceGateBlock;
+    }
+
+    /** Nookworks' Dock-a-Daemon Door, open or shut: opened by hand as a house's door is, but it lets out in another world. */
+    public static boolean leadsAway(BlockState state) {
+        return state.getBlock() instanceof DaemonDoorBlock;
     }
 
     public static boolean climbable(BlockState state) {
@@ -184,7 +192,7 @@ public final class PathWorld {
      *  (absolute): no collision there, no fire or lava; an openable door counts as open. */
     public boolean passable(int x, int y, int z, double from, double to) {
         BlockState state = this.state(x, y, z);
-        if (hazard(state) && !state.is(Blocks.SWEET_BERRY_BUSH)) {
+        if (hazard(state) && !state.is(Blocks.SWEET_BERRY_BUSH) || leadsAway(state)) {
             return false;
         }
         if (openable(state)) {
@@ -271,6 +279,24 @@ public final class PathWorld {
     /** Where the feet are taken to be in a cell of this kind. */
     public double feet(int x, int y, int z, Kind kind, boolean virtualFloor) {
         return kind == Kind.GROUND ? this.standY(x, y, z, virtualFloor) : y;
+    }
+
+    /**
+     * The cell a ride ends in from the elevator (Nookworks') under a body with its feet at {@code feet} in this column: over
+     * the next one straight above or below that can be ridden to. Null where the body is on none, where it goes nowhere, and
+     * where elevators are not reckoned with ({@link Abilities#elevatorRange}). The elevator is the block half a block under
+     * the feet, as it is to the elevator itself: a carpet or a little snow may lie on it.
+     */
+    public @Nullable BlockPos ride(int x, double feet, int z, boolean up) {
+        if (this.ab.elevatorRange <= 0 || Double.isNaN(feet)) {
+            return null;
+        }
+        int y = (int) Math.floor(feet - 0.5);
+        if (!this.state(x, y, z).is(ModBlocks.ELEVATOR.get())) {
+            return null;
+        }
+        BlockPos to = Elevators.findDestination(this.level, new BlockPos(x, y, z), up, this.ab.elevatorRange);
+        return to == null ? null : to.above();
     }
 
     /** Whether the cell is empty enough for a block to be set down in it (air, water, grass, snow...). */

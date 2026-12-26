@@ -45,9 +45,7 @@ import dev.nookworks.client.gui.SortDirectionButton;
  */
 @EventBusSubscriber(modid = Nookworks.MODID, value = Dist.CLIENT)
 public final class ChestSortClient {
-    /** Mods with Sort buttons of their own on chests. */
-    private static final List<String> SORTING_MODS = List.of("inventoryprofilesnext", "inventorysorter", "quark", "invtweaks");
-    private static final @Nullable String OTHER_SORTER = SORTING_MODS.stream().filter(ModList.get()::isLoaded).findFirst().orElse(null);
+    private static final @Nullable String OTHER_SORTER = ChestSorting.SORTING_MODS.stream().filter(ModList.get()::isLoaded).findFirst().orElse(null);
     private static final Identifier ORDER_ICONS = Nookworks.id("textures/gui/sort_orders.png");
     private static final int ORDER_W = 13;
     /** Where the vanilla screens draw their title, from the panel's corner. */

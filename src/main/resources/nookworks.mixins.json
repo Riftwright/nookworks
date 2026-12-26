@@ -41,8 +41,11 @@
     "AbstractChestBoatMixin",
     "AbstractMinecartContainerMixin",
     "HopperBlockEntityMixin",
+    "VanillaInventoryCodeHooksMixin",
     "PlayerAdvancementsMixin",
-    "ServerRecipeBookMixin"
+    "ServerRecipeBookMixin",
+    "SecondaryPoiSensorMixin",
+    "HarvestFarmlandMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
@@ -58,7 +61,8 @@
     "client.ChestRendererMixin",
     "client.IsXmasMixin",
     "client.LocalTimeMixin",
-    "client.GpuBackendMixin"
+    "client.GpuBackendMixin",
+    "client.EntityRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

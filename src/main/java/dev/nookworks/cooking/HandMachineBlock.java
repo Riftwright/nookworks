@@ -2,10 +2,10 @@ package dev.nookworks.cooking;
 
 import dev.nookworks.block.MachineBlock;
 import dev.nookworks.machine.Drive;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -103,12 +104,13 @@ public abstract class HandMachineBlock extends MachineBlock {
             } else {
                 ItemStack out = machine.takeOut();
                 if (!out.isEmpty()) {
-                    level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.0F);
+                    level.playSound(null, pos, ModSounds.MACHINE_TAKE.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
                     if (!player.getInventory().add(out)) {
                         player.drop(out, false, Prediction.PREDICTED);
                     }
                 }
             }
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // turned, or taken out of: a sculk sensor hears it
             player.sendOverlayMessage(machine.status());
         }
         return InteractionResult.SUCCESS;

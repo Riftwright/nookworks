@@ -126,7 +126,7 @@ public final class Photos {
             return files.iterator().hasNext();
         } catch (java.nio.file.NoSuchFileException | java.nio.file.NotDirectoryException e) {
             return false;
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException | java.nio.file.DirectoryIteratorException e) {
             return true; // there, and not to be read now: its commands say more
         }
     }
@@ -155,7 +155,7 @@ public final class Photos {
             try {
                 CompoundTag tag = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
                 return Photo.CODEC.parse(NbtOps.INSTANCE, tag).resultOrPartial(error -> Nookworks.LOGGER.warn("Photo {}: {}", key, error));
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) { // cut short inside a tag, the game's reader throws a crash report's own
                 Nookworks.LOGGER.warn("Could not read photo {}", key, e);
                 return Optional.empty();
             }
@@ -255,10 +255,13 @@ public final class Photos {
         return Removal.REMOVED;
     }
 
-    /** A photo pushed out of a camera: gone, unless it was printed. */
-    private static void letGo(MinecraftServer server, int id) {
+    /**
+     * A photo pushed out of a camera by {@code by}'s taking another: gone, unless it was printed - or is someone else's: in
+     * a borrowed camera, or one made in creative with any number in it, it is not theirs to throw away.
+     */
+    private static void letGo(MinecraftServer server, int id, ServerPlayer by) {
         Photo photo = get(server, id);
-        if (photo != null && !photo.printed() && !index(server).printedUnsaved.contains(id)) {
+        if (photo != null && !photo.printed() && !index(server).printedUnsaved.contains(id) && photo.authorId().equals(by.getUUID())) {
             remove(server, id);
         }
     }
@@ -304,7 +307,7 @@ public final class Photos {
         List<Integer> kept = new ArrayList<>(CameraItem.photos(camera));
         kept.add(id);
         while (kept.size() > KEPT) {
-            letGo(server, kept.removeFirst());
+            letGo(server, kept.removeFirst(), player);
         }
         camera.set(ModDataComponents.CAMERA_PHOTOS.get(), List.copyOf(kept));
         player.getCooldowns().addCooldown(camera, COOLDOWN);

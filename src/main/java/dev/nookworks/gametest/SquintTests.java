@@ -46,10 +46,8 @@ final class SquintTests {
         helper.succeed();
     }
 
-    /** The view divided by the zoom only all the way in; the mouse slowed by as much; the easing from 0 to 1. */
+    /** The mouse slowed by as much as the view is brought near; the easing from 0 to 1. */
     private static void arithmetic(GameTestHelper helper) {
-        check(helper, Squinting.fovDivisor(2.0, 0.0) == 1.0 && Squinting.fovDivisor(2.0, 1.0) == 2.0
-                && Math.abs(Squinting.fovDivisor(3.0, 0.5) - 2.0) < 1e-9, "the field of view divided by 1 to the zoom");
         check(helper, Squinting.ease(0) == 0 && Squinting.ease(1) == 1 && Math.abs(Squinting.ease(0.5) - 0.5) < 1e-9
                 && Squinting.ease(-1) == 0 && Squinting.ease(2) == 1 && Squinting.ease(0.25) < 0.25, "eased in and out");
         for (double sensitivity : new double[] {0.0, 0.5, 1.0}) {

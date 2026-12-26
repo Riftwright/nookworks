@@ -22,6 +22,8 @@ final class Controls {
     boolean jump;
     boolean sneak;
     boolean sprint;
+    /** The jump or the crouch is meant for the elevator under the feet (Walker's ride); any other is kept off one (Bot). */
+    boolean riding;
     /** Degrees a tick the view turns at most. */
     float turnSpeed = 30.0F;
     /** The pitch a walk eases toward (degrees down): a little below level, more where it watches its step. */
@@ -41,6 +43,7 @@ final class Controls {
         this.jump = false;
         this.sneak = false;
         this.sprint = false;
+        this.riding = false;
     }
 
     void face(float yaw, float pitch) {

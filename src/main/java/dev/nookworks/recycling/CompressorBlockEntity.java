@@ -92,12 +92,12 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
             press.status = MachineStatus.REDSTONE;
             return;
         }
-        if (press.energyStored() < press.workCost(FE_PER_TICK)) {
+        if (press.energyStored() < press.jobCost(FE_PER_TICK, TICKS_PER_PRESS)) {
             press.status = MachineStatus.NO_POWER;
             return;
         }
         press.status = MachineStatus.RUNNING;
-        press.payWork(FE_PER_TICK);
+        press.payJob(FE_PER_TICK, TICKS_PER_PRESS);
         if (++press.progress >= MachineTuning.time(TICKS_PER_PRESS)) {
             press.progress = 0;
             press.jobDone(level, null, java.util.List.of(in.copyWithCount(Compressing.TAKES)), java.util.List.of(result));
@@ -179,7 +179,7 @@ public class CompressorBlockEntity extends MachineBlockEntity implements Machine
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS_PER_PRESS);
     }
 
     @Override

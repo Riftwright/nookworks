@@ -1,5 +1,8 @@
 package dev.nookworks.block;
 
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -22,6 +25,19 @@ public final class Clicks {
     public static boolean setsDown(ItemStack stack, Player player, InteractionHand hand, BlockHitResult hit) {
         return stack.getItem() instanceof BlockItem block
                 && block.getBlock().getStateForPlacement(new BlockPlaceContext(player, hand, stack, hit)) != null;
+    }
+
+    /**
+     * A thing used on a block that another mod keeps from being set down after all (its entity refused the world): not used up,
+     * and nothing played or counted for it. The client, which cannot know, has set it down and used it up already: its
+     * inventory is sent again, or the thing left its hand until something else moved it (a review, 2026-12-26: a photo or
+     * a written label was gone with the entity).
+     */
+    public static InteractionResult notSetDown(@Nullable Player player) {
+        if (player instanceof ServerPlayer there) {
+            there.containerMenu.sendAllDataToRemote();
+        }
+        return InteractionResult.FAIL;
     }
 
     private Clicks() {}

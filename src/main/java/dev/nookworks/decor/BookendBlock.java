@@ -3,15 +3,16 @@ package dev.nookworks.decor;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.block.Clicks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
@@ -238,10 +239,10 @@ public class BookendBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(PlacedBooksBlock.PLACEABLE)) {
+        if (!stack.is(PlacedBooksBlock.PLACEABLE) || !player.mayBuild()) { // (in adventure mode a book is there to be read)
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
-        return stand(level, pos, player, stack) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+        return stand(level, pos, player, stack) ? InteractionResult.SUCCESS : Clicks.REFUSED;
     }
 
     /** The last block of the row {@code pos} is in: followed along the row from there. */
@@ -307,7 +308,7 @@ public class BookendBlock extends BaseEntityBlock {
         }
         held.consume(1, player);
         refresh(level, at, target);
-        level.playSound(null, at, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, at, ModSounds.PLACED_BOOKS_PUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, at); // a sculk sensor hears it, as at a chiseled bookshelf
         return true;
     }
@@ -333,7 +334,7 @@ public class BookendBlock extends BaseEntityBlock {
                 player.drop(taken, false, Prediction.PREDICTED);
             }
             TrayBlock.keepHandEmpty(player.getInventory());
-            level.playSound(null, end, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.playSound(null, end, ModSounds.PLACED_BOOKS_TAKE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, end);
             refresh(level, end, books);
         }

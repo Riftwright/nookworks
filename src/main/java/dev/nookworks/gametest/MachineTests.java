@@ -48,6 +48,7 @@ import dev.nookworks.mercury.MercuryNetwork;
 import dev.nookworks.mercury.RetortBlockEntity;
 import dev.nookworks.mobcapture.SpawnEggBrewerBlockEntity;
 import dev.nookworks.mobcapture.SpawnEggBrewerMenu;
+import dev.nookworks.oil.OilFluids;
 import dev.nookworks.poster.PosterVariant;
 import dev.nookworks.poster.PrintingPressBlockEntity;
 import dev.nookworks.recycling.Compressing;
@@ -101,6 +102,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jspecify.annotations.Nullable;
 
@@ -108,6 +110,8 @@ import org.jspecify.annotations.Nullable;
 final class MachineTests {
     static void register() {
         test("generator_burns_fuel_into_energy", MachineTests::generatorBurns);
+        test("generator_fire_holds_from_fuel_to_fuel", 200, MachineTests::generatorFireHoldsFromFuelToFuel);
+        test("generator_fire_holds_on_a_light_load", 200, MachineTests::generatorFireHoldsOnALightLoad);
         test("generator_faces_the_player", MachineTests::generatorFacesThePlayer);
         test("fronted_cubes_face_the_player", MachineTests::frontedCubesFaceThePlayer);
         test("cables_connect_to_cables_and_machines", MachineTests::cablesConnect);
@@ -179,6 +183,61 @@ final class MachineTests {
             check(helper, helper.getBlockState(pos).getLightEmission(helper.getLevel(), helper.absolutePos(pos))
                             == GeneratorBlock.LIGHT_LEVEL,
                     "and light a room the way a furnace does");
+        });
+    }
+
+    /**
+     * One fire from one piece of fuel to the next, and from the slot to the tank: it went out for a tick between two, and
+     * its light with it (found by the 1.21.1 port's session, 2026-12-27). With nothing left it goes out at once.
+     */
+    static void generatorFireHoldsFromFuelToFuel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(3, 1, 3);
+        helper.setBlock(pos, ModBlocks.GENERATOR.get());
+        GeneratorBlockEntity gen = helper.getBlockEntity(pos, GeneratorBlockEntity.class);
+        gen.setItem(0, new ItemStack(Items.BAMBOO, 2)); // fifty ticks each
+        try (Transaction tx = Transaction.openRoot()) {
+            check(helper, gen.fluidHandler().insert(FluidResource.of(OilFluids.SOURCE.get()), 2, tx) == 2, "two mB of oil go in"); // 32 ticks
+            tx.commit();
+        }
+        List<String> seen = new ArrayList<>();
+        helper.onEachTick(() -> {
+            gen.energy().set(0); // all it makes is drawn off
+            boolean lit = helper.getBlockState(pos).getValue(GeneratorBlock.LIT);
+            String now = (lit ? "lit " : "dark ") + gen.guiStatus();
+            if (seen.isEmpty() ? lit : !seen.getLast().equals(now)) {
+                seen.add(now); // from the first tick it burns
+            }
+        });
+        helper.runAfterDelay(150, () -> {
+            check(helper, gen.getItem(0).isEmpty() && gen.fuelStored() == 0, "all of it is burned");
+            check(helper, seen.equals(List.of("lit RUNNING", "dark NO_FUEL")), "one fire from the first to the last of it, then out: " + seen);
+            helper.succeed();
+        });
+    }
+
+    /** The same on a light load, which leaves the store full between two ticks' burning: the fire is held there as in the middle of a piece. */
+    static void generatorFireHoldsOnALightLoad(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(3, 1, 3);
+        helper.setBlock(pos, ModBlocks.GENERATOR.get());
+        GeneratorBlockEntity gen = helper.getBlockEntity(pos, GeneratorBlockEntity.class);
+        gen.setItem(0, new ItemStack(Items.BAMBOO, 2));
+        gen.energy().set(GeneratorBlockEntity.CAPACITY - 45 * GeneratorBlockEntity.FE_PER_TICK); // full five ticks before the first is burned
+        boolean[] lit = {false};
+        int[] out = {0};
+        helper.onEachTick(() -> {
+            if (gen.energyStored() + GeneratorBlockEntity.FE_PER_TICK > GeneratorBlockEntity.CAPACITY) {
+                gen.energy().set(gen.energyStored() - 10); // a tick's burning lasts four
+            }
+            boolean now = helper.getBlockState(pos).getValue(GeneratorBlock.LIT);
+            if (lit[0] && !now) {
+                out[0]++;
+            }
+            lit[0] = now;
+        });
+        helper.runAfterDelay(120, () -> {
+            check(helper, gen.getItem(0).isEmpty(), "the second is burning by now, left " + gen.getItem(0));
+            check(helper, lit[0] && out[0] == 0, "and the fire never went out, went out " + out[0]);
+            helper.succeed();
         });
     }
 

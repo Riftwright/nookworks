@@ -80,7 +80,8 @@
           "texture": "#liquid",
           "tintindex": 3
         }
-      }
+      },
+      "shade_direction_override": "up"
     }
   ]
 }

@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -39,6 +40,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.nookworks.Nookworks;
 import dev.nookworks.decor.MirrorSight;
 import dev.nookworks.decor.StandingMirrorBlockEntity;
+import dev.nookworks.mixin.client.EntityRendererAccessor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -49,10 +51,13 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.fog.FogRenderer;
@@ -68,6 +73,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -444,7 +450,10 @@ public final class MirrorReflections {
             }
         }
         Vec3 eye = cam.subtract(normal.scale(2 * normal.dot(cam.subtract(centre)))); // the camera reflected
-        ChunkSectionsToRender chunks = MirrorScenes.prepare(level, wanted, new Vector3d(eye.x, eye.y, eye.z), view);
+        MirrorSight.Window window = window(glass, camera.projectionMatrix, view, cam);
+        ChunkSectionsToRender chunks = MirrorScenes.prepare(level, wanted, section -> window == null || window.shows(new AABB(section.minBlockX(),
+                section.minBlockY(), section.minBlockZ(), section.maxBlockX() + 1, section.maxBlockY() + 1, section.maxBlockZ() + 1).inflate(1)),
+                new Vector3d(eye.x, eye.y, eye.z), view);
 
         // the entities and block entities before the glass
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -455,8 +464,15 @@ public final class MirrorReflections {
             if (normal.dot(entity.position().subtract(centre)) < -0.5) {
                 continue; // behind the mirror
             }
+            if (window != null && !shows(window, entities.getRenderer(entity), entity, partial)) {
+                continue; // not in the glass
+            }
             EntityRenderState state = entities.extractEntity(entity, partial);
             state.nameTag = null; // it would face the camera, not the glass, and read backwards
+            state.scoreText = null; // (a server's score under the name, drawn by itself)
+            if (state instanceof PunchingBagModel.State bag) {
+                bag.numbers.clear(); // so would the damage written beside it
+            }
             entities.submit(state, camera, state.x - cam.x, state.y - cam.y, state.z - cam.z, pose, submits);
         }
         BlockEntityRenderDispatcher blockEntities = mc.getBlockEntityRenderDispatcher();
@@ -477,7 +493,7 @@ public final class MirrorReflections {
                     if (renderer == null) {
                         continue;
                     }
-                    BlockEntityRenderState state = blockEntities.tryExtractRenderState(blockEntity, partial, null, renderer.shouldRenderOffScreen(), null);
+                    BlockEntityRenderState state = seen(renderer, blockEntity, partial, cam, window);
                     if (state != null) {
                         pose.pushPose();
                         pose.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
@@ -536,6 +552,66 @@ public final class MirrorReflections {
                 RenderSystem.setShaderFog(fogBefore);
             }
         }
+    }
+
+    /**
+     * What {@code glass} can show this frame: from the very eye its picture is drawn for - the camera's reflected, the
+     * shaking of the view with it - which is the one point the two matrices bring to nothing.
+     */
+    private static MirrorSight.@Nullable Window window(Glass glass, Matrix4fc projection, Matrix4fc view, Vec3 cam) {
+        Vector4f eye = new Matrix4f(projection).mul(view).invert().transform(new Vector4f(0, 0, 1, 0));
+        Vec3 at = cam.add(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
+        return Double.isFinite(at.x) && Double.isFinite(at.y) && Double.isFinite(at.z) ? MirrorSight.window(glass.lower, glass.facing, at) : null;
+    }
+
+    /**
+     * Whether {@code window} shows any of {@code entity}, as its renderer's own shouldRender works it out - which is not
+     * asked: Sodium (in the series' pack) answers it first by what the player's own screen shows, and a mirror showed no
+     * animal, player or armor stand behind them. One on a lead, or whose renderer has a rule of its own (a Guardian's
+     * beam reaches far beyond it), is always drawn.
+     */
+    private static boolean shows(MirrorSight.Window window, EntityRenderer<?, ?> renderer, Entity entity, float partial) {
+        EntityRendererAccessor asked = (EntityRendererAccessor) renderer;
+        if (OWN_RULE.get(renderer.getClass()) || !asked.nookworks$affectedByCulling(entity)
+                || entity instanceof Leashable leashed && leashed.getLeashHolder() != null) {
+            return true;
+        }
+        AABB box = asked.nookworks$boxForCulling(entity, partial).inflate(0.5);
+        return box.hasNaN() || box.isInfinite() || window.shows(box);
+    }
+
+    /** Whether a renderer says by a rule of its own when it is drawn. */
+    private static final ClassValue<Boolean> OWN_RULE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> renderer) {
+            try {
+                return renderer.getMethod("shouldRender", Entity.class, Frustum.class, double.class, double.class, double.class, float.class)
+                        .getDeclaringClass() != EntityRenderer.class;
+            } catch (NoSuchMethodException e) {
+                return true;
+            }
+        }
+    };
+
+    /**
+     * What {@code renderer} draws of {@code blockEntity}, {@code null} for nothing: asked of the renderer itself, as the
+     * dispatcher asks it. Asked of the dispatcher, Entity Culling (in the series' pack) left out whatever was not on the
+     * player's own screen, so a mirror showed no chest behind them.
+     */
+    private static <E extends BlockEntity, S extends BlockEntityRenderState> @Nullable S seen(BlockEntityRenderer<E, S> renderer,
+            E blockEntity, float partial, Vec3 cam, MirrorSight.@Nullable Window window) {
+        if (window != null && !renderer.shouldRenderOffScreen()) {
+            AABB box = renderer.getRenderBoundingBox(blockEntity);
+            if (!box.isInfinite() && !window.shows(box.inflate(0.5))) {
+                return null; // not in the glass
+            }
+        }
+        if (!blockEntity.hasLevel() || !blockEntity.getType().isValid(blockEntity.getBlockState()) || !renderer.shouldRender(blockEntity, cam)) {
+            return null;
+        }
+        S state = renderer.createRenderState();
+        renderer.extractRenderState(blockEntity, state, partial, cam, null);
+        return state;
     }
 
     /** The fog of a place: the water's in water, lava's in lava, the air's anywhere else. */

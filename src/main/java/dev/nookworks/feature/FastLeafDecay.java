@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
@@ -125,33 +126,59 @@ public final class FastLeafDecay {
         return found;
     }
 
-    /** Vanilla's rule: a leaf survives if a log (or other decay-preventing block) is at most 6 leaf steps away. */
-    static boolean anchored(ServerLevel level, BlockPos start) {
-        Set<BlockPos> seen = new HashSet<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        ArrayDeque<Integer> depths = new ArrayDeque<>();
-        seen.add(start);
-        queue.add(start);
-        depths.add(1);
-        while (!queue.isEmpty()) {
-            BlockPos current = queue.poll();
-            int depth = depths.poll();
-            for (Direction dir : Direction.values()) {
-                BlockPos next = current.relative(dir);
-                if (!seen.add(next) || !level.isLoaded(next)) {
-                    continue;
-                }
-                BlockState state = level.getBlockState(next);
-                if (state.is(BlockTags.PREVENTS_NEARBY_LEAF_DECAY)) {
-                    return true;
-                }
-                if (depth < LeavesBlock.DECAY_DISTANCE - 1 && state.hasProperty(LeavesBlock.DISTANCE)) {
-                    queue.add(next);
-                    depths.add(depth + 1);
+    /**
+     * Those of {@code leaves} that stay, by vanilla's rule: a leaf survives if a log (or other decay-preventing block) is at
+     * most 6 leaf steps away. Looked for once for all of them, out from the leaves to the logs and back: a leaf at a time,
+     * a jungle giant's crown falling at once read each of its leaves some hundred times (the review of 2026-12-24).
+     *
+     * @param at what stands at a place, null where it is not to be read (a chunk not loaded)
+     */
+    public static Set<BlockPos> anchored(Function<BlockPos, @Nullable BlockState> at, Collection<BlockPos> leaves) {
+        // out: every place some leaf reaches in six steps, and the logs come to
+        Set<BlockPos> crown = new HashSet<>(leaves);
+        Set<BlockPos> others = new HashSet<>();
+        List<BlockPos> logs = new ArrayList<>();
+        List<BlockPos> edge = new ArrayList<>(crown);
+        for (int step = 1; step < LeavesBlock.DECAY_DISTANCE && !edge.isEmpty(); step++) {
+            List<BlockPos> next = new ArrayList<>();
+            for (BlockPos from : edge) {
+                for (Direction dir : Direction.values()) {
+                    BlockPos pos = from.relative(dir);
+                    if (crown.contains(pos) || !others.add(pos)) {
+                        continue;
+                    }
+                    BlockState state = at.apply(pos);
+                    if (state == null) {
+                        continue;
+                    }
+                    if (state.is(BlockTags.PREVENTS_NEARBY_LEAF_DECAY)) {
+                        logs.add(pos);
+                    } else if (state.hasProperty(LeavesBlock.DISTANCE)) {
+                        crown.add(pos);
+                        next.add(pos);
+                    }
                 }
             }
+            edge = next;
         }
-        return false;
+        // back: what each log holds, six steps through the leaves
+        Set<BlockPos> held = new HashSet<>();
+        edge = logs;
+        for (int step = 1; step < LeavesBlock.DECAY_DISTANCE && !edge.isEmpty(); step++) {
+            List<BlockPos> next = new ArrayList<>();
+            for (BlockPos from : edge) {
+                for (Direction dir : Direction.values()) {
+                    BlockPos pos = from.relative(dir);
+                    if (crown.contains(pos) && held.add(pos)) {
+                        next.add(pos);
+                    }
+                }
+            }
+            edge = next;
+        }
+        Set<BlockPos> stay = new HashSet<>(leaves);
+        stay.retainAll(held);
+        return stay;
     }
 
     @SubscribeEvent
@@ -199,13 +226,19 @@ public final class FastLeafDecay {
     }
 
     private static void decay(ServerLevel level, Job job, int most) {
+        List<BlockPos> turn = new ArrayList<>();
         for (int i = 0; i < most && !job.queue.isEmpty(); i++) {
             BlockPos pos = job.queue.poll();
-            if (!level.isLoaded(pos)) {
-                continue; // checked before the block is read: reading it would load the chunk again
+            // checked before the block is read: reading it would load the chunk again
+            if (level.isLoaded(pos) && isNaturalLeaves(level.getBlockState(pos))) {
+                turn.add(pos);
             }
+        }
+        // (a leaf that falls holds none that stays: that one's way to its log is all leaves that stay)
+        Set<BlockPos> stay = anchored(pos -> level.isLoaded(pos) ? level.getBlockState(pos) : null, turn);
+        for (BlockPos pos : turn) {
             BlockState state = level.getBlockState(pos);
-            if (isNaturalLeaves(state) && !anchored(level, pos) && Permission.mayBreak(level, pos, job.actor)) {
+            if (isNaturalLeaves(state) && !stay.contains(pos) && Permission.mayBreak(level, pos, job.actor)) {
                 if (job.silkTool != null && silkHeld(level, job)) {
                     Block.dropResources(state, level, pos, null, job.actor, job.silkTool);
                     if (job.silkLeaves++ % SILK_LEAVES_PER_POINT == 0) {

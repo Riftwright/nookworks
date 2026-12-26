@@ -6,16 +6,18 @@ pixel art, drawn flat and shaded with texkit.shade as metal. Deterministic.
   as a lump, rusty, copper and painted bits among the steel; in the scrap item's colours.
 - Corrugated Sheet (block/<age>corrugated_sheet): galvanized roofing, its ridges lit from the left (the model stands
   them out in relief, x 1-2, 5-6, 9-10 and 13-14: the texture's light stripes are where they are), a row of roofing
-  screws on the ridges top and bottom.
-- Painted sheets (block/<colour>_corrugated_sheet): the same sheet painted, a few chips showing the steel.
-- Patched Sheet Metal (block/patched_sheet_metal_0..4): riveted steel plate with a soft sheen, weathered in rust
-  blotches, some mended with a patch of other metal - five drawings the block picks among at random.
+  screws on the ridges top and bottom. Its three older ages are placed pixel by pixel (RUSTED).
+- Painted sheets (block/<colour>_corrugated_sheet): the same sheet painted.
+- Patched Sheet Metal (block/patched_sheet_metal_0..4): steel plates hung one over the other, riveted, rust running down
+  from the laps and from under the patches of other metal - five drawings the block picks among at random (PLATES).
 - item/scrap: a heap of scrap, after the reference picture the user gave. (The Baler's icon, a press drawn flat, gave
   way to its block on 2026-11-10: tools/textures/gen_baler.py.)
 
 The bare bale and sheet rust over four ages as copper weathers (DECISIONS): the galvanized grey goes dull, then rust
-spreads in from the crevices and down from the screws, then it is rust nearly all over. Every age is drawn from the
-same layout and one rust map, so a block keeps its shapes as it ages and only its colours move.
+spreads, then it is rust nearly all over. The bale's ages are drawn from the same layout and one rust map, so a block
+keeps its shapes as it ages and only its colours move; on the sheet the rust begins at the screws and runs down the
+flutes, and what is rusted in one age is rusted wider in the next. The older sheets and the plates were drawn anew on
+2026-12-24 (docs/decisions/icons-and-textures.md): before, rust lay in rings and blotches at the same place in every tile.
 
 Run from the repo root:  python tools/textures/gen_recycling.py
 """
@@ -24,6 +26,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import itemkit
 import texkit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -245,105 +248,197 @@ def sheet_layout(material):
     return layout
 
 
-def chips(img, seed, colours):
-    """A few chips in the paint, the bare steel showing: single pixels on the ridges' crowns and edges."""
-    rng = random.Random(seed)
-    for x, y in ((2, 6), (14, 11)):
-        if rng.random() < 0.8:
-            img.putpixel((x, y), colours[SHEET_TONES[x % 4] - 1] + (255,))
-    return img
+# The sheet's older ages, each in its own shades, darkest first. The ribs' light is the same in all. The rust runs down
+# from the screws along the ribs, and as it ages spreads across them here and there in soft-edged patches: between the
+# first sheets' big even patches and the thin dark streaks they had for a day (the user, 2026-12-24).
+RUSTED = {
+    "exposed_": (itemkit.tones("0 503022 1 6e3c26 2 80462a 3 5c5a5b 4 7a5a4c 5 727376 6 b46e40 7 8c8c8d 8 ad866c 9 a4a4a2 a bcbbb7"), [
+        "5975597559215975",
+        "7a957a957a617a95",
+        "7aa57a957aa47a95",
+        "7a057a957a357a95",
+        "7a647a957a857a95",
+        "7a627a957a857a95",
+        "7a627a957a957a95",
+        "7a627a957a957a95",
+        "7a647a957a957a95",
+        "7a857a957a957a95",
+        "7a957a957a957a95",
+        "7a957a957a957a85",
+        "7a957a957a957a65",
+        "7aa57a957aa57a85",
+        "7a057a957a057a95",
+        "7a857a957a627a95",
+    ]),
+    "weathered_": (itemkit.tones("0 4b2b1e 1 6c3a24 2 824729 3 795847 4 9c5932 5 6e6d6c 6 936d56 7 b46d3f 8 888683 9 ab8266 a c38251 b 9f9b96 c bc9778 d b4b0a8"), [
+        "5b425b825b425b83",
+        "8c728d928c728db3",
+        "8da28d928da28db2",
+        "8a028c728a028d92",
+        "6a428c726a428d92",
+        "6a418c726a418d92",
+        "6a428c726a428c72",
+        "6a728d928c728c72",
+        "8a728d928c728c72",
+        "8c728d928d728a72",
+        "8c728db28d728c72",
+        "8d728db28c728c72",
+        "8d928db38d928d92",
+        "8da28db38da28d92",
+        "8d028db28c028db2",
+        "8c728d928c428db3",
+    ]),
+    "oxidized_": (itemkit.tones("0 3c231c 1 46271c 2 582f1f 3 683922 4 753f26 5 854b2a 6 8d4e2d 7 92542e 8 9d5b34 9 a35f38 a aa663a b b16e41 c bc7a48"), [
+        "3841264226433a52",
+        "5c81496249635ca3",
+        "5cc1498249b35ca3",
+        "5c02498249035ca2",
+        "4ca2498249815c82",
+        "4b82498249814c82",
+        "49814b8249814b82",
+        "49814ba249624982",
+        "49615ca249624982",
+        "49625ca349624962",
+        "49627ca349614c62",
+        "4c625ca349814c62",
+        "4c814ba249814b82",
+        "4bb14b8249b24b82",
+        "4b01498249024b82",
+        "5b82498249625c82",
+    ]),
+}
 
 
 # ---------------------------------------------------------------- patched sheet metal
 
-# Patched Sheet Metal, after vanilla's copper block (2026-10-18): one plate a block, a faint sheen across it, rivets at
-# its corners and edge middles (a lit head, its shadow), soft edges; weathered with rust gathered in soft blotches,
-# as weathered copper's patina gathers, a little more toward its foot; and on some a patch of other metal riveted on -
-# rusty steel, faded green-painted panel, darker steel - with the plate's own sheen, a little toward its grey so it
-# sits in the wall, a soft shadow under it. Five drawings (two unpatched) the block picks among at random where it
-# stands (its blockstate's weighted list, the plain ones most often).
-PLATE = [(76, 72, 70), (102, 97, 94), (126, 120, 116), (148, 142, 137), (170, 164, 158)]
-PLATE_RUST = [(80, 46, 32), (106, 64, 44), (130, 82, 58), (150, 102, 76), (168, 122, 96)]
-PLATE_GREEN = [(52, 62, 50), (68, 82, 64), (86, 102, 80), (106, 122, 98), (126, 140, 116)]
-PLATE_DARK = [(56, 56, 58), (76, 76, 78), (96, 95, 96), (116, 115, 115), (138, 136, 135)]
-
-
-def muted(tones, f=0.3):
-    """A patch's metal a little toward the plate's grey."""
-    return [tuple(round(c + (p - c) * f) for c, p in zip(t, q)) for t, q in zip(tones, PLATE)]
-
-
-PATCH_TONES = {"rust": muted(PLATE_RUST), "green": muted(PLATE_GREEN, 0.35), "dark": muted(PLATE_DARK, 0.2)}
-# per drawing: (rust noise seed, how much rust, patches (x, y, w, h, kind), a weld bead (x, y0, y1))
-PATCH_DRAWINGS = (
-    (11, 0.26, (), None),
-    (12, 0.42, (), None),
-    (13, 0.3, ((2, 4, 10, 8, "rust"),), None),
-    (14, 0.3, ((5, 2, 9, 9, "green"),), None),
-    (15, 0.34, ((2, 3, 7, 7, "dark"),), (10, 3, 13)),
-)
-
-
-SHEEN_SHIFT = (0, -6, 5, -3, 3)
+# 1-5 the steel, darkest first; B-E a patch of faded green paint, F-J of rusty steel, L-O of darker steel; s and t where a
+# little rust has run from a rivet or from under a lap, q and r where much has (`patched` lays it on). The five have their
+# top and bottom rows alike, so that a sheet runs on from block to block until the next lap; the upright joints stand on
+# the block's edge. The steel's warm, dull grey and the rust's soft blotches are the first plates' (the user, 2026-12-24).
+METAL = itemkit.tones("1 625d5a 2 746f6b 3 807a76 4 8b8580 5 aaa49e "
+                      "B 58634f C 67745f D 78866e E 8b9982 "
+                      "F 583c31 G 72503f H 855f4b I 966d57 J a67f69 "
+                      "L 4f4f50 M 5f5f60 N 71706f O 8a8784")
+PLATE_RUST = ((130, 82, 58), (106, 64, 44))
+PLATE_SPREAD = ((11, 0.24), (12, 0.36), (13, 0.27), (14, 0.27), (15, 0.30))  # per drawing: the blotches' seed, how much rust
+PLATES = [
+    [
+        "4333333333333332",
+        "4333333333333332",
+        "4454333333333532",
+        "4414444333333131",
+        "4444444444433st1",
+        "4444444444444s31",
+        "4344444444444t42",
+        "4333334444444442",
+        "4333333334444442",
+        "4333333333334441",
+        "4333333333333332",
+        "4222333333333332",
+        "4252222333333532",
+        "42q2222222233131",
+        "42st222222222231",
+        "4333333333333332",
+    ],
+    [
+        "4333333333333332",
+        "4333333333333332",
+        "4333333333332222",
+        "4333333332222221",
+        "4333332222222221",
+        "4332222222222331",
+        "4252222522333532",
+        "4212222133333132",
+        "5554555555454442",
+        "1s11sssqs111ss11",
+        "42t3233st333t332",
+        "42r3333t33334442",
+        "4rs3333334444442",
+        "4ts3334444444441",
+        "43t4444444444441",
+        "4333333333333332",
+    ],
+    [
+        "4333333333333332",
+        "4333333333333332",
+        "4353333333333532",
+        "4414433333333131",
+        "5554555555454441",
+        "1FFFFFFFF11sqqs1",
+        "4HHHHHHHH133sr32",
+        "4IHHHHHHG133tr32",
+        "4IHHHHHGG1333s32",
+        "4IHHHGGGG1333t21",
+        "4HHGGGGGG1222222",
+        "4HJGGGGJG1222222",
+        "4GGGGGGGG1222222",
+        "421ss1s111222221",
+        "422st2t222222221",
+        "4333333333333332",
+    ],
+    [
+        "4333333333333332",
+        "433333EEEEDDDD42",
+        "435344DCCCCCCC12",
+        "441444DCECCCEC11",
+        "444444DCCCCCCC11",
+        "444444CCCCCCCB11",
+        "444444CCCCCBBB12",
+        "444444CCCBBBBB12",
+        "445444CBBBBBBB12",
+        "441444tBBBBBBB11",
+        "555455stBBBBEB12",
+        "11qqs1qtBBBBBB12",
+        "43rs331111qq1132",
+        "43s3333333sr3331",
+        "43t33333333t3331",
+        "4333333333333332",
+    ],
+    [
+        "4333333333333332",
+        "4333333333333332",
+        "4353333333333532",
+        "4212223333333131",
+        "42NNNNNNMMMMM331",
+        "42NMMMMMMMMMM121",
+        "55MMOMMMMMOLL142",
+        "11MMMMMMLLLLL112",
+        "43MMMLLLLLLLL132",
+        "44LLLLLLLLLLL131",
+        "4441s1111qqs1332",
+        "4444t4444sr44332",
+        "433334444tr44442",
+        "4333333334s44441",
+        "4333333333t33441",
+        "4333333333333332",
+    ],
+]
 
 
 def patched(which):
-    seed, amount, patches, weld = PATCH_DRAWINGS[which]
-    img = Image.new("RGBA", (16, 16))
-
-    def put(x, y, c):
-        img.putpixel((x, y), tuple(int(v) for v in c) + (255,))
-
-    def tone_of(tones, t):
-        """A shade between two of the five, for the soft steps."""
-        t = max(0.0, min(4.0, t))
-        a, b = int(t), min(4, int(t) + 1)
-        return tuple(tones[a][i] + (tones[b][i] - tones[a][i]) * (t - a) for i in range(3))
-
-    for y in range(16):
-        for x in range(16):
-            t = 2.0
-            # the sheen: a soft band across the plate, upper right to lower left - a little higher or lower on each
-            # drawing, so a wall of them does not show the same stripe on every block
-            d = (x + y) - 15 + SHEEN_SHIFT[which]
-            t += 0.9 if -2 <= d <= 0 else 0.45 if -4 <= d <= 2 else 0
-            t += 0.6 if y == 0 or x == 0 else 0
-            t -= 0.8 if y == 15 or x == 15 else 0
-            put(x, y, tone_of(PLATE, t))
-    for x0, y0, w, h, kind in patches:
-        tones = PATCH_TONES[kind]
-        for y in range(y0, y0 + h):
-            for x in range(x0, x0 + w):
-                d = (x + y) - (x0 + y0 + (w + h) // 2)  # its own sheen
-                t = 2.0 + (0.7 if -1 <= d <= 0 else 0.35 if -2 <= d <= 1 else 0)
-                t += 0.7 if y == y0 or x == x0 else -0.7 if y == y0 + h - 1 or x == x0 + w - 1 else 0
-                put(x, y, tone_of(tones, t))
-        for x in range(x0 + 1, x0 + w + 1):  # its soft shadow on the plate
-            if y0 + h < 15:
-                r, g, b, _ = img.getpixel((x, y0 + h))
-                put(x, y0 + h, (r * 0.85, g * 0.85, b * 0.85))
-        for y in range(y0 + 1, y0 + h + 1):
-            if x0 + w < 15:
-                r, g, b, _ = img.getpixel((x0 + w, y))
-                put(x0 + w, y, (r * 0.85, g * 0.85, b * 0.85))
-        for x, y in ((x0 + 1, y0 + 1), (x0 + w - 2, y0 + 1), (x0 + 1, y0 + h - 2), (x0 + w - 2, y0 + h - 2)):
-            put(x, y, tones[4])  # its rivets
+    """
+    One drawing of the plate, its rust laid over it in soft blotches, two strengths, more toward the foot - most of it
+    where the drawing has it run from the rivets and the laps, little on a patch and hardly any on a lit edge.
+    """
+    rows = itemkit.check(PLATES[which])
+    seed, amount = PLATE_SPREAD[which]
     noise, fine = value_noise(seed, 4), value_noise(seed + 50, 2)
-    for y in range(16):  # rust in soft blotches, two strengths, more toward the foot
-        for x in range(16):
+    img = Image.new("RGBA", (16, 16))
+    for y, row in enumerate(rows):
+        lap = row.count("1") >= 3  # the shadow under a lap or a patch: under its rust there is shadow, not plate
+        for x, ch in enumerate(row):
+            if ch in "stqr":
+                ch = "1" if lap else next((c for c in row[x + 1:] + row[x - 1::-1] if c in "234"), "3")
             n = 0.7 * noise[y][x] + 0.3 * fine[y][x] + (0.08 if y > 10 else 0)
+            if any(rows[(y + dy) % 16][(x + dx) % 16] in "stqr" for dy in (-1, 0, 1) for dx in (-1, 0, 1)):
+                n += 0.14
+            n += {"q": 0.2, "r": 0.2, "s": 0.1, "t": 0.1}.get(row[x], 0) - (0.18 if ch in "BCDEFGHIJLMNO" else 0.3 if ch == "5" else 0)
+            colour = METAL[ch]
             if n > 1 - amount:
                 f = 0.7 if n > 1 - amount * 0.5 else 0.4
-                r, g, b, _ = img.getpixel((x, y))
-                rust = PLATE_RUST[2] if (x + y) % 3 else PLATE_RUST[1]
-                put(x, y, (r + (rust[0] - r) * f, g + (rust[1] - g) * f, b + (rust[2] - b) * f))
-    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13), (7, 2), (7, 13)):  # the plate's rivets
-        put(x, y, PLATE[4])
-        put(x + 1, y + 1, PLATE[1])
-    if weld:
-        x, y0, y1 = weld
-        for y in range(y0, y1):
-            put(x, y, PLATE[4] if y % 2 else PLATE[1])
+                rust = PLATE_RUST[0] if (x * 3 + y) % 4 else PLATE_RUST[1]
+                colour = tuple(round(c + (r - c) * f) for c, r in zip(colour, rust))
+            img.putpixel((x, y), colour + (255,))
     return img
 
 
@@ -410,13 +505,13 @@ def main():
              clusters=0.55, grain=0.14, size=3, reach=1)
         save(paint_bale(top, top_owner, top_rust, age), f"{prefix}scrap_bale_top", 320 + age, keep=(GAP_DEEP,),
              clusters=0.55, grain=0.14, size=3, reach=1)
-        save(paint(sheet_layout("metal"), sheet_rust, age), f"{prefix}corrugated_sheet", 330 + age,
-             clusters=0.4, grain=0.06, size=4, reach=1)
+    save(paint(sheet_layout("metal"), sheet_rust, 0), "corrugated_sheet", 330, clusters=0.4, grain=0.06, size=4, reach=1)
+    for prefix, (tones, rows) in RUSTED.items():
+        save(itemkit.paint(itemkit.check(rows), tones), f"{prefix}corrugated_sheet")
     for i, (colour, tones) in enumerate(PAINT.items()):
-        img = chips(paint(sheet_layout(tones), sheet_rust, 0), 340 + i, CLEAN)
-        save(img, f"{colour}_corrugated_sheet", 350 + i, clusters=0.4, grain=0, size=5, reach=1)
-    for which in range(len(PATCH_DRAWINGS)):
-        save(patched(which), f"patched_sheet_metal_{which}", 360 + which, clusters=0.35, grain=0.02, size=5, reach=1)
+        save(paint(sheet_layout(tones), sheet_rust, 0), f"{colour}_corrugated_sheet", 350 + i, clusters=0.4, grain=0, size=5, reach=1)
+    for which in range(len(PLATES)):
+        save(patched(which), f"patched_sheet_metal_{which}")
     texkit.icon(from_map(SCRAP_ITEM, SCRAP_COLOURS), 370, keep=(SCRAP_COLOURS["K"],), material="metal").save(TEX / "item/scrap.png")
     print("wrote the recycling textures")
 

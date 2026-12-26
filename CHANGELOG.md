@@ -1,5 +1,90 @@
 # Changelog
 
+## 1.17.0 (2026-12-27)
+- 1.17.0: a Punching Bag, new sounds for nearly everything, building blocks and Sorters drawn anew, tags to sort by, and a long list of fixes, for the whole mod was read through again. 1.17.0 clients and servers join only each other (the network version is 15)
+- Added: the Punching Bag (six leather, an Iron Chain, sand and a Smooth Stone Slab), to try weapons on. Stand it on a block or hang it from one. It takes every hit as a mob would and never breaks, and the damage of each rises beside it: in red for a critical hit, in colors of their own for fire, explosions and magic. A helmet and a chestplate put on it count, and do not wear out. Mobs pay it no heed. Black, brown, white or green dye changes its leather. To take it down, sneak and click it with an empty hand. A setting (Sound and Looks, "Punching Bag: Damage Numbers") hides the numbers.
+- Changed: the Precision Sorter's list of tags is of groups to sort by, each with a name: "Planks", "Oak Logs", "Swords", "Furniture". What the game keeps for itself (what a beacon takes, what a sulfur cube swallows) is no longer on it - an iron sword had fourteen lines and has six - and of two tags of the same things only one is. What a sorter already sorts by goes on working.
+- Added: tags to sort our things by. Furniture, rugs, corrugated sheets, storage barrels and amalgams are groups; the plain carpets are among the game's carpets; each of our liquids' buckets, Tempered Velarium Ingots, the Scrap Bale, our doughs (but the udon's, which other mods would make pasta of) and every cooked egg are in the tags other mods look for them by.
+- Fixed: a Warp Anchor or a Spawner Link Sender beside a spawner stopped most of its mobs. They gave light (7 and 4), and mobs that need the dark did not come: 4 % and 52 % of the tries were left. They glow as before and light nothing; nor do the Spawner Link Receiver and the Spawner Controller. Ones already set down are put right as they load.
+- Fixed: the Spawner Controller's "Player: Not needed" took double the power for nothing while the nearest player was over 128 blocks away (64 for fish), where the game removes monsters as they appear. It waits then, takes no power, and its screen says why.
+- Fixed: a Nested Timer's count is saved as it runs. A long count started from the beginning whenever you had been away before it was done.
+- Fixed: somebody who was in the If when the server stopped, and came back after the If had been made anew, could stand in rock. They come home, as those who log out there do.
+- Fixed: the If's number is written down at once. A computer that lost its power within five minutes of the sixth throw could leave parts of two Ifs in one world.
+- Fixed: a Wooden Tray carried off with things on it was furnace fuel, and a shift-click or a hopper burned the tray with what lay on it. A Wooden Tray is no fuel any more, laden or empty.
+- Changed: a Generator with oil or biodiesel in it is not taken for a Diesel Generator's recipe. The oil in it was lost, up to four buckets.
+- Fixed: the Recycler no longer takes the Item Warps, whose brass it could not give back.
+- Fixed: taking back a Building Wand's work gave back things that were used up as they were set (TNT lit by redstone, a pumpkin made into a golem, a soaked sponge), and gave back whole a flower cut with Fine Shears.
+- Fixed: taking back a Building Wand's work gives each block back as it was taken. Two slabs with names of their own came back as two of the first.
+- Fixed: a Reinforced Building Wand's Replace is not forgotten when it is taken back without the blocks it dug out. The wand says what it needs, takes back what it can, and the rest later. For a block that another mod keeps where it is, nothing is given back.
+- Fixed: a Dock-a-Daemon Door or an If Mirror whose floor is gone on both sides lets nobody out over lava or a long drop. It lays one block to stand on, or makes no trip where you may not build. A torch, a flower or a ladder that ends in the air is no longer taken for a floor.
+- Fixed: a Storage Upgrade that another mod (one that guards land, say) keeps from going through leaves the barrel and all it held, and is not used up. A wooden barrel was emptied.
+- Fixed: a block tied with Rope that another mod keeps where it is is not carried off as well, and one that cannot be set down stays with who carries it. There were two of it, or none.
+- Fixed: a poster, a photo, a label, an item frame, a cushion or a thing hung from a rope that another mod keeps out stays in your hand. It was used up.
+- Fixed: `/nookworks if home` and `/nookworks if reset` count only those they sent home and name the rest (Nook of the Dead can keep players in the If). While a reset waits for the next start, no add-on's trip takes anyone into the If either.
+- Fixed: a machine's job costs the same however the server's `workTime` setting rounds it to whole ticks. A Motor at a quarter of the time cost a fifth more, and one turning nothing drew four times as much. The Printing Press's screen shows the same figure as it is charged.
+- Fixed: a bucket of fish no longer goes on a Plate or a Wooden Tray as a dish. The game counts it as food, but nobody can eat it.
+- Fixed: the wands set kelp, seagrass and rice into dry places, each with water of its own, in the Nether too. They pass over them.
+- Fixed: a flower cut with Fine Shears stays when a Wind Charge, or a creeper with mob griefing off, goes off beside it. It broke and gave nothing.
+- Fixed: one press does one thing. Held a moment too long, it pulled the last Rope up again as it was let down, untied a load, a chest boat or a chest minecart as it was tied, took a lantern down as it was hung, let a mob out of its bottle as it was caught, went through an If Mirror as it was set up, or opened the screen of the Generator just given its last bottle of oil.
+- Fixed: what comes off a Grill or out of a Nukadoko goes past the empty hand that took it. In the hand, the next click ate it.
+- Fixed: the belts come off a Drive Wheel for a sneaking empty hand with a shield or a torch in the other one too.
+- Fixed: a double-click in the Printing Press gathered the label's sample too, from a page that does not show it.
+- Fixed: the empty bottles of a Generator or a Diesel Generator no longer go into the hopper on top that feeds it, where they stopped the fuel.
+- Fixed: a Generator's fire and its light go on from one piece of fuel to the next. They went out for a moment between two, every twelve seconds on oil, and an Observer beside it saw each.
+- Fixed: an Item Warp Receiver, and a Recycler, with a block on top set their things down at an open side, as every machine does, and never into a chunk whose own things are still being loaded.
+- Fixed: a slab clicked onto the block beside a half turned with the Wrench goes into that half, as into a plain one; and neither a click there nor one on the half closes it on whoever stands on it.
+- Fixed: Soap washes dyed wool stairs and wool slabs.
+- Fixed: a machine that has too little wood vinegar in it says so (the Vacuum Distiller said it stood idle), and the Laser's gauge tells what charging for a cut draws.
+- Fixed: a stack in hand let go over the Spawner Controller's page tabs, or over the row of results above a crafting grid, is not thrown on the ground.
+- Fixed: a touchpad, or a wheel that spins freely, moves a list, and hands items over, by whole notches. One swipe ran to the end of the list or moved a whole stack.
+- Fixed: the box that names a lodestone opens with the cursor in it, and Done with nothing changed leaves the name as it was. It counted as a name you had given, and the next lodestone there could get the same one.
+- Changed: a lodestone's name is told only to those near it and to those whose Lode Pearl or compass points to it. Every lodestone's place went to every player on the server. A name the stone brought along from an anvil is cut to what the box takes, and one taken back with a wand is forgotten. One a player gave stays with the stone tied up with Rope and set down again, and comes back with it when Replace is taken back.
+- Fixed: where you last left each dimension was sent to everybody near you as well. It is yours alone.
+- Fixed: a click on a Dock-a-Daemon Door's leaf, where it lies over a wall, asks the land the door stands on. A stranger could shut a door in somebody's claim.
+- Fixed: a chest boat or chest minecart whose chest is tied is left alone by hoppers with Lithium installed too, and by every other block that asks the game for a container.
+- Fixed: Entity Culling hid chests, signs and banners behind you from a Standing Mirror's reflection, and silenced a Wind Chime on a rope that was not on the screen.
+- Fixed: Squint zooms with BadOptimizations installed and the FOV Effects setting off.
+- Fixed: with Mouse Tweaks, the wheel over a Sorter's filter cleared the entry under it.
+- Fixed (Minecraft 26.4 only): Back in the Precision Sorter's list of tags cleared the Keep Out entry that lies under the button, and what was kept out went in from then on.
+- Fixed: with Inventory Tweaks Remaked installed, chests no longer have two sets of sort buttons.
+- Fixed: the Experience Pipe moves another mod's liquid experience out of a tank as well; a Kitchen Tap pours what a machine gives, not what went into it; farmer villagers tend a field of Nourished Soil and sow it where it is tilled; and 33 recipes take any mod's copper, string and dyes.
+- Fixed: with Improved Transparency on (Video Settings), the game stopped when one looked at a die, or at the wall beside an open Dock-a-Daemon Door.
+- Fixed: a Sorter looks a large store through to its end. It judged one of more than 64 places by the first 64.
+- Fixed: a data pack that lets Silk Touch take spawners gave two at a time beside ours, and one that changed the Sealed Retort's reagents by a tag threw everybody out at a reload.
+- Fixed: a painting framed with a Wrench waits for a claim mod's answer. Hanging Planters' strands ask the growth events that season mods listen to.
+- Fixed: a photo's file cut short (a full disk) stopped the world each time a Printing Press that used it loaded, and a biome from another mod in the If stopped the server as it started.
+- Fixed: a sculk sensor hears a Kitchen Tap turned, a lantern lit or put out, food put on or taken off, the hand machines, a belt tied, a barrel upgraded, and bottles poured into tanks.
+- Fixed: with subtitles on, a Noodle Maker said "Block breaking", and a thing put into a hand machine "Item Frame fills". They have words of their own.
+- Fixed: Jade says of a Barter Terminal how many piglins it holds, and of an Electrolytic Cell how much mercury it wants, as their screens do.
+- Fixed: numbers of a thousand and more, and decimals, are written the way the language does: 1,024 stacks, 4,096 blocks, a hit of 7.5.
+- Fixed: words cut short on the Trading Counter, the Sorters, the Printing Press, the Spawn Egg Brewer, the Destination Panel and the Nested Timer are whole when you point at them; some Japanese and Chinese lines no longer begin with a comma, a full stop or a long-vowel mark; the narrator reads the sliders and the Spawner Controller's buttons.
+- Fixed: the Destination Panel's scroll bar can be dragged; the Spawn Egg Brewer's arrow opens its recipes in JEI and REI; the frames of the wands and of the Planter go with F1; a mob's score in a mirror is not backwards; lava from a Kitchen Tap glows; the brass at an Absorption Pad's corner no longer flickers.
+- Changed: the settings, the Destination Panel and the Dock-a-Daemon Door's loading screen draw their fine patterns in one piece, a Standing Mirror draws only what its glass can show, and energy lines, mercury lines, Sorters and Trading Counters with nothing to do ask less often.
+- Fixed: bottles, books or bowls set down together close up when the mod of the first one is gone. An empty hand took nothing from them.
+- Added (for add-ons): `PunchingBagEntity.weakPoint` (package `punchingbag`) lets an add-on's shot to the head be written in a color of its own on a Punching Bag.
+- Added (for add-ons): the Generator's screen has room for one tank of an add-on's beside its own (`MachineLayout.addTanks`, as on the Stirring Tank).
+- Added (for add-ons): `Rootbound.replant` (package `feature`) lets an add-on that fells its own trees have them planted again by an axe with Rootbound, under the same rules.
+- Changed: building blocks drawn anew. Dawnwood's planks, logs, door and shelf (with its signs and boats) have straighter boards and a softer grain, and a cut log is amber at its heart; rust on Corrugated Sheets runs down from the screws; Patched Sheet Metal is plates laid one over the other; the Rice Bale has round lids of woven straw and no rope along it; Stony Dirt has stones of several sizes; the painted sheets lost two pale dots.
+- Changed: the Sorters drawn anew. Two chevrons on the front point to the outlet that registered items leave by, the leading one in the metal of the Sorter Gear fitted; that outlet has a brass hood, on whichever side it is, and the top is a funnel.
+- Changed: nearly all the mod's sounds are new. They were made with an AI sound model and picked by ear, one by one: the machines, the kitchen, the tools, doors, lamps, ropes and chains. 44 things that borrowed one of the game's own sounds have one of theirs, with subtitles: a Crate and a storage barrel opened and shut, a lamp snuffed and lit, a flower cut, a belt of rope and a belt of chain put on and taken off, an Elevator, an If Mirror, a Lode Pearl, a Label, a sale at the Trading Counter.
+- Changed: sitting down, hanging a thing on a rope and taking it down, raising a Camera, a warp stopped by a Warp Anchor and shaping a Support with an axe make no sound.
+- Changed: the icons of Dawnwood's sign and hanging sign are the birch ones in Dawnwood's color, as its boats' are.
+- Fixed: what is in a glass, a mug or a set-down bottle shows in its own color. Its sides were darkened as a block's are, and honey looked brown.
+- Fixed: a flower in a bottle, a glass or a mug is as light as a planted one. It was drawn in shade on every side.
+- Fixed: the drink in a glass or a mug on a tray or in the hand shows in its own color too.
+- Fixed: a block tied up with Rope, moved and set down shows what is beside it there. A hand machine taken from beside a Motor kept its axle out to it, a tank the port to its pipe and a note block its old sound, until something next to them changed.
+- Fixed: a pot or a pan on a Grill whose campfire goes, with a block right above it, stays where it is with all that is in it, and the Grill comes off. The pot came off, its food fell out and its water was gone.
+- Fixed: standing where the flour falls, you can go on turning a Hand Quern (or a Rice Polisher, a Noodle Maker, an Oil Press). What you picked up went into the hand that turned the handle, and stopped it.
+- Changed: the Spawn Egg Brewer burns whatever a brewing stand does, and not Blaze Powder alone.
+- Fixed: rice and wood vinegar take the farmland of any mod.
+- Fixed: a photo that is somebody else's is not deleted with the picture pushed out of a borrowed Camera.
+- Fixed: the Wrench, used sneaking on another mod's block, asks first whether you may change things there.
+- Changed: a search for "fluid" finds the Copper Pipe in JEI and REI. In Japanese and Chinese the word for our other pipes did not find it.
+- Fixed: in Russian the poplar furniture is named as vanilla names poplar things.
+- Fixed: in Spanish, Portuguese, Russian, Korean and Chinese the texts call things by the names vanilla and the mod itself give them. The Spanish said a cobweb is made into rope and photos are printed on signs, and it and the Portuguese had another word for the boat. In Korean our carpets are named as vanilla's are.
+- Changed: with parts switched off, a thing that does nothing without another goes where that other does: the Drive Wheel without the Motor, the Vacuum Distiller and Condenser without the Distillation Column, the Noodle Maker without Udon Dough, Mercury Pipes and Tanks without mercury, the Oil Lamp without vegetable oil, the Diesel Generator without biodiesel. They could still be made, of no use. What stands in a world stays.
+- Fixed: seen from outside, a Wine Glass, a Mug, a Sconce, a Gas Lamp, a Filament Bulb and a Corrugated Sheet are in the hand that holds them. They floated a little before it.
+
 ## 1.16.2 (2026-12-23)
 - 1.16.2: one fix. 1.16.0, 1.16.1 and 1.16.2 clients and servers join each other (the network version stays 14)
 - Fixed: the game no longer dies while it starts when NeoForge's loading window is clicked or comes to the front at the wrong moment, on Windows. It closed with no crash report, just before Minecraft's own window came up. The fault is in SDL, the library that makes the windows; any NeoForge game of these versions can meet it.

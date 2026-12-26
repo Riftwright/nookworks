@@ -1,8 +1,9 @@
 """Dawnwood's signs, hanging signs, shelf and boats: their textures. Original pixel art. Deterministic.
 
 Each is laid out as vanilla lays out a wood's (the block models and the boat model are vanilla's, and read their
-texture by those regions), and filled with Dawnwood's own wood as gen_dawnwood.py draws it: the sage planks and the
-stripped wood, cut to fit, with edges, end grain, iron and shadow drawn here flat and finished with texkit.shade (wood, the iron metal).
+texture by those regions), and filled with Dawnwood's own wood as gen_dawnwood.py draws it: the planks and the
+stripped wood, cut to fit, with edges, end grain, iron and shadow drawn here flat and finished with texkit.shade (wood,
+the iron metal). The shelf is placed pixel by pixel in the timber's shades.
 
 block/dawnwood_sign.png           32x32: the board's faces (planks, three boards across), its edges, the post
 block/dawnwood_hanging_sign.png   32x32: the bar it hangs from (stripped wood, iron straps where the chains go round),
@@ -13,10 +14,10 @@ gui/signs/dawnwood.png            24x26: the sign as its edit screen shows it
 gui/hanging_signs/dawnwood.png    16x16: the hanging sign as its edit screen shows it
 entity/boat/dawnwood.png          128x64: hull boards, floor and paddles
 entity/chest_boat/dawnwood.png    128x128: the same, and the chest it carries
-item/dawnwood_sign.png, item/dawnwood_hanging_sign.png
-items/dawnwood_[chest_]boat.json, models/item/dawnwood_[chest_]boat.json: the boats as items are vanilla's birch boat
-                                  and birch chest boat, referenced by name and tinted to Dawnwood's colour in the item
-                                  definition - nothing of vanilla's copied; a resource pack's birch boat shows through
+items/, models/item/ of the boats and the signs: as items they are vanilla's birch boat, chest boat, sign and hanging
+                                  sign, referenced by name and tinted to Dawnwood's colour in the item definition -
+                                  nothing of vanilla's copied; a resource pack's birch shows through
+item/dawnwood_sign_post.png       the post under the sign's item, over vanilla's, which is of birch's white bark
 
 Run from the repo root:  python tools/textures/gen_dawnwood_extras.py
 """
@@ -35,7 +36,6 @@ TEX = ROOT / "src/main/resources/assets/nookworks/textures"
 SAGE = dw.SAGE
 CLEAR = (0, 0, 0, 0)
 IRON = [(34, 36, 44), (58, 62, 74), (92, 98, 112), (132, 138, 152)]
-OUT = (52, 48, 30)  # the darkest line, for outlines on the items
 
 PLANKS = dw.planks()
 STRIPPED = dw.stripped_side()  # grain running up
@@ -85,7 +85,7 @@ def rect(img, r, c):
 
 def finish_flat(canvas, flat, seed):
     """Finishes what was drawn flat and lays it over the wood already cut in."""
-    canvas.alpha_composite(texkit.shade(flat, seed, keep=tuple(IRON[:1]) + (OUT,), material={**{c: "metal" for c in IRON}, None: "wood"}, strength=0.6, **texkit.SMOOTH))
+    canvas.alpha_composite(texkit.shade(flat, seed, keep=tuple(IRON[:1]), material={**{c: "metal" for c in IRON}, None: "wood"}, strength=0.6, **texkit.SMOOTH))
     return canvas
 
 
@@ -202,40 +202,46 @@ def gui_hanging_sign():
 
 
 def shelf():
-    img = Image.new("RGBA", (32, 32), CLEAR)
-    fill(img, (0, 0, 16, 4), STRIPPED_ACROSS)  # the top rail's front
-    fill(img, (0, 12, 16, 16), STRIPPED_ACROSS, 5, 0)  # the bottom rail's front
-    fill(img, (16, 0, 32, 16), PLANKS)  # the back, outside, and the tops and ends cut from it
-    inside = darker(PLANKS, 2)
-    fill(img, (0, 4, 16, 12), inside, 0, 1)  # the back inside
-    open_back = darker(PLANKS, 3)
-    for r in ((0, 16, 16, 24), (16, 16, 32, 24), (0, 24, 16, 32), (16, 24, 32, 32)):
-        fill(img, r, open_back, r[0], r[1] + 1)
-    flat = Image.new("RGBA", (32, 32), CLEAR)
-    for y0 in (0, 12):  # rails: lit on top, shadowed under
-        for x in range(16):
-            px(flat, x, y0, SAGE[5])
-            px(flat, x, y0 + 3, SAGE[2])
-    for x in range(16):  # shadow under the top rail, inside
-        px(flat, x, 4, SAGE[0])
-        px(flat, x, 5, SAGE[1])
-    for dx in (5, 10):  # two partitions: three bays, one to an item
-        for y in range(5, 12):
-            px(flat, dx, y, SAGE[4])
-            px(flat, dx + 1, y, SAGE[1])
-        px(flat, dx, 4, SAGE[2])
-    # a powered row: open inside, the frame showing only at the row's ends
-    for x0, y0, left, right in ((0, 16, True, False), (16, 16, False, True), (0, 24, False, False), (16, 24, True, True)):
-        for x in range(x0, x0 + 16):
-            px(flat, x, y0, SAGE[0])
-            px(flat, x, y0 + 1, SAGE[1])
-        if left:
-            for y in range(y0, y0 + 8):
-                px(flat, x0, y, SAGE[3])
-        if right:
-            for y in range(y0, y0 + 8):
-                px(flat, x0 + 15, y, SAGE[2])
-    return finish_flat(img, flat, 65)
+    """
+    Laid out as vanilla's shelf template reads it. Above left the front: a rail, three bays between four uprights, a
+    rail. Above right the outside of the back, whose rows 7 to 11 are also the shelf's top and its ledge, and whose outer
+    three columns are its ends. Below, the insides of a powered row, open from block to block: its left end, its right
+    end, its middle, and one alone.
+    """
+    return itemkit.paint([
+        "bbbbabbbbbccddccccbbbaaabcccddbb",
+        "cccdcbbccccddddddcdccccdeeddccdd",
+        "eedcccdddddddeddcccddcccccdeddce",
+        "eeejjdddddejjeedbeeeeddkjkkkkecd",
+        "dggggdggggeggggdddeccbbccccccddd",
+        "cgjffcgjjjcgfffdddedccccceecccdd",
+        "cgjffdgfffbgjjjddcdcccccbcccddde",
+        "cgfjjbgffjcgjjjceddcccccccdeedcd",
+        "agjjjcgjjjbgjffcdddddbbbbcdddcdd",
+        "cgjjjcgjffdgffjbcccdeedddcccddde",
+        "dgfffcgfffdgjjjbbdedddccddddccee",
+        "cddddcddeededddccdecccbbbbccbbbc",
+        "aaccccbaaaabbbccdaaaaaaaabbbbccd",
+        "cccccdedddccccddbbdddddcccceeddd",
+        "ddcbccccdeeedccdbcccdccdddddcccd",
+        "kjeekkjjjeeeeejjkjjekkkkejjedddk",
+        "dggggggggggggggggggggggggggggggd",
+        "dgfjjjjffjjjjjjjjffffffffjjjjjfd",
+        "bgjfffffjjjjjjjjjjfffffjjfffffjb",
+        "cgjjjjjjjjjjffffjjjjjjjjjjjjjffc",
+        "bgjjjjjjjjjffffffjjjfffffffjjjjb",
+        "cgjjjjjjjjjjjffjjjfffffjjjjjjffc",
+        "cgjjjjjfffjjffjjjjjjjjjjjjjjfjjc",
+        "cddddccccdddccceeeedddddddcccccc",
+        "ggggggggggggggggdggggggggggggggd",
+        "jjfffffjjjffffjjcgffjffjfffffjjc",
+        "jjjjjfffffffffjjcgffffffjjjjjjjb",
+        "ffjjjjjjjjjjffffbgjjjjjffffffffc",
+        "jjjffffffffjffjjcgjjfffffjjjjjjb",
+        "ffffjjjjjffjjfffdgjjjffjffjfffjd",
+        "jjjjjfffffffjjjjbgjfffjjjjjjjjjc",
+        "ddddddeedddddccccdddeeeddddeeeed",
+    ], dw.OLIVE, img=Image.new("RGBA", (32, 32), CLEAR))
 
 
 # ---------------------------------------------------------------- boats
@@ -299,84 +305,33 @@ def boat(chest):
 # ---------------------------------------------------------------- items
 
 
-def outline(img):
-    """A one-pixel ring round everything drawn, outside it, in the wood's own colours as vanilla rings its items."""
-    return texkit.outline(img)
-
-
-ITEM_PALETTE = {**dw.ITEM_WOOD, **dw.ITEM_POST, **dw.ITEM_IRON, **dw.ITEM_NAIL}
-
-
-def sign_item():
-    """The sign as an item (itemkit): two boards, each lit along its top and darker to its foot, the seam between them
-    dark, a nail head at each end; the post a step darker, in the board's shadow at its top."""
-    return itemkit.sprite(itemkit.check([
-        "................",
-        "................",
-        ".56666666666665.",
-        ".5m44444434444n.",
-        ".44434444444433.",
-        ".33333333333322.",
-        ".11111111111111.",
-        ".56666666666665.",
-        ".5m44443444444n.",
-        ".43333333333322.",
-        ".......pp.......",
-        ".......rq.......",
-        ".......rq.......",
-        ".......qp.......",
-        ".......rq.......",
-        ".......qp.......",
-    ]), ITEM_PALETTE)
-
-
-def hanging_sign_item():
-    """The hanging sign as an item: the beam it hangs from, lit along its top; the board below as the sign's, nail heads
-    where the chains take it; and two iron chains between, a pixel wide, their links in turn lit and dark - drawn over
-    the ring, which would have made them heavy black bars."""
-    img = itemkit.sprite(itemkit.check([
-        "................",
-        ".rrrrrrrrrrrrrr.",
-        ".qqqqqqqqqqqqqp.",
-        "................",
-        "................",
-        "................",
-        "................",
-        "..566666666665..",
-        "..5m44443444n3..",
-        "..544344444433..",
-        "..444444434442..",
-        "..434444444342..",
-        "..333333333332..",
-        "................",
-        "................",
-        "................",
-    ]), ITEM_PALETTE)
-    for x in (4, 11):
-        for y in range(3, 7):
-            colour = dw.ITEM_IRON["k" if y % 2 else "K"]
-            img.putpixel((x, y), colour + (255,))
-    return img
-
-
-# The boats' items: vanilla's birch boats, multiplied by Dawnwood's planks over birch's (their mean colours: our planks'
-# worked out here, so the tint follows them; birch's (192, 175, 121) measured once off vanilla's birch_planks), so the
-# boat is the colour a boat of Dawnwood planks would be. (Our own drawings of a boat, side on and from above, read as a
-# mortar and pestle or a tub; the user asked for vanilla's in Dawnwood's colour.)
+# The boats' and the signs' items are vanilla's birch ones, multiplied by Dawnwood's planks over birch's (their mean
+# colours: our planks' worked out here, so the tint follows them; birch's (192, 175, 121) measured once off vanilla's
+# birch_planks), so each is the colour it would be of Dawnwood planks. (Our own drawings of a boat, side on and from
+# above, read as a mortar and pestle or a tub; the user asked for vanilla's in Dawnwood's colour, and on 2026-12-24 for
+# the signs' the same way.) Birch, for its planks are near enough Dawnwood's that the tint is almost a grey: the letters
+# on a sign stay dark, and a hanging sign's chains stay iron.
 BIRCH_MEAN = (192, 175, 121)
 PLANKS_MEAN = tuple(round(sum(PLANKS.getpixel((x, y))[i] for y in range(16) for x in range(16)) / 256) for i in range(3))
-BOAT_TINT = tuple(min(255, round(255 * d / b)) for d, b in zip(PLANKS_MEAN, BIRCH_MEAN))  # written as one RGB number: a list would be read as 0-1 floats
+TINT = tuple(min(255, round(255 * d / b)) for d, b in zip(PLANKS_MEAN, BIRCH_MEAN))  # written as one RGB number: a list would be read as 0-1 floats
+BIRCH_ITEMS = ("boat", "chest_boat", "sign", "hanging_sign")
 
 
-def write_boat_items():
-    for name, vanilla in (("dawnwood_boat", "birch_boat"), ("dawnwood_chest_boat", "birch_chest_boat")):
+def sign_post():
+    """The post under the sign's item: the block's own, of peeled wood a step darker than the board, in the board's shadow
+    at its top, lit from the left. It lies over vanilla's, which would be a birch's white bark."""
+    return itemkit.paint(["ejg", "cej", "cej", "cej", "ejj"], dw.OLIVE, origin=(7, 11))
+
+
+def write_items():
+    for name in BIRCH_ITEMS:
+        layers = {"layer0": f"minecraft:item/birch_{name}"} | ({"layer1": "nookworks:item/dawnwood_sign_post"} if name == "sign" else {})
         for path, data in (
-                (ROOT / f"src/main/resources/assets/nookworks/models/item/{name}.json",
-                 {"parent": "minecraft:item/generated", "textures": {"layer0": f"minecraft:item/{vanilla}"}}),
-                (ROOT / f"src/main/resources/assets/nookworks/items/{name}.json",
-                 {"model": {"type": "minecraft:model", "model": f"nookworks:item/{name}",
-                            "tints": [{"type": "minecraft:constant", "value": BOAT_TINT[0] << 16 | BOAT_TINT[1] << 8 | BOAT_TINT[2]}]}})):
-            path.write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
+                (f"models/item/dawnwood_{name}.json", {"parent": "minecraft:item/generated", "textures": layers}),
+                (f"items/dawnwood_{name}.json",
+                 {"model": {"type": "minecraft:model", "model": f"nookworks:item/dawnwood_{name}",
+                            "tints": [{"type": "minecraft:constant", "value": TINT[0] << 16 | TINT[1] << 8 | TINT[2]}]}})):
+            (ROOT / "src/main/resources/assets/nookworks" / path).write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
 
 
 def main():
@@ -388,15 +343,14 @@ def main():
         "gui/hanging_signs/dawnwood.png": gui_hanging_sign(),
         "entity/boat/dawnwood.png": boat(False),
         "entity/chest_boat/dawnwood.png": boat(True),
-        "item/dawnwood_sign.png": sign_item(),
-        "item/dawnwood_hanging_sign.png": hanging_sign_item(),
+        "item/dawnwood_sign_post.png": sign_post(),
     }
     for rel, img in out.items():
         path = TEX / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         img.save(path)
-    write_boat_items()
-    print(f"wrote {len(out)} textures and the boats' items")
+    write_items()
+    print(f"wrote {len(out)} textures and the items of the boats and the signs")
 
 
 if __name__ == "__main__":

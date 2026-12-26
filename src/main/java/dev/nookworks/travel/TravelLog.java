@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -36,7 +35,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /**
  * Where a player has been, for the Dock-a-Daemon Door: the dimensions they have stood in (the door goes nowhere they
  * have not), where they last were in each (where a door first opens onto it), and the dimension they chose at the
- * door's panel. Kept through death, and sent to its own player only - the door shows them the colour of where they go.
+ * door's panel. Kept through death; the player's own game is sent the destination and no more ({@link #STREAM_CODEC}) - the
+ * door shows them the colour of where they go.
  * <p>
  * Visits count from when the mod first saw them; the Nether and the End also count from vanilla's advancements for
  * entering them, so a world from before is not shut out of its own Nether.
@@ -55,17 +55,12 @@ public record TravelLog(Set<ResourceKey<Level>> visited, Map<ResourceKey<Level>,
             Codec.INT.optionalFieldOf("if_generation", 0).forGetter(TravelLog::ifGeneration)).apply(i, TravelLog::new));
     private static final StreamCodec<ByteBuf, ResourceKey<Level>> DIMENSION_STREAM = ResourceKey.streamCodec(Registries.DIMENSION);
     /**
-     * The most places of each kind its player's client is sent, as many as the codec takes: past them (a pack making
-     * dimensions by the thousand) the log would not go at all, and the player was disconnected. The client reads only the
-     * destination; the server keeps every place.
+     * What goes to a client: the destination alone, all it reads. The condition below is asked of a later change only: the
+     * first sending, as a player comes in sight of another, asks nothing (NeoForge's AttachmentSync), and took along where
+     * they had last stood in every dimension - the way into their base - for a changed client to read.
      */
-    private static final int SENT = 1024;
-    public static final StreamCodec<ByteBuf, TravelLog> STREAM_CODEC = StreamCodec.composite(
-            DIMENSION_STREAM.apply(ByteBufCodecs.collection(LinkedHashSet::new, SENT)), TravelLog::sentVisited,
-            ByteBufCodecs.map(HashMap::new, DIMENSION_STREAM, BlockPos.STREAM_CODEC, SENT), TravelLog::sentLastPos,
-            ByteBufCodecs.optional(DIMENSION_STREAM), TravelLog::destination,
-            ByteBufCodecs.VAR_INT, TravelLog::ifGeneration,
-            TravelLog::new);
+    public static final StreamCodec<ByteBuf, TravelLog> STREAM_CODEC = ByteBufCodecs.optional(DIMENSION_STREAM)
+            .map(destination -> new TravelLog(Set.of(), Map.of(), destination, 0), TravelLog::destination);
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Nookworks.MODID);
@@ -80,18 +75,6 @@ public record TravelLog(Set<ResourceKey<Level>> visited, Map<ResourceKey<Level>,
 
     public static TravelLog of(Player player) {
         return player.getData(TYPE);
-    }
-
-    /** The places been to that the client is sent: the first {@link #SENT}. */
-    private Set<ResourceKey<Level>> sentVisited() {
-        return this.visited.size() <= SENT ? this.visited
-                : this.visited.stream().limit(SENT).collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    /** Where they last were in each, as the client is sent it: {@link #SENT} places at most. */
-    private Map<ResourceKey<Level>, BlockPos> sentLastPos() {
-        return this.lastPos.size() <= SENT ? this.lastPos
-                : this.lastPos.entrySet().stream().limit(SENT).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public boolean hasBeenTo(ResourceKey<Level> dimension) {

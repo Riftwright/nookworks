@@ -137,7 +137,9 @@ def bottle_elements(place, part):
     if part == "cork":
         # its own model: a bottle with a flower standing in it has none (blockstate flower_i)
         return [box(-0.6, 4.5, -0.6, 0.6, 5.25, 0.6, "#cork", [0, 0, 1.2, 0.75], top=[0, 1, 1.2, 2.2])]
-    return [box(-1.25, 0.25, -1.25, 1.25, 2.5, 1.25, "#liquid", [0, 0, 2.5, 2.25], tint=place, top=[0, 1, 2.5, 3.5])]
+    # what is in it is of its own colour all round, as the drinks in glasses are (gen_tableware.poured)
+    return [box(-1.25, 0.25, -1.25, 1.25, 2.5, 1.25, "#liquid", [0, 0, 2.5, 2.25], tint=place, top=[0, 1, 2.5, 3.5])
+            | {"shade_direction_override": "up"}]
 
 
 def main():

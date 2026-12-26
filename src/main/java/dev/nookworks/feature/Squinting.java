@@ -71,11 +71,6 @@ public final class Squinting {
         return t * t * (3.0 - 2.0 * t);
     }
 
-    /** What the field of view is divided by at {@code zoom} times, {@code eased} of the way in. */
-    public static double fovDivisor(double zoom, double eased) {
-        return 1.0 + (zoom - 1.0) * eased;
-    }
-
     /**
      * The mouse-sensitivity setting that turns the view {@code scale} times as fast as {@code sensitivity} does: the game
      * turns by the cube of (setting x 0.6 + 0.2), so the setting goes through the cube root. Below the slider's own range

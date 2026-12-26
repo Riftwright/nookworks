@@ -10,11 +10,11 @@ import dev.nookworks.block.PipeSides;
 import dev.nookworks.experience.Move;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.machine.MachineBlockEntity;
+import dev.nookworks.machine.OutputRetry;
 import dev.nookworks.machine.Readout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -293,11 +293,6 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
         return handler == this.fluid || handler == this.intake ? this.buffer - this.stored() : Integer.MAX_VALUE;
     }
 
-    /** How many pipes away the nearest taker of this pipe's fluid is, or {@link #NOWHERE}. */
-    public int reach() {
-        return this.reach;
-    }
-
     public static void serverTick(Level level, BlockPos pos, BlockState state, FluidPipeBlockEntity pipe) {
         if (level instanceof ServerLevel server) {
             pipe.measure(server, pos);
@@ -389,7 +384,8 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
                 if (other.reach + 1 < best && this.mayGive(level, pos, side, other)) {
                     best = other.reach + 1;
                 }
-            } else if (!this.pullsFrom(side) && this.takes(this.handlerOn(level, pos, side)) && this.mayGive(level, pos, side, null)) {
+            } else if (!this.pullsFrom(side) && this.takes(level, side, this.handlerOn(level, pos, side))
+                    && this.mayGive(level, pos, side, null)) {
                 // (a side it pulls from is where fluid comes from, never where it goes)
                 best = 0;
                 break;
@@ -427,21 +423,44 @@ public abstract class FluidPipeBlockEntity extends BlockEntity implements Readou
      * which takes a bucket or nothing, is a taker of a pipe that holds a bucket (the Copper Pipe, and the Experience Pipe
      * since 1.5) and the line fills toward it, the pipe beside it handing it a bucket once it holds one; a pipe that held
      * less could never fill it, and is not sent toward it - counted, it would draw a line full from a tank to stand there.
+     * <p>
+     * An empty pipe has every liquid it may carry to ask about, and a neighbour that takes none (a machine that only
+     * gives, a tank full to the brim) was asked about them all, a transaction each, every tick for as long as both stood
+     * there (Nook Cask &amp; Cup's session, 2026-12-24). Its "no" to everything stands for a hopper's beat now, and the
+     * liquid last taken is asked about first.
      */
-    private boolean takes(@Nullable ResourceHandler<FluidResource> handler) {
+    private boolean takes(ServerLevel level, Direction side, @Nullable ResourceHandler<FluidResource> handler) {
+        int i = side.ordinal();
         if (handler == null) {
+            this.refuser[i] = null; // (not held on to once it is gone)
             return false;
         }
         if (this.stored() > 0) {
             return Tanks.wouldTake(handler, this.resource(), this.buffer);
         }
-        for (FluidResource resource : this.candidateResources()) {
-            if (Tanks.wouldTake(handler, resource, this.buffer)) {
+        if (this.refuser[i] == handler && level.getGameTime() < this.refusedUntil[i]) {
+            return false;
+        }
+        List<FluidResource> all = this.candidateResources();
+        for (int n = 0; n < all.size(); n++) {
+            int at = (this.lastTaken + n) % all.size();
+            if (Tanks.wouldTake(handler, all.get(at), this.buffer)) {
+                this.lastTaken = at;
+                this.refuser[i] = null;
                 return true;
             }
         }
+        this.refuser[i] = handler;
+        this.refusedUntil[i] = level.getGameTime() + OutputRetry.BEAT;
         return false;
     }
+
+    /** Who last refused all an empty pipe may carry, on each side, and until when that answer stands: see {@link #takes}. */
+    @SuppressWarnings("unchecked")
+    private final @Nullable ResourceHandler<FluidResource>[] refuser = new ResourceHandler[6];
+    private final long[] refusedUntil = new long[6];
+    /** Which of {@link #candidateResources} a neighbour last said yes to. */
+    private int lastTaken;
 
     /**
      * Hands fluid on: first to anything that is not a pipe of this kind, then all it can to pipes nearer to a taker,

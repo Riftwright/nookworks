@@ -5,7 +5,6 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.registry.ModBlockEntities;
-import dev.nookworks.registry.ModCooking;
 import dev.nookworks.ventilation.Ventilation;
 import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
@@ -163,6 +162,7 @@ public class GrillBlock extends BaseEntityBlock {
             // or cold, and four pieces set quickly were four fires)
             level.playSound(null, pos, hot(level, pos) ? ModSounds.IRON_POT_SEAR.get() : ModSounds.GRILL_PLACE.get(),
                     SoundSource.BLOCKS, 0.5F, 0.95F + level.getRandom().nextFloat() * 0.1F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a Plate
         }
         return InteractionResult.SUCCESS;
     }
@@ -215,6 +215,8 @@ public class GrillBlock extends BaseEntityBlock {
                 }
             }
             if (any) {
+                TrayBlock.keepHandEmpty(player.getInventory()); // as a Tray gives back: in the hand, the next click ate it
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
                 level.playSound(null, pos, ModSounds.GRILL_PLACE.get(), SoundSource.BLOCKS, 0.4F, 1.3F);
             }
         }

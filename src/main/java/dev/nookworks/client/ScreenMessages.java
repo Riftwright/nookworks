@@ -55,7 +55,7 @@ public final class ScreenMessages {
         GuiGraphicsExtractor g = event.getGuiGraphics();
         Minecraft mc = Minecraft.getInstance();
         int w = screen.getImageWidth();
-        List<FormattedCharSequence> lines = mc.font.split(now.words(), w - 16);
+        List<FormattedCharSequence> lines = MachineStyle.wrap(mc.font, now.words(), w - 16);
         int h = lines.size() * 9 + 5;
         int x = screen.getLeftPos();
         int y = screen.getTopPos() - h - 2;
@@ -63,7 +63,7 @@ public final class ScreenMessages {
             y = screen.getTopPos() + 3;
             x += 3;
             w -= 6;
-            lines = mc.font.split(now.words(), w - 16);
+            lines = MachineStyle.wrap(mc.font, now.words(), w - 16);
         }
         g.nextStratum();
         MachineStyle.display(g, x, y, w, lines.size() * 9 + 5, MachineStatus.Tone.BAD);

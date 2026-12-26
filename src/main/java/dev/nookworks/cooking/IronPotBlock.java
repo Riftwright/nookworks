@@ -66,6 +66,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -250,7 +251,8 @@ public class IronPotBlock extends BaseEntityBlock {
 
     /**
      * The campfire under the pot on its grill went: the grill stands back up on its own legs, grate on top, and the pot
-     * goes up onto it with everything in it. With no room above, the pot comes off as an item and its contents spill.
+     * goes up onto it with everything in it. With no room above, the grill comes off as an item, and the pot stays where it
+     * is with all that is in it (it came off itself, its contents spilled, until 1.16.2).
      */
     private void standUp(ServerLevel level, BlockPos pos, BlockState state) {
         BlockState grill = ModCooking.GRILL.get().defaultBlockState();
@@ -258,8 +260,8 @@ public class IronPotBlock extends BaseEntityBlock {
         BlockState up = level.getBlockState(above);
         // the top of the world counts as no room: the air over it takes no block, and the pot set there was lost
         if (level.isOutsideBuildHeight(above) || !up.canBeReplaced() || !up.getFluidState().isEmpty()) {
-            Block.popResource(level, pos, new ItemStack(this));
-            level.setBlock(pos, grill, Block.UPDATE_ALL); // the pot's contents drop as it goes
+            level.setBlock(pos, state.setValue(ON_GRILL, false).setValue(COOKING, false), Block.UPDATE_ALL);
+            Block.popResource(level, pos, new ItemStack(ModCooking.GRILL.get()));
             return;
         }
         CompoundTag saved = this.lift(level, pos);
@@ -372,6 +374,7 @@ public class IronPotBlock extends BaseEntityBlock {
                     TrayBlock.keepHandEmpty(player.getInventory());
                 }
                 level.playSound(null, pos, ModSounds.PLATE_CLINK.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears each of these, as at a Plate
             }
             return InteractionResult.SUCCESS;
         }
@@ -386,6 +389,7 @@ public class IronPotBlock extends BaseEntityBlock {
                     TrayBlock.keepHandEmpty(player.getInventory());
                 }
                 level.playSound(null, pos, ModSounds.IRON_POT_SERVE.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -416,6 +420,7 @@ public class IronPotBlock extends BaseEntityBlock {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, empty));
                 level.playSound(null, pos, bucket ? SoundEvents.BUCKET_EMPTY : SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F,
                         pour == PotRecipe.Liquid.OIL ? 0.8F : 1.0F);
+                level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -431,6 +436,7 @@ public class IronPotBlock extends BaseEntityBlock {
                     player.sendOverlayMessage(Component.translatable("nookworks.iron_pot.tipped_out"));
                     level.playSound(null, pos, stack.is(Items.BUCKET) ? SoundEvents.BUCKET_EMPTY : SoundEvents.BOTTLE_EMPTY,
                             SoundSource.BLOCKS, 0.5F, 1.2F);
+                    level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
                     return InteractionResult.SUCCESS;
                 }
                 if (!pot.drainLiquid(mB)) {
@@ -442,6 +448,7 @@ public class IronPotBlock extends BaseEntityBlock {
                 boolean bucket = stack.is(Items.BUCKET); // before it is filled: a single one is gone from the hand then
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
                 level.playSound(null, pos, bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -459,6 +466,7 @@ public class IronPotBlock extends BaseEntityBlock {
                 SoundEvent in = pot.liquid() == PotRecipe.Liquid.WATER ? ModSounds.IRON_POT_PLOP.get()
                         : frying && heated(level, pos) ? ModSounds.IRON_POT_SEAR.get() : ModSounds.IRON_POT_ADD.get();
                 level.playSound(null, pos, in, SoundSource.BLOCKS, 0.6F, 0.95F + level.getRandom().nextFloat() * 0.1F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
             return InteractionResult.SUCCESS;
         }
@@ -543,6 +551,7 @@ public class IronPotBlock extends BaseEntityBlock {
                 }
             } else {
                 level.playSound(null, pos, ModSounds.IRON_POT_ADD.get(), SoundSource.BLOCKS, 0.45F, 1.2F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
         }
         return InteractionResult.SUCCESS;

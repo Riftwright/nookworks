@@ -464,7 +464,7 @@ final class PlayTests {
         helper.succeed();
     }
 
-    private static ServerPlayer survivor(GameTestHelper helper, Vec3 at) {
+    static ServerPlayer survivor(GameTestHelper helper, Vec3 at) {
         ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL); // creative players keep what they use
         player.snapTo(helper.absoluteVec(at));
@@ -547,7 +547,7 @@ final class PlayTests {
     }
 
     /** {@code player} setting {@code stack} - a lodestone - down on top of {@code floor}, as a click with it does. */
-    private static void setDown(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos floor) {
+    static void setDown(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos floor) {
         helper.setBlock(floor, Blocks.STONE);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos at = helper.absolutePos(floor);

@@ -21,7 +21,13 @@
       }
     },
     "B": "#c:ingots/brass",
-    "G": "nookworks:generator",
+    "G": {
+      "neoforge:ingredient_type": "neoforge:components",
+      "items": "nookworks:generator",
+      "components": {
+        "!nookworks:held_fluids": {}
+      }
+    },
     "K": "minecraft:iron_block"
   },
   "pattern": [

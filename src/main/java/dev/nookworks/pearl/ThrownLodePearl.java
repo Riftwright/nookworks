@@ -16,7 +16,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -35,6 +34,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import dev.nookworks.anchor.WarpAnchors;
+import dev.nookworks.registry.ModSounds;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 
@@ -225,8 +225,8 @@ public class ThrownLodePearl extends ThrowableItemProjectile {
         }
         moved.resetFallDistance();
         moved.resetCurrentImpulseContext();
-        fromLevel.playSound(null, from, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-        there.playSound(null, lodestone.above(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        fromLevel.playSound(null, from, ModSounds.LODE_PEARL_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        there.playSound(null, lodestone.above(), ModSounds.LODE_PEARL_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         there.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.get().x, spot.get().y + 1.0, spot.get().z, 24, 0.3, 0.6, 0.3, 0.05);
         ModAdvancements.award(moved, "lode_pearl", "home");
         return Trip.HOME;

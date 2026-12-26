@@ -1,9 +1,12 @@
 package dev.nookworks.pearl;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -16,6 +19,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksNetwork;
 import dev.nookworks.feature.Permission;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -26,7 +30,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionHand;
@@ -55,9 +58,12 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * back to a name of its own. A pearl bound to it carries its name ({@link LodePearlItem}), and so does a lodestone
  * compass's tooltip.
  * <p>
- * Kept for the whole world, by where each stands; sent to every player as they join and as names change, which is how
- * the client knows them. A lodestone taken away by a player is forgotten; one gone some other way is forgotten when a
- * pearl finds it gone, or when another is set down in its place.
+ * Kept for the whole world, by where each stands. A client is told only of the lodestones it meets: one a pearl or a
+ * compass it shows points to, or one it looks at. It asks, by the place it has read off the item ({@link #wanted}), and
+ * is told again when that name changes. Until 1.16.2 every player was sent every lodestone's name and place, a map of
+ * everybody's bases for a changed client to read (the user, 2026-12-24: only what is near and what one's own pearls and
+ * compasses point to). A lodestone taken away by a player is forgotten; one gone some other way is forgotten when a pearl
+ * finds it gone, or when another is set down in its place.
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class LodestoneNames extends SavedData {
@@ -89,8 +95,29 @@ public final class LodestoneNames extends SavedData {
             .apply(i, LodestoneNames::new));
     public static final SavedDataType<LodestoneNames> TYPE = new SavedDataType<>(Nookworks.id("lodestone_names"), LodestoneNames::new, CODEC);
 
-    /** On the client: the names the server sent. */
-    private static final Map<GlobalPos, Component> CLIENT = new ConcurrentHashMap<>();
+    /** Places in one question of a client's, at the most. */
+    public static final int ASK_AT_ONCE = 32;
+    /** Ticks between two questions of a client's. */
+    private static final int ASK_EVERY = 10;
+    /** Questions a player is answered in a second: twice what a client asks, so none is lost to packets that bunch up. */
+    private static final int ANSWERS_A_SECOND = 4;
+    /** Places a player is told of again when they change: the last this many they asked about. */
+    private static final int TOLD_OF = 1_024;
+    /** What each player has been told of, the oldest first, and how many questions of theirs were answered this second. */
+    private static final Map<UUID, Told> TOLD = new HashMap<>();
+
+    private static final class Told {
+        final LinkedHashSet<GlobalPos> places = new LinkedHashSet<>();
+        int second;
+        int answers;
+    }
+
+    /** On the client: what the server said of each place, no name too. */
+    private static final Map<GlobalPos, Optional<Component>> CLIENT = new ConcurrentHashMap<>();
+    /** On the client: places met and not known yet, and when each was last asked about, in client ticks (-1: not yet). */
+    private static final Map<GlobalPos, Integer> WANTED = new ConcurrentHashMap<>();
+    /** On the client: a question not answered in this many ticks is asked again. */
+    private static final int ASK_AGAIN = 100;
     /** On the client: opens the box to rename the lodestone at a place (set by the client's set-up). */
     public static Consumer<GlobalPos> editor = pos -> {};
 
@@ -108,7 +135,10 @@ public final class LodestoneNames extends SavedData {
     private LodestoneNames(List<Named> names, Map<String, Integer> counts) {
         this.names = new HashMap<>();
         for (Named named : names) {
-            this.names.put(named.pos(), named.entry());
+            Entry entry = named.entry();
+            // one named before names were cut as the box cuts them (1.16.2)
+            boolean tooLong = entry.custom() && entry.name().getString().length() > MAX_LENGTH;
+            this.names.put(named.pos(), tooLong ? new Entry(Component.literal(cut(entry.name().getString())), true) : entry);
         }
         this.counts = new HashMap<>(counts);
     }
@@ -117,9 +147,15 @@ public final class LodestoneNames extends SavedData {
         return server.getDataStorage().computeIfAbsent(TYPE);
     }
 
+    /** {@code text} as a name: plain letters, no longer than an anvil's. */
+    private static String cut(String text) {
+        String name = StringUtil.filterText(text).strip();
+        return name.length() > MAX_LENGTH ? name.substring(0, MAX_LENGTH).strip() : name;
+    }
+
     /**
      * The name of the lodestone at {@code pos}, if it has one: the server's own on the server thread, else what the
-     * server sent this client.
+     * server told this client - which asks for one it has not been told of, and has it a moment later.
      */
     public static Optional<Component> of(GlobalPos pos) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -127,7 +163,12 @@ public final class LodestoneNames extends SavedData {
             Entry entry = get(server).names.get(pos);
             return entry == null ? Optional.empty() : Optional.of(entry.name());
         }
-        return Optional.ofNullable(CLIENT.get(pos));
+        Optional<Component> known = CLIENT.get(pos);
+        if (known == null) {
+            WANTED.putIfAbsent(pos, -1);
+            return Optional.empty();
+        }
+        return known;
     }
 
     /** The lodestone at {@code pos} in {@code level}, named after where it stands if it has no name yet; its name. */
@@ -145,27 +186,30 @@ public final class LodestoneNames extends SavedData {
     /**
      * A name after the biome {@code pos} is in: the biome's own for the first, then numbered, each taking the lowest
      * number no lodestone has now (so clearing a name, or breaking a stone and setting it down again, does not count
-     * on: "Plains" stays "Plains", and a "Plains 2" broken leaves 2 free for the next). {@code except} is the lodestone
-     * being renamed, whose own name is free to take again.
+     * on: "Plains" stays "Plains", and a "Plains 2" broken leaves 2 free for the next), nor one that somebody gave one, as
+     * the server reads it. {@code except} is the lodestone being renamed, whose own name is free to take again.
      */
     private Component autoName(ServerLevel level, BlockPos pos, @Nullable GlobalPos except) {
         var biome = level.getBiome(pos).unwrapKey();
         String key = biome.map(k -> k.identifier().toLanguageKey("biome")).orElse("block.minecraft.lodestone");
         java.util.Set<Integer> taken = new java.util.HashSet<>();
+        java.util.Set<String> given = new java.util.HashSet<>();
         this.names.forEach((at, entry) -> {
-            if (!entry.custom() && !at.equals(except)) {
-                int n = numberOf(entry.name(), key);
-                if (n > 0) {
-                    taken.add(n);
-                }
+            if (at.equals(except)) {
+                return;
+            }
+            if (entry.custom()) {
+                given.add(entry.name().getString());
+            } else {
+                taken.add(numberOf(entry.name(), key)); // (0, one of another biome's, is no number of ours)
             }
         });
-        int n = 1;
-        while (taken.contains(n)) {
-            n++;
-        }
         Component place = Component.translatable(key);
-        return n == 1 ? place : Component.translatable("lodestone.nookworks.numbered", place, n);
+        Component name = place;
+        for (int n = 2; taken.contains(n - 1) || given.contains(name.getString()); n++) {
+            name = Component.translatable("lodestone.nookworks.numbered", place, n);
+        }
+        return name;
     }
 
     /** The number of a name {@link #autoName} gave after the biome {@code key} (1 for the plain one), or 0. */
@@ -206,20 +250,19 @@ public final class LodestoneNames extends SavedData {
                 || !mayRename(player) || !Permission.mayPlace(level, pos, Direction.UP, player)) {
             return false;
         }
-        String name = StringUtil.filterText(text).strip();
-        if (name.length() > MAX_LENGTH) {
-            name = name.substring(0, MAX_LENGTH);
-        }
+        String name = cut(text);
         GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
         LodestoneNames names = get(level.getServer());
         Entry had = names.names.get(at);
+        // (a name of its own typed out is one they gave: the box closed with nothing changed sends none, and what the server
+        // would compare with is English on a dedicated one, where they may have read 平原 and typed "Plains")
         Entry next = !name.isEmpty() ? new Entry(Component.literal(name), true)
                 : had != null && !had.custom() ? had : new Entry(names.autoName(level, pos, at), false);
         if (next.equals(had)) {
             return true; // the name it has: nothing to save, nor to send every player on the server
         }
         names.put(level.getServer(), at, next);
-        level.playSound(null, pos, SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.BLOCKS, 0.6F, 1.4F);
+        level.playSound(null, pos, ModSounds.LODESTONE_BIND.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         return true;
     }
 
@@ -244,48 +287,145 @@ public final class LodestoneNames extends SavedData {
         LodestoneNames names = get(level.getServer());
         if (names.names.remove(at) != null) {
             names.setDirty();
-            send(level.getServer(), Map.of(at, Optional.empty()), false);
+            tellAgain(level.getServer(), at, Optional.empty());
+        }
+    }
+
+    /**
+     * Sets the name the lodestone at {@code pos} has now back on it, after a {@link #forget} (the Building Wand's work
+     * taken back); one it was given after its biome, had by another lodestone since, it gets anew.
+     */
+    public static Runnable keeper(ServerLevel level, BlockPos pos) {
+        GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
+        LodestoneNames names = get(level.getServer());
+        Entry had = names.names.get(at);
+        return had == null ? () -> {} : () -> {
+            if (!had.custom() && names.names.values().stream().anyMatch(had::equals)) {
+                ensure(level, pos);
+            } else {
+                names.put(level.getServer(), at, had);
+            }
+        };
+    }
+
+    /** Of a named lodestone about to be carried off: the name a player gave it, or null for one of its place's own. */
+    public static @Nullable String given(ServerLevel level, BlockPos pos) {
+        Entry entry = get(level.getServer()).names.get(GlobalPos.of(level.dimension(), pos.immutable()));
+        return entry != null && entry.custom() ? entry.name().getString() : null;
+    }
+
+    /** A lodestone set down at {@code pos} by other means than a hand: called {@code given}, or after where it stands. */
+    public static void setDown(ServerLevel level, BlockPos pos, @Nullable String given) {
+        if (!dev.nookworks.feature.Features.enabled("lode_pearl")) {
+            return;
+        }
+        String name = given == null ? "" : cut(given);
+        if (name.isEmpty()) {
+            ensure(level, pos);
+        } else {
+            get(level.getServer()).put(level.getServer(), GlobalPos.of(level.dimension(), pos.immutable()), new Entry(Component.literal(name), true));
         }
     }
 
     private void put(MinecraftServer server, GlobalPos at, Entry entry) {
         this.names.put(at, entry);
         this.setDirty();
-        send(server, Map.of(at, Optional.of(entry.name())), false);
+        tellAgain(server, at, Optional.of(entry.name()));
     }
 
     // ---- to the clients ----
 
-    /** {@code changes} - a name, or none for a lodestone gone - to every player; with {@code all}, the whole list. */
-    private static void send(MinecraftServer server, Map<GlobalPos, Optional<Component>> changes, boolean all) {
-        var payload = new NookworksNetwork.LodestoneNamesPayload(changes, all);
+    /** The name at {@code at} is {@code name} now (none: the lodestone is gone): said to those who were told of it. */
+    private static void tellAgain(MinecraftServer server, GlobalPos at, Optional<Component> name) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.connection.hasChannel(NookworksNetwork.LodestoneNamesPayload.TYPE)) {
-                PacketDistributor.sendToPlayer(player, payload);
+            Told told = TOLD.get(player.getUUID());
+            if (told != null && told.places.contains(at)) {
+                send(player, Map.of(at, name));
             }
         }
     }
 
-    /** On the client: names from the server - every one at once (replacing those it had) or a few changed. */
-    public static void received(Map<GlobalPos, Optional<Component>> changes, boolean all) {
-        if (all) {
-            CLIENT.clear();
+    private static void send(ServerPlayer player, Map<GlobalPos, Optional<Component>> names) {
+        if (player.connection.hasChannel(NookworksNetwork.LodestoneNamesPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new NookworksNetwork.LodestoneNamesPayload(names));
         }
-        changes.forEach((pos, name) -> name.ifPresentOrElse(n -> CLIENT.put(pos, n), () -> CLIENT.remove(pos)));
+    }
+
+    /** Tells {@code player} the names at {@code places}, no name too, and again as they change. */
+    public static void tell(ServerPlayer player, List<GlobalPos> places) {
+        LodestoneNames names = get(player.level().getServer());
+        Told told = TOLD.computeIfAbsent(player.getUUID(), id -> new Told());
+        Map<GlobalPos, Optional<Component>> answer = new HashMap<>();
+        for (GlobalPos at : places) {
+            Entry entry = names.names.get(at);
+            answer.put(at, entry == null ? Optional.empty() : Optional.of(entry.name()));
+            if (player.level().getServer().getLevel(at.dimension()) == null) {
+                continue; // no such world here: nothing there will change, and a client could have us keep any it made up
+            }
+            told.places.remove(at);
+            told.places.add(at);
+        }
+        while (told.places.size() > TOLD_OF) {
+            told.places.removeFirst();
+        }
+        send(player, answer);
+    }
+
+    /** Whether {@code player} is told of the lodestone at {@code at} as its name changes. */
+    public static boolean toldOf(ServerPlayer player, GlobalPos at) {
+        Told told = TOLD.get(player.getUUID());
+        return told != null && told.places.contains(at);
+    }
+
+    /** A client's question ({@link #wanted}): answered, but not from one that asks in a stream. */
+    public static void asked(ServerPlayer player, List<GlobalPos> places) {
+        Told told = TOLD.computeIfAbsent(player.getUUID(), id -> new Told());
+        int second = player.level().getServer().getTickCount() / 20;
+        if (told.second != second) {
+            told.second = second;
+            told.answers = 0;
+        }
+        if (told.answers < ANSWERS_A_SECOND && places.size() <= ASK_AT_ONCE) {
+            told.answers++;
+            tell(player, places);
+        }
+    }
+
+    /** On the client: names from the server, none for a place with no named lodestone. */
+    public static void received(Map<GlobalPos, Optional<Component>> names) {
+        CLIENT.putAll(names);
+        names.keySet().forEach(WANTED::remove);
+    }
+
+    /** On the client, each tick: the places to ask the server about now, none most ticks. */
+    public static List<GlobalPos> wanted(int tick) {
+        if (WANTED.isEmpty() || tick % ASK_EVERY != 0) {
+            return List.of();
+        }
+        List<GlobalPos> now = new ArrayList<>();
+        for (Map.Entry<GlobalPos, Integer> want : WANTED.entrySet()) {
+            if (now.size() < ASK_AT_ONCE && (want.getValue() < 0 || Math.abs(tick - want.getValue()) >= ASK_AGAIN)) {
+                now.add(want.getKey());
+                want.setValue(tick);
+            }
+        }
+        return now;
     }
 
     /** On the client, leaving a world: another's names are its own. */
     public static void clientForget() {
         CLIENT.clear();
+        WANTED.clear();
     }
 
     @SubscribeEvent
     static void onLogIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.connection.hasChannel(NookworksNetwork.LodestoneNamesPayload.TYPE)) {
-            Map<GlobalPos, Optional<Component>> all = new HashMap<>();
-            get(player.level().getServer()).names.forEach((pos, entry) -> all.put(pos, Optional.of(entry.name())));
-            PacketDistributor.sendToPlayer(player, new NookworksNetwork.LodestoneNamesPayload(all, true));
-        }
+        TOLD.remove(event.getEntity().getUUID()); // (26.3's server stops without logging anyone out)
+    }
+
+    @SubscribeEvent
+    static void onLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        TOLD.remove(event.getEntity().getUUID());
     }
 
     // ---- in the world ----
@@ -314,7 +454,11 @@ public final class LodestoneNames extends SavedData {
                 }
             }
         }
-        names.put(level.getServer(), at, given != null ? new Entry(given, true) : new Entry(names.autoName(level, event.getPos(), at), false));
+        // as the box would have it: letters alone, an anvil's length. An item's name can hold anything a creative client puts
+        // there, and one nested deep enough could be sent to nobody and never read back (the review of 2026-12-24)
+        String name = given == null ? "" : cut(given.getString());
+        names.put(level.getServer(), at, name.isEmpty() ? new Entry(names.autoName(level, event.getPos(), at), false)
+                : new Entry(Component.literal(name), true));
     }
 
     /**
@@ -348,6 +492,7 @@ public final class LodestoneNames extends SavedData {
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (level instanceof ServerLevel server && event.getEntity() instanceof ServerPlayer player) {
             ensure(server, event.getPos()); // a lodestone from before names: named now, so the box has one to show
+            tell(player, List.of(GlobalPos.of(server.dimension(), event.getPos().immutable())));
             if (player.connection.hasChannel(NookworksNetwork.OpenLodestoneName.TYPE)) {
                 PacketDistributor.sendToPlayer(player, new NookworksNetwork.OpenLodestoneName(GlobalPos.of(server.dimension(), event.getPos().immutable())));
             }
@@ -370,9 +515,11 @@ public final class LodestoneNames extends SavedData {
         editor.accept(pos);
     }
 
-    /** What the box shows to begin with: the lodestone's name as this client reads it. */
+    /**
+     * What the box shows to begin with: the lodestone's name as this client reads it, no longer than the box takes - it cut
+     * a longer one itself (a biome of another mod with no translation), and Done then sent the rest as a name typed in.
+     */
     public static String nameText(@Nullable GlobalPos pos) {
-        Component name = pos == null ? null : CLIENT.get(pos);
-        return name == null ? "" : name.getString();
+        return pos == null ? "" : CLIENT.getOrDefault(pos, Optional.empty()).map(name -> cut(name.getString())).orElse("");
     }
 }

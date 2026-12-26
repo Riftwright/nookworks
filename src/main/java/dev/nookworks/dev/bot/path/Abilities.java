@@ -40,6 +40,9 @@ public final class Abilities {
     public double safeFall = 3.0;
     /** The most it may fall at all, hurting itself beyond {@link #safeFall} (none when its health is low). */
     public double maxFall = 3.0;
+    /** How far one of Nookworks' elevators reaches (its server's setting): from one to the next above or below is a step.
+     *  Nought, and they are blocks like any other. */
+    public int elevatorRange;
     /** Only search inside this box, when set (a test's arena, a building site); {@link #boundsWhat} names it in a
      *  failed search's message. */
     public @Nullable BoundingBox bounds;

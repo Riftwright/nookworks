@@ -49,6 +49,8 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
 
     private int progress;
     private int cookTime;
+    /** How long the piece in it takes as made, before the workTime setting; until one is in, a smelting recipe's half. */
+    private int jobTicks = 100;
     /** When the outputs are next passed on below: a hopper's beat after a try that found no room. */
     private final OutputRetry outputRetry = new OutputRetry();
     /** The last input looked up, and what it smelts by: a lookup a tick for the same stack is wasted. */
@@ -109,6 +111,11 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
         }
         SingleRecipeInput recipeInput = new SingleRecipeInput(input);
         ItemStack result = holder.get().value().assemble(recipeInput);
+        if (result.isEmpty()) { // a mod's own recipe that makes nothing of this one: a furnace leaves it too
+            this.progress = 0;
+            this.status = this.idleOrHeld(OUTPUT_SLOTS);
+            return false;
+        }
         ItemStack out = this.items.get(OUTPUT);
         if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, result) || out.getCount() + result.getCount() > out.getMaxStackSize())) {
             this.status = this.outputWaits();
@@ -118,13 +125,14 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
             this.status = MachineStatus.REDSTONE;
             return false;
         }
-        if (this.energyStored() < this.workCost(FE_PER_TICK)) {
+        this.jobTicks = holder.get().value().cookingTime() / 2;
+        if (this.energyStored() < this.jobCost(FE_PER_TICK, this.jobTicks)) {
             this.status = MachineStatus.NO_POWER;
             return false;
         }
         this.status = MachineStatus.RUNNING;
-        this.cookTime = Math.max(1, MachineTuning.time(holder.get().value().cookingTime() / 2));
-        this.payWork(FE_PER_TICK);
+        this.cookTime = Math.max(1, MachineTuning.time(this.jobTicks));
+        this.payJob(FE_PER_TICK, this.jobTicks);
         if (++this.progress >= this.cookTime) {
             this.progress = 0;
             this.jobDone(level, holder.get().id().identifier(), java.util.List.of(input.copyWithCount(1)), java.util.List.of(result));
@@ -209,7 +217,7 @@ public class ElectricFurnaceBlockEntity extends MachineBlockEntity implements Ma
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, this.jobTicks);
     }
 
     @Override

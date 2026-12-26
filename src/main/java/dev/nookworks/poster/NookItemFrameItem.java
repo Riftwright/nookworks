@@ -2,6 +2,7 @@ package dev.nookworks.poster;
 
 import java.util.function.Supplier;
 
+import dev.nookworks.block.Clicks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -44,9 +45,11 @@ public class NookItemFrameItem extends Item {
             return InteractionResult.CONSUME;
         }
         if (!level.isClientSide()) {
+            if (!level.addFreshEntity(entity)) {
+                return Clicks.notSetDown(player);
+            }
             entity.playPlacementSound();
             level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
-            level.addFreshEntity(entity);
         }
         stack.shrink(1);
         return InteractionResult.SUCCESS;

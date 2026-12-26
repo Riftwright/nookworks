@@ -26,6 +26,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -176,6 +177,7 @@ public final class Belts {
         b.add(new DriveWheelBlockEntity.Belt(from.immutable(), kind, item, paid, a.wheelId(), madeOf, tiedBy));
         Vec3 middle = Vec3.atCenterOf(from).lerp(Vec3.atCenterOf(to), 0.5);
         level.playSound(null, middle.x, middle.y, middle.z, kind.sound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(player, GameEvent.BLOCK_ATTACH, to); // as a rope tied on a post
         return null;
     }
 

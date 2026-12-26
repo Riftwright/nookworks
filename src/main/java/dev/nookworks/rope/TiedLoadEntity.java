@@ -9,6 +9,7 @@ import dev.nookworks.carry.CarriedBlock;
 import dev.nookworks.carry.CarriedLook;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -361,7 +362,7 @@ public class TiedLoadEntity extends Entity implements IShearable {
     @Override
     public List<ItemStack> onSheared(@Nullable Player player, ItemStack item, Level level, BlockPos pos) {
         if (level instanceof ServerLevel && TiedLoads.untie(this, player).placed()) {
-            this.playSound(net.minecraft.sounds.SoundEvents.SHEARS_SNIP, 1.0F, 1.0F);
+            this.playSound(ModSounds.ROPE_CUT.get(), 1.0F, 1.0F);
             return List.of(new ItemStack(ModItems.ROPE.get()));
         }
         return List.of();

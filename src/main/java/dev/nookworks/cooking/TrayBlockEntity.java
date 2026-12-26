@@ -196,7 +196,7 @@ public class TrayBlockEntity extends BlockEntity implements Readout {
     /** Whether {@code stack} goes on a tray. */
     public static boolean fits(ItemStack stack) {
         // not a bottle that is set down as a bottle (a Honey Bottle): it stands on the table itself, as on no plate
-        return !stack.isEmpty() && (stack.has(DataComponents.FOOD) && dev.nookworks.decor.BottleLook.of(stack) == null || stack.is(GOES_ON_TRAYS)
+        return !stack.isEmpty() && (PlateBlockEntity.eaten(stack) && dev.nookworks.decor.BottleLook.of(stack) == null || stack.is(GOES_ON_TRAYS)
                 || Plating.isPlate(stack));
     }
 

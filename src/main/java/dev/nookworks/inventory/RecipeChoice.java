@@ -57,7 +57,13 @@ public final class RecipeChoice {
     /** What each player was last told they could make: the menu, and a recipe for each thing, in the order shown. */
     private static final Map<ServerPlayer, Offer> OFFERED = new WeakHashMap<>();
 
-    record Offer(int containerId, List<ResourceKey<Recipe<?>>> recipes, int selected) {}
+    /** {@code outputs}: what each makes of what lies in the grid now, for a second dye makes the same recipes another colour. */
+    record Offer(int containerId, List<ResourceKey<Recipe<?>>> recipes, List<ItemStack> outputs, int selected) {
+        boolean says(@Nullable Offer other) {
+            return other != null && this.containerId == other.containerId && this.selected == other.selected
+                    && this.recipes.equals(other.recipes) && ItemStack.listMatches(this.outputs, other.outputs);
+        }
+    }
 
     @SubscribeEvent
     static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -126,9 +132,9 @@ public final class RecipeChoice {
             @Nullable RecipeHolder<CraftingRecipe> chosen) {
         List<ResourceKey<Recipe<?>>> keys = recipes.stream().map(RecipeHolder::id).toList();
         int selected = chosen == null ? -1 : keys.indexOf(chosen.id());
-        Offer offer = new Offer(containerId, keys, selected);
+        Offer offer = new Offer(containerId, keys, keys.isEmpty() ? List.of() : List.copyOf(outputs.subList(0, keys.size())), selected);
         Offer before = OFFERED.get(player);
-        if (offer.equals(before) || keys.isEmpty() && (before == null || before.recipes().isEmpty())) {
+        if (offer.says(before) || keys.isEmpty() && (before == null || before.recipes().isEmpty())) {
             return;
         }
         OFFERED.put(player, offer);
@@ -136,7 +142,7 @@ public final class RecipeChoice {
             return; // a client without Nookworks (or a test's stand-in) is shown nothing, and makes what it is offered first
         }
         PacketDistributor.sendToPlayer(player, new NookworksNetwork.RecipeChoices(containerId,
-                keys.isEmpty() ? List.of() : List.copyOf(outputs.subList(0, keys.size())), selected));
+                offer.outputs(), selected));
     }
 
     /**

@@ -15,6 +15,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -27,14 +28,26 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class SpawnerPickup {
-    @SubscribeEvent
+    /** After others have had their say: one that a data pack's loot table or another mod drops already is the one, not a second. */
+    @SubscribeEvent(priority = EventPriority.LOW)
     static void onDrops(BlockDropsEvent event) {
         if (!event.getState().is(Blocks.SPAWNER) || !(event.getBlockEntity() instanceof SpawnerBlockEntity spawner)
                 || !canPickUp(event.getLevel(), event.getTool())) {
             return;
         }
-        ItemStack stack = new ItemStack(Items.SPAWNER);
         EntityType<?> type = ControlledSpawner.of(spawner.getSpawner()).nookworks$entityType();
+        for (ItemEntity dropped : event.getDrops()) {
+            if (dropped.getItem().is(Items.SPAWNER)) {
+                if (type != null && !dropped.getItem().has(ModDataComponents.SPAWNER_ENTITY.get())) {
+                    ItemStack kept = dropped.getItem().copy();
+                    kept.set(ModDataComponents.SPAWNER_ENTITY.get(), type);
+                    dropped.setItem(kept);
+                }
+                event.setDroppedExperience(0);
+                return;
+            }
+        }
+        ItemStack stack = new ItemStack(Items.SPAWNER);
         if (type != null) {
             stack.set(ModDataComponents.SPAWNER_ENTITY.get(), type);
         }

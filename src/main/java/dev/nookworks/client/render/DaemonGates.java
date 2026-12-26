@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.client.gui.Fills;
 import dev.nookworks.ifworld.IfWorld;
 import dev.nookworks.travel.DaemonDestinations;
 import net.minecraft.client.Minecraft;
@@ -182,11 +183,13 @@ public final class DaemonGates {
             case MIRROR, SWIRL -> {
                 // the door's own pixels, grown to the screen: 32 to its height
                 int cell = Math.max(1, Mth.ceil(height / 32.0F));
+                Fills pixels = new Fills();
                 for (int cy = 0; cy * cell < height; cy++) {
                     for (int cx = 0; cx * cell < width; cx++) {
-                        g.fill(cx * cell, cy * cell, cx * cell + cell, cy * cell + cell, pixel(gate, cx % 16, Math.min(cy, 31), time + cx / 16 * 7));
+                        pixels.fill(cx * cell, cy * cell, cx * cell + cell, cy * cell + cell, pixel(gate, cx % 16, Math.min(cy, 31), time + cx / 16 * 7));
                     }
                 }
+                pixels.draw(g);
             }
         }
     }

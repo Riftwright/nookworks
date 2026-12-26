@@ -30,7 +30,16 @@ public final class HeldClick {
     /** A held button's next click comes four ticks on: taken as one from three to six ticks after the last. */
     private static final int SOONEST = 3;
     private static final int LATEST = 6;
-    private static final Map<Player, Integer> LAST = new WeakHashMap<>();
+    /**
+     * And from this many thousandths of a second to that many, however long the server's ticks are: the game counts four
+     * ticks of its own, a fifth of a second. A server at half its pace has two in that time, and took each for a new press.
+     */
+    private static final double SOONEST_MS = 130;
+    private static final double LATEST_MS = 320;
+    private static final Map<Player, Beat> LAST = new WeakHashMap<>();
+
+    /** A click {@link #mark}ed, or the held button's own after it, and when. */
+    private record Beat(int tick, boolean repeated) {}
 
     /** Each player's last click on a block with something in hand: from which slot, and when. */
     private static final Map<Player, Full> FULL = new WeakHashMap<>();
@@ -38,6 +47,17 @@ public final class HeldClick {
     private record Full(int slot, int tick) {}
 
     private HeldClick() {}
+
+    /** Whether a click {@code ticks} after the last, ticks being {@code tickMs} long, comes on a held button's beat. */
+    public static boolean onBeat(int ticks, double tickMs) {
+        return ticks >= SOONEST && ticks <= LATEST || ticks > 0 && ticks * tickMs >= SOONEST_MS && ticks * tickMs <= LATEST_MS;
+    }
+
+    /** Whether a click now, the last at tick {@code last}, comes on a held button's beat, as the server keeps up now. */
+    private static boolean onBeatNow(MinecraftServer server, int last) {
+        return onBeat(server.getTickCount() - last,
+                Math.max(server.tickRateManager().millisecondsPerTick(), server.getAverageTickTimeNanos() / 1.0E6));
+    }
 
     /** Before any other listener, which may take the click for itself (a bottle set down, a book laid on a pile). */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -60,8 +80,7 @@ public final class HeldClick {
         if (server == null || last == null || last.slot() != player.getInventory().getSelectedSlot()) {
             return false;
         }
-        int since = server.getTickCount() - last.tick();
-        if (since < SOONEST || since > LATEST) {
+        if (!onBeatNow(server, last.tick())) {
             return false;
         }
         FULL.put(player, new Full(last.slot(), server.getTickCount()));
@@ -72,22 +91,28 @@ public final class HeldClick {
     public static void mark(Player player) {
         MinecraftServer server = player.level().getServer();
         if (server != null) {
-            LAST.put(player, server.getTickCount());
+            LAST.put(player, new Beat(server.getTickCount(), false));
         }
     }
 
-    /** Whether {@code player}'s click now is the held button's own, after one {@link #mark}ed: it should do nothing. */
+    /**
+     * Whether {@code player}'s click now is the held button's own, after one {@link #mark}ed: it should do nothing. One click
+     * may ask more than once - its other hand, what is in hand after the block - and is told the same.
+     */
     public static boolean repeats(Player player) {
         MinecraftServer server = player.level().getServer();
-        Integer last = LAST.get(player);
+        Beat last = LAST.get(player);
         if (server == null || last == null) {
             return false;
         }
-        int since = server.getTickCount() - last;
-        if (since < SOONEST || since > LATEST) {
+        int now = server.getTickCount();
+        if (last.tick() == now) {
+            return last.repeated();
+        }
+        if (!onBeatNow(server, last.tick())) {
             return false;
         }
-        LAST.put(player, server.getTickCount());
+        LAST.put(player, new Beat(now, true));
         return true;
     }
 }

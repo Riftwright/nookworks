@@ -282,25 +282,30 @@ def pad_models():
     """The pad's risers. Where a pipe comes in from the side (or from above), it drops down to the plate in a
     short upright length of glass standing in a flanged foot, so the pipe meets the pad instead of hanging in
     the air beside it."""
-    side = [
-        # the north end shows between the collar and the foot, so the glass, the liquid and the foot are closed
-        # there too; the liquid starts a pixel in, so its end is not drawn on the glass's own plane
-        box([5, 2, 0], [11, 11, 6], {"north": face([0, 0, 6, 9]), "east": face([0, 0, 6, 9]),
-                                     "west": face([0, 0, 6, 9]), "south": face([0, 0, 6, 9]),
-                                     "up": face([0, 0, 6, 6])}),
-        liquid([6, 2, 1], [10, 10, 5], ("north", "east", "west", "south", "up")),
-        box([4, 1, 0], [12, 2, 7], {
-            "north": face([4, 6, 12, 7], texture="#collar"),
-            "up": face([4, 4, 12, 11], texture="#collar"), "south": face([4, 6, 12, 7], texture="#collar"),
-            "east": face([4, 6, 11, 7], texture="#collar"), "west": face([4, 6, 11, 7], texture="#collar")}),
-        ring_along_z(0, 2),
-    ]
-    yield "absorption_pad_riser", glass_model(side, "nookworks:block/absorption_pad")
+    def side(down):
+        # `down`: a pad may take pipes from two sides that meet at a corner, and from above: their collars and glass
+        # overlap there, and in one plane they flickered (12-24). The east and west ones stand a hundredth lower.
+        return [
+            # the north end shows between the collar and the foot, so the glass, the liquid and the foot are closed
+            # there too; the liquid starts a pixel in, so its end is not drawn on the glass's own plane
+            box([5, 2 - down, 0], [11, 11 - down, 6], {"north": face([0, 0, 6, 9]), "east": face([0, 0, 6, 9]),
+                                         "west": face([0, 0, 6, 9]), "south": face([0, 0, 6, 9]),
+                                         "up": face([0, 0, 6, 6])}),
+            liquid([6, 2 - down, 1], [10, 10, 5], ("north", "east", "west", "south", "up")),
+            box([4, 1, 0], [12, 2 - down, 7], {
+                "north": face([4, 6, 12, 7], texture="#collar"),
+                "up": face([4, 4, 12, 11], texture="#collar"), "south": face([4, 6, 12, 7], texture="#collar"),
+                "east": face([4, 6, 11, 7], texture="#collar"), "west": face([4, 6, 11, 7], texture="#collar")}),
+            ring_along_z(0, 2),
+        ]
+    yield "absorption_pad_riser", glass_model(side(0), "nookworks:block/absorption_pad")
+    yield "absorption_pad_riser_across", glass_model(side(0.01), "nookworks:block/absorption_pad")
     sides = ("north", "east", "south", "west")
     up = [
-        box([5, 2, 5], [11, 16, 11], {d: face([0, 0, 6, 14]) for d in sides}),
+        # its glass and foot a little within the side ones', whose planes they were in
+        box([5.02, 1.98, 5.02], [10.98, 16, 10.98], {d: face([0, 0, 6, 14]) for d in sides}),
         liquid([6, 2, 6], [10, 16, 10], sides),
-        box([4, 1, 4], [12, 2, 12], {**{d: face([4, 6, 12, 7], texture="#collar") for d in sides},
+        box([4.02, 1, 4.02], [11.98, 1.98, 11.98], {**{d: face([4, 6, 12, 7], texture="#collar") for d in sides},
                                      "up": face([4, 4, 12, 12], texture="#collar")}),
         # the top collar is the pipe's own collar width (7 px), so it runs on into the arm of the pipe above with
         # no ledge left open between them
@@ -368,7 +373,8 @@ def write_models():
     pad = [{"when": {"powered": "false"}, "apply": {"model": "nookworks:block/absorption_pad"}},
            {"when": {"powered": "true"}, "apply": {"model": "nookworks:block/absorption_pad_off"}}]
     for side in ("north", "east", "south", "west"):
-        pad.append({"when": {side: "true"}, "apply": {"model": "nookworks:block/absorption_pad_riser", **ROTATIONS[side]}})
+        riser = "absorption_pad_riser" + ("" if side in ("north", "south") else "_across")
+        pad.append({"when": {side: "true"}, "apply": {"model": f"nookworks:block/{riser}", **ROTATIONS[side]}})
     pad.append({"when": {"up": "true"}, "apply": {"model": "nookworks:block/absorption_pad_riser_up"}})
     write_json(STATES / "absorption_pad.json", {"multipart": pad})
     # The cabinet, its windowless front where the tap is, and the sight glass in each side but that one, at the tank's

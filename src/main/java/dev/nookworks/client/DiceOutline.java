@@ -6,6 +6,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.block.DiceBlock;
 import dev.nookworks.block.DiceTumble;
 import dev.nookworks.block.entity.DiceBlockEntity;
+import dev.nookworks.client.render.Outlines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
@@ -53,7 +54,7 @@ public final class DiceOutline {
                 collector.submitShapeOutline(poseStack, DIE, RenderTypes.secondaryBlockOutline(), 0xFF000000, 7.0F, state.isTranslucent());
             }
             int colour = state.highContrast() ? HIGH_CONTRAST : ARGB.black(102); // vanilla's outline colours
-            collector.submitShapeOutline(poseStack, DIE, RenderTypes.lines(), colour, width, state.isTranslucent());
+            collector.submitShapeOutline(poseStack, DIE, Outlines.lines(state.highContrast()), colour, width, state.isTranslucent());
             poseStack.popPose();
             return true;
         });

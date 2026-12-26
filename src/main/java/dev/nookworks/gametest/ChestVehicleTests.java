@@ -55,6 +55,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.transfer.item.VanillaInventoryCodeHooks;
 
 /**
  * A chest boat's or chest minecart's chest tied up with rope, craned out and let down into a boat or minecart (the user,
@@ -79,6 +80,7 @@ final class ChestVehicleTests {
         test("chest_vehicle_carrier_asks_the_claim_and_survives_a_refused_swap", ChestVehicleTests::carrierClaims);
         test("chest_vehicle_moored_to_a_fence_stays_moored_and_leads_what_it_led", 60, ChestVehicleTests::moored);
         test("chest_vehicle_tied_takes_nothing_from_our_machines", ChestVehicleTests::machines);
+        test("chest_vehicle_tied_has_no_room_for_another_mods_machines", 100, ChestVehicleTests::othersMachines);
         test("chest_vehicle_tied_has_no_screen_whatever_is_in_hand", 60, ChestVehicleTests::noScreen);
         test("chest_vehicle_is_tied_and_untied_by_whoever_may_take_its_chest", ChestVehicleTests::tieClaims);
         test("chest_vehicle_over_a_claims_edge_is_asked_about_on_both_sides", ChestVehicleTests::overTheEdge);
@@ -102,7 +104,7 @@ final class ChestVehicleTests {
     }
 
     /** A {@code type} standing on the floor of {@code chestRel}'s row, its chest (or where one would be) in {@code chestRel}. */
-    private static <T extends Entity> T vehicle(GameTestHelper helper, EntityType<T> type, BlockPos chestRel) {
+    static <T extends Entity> T vehicle(GameTestHelper helper, EntityType<T> type, BlockPos chestRel) {
         ServerLevel level = helper.getLevel();
         T made = type.create(level, EntitySpawnReason.COMMAND);
         BlockPos at = helper.absolutePos(chestRel);
@@ -704,6 +706,43 @@ final class ChestVehicleTests {
         var tied = dev.nookworks.machine.MachineIO.itemsAt(level, helper.absolutePos(rail), Direction.UP);
         check(helper, tied != null && tied.size() == 0, "tied: something there, with no room, so what would go in waits: " + tied);
         helper.succeed();
+    }
+
+    /**
+     * Another mod's machine that asks NeoForge for a container finds one with no room at a tied chest minecart, not none: Nook
+     * Technology 1.6.0 waits at the first, and with none sets down beside it what it would have put in. To vanilla's own there
+     * is none, as ever: a dropper throws its thing out, and a hopper under the cart takes up what lies there.
+     */
+    private static void othersMachines(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rail = new BlockPos(3, 2, 3);
+        BlockPos dropper = rail.west();
+        helper.setBlock(rail.below(), Blocks.HOPPER);
+        helper.setBlock(rail, Blocks.RAIL);
+        helper.setBlock(rail.east(), Blocks.GLASS);
+        helper.setBlock(dropper, Blocks.DROPPER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        helper.getBlockEntity(dropper, DispenserBlockEntity.class).setItem(0, new ItemStack(Items.EMERALD));
+        MinecartChest cart = vehicle(helper, EntityTypes.CHEST_MINECART, rail);
+        cart.setItem(0, new ItemStack(Items.DIAMOND, 2));
+        Vec3 at = Vec3.atCenterOf(helper.absolutePos(rail));
+        check(helper, VanillaInventoryCodeHooks.getEntityContainerOrHandler(level, at.x, at.y, at.z, Direction.UP).container() == cart
+                && HopperBlockEntity.getContainerOrHandlerAt(level, helper.absolutePos(rail), Direction.WEST).container() == cart,
+                "untied: the cart, to both (the control)");
+        ChestVehicles.tie(level, cart, null);
+        var found = VanillaInventoryCodeHooks.getEntityContainerOrHandler(level, at.x, at.y, at.z, Direction.UP);
+        check(helper, found.container() == null && found.itemHandler() != null && found.itemHandler().size() == 0,
+                "tied, another mod's machine finds a container with no room: " + found);
+        check(helper, HopperBlockEntity.getContainerOrHandlerAt(level, helper.absolutePos(rail), Direction.WEST).isEmpty(), "and a dropper finds none");
+        helper.setBlock(dropper.above(), Blocks.REDSTONE_BLOCK);
+        helper.spawnItem(Items.GOLD_INGOT, 3.5F, 2.2F, 3.5F);
+        helper.runAfterDelay(60, () -> {
+            HopperBlockEntity hopper = helper.getBlockEntity(rail.below(), HopperBlockEntity.class);
+            check(helper, helper.getBlockEntity(dropper, DispenserBlockEntity.class).isEmpty(), "the dropper threw its emerald out");
+            check(helper, holds(cart, Items.DIAMOND) == 2 && holds(cart, Items.EMERALD) == 0, "nothing went into the chest, nor out of it");
+            check(helper, hopper.countItem(Items.DIAMOND) == 0 && hopper.countItem(Items.GOLD_INGOT) == 1, "the hopper took up what lay there");
+            check(helper, hopper.countItem(Items.EMERALD) + dropped(helper, Items.EMERALD) == 1, "and the emerald is there once");
+            helper.succeed();
+        });
     }
 
     /**

@@ -22,7 +22,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -123,7 +122,7 @@ public class DaemonDoorRenderer implements BlockEntityRenderer<DaemonDoorBlockEn
         state.slidesRight = DaemonDoorBlock.slideSide(block) == front.getCounterClockWise();
         state.time = AnimationTime.cycle(level, partialTicks, AnimationTime.VIEW_CYCLE);
         state.eye = camera.subtract(Vec3.atLowerCornerOf(door.getBlockPos()));
-        state.openness = door.openness(level.getGameTime() + partialTicks);
+        state.openness = door.openness(level.getGameTime() + (double) partialTicks);
         // cracks as it is broken: the game hands a block entity only its own block's, so the upper half's is looked up
         state.crack = breakProgress;
         if (state.crack == null && level instanceof net.minecraft.client.multiplayer.ClientLevel client) {

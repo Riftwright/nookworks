@@ -6,13 +6,13 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -227,7 +227,7 @@ public class PlacedBooksBlock extends BaseEntityBlock {
                 player.drop(taken, false, Prediction.PREDICTED);
             }
             TrayBlock.keepHandEmpty(player.getInventory());
-            level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.playSound(null, pos, ModSounds.PLACED_BOOKS_TAKE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a chiseled bookshelf
             refresh(level, pos, books);
         }
@@ -298,7 +298,7 @@ public class PlacedBooksBlock extends BaseEntityBlock {
         dev.nookworks.decor.SetDown.placed(player, at, held);
         held.consume(1, player);
         refresh(level, at, books);
-        level.playSound(null, at, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, at, ModSounds.PLACED_BOOKS_PUT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, added ? GameEvent.BLOCK_CHANGE : GameEvent.BLOCK_PLACE, at);
         return true;
     }

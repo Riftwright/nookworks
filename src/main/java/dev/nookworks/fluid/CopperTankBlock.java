@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -145,6 +146,7 @@ public class CopperTankBlock extends BaseEntityBlock {
                 if (Move.insertExactly(whole, FluidResource.of(poured), OilFluids.BOTTLE)) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                     level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.0F);
+                    level.gameEvent(player, GameEvent.FLUID_PLACE, pos); // as a bucket of it is heard (FluidUtil)
                 } else {
                     player.sendOverlayMessage(Component.translatable("message.nookworks.copper_tank.will_not_take"));
                     return Clicks.REFUSED;
@@ -161,6 +163,7 @@ public class CopperTankBlock extends BaseEntityBlock {
             if (!level.isClientSide() && Move.extractExactly(whole, whole.getResource(0), OilFluids.BOTTLE)) {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
                 level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
             }
             return InteractionResult.SUCCESS;
         }

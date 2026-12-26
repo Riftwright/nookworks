@@ -7,6 +7,7 @@ import java.util.Set;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.gui.StorageScreen;
+import dev.nookworks.client.gui.WheelSteps;
 import dev.nookworks.inventory.InventoryTweaks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +41,7 @@ public final class InventoryTweaksClient {
     }
     /** Slot indices already quick-moved during the current Shift+drag. */
     private static final Set<Integer> dragged = new HashSet<>();
+    private static final WheelSteps WHEEL = new WheelSteps();
 
     /** A screen of vanilla's or of ours: the only ones whose use of the wheel is known. */
     static boolean ours(Screen screen) {
@@ -99,9 +101,17 @@ public final class InventoryTweaksClient {
         AbstractContainerMenu menu = screen.getMenu();
         List<InventoryTweaks.Click> clicks = push ? InventoryTweaks.pushOne(menu, screen.getMinecraft().player, slot)
                 : InventoryTweaks.pullOne(menu, screen.getMinecraft().player, slot);
-        if (!clicks.isEmpty()) {
+        if (clicks.isEmpty()) {
+            return;
+        }
+        event.setCanceled(true);
+        // an item a notch, whatever the Scroll Sensitivity, which the turn has in it: a touchpad's swipe is tens of small
+        // turns, and sent an item for each
+        double turned = event.getScrollDeltaY() / Math.max(0.01, screen.getMinecraft().options.mouseWheelSensitivity().get());
+        for (int steps = Math.abs(WHEEL.add(turned)); steps > 0 && !clicks.isEmpty(); steps--) {
             send(menu, clicks);
-            event.setCanceled(true);
+            clicks = steps == 1 ? List.of() : push ? InventoryTweaks.pushOne(menu, screen.getMinecraft().player, slot)
+                    : InventoryTweaks.pullOne(menu, screen.getMinecraft().player, slot);
         }
     }
 

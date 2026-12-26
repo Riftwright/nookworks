@@ -121,7 +121,7 @@ def main():
         "north": {"texture": "#front", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"},
         "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}}
     # the hot ring a hair over the top (in one plane with it, the two flicker), lit from within; under a pot's foot
-    glow = {"from": [0, 16.02, 0], "to": [16, 16.02, 16], "shade": False, "light_emission": 15,
+    glow = {"from": [0, 16.02, 0], "to": [16, 16.02, 16], "shade_direction_override": "up", "light_emission": 15,
             "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#coil"}, "down": {"uv": [0, 16, 16, 0], "texture": "#coil"}}}
     write(ASSETS / "models/block/electric_stove_lit.json", {
         "parent": "minecraft:block/orientable_with_bottom", "render_type": "minecraft:cutout",

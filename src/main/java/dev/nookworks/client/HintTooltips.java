@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.block.StorageBlock;
@@ -53,6 +54,7 @@ public final class HintTooltips {
             new Hint(ModItems.HORIZONTAL_ITEM_WARP_RECEIVER, "horizontal_item_warp_receiver"),
             new Hint(ModItems.HUB_STONE, "hub_stone"),
             new Hint(ModItems.DICE, "dice"),
+            new Hint(ModItems.PUNCHING_BAG, "punching_bag"),
             new Hint(ModItems.MACHINE_BELL, "machine_bell"),
             new Hint(dev.nookworks.registry.ModCooking.KITCHEN_TAP_ITEM, "kitchen_tap"),
             new Hint(dev.nookworks.registry.ModRope.WIND_CHIME, "wind_chime"),
@@ -134,7 +136,7 @@ public final class HintTooltips {
     /** The hint for {@code stack}, or null for a thing with none. A Storage Barrel's names its slots and what each of them holds. */
     private static @org.jspecify.annotations.Nullable Component hint(net.minecraft.world.item.ItemStack stack) {
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof StorageBlock barrel) {
-            return Component.translatable(BARREL_KEY, barrel.tier.slots, barrel.tier.slotCapacity(1));
+            return Component.translatable(BARREL_KEY, barrel.tier.slots, Decimals.grouped(barrel.tier.slotCapacity(1)));
         }
         String key = hintKey(stack);
         return key == null ? null : Component.translatable(key);

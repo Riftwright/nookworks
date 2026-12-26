@@ -11,8 +11,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.SimpleModelWrapper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -85,7 +87,8 @@ public final class DishModels {
                 }
                 Identifier model = Identifier.fromNamespaceAndPath(file.getNamespace(), name + "/" + rest);
                 StandaloneModelKey<BlockStateModelPart> key = KEYS.computeIfAbsent(model, m -> new StandaloneModelKey<>(m::toString));
-                event.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(model));
+                event.register(key, new SimpleUnbakedStandaloneModel<>(model,
+                        (resolved, baker, _) -> BoxLight.asAsked(SimpleModelWrapper.bake(baker, resolved, BlockModelRotation.IDENTITY))));
                 models.put(item, key);
             }
             all.put(name, Map.copyOf(models));

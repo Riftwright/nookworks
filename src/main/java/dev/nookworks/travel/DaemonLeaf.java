@@ -6,6 +6,7 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.feature.HitReach;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -14,8 +15,10 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
@@ -28,7 +31,24 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  */
 @EventBusSubscriber(modid = Nookworks.MODID)
 public final class DaemonLeaf {
+    /** While a click is asked about at the door itself ({@link #mayUse}): not heard as one on another door's leaf. */
+    private static final ThreadLocal<Boolean> ASKING = ThreadLocal.withInitial(() -> false);
+
     private DaemonLeaf() {}
+
+    /**
+     * Whether {@code player} may click the door as {@code atDoor}: asked as a click on it is. The click came on the wall
+     * beside it, and a claim whose edge runs between the two was asked about the wall alone.
+     */
+    private static boolean mayUse(Player player, InteractionHand hand, BlockHitResult atDoor) {
+        ASKING.set(true);
+        try {
+            var asked = CommonHooks.onRightClickBlock(player, hand, atDoor.getBlockPos(), atDoor);
+            return !asked.isCanceled() && !asked.getUseBlock().isFalse();
+        } finally {
+            ASKING.set(false);
+        }
+    }
 
     /**
      * The lower half of an open door whose slid leaf lies over face {@code face} of the block at {@code pos} - the wall
@@ -49,10 +69,11 @@ public final class DaemonLeaf {
         return null;
     }
 
-    @SubscribeEvent
+    /** After claim mods have had their say of the wall; the door itself is asked about here. */
+    @SubscribeEvent(priority = EventPriority.LOW)
     static void onUse(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
-        if (player.isSpectator() || player.isSecondaryUseActive()
+        if (ASKING.get() || event.getUseBlock().isFalse() || player.isSpectator() || player.isSecondaryUseActive()
                 && !(player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty())) {
             return;
         }
@@ -62,8 +83,12 @@ public final class DaemonLeaf {
         if (door == null) {
             return;
         }
+        BlockHitResult atDoor = new BlockHitResult(hit.getLocation(), hit.getDirection(), door, false);
+        if (!mayUse(player, event.getHand(), atDoor)) {
+            return; // the wall is theirs to click, not the door
+        }
         BlockState state = level.getBlockState(door);
-        InteractionResult result = state.useWithoutItem(level, player, new BlockHitResult(hit.getLocation(), hit.getDirection(), door, false));
+        InteractionResult result = state.useWithoutItem(level, player, atDoor);
         if (result.consumesAction()) {
             event.setCancellationResult(result);
             event.setCanceled(true);

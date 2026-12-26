@@ -8,6 +8,7 @@ import dev.nookworks.label.LabelEntity;
 import dev.nookworks.pearl.ThrownLodePearl;
 import dev.nookworks.poster.NookItemFrame;
 import dev.nookworks.poster.PosterEntity;
+import dev.nookworks.punchingbag.PunchingBagEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -22,6 +23,7 @@ public final class ModEntities {
 
     public static final Supplier<EntityType<PosterEntity>> POSTER = ENTITY_TYPES.register("poster",
             () -> EntityType.Builder.<PosterEntity>of(PosterEntity::new, MobCategory.MISC)
+                    .setOnlyOpCanSetNbt(true) // (no item of ours carries its data)
                     .sized(0.5F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE) // hanging entities never move on their own
@@ -46,6 +48,7 @@ public final class ModEntities {
 
     public static final Supplier<EntityType<LabelEntity>> LABEL = ENTITY_TYPES.register("label",
             () -> EntityType.Builder.<LabelEntity>of(LabelEntity::new, MobCategory.MISC)
+                    .setOnlyOpCanSetNbt(true) // (no item of ours carries its data)
                     .sized(0.5F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(Integer.MAX_VALUE)
@@ -95,6 +98,15 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(8)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("seat"))));
+
+    /**
+     * A Punching Bag (dev.nookworks.punchingbag): as big as a zombie, its eyes at its neck, so that a shot at or above
+     * the eyes - a headshot, where a gun mod knows them - is one to the head one sees.
+     */
+    public static final Supplier<EntityType<PunchingBagEntity>> PUNCHING_BAG = ENTITY_TYPES.register("punching_bag",
+            () -> EntityType.Builder.<PunchingBagEntity>of(PunchingBagEntity::new, MobCategory.MISC)
+                    .noLootTable().sized(0.6F, 1.95F).eyeHeight(PunchingBagEntity.NECK).clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Nookworks.id("punching_bag"))));
 
     private ModEntities() {}
 }

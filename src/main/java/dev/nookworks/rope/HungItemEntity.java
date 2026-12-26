@@ -29,7 +29,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.minecraft.tags.TagKey;
@@ -256,15 +255,21 @@ public class HungItemEntity extends Entity implements Readout {
         }
     }
 
-    /** A Wind Chime touched by the wind now and then ({@link #windChime}), heard where it hangs: each player's own. */
-    private void chimeNowAndThen() {
+    /**
+     * A Wind Chime touched by the wind now and then ({@link #windChime}), heard where it hangs by everyone near. From the
+     * server: a client's own chimes were silent with Entity Culling, which lets no entity off the screen tick there.
+     */
+    private void chimeNowAndThen(ServerLevel level) {
         if (!this.item().is(ModRope.WIND_CHIME.get())) {
             return;
         }
-        Level level = this.level();
+        float draw = this.random.nextFloat();
+        if (draw >= windChime(true, level.isRaining(), level.isThundering())) {
+            return; // (not in the open either: the sky is not looked for)
+        }
         Vec3 at = this.hangPoint();
-        if (this.random.nextFloat() < windChime(level.canSeeSky(BlockPos.containing(at)), level.isRaining(), level.isThundering())) {
-            level.playLocalSound(at.x, at.y - 0.4, at.z, ModSounds.WIND_CHIME_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.0F, false);
+        if (draw < windChime(level.canSeeSky(BlockPos.containing(at)), level.isRaining(), level.isThundering())) {
+            level.playSound(null, at.x, at.y - 0.4, at.z, ModSounds.WIND_CHIME_CHIME.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
     }
 
@@ -592,9 +597,6 @@ public class HungItemEntity extends Entity implements Readout {
         // put, as an item frame does, and with hundreds of them strung up those rounds would add up for nothing.
         this.checkBelowWorld();
         if (!(this.level() instanceof ServerLevel level)) {
-            if (this.level().isClientSide()) {
-                this.chimeNowAndThen();
-            }
             return;
         }
         if (this.item().isEmpty()) {
@@ -602,6 +604,7 @@ public class HungItemEntity extends Entity implements Readout {
             return;
         }
         this.ringWhenBrushed(level);
+        this.chimeNowAndThen(level);
         if (this.warming > 0 && --this.warming == 0 && this.glow() > 0) {
             this.light(level); // switched on a second ago: the filament has warmed
         }
@@ -645,7 +648,10 @@ public class HungItemEntity extends Entity implements Readout {
                 }
                 moved.dried = this.dried; // the same fish, as dry as it was
                 moved.takeVine(level, this);
-                level.addFreshEntity(moved);
+                if (!level.addFreshEntity(moved)) {
+                    this.setVine(moved.vineLength(), moved.berriesMask()); // (a piece with no room there has dropped its berries)
+                    return false; // kept from hanging lower by another mod: it comes off, and is not lost
+                }
                 this.discard();
             }
             return true;
@@ -833,7 +839,6 @@ public class HungItemEntity extends Entity implements Readout {
         if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
             StruckLoose.fellFrom(this.spawnAtLocation(level, this.drops()), this.struckBy);
         }
-        this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.6F, 1.2F);
         this.discard();
     }
 
@@ -868,7 +873,7 @@ public class HungItemEntity extends Entity implements Readout {
                 // off the hand, as berries taken off a Hook: in it, the next click hung the thing up again
                 dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
             }
-            this.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.6F, 1.3F);
+            HeldClick.mark(player); // off a rope's end, the same press would pull the rope up
             this.discard();
         }
         return InteractionResult.SUCCESS;
@@ -918,12 +923,16 @@ public class HungItemEntity extends Entity implements Readout {
             return InteractionResult.FAIL;
         }
         if (this.level() instanceof ServerLevel level) {
+            if (putOut && (HeldClick.emptied(player) || HeldClick.repeats(player))) {
+                return InteractionResult.SUCCESS; // the button held on from hanging it
+            }
             if (putOut) {
-                this.lanternTo(level, unlit, false, SoundEvents.CANDLE_EXTINGUISH);
+                this.lanternTo(level, unlit, false, ModSounds.LIGHT_SNUFF.get());
                 HeldClick.mark(player); // unlit, the same click would take it down
             } else {
                 this.lanternTo(level, lit, true, Lanterns.useLighter(held, player, hand));
             }
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, this.position()); // heard by a sculk sensor, as a lantern block is
         }
         return InteractionResult.SUCCESS;
     }
@@ -973,7 +982,7 @@ public class HungItemEntity extends Entity implements Readout {
         if (to == null) {
             return false;
         }
-        this.lanternTo(level, to, on, on ? SoundEvents.FLINTANDSTEEL_USE : SoundEvents.CANDLE_EXTINGUISH);
+        this.lanternTo(level, to, on, (on ? ModSounds.LIGHT_STRIKE : ModSounds.LIGHT_SNUFF).get());
         return true;
     }
 
@@ -995,8 +1004,9 @@ public class HungItemEntity extends Entity implements Readout {
         if (!player.mayBuild() || !this.level().mayInteract(player, this.blockPosition())) {
             return InteractionResult.FAIL;
         }
-        if (this.level() instanceof ServerLevel level) {
-            this.bulbTo(level, this.switchedOff());
+        if (this.level() instanceof ServerLevel level && !HeldClick.emptied(player) && !HeldClick.repeats(player)) {
+            this.bulbTo(level, this.switchedOff()); // (once a press, and not by the press that hung it)
+            HeldClick.mark(player);
         }
         return InteractionResult.SUCCESS;
     }
@@ -1226,8 +1236,8 @@ public class HungItemEntity extends Entity implements Readout {
                         .setValue(CaveVines.BERRIES, true);
                 Block.dropFromBlockInteractLootTable(level, BuiltInLootTables.HARVEST_CAVE_VINE, at, state, null, null, player,
                         (server, stack) -> Block.popResource(server, at, stack));
-                level.playSound(null, at, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F,
-                        Mth.randomBetween(level.getRandom(), 0.8F, 1.2F));
+                level.playSound(null, at, ModSounds.HOOK_PICK_PLANT.get(), SoundSource.BLOCKS, 1.0F,
+                        Mth.randomBetween(level.getRandom(), 0.9F, 1.1F));
                 this.setVine(length, this.berriesMask() & ~(1 << piece));
                 level.gameEvent(GameEvent.BLOCK_CHANGE, at, GameEvent.Context.of(player));
                 HeldClick.mark(player); // bare, the same click would take the vine down
@@ -1237,7 +1247,7 @@ public class HungItemEntity extends Entity implements Readout {
                 held.consume(1, player);
             } else {
                 this.vineAge = GrowingPlantHeadBlock.MAX_AGE;
-                level.playSound(null, at, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, at, ModSounds.PLANT_SNIP.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 held.hurtAndBreak(1, player, hand);
                 level.gameEvent(GameEvent.BLOCK_CHANGE, at, GameEvent.Context.of(player));
             }

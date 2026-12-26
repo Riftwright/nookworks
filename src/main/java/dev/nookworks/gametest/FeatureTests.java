@@ -4,6 +4,7 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -78,6 +79,7 @@ final class FeatureTests {
         NookworksGameTests.test("labels_print_stick_on_a_chest_and_come_off", FeatureTests::labels);
         NookworksGameTests.test("letter_labels_are_typed_printed_and_stuck", FeatureTests::letterLabels);
         NookworksGameTests.test("dawnwood_has_signs_a_shelf_and_boats", FeatureTests::dawnwoodSignsShelfBoats);
+        NookworksGameTests.test("dawnwood_boat_and_sign_items_are_birch_ones_in_its_colour", FeatureTests::dawnwoodItemsTinted);
         NookworksGameTests.test("a_handle_goes_round_a_quarter_each_turn", FeatureTests::handleGoesRound);
         NookworksGameTests.test("motor_shaft_runs_up_and_down", FeatureTests::motorShaftRunsUpAndDown);
         NookworksGameTests.test("the_press_tray_shows_its_oil", FeatureTests::pressTrayShowsOil);
@@ -199,6 +201,34 @@ final class FeatureTests {
         MotorBlockEntity.clientTick(level, helper.absolutePos(pos), stopped, motor);
         check(helper, motor.shaftDegrees(1) == last && !back, "stopped, it runs down to a stand and never turns back");
         helper.succeed();
+    }
+
+    /**
+     * Dawnwood's boats and signs, as items, are vanilla's birch ones, named, with Dawnwood's colour over them (the user;
+     * the signs' on 2026-12-24), all four the same. tools/gen_wood_data.py makes the wood's files out of vanilla's and must
+     * leave these alone, for tools/textures/gen_dawnwood_extras.py writes them; and the sign's own post lies over birch's.
+     */
+    private static void dawnwoodItemsTinted(GameTestHelper helper) {
+        List<Integer> colours = new ArrayList<>();
+        for (String name : List.of("boat", "chest_boat", "sign", "hanging_sign")) {
+            var layers = asset(helper, "models/item/dawnwood_" + name).getAsJsonObject("textures");
+            check(helper, layers.get("layer0").getAsString().equals("minecraft:item/birch_" + name), name + "'s item is vanilla's birch one: " + layers);
+            check(helper, layers.has("layer1") == name.equals("sign"), name + "'s item has a post of its own only if it is the sign: " + layers);
+            var item = asset(helper, "items/dawnwood_" + name).getAsJsonObject("model");
+            check(helper, item.has("tints"), name + "'s item takes Dawnwood's colour");
+            colours.add(item.getAsJsonArray("tints").get(0).getAsJsonObject().get("value").getAsInt());
+        }
+        check(helper, colours.stream().distinct().count() == 1, "the four are of one colour: " + colours);
+        helper.succeed();
+    }
+
+    private static com.google.gson.JsonObject asset(GameTestHelper helper, String name) {
+        try (var in = FeatureTests.class.getResourceAsStream("/assets/nookworks/" + name + ".json")) {
+            check(helper, in != null, "missing " + name);
+            return com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**

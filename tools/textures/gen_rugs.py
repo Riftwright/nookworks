@@ -133,20 +133,20 @@ PLAIN = {
 
 # what each is made of: four carpets (white unless named in BASE) and two more things, giving four
 RECIPES = {
-    "medallion_rug": ["minecraft:blue_dye", "minecraft:yellow_dye"],
-    "kilim_rug": ["minecraft:black_dye", "minecraft:yellow_dye"],
-    "floral_rug": ["#minecraft:small_flowers", "minecraft:green_dye"],
-    "striped_rug": ["minecraft:blue_dye", "minecraft:red_dye"],
-    "gingham_rug": ["minecraft:red_dye", "minecraft:white_dye"],
-    "bordered_rug": ["minecraft:black_dye", "minecraft:yellow_dye"],
-    "beige_carpet": ["minecraft:brown_dye", "minecraft:white_dye"],
-    "terracotta_carpet": ["minecraft:orange_dye", "minecraft:brown_dye"],
-    "navy_carpet": ["minecraft:blue_dye", "minecraft:black_dye"],
-    "wine_carpet": ["minecraft:red_dye", "minecraft:black_dye"],
-    "sage_carpet": ["minecraft:green_dye", "minecraft:white_dye"],
-    "mustard_carpet": ["minecraft:yellow_dye", "minecraft:brown_dye"],
-    "dusty_rose_carpet": ["minecraft:pink_dye", "minecraft:gray_dye"],
-    "slate_carpet": ["minecraft:light_blue_dye", "minecraft:gray_dye"],
+    "medallion_rug": ["#c:dyes/blue", "#c:dyes/yellow"],
+    "kilim_rug": ["#c:dyes/black", "#c:dyes/yellow"],
+    "floral_rug": ["#minecraft:small_flowers", "#c:dyes/green"],
+    "striped_rug": ["#c:dyes/blue", "#c:dyes/red"],
+    "gingham_rug": ["#c:dyes/red", "#c:dyes/white"],
+    "bordered_rug": ["#c:dyes/black", "#c:dyes/yellow"],
+    "beige_carpet": ["#c:dyes/brown", "#c:dyes/white"],
+    "terracotta_carpet": ["#c:dyes/orange", "#c:dyes/brown"],
+    "navy_carpet": ["#c:dyes/blue", "#c:dyes/black"],
+    "wine_carpet": ["#c:dyes/red", "#c:dyes/black"],
+    "sage_carpet": ["#c:dyes/green", "#c:dyes/white"],
+    "mustard_carpet": ["#c:dyes/yellow", "#c:dyes/brown"],
+    "dusty_rose_carpet": ["#c:dyes/pink", "#c:dyes/gray"],
+    "slate_carpet": ["#c:dyes/light_blue", "#c:dyes/gray"],
 }
 BASE = {"medallion_rug": "minecraft:red_carpet", "kilim_rug": "minecraft:orange_carpet", "bordered_rug": "minecraft:green_carpet"}
 
@@ -247,13 +247,18 @@ def main():
         write_json(data / f"nookworks/loot_table/blocks/{name}.json", {"type": "minecraft:block", "random_sequence": f"nookworks:blocks/{name}",
                    "pools": [{"rolls": 1, "bonus_rolls": 0.0, "entries": [{"type": "minecraft:item", "name": f"nookworks:{name}"}],
                               "condition": {"type": "minecraft:survives_explosion"}}]})
-    # as vanilla's wool carpets are: dampen vibrations, washed away by water, a step on one sounds with the block below
-    # (kept out of #minecraft:wool_carpets itself: CarpetUnderlay takes them as carpets of another mod, made as carpets)
-    ids = [f"nookworks:{name}" for name in RECIPES]
+    # the plain carpets are wool carpets, as the beds and cushions of their colours are beds and cushions (12-25), and with
+    # them dampen vibrations, are washed away by water, and a step on one sounds with the block below; the rugs do the
+    # same by name, and are a group of their own to sort by (they join one another, which no wool carpet does)
+    carpets = [f"nookworks:{name}_carpet" for name in PLAIN]
+    rugs = [f"nookworks:{name}" for name in RECIPES if f"nookworks:{name}" not in carpets]
+    for kind in ("block", "item"):
+        write_json(data / f"minecraft/tags/{kind}/wool_carpets.json", {"values": carpets})
+    write_json(data / "nookworks/tags/item/rugs.json", {"values": rugs})
     for tag in ("block/dampens_vibrations", "item/dampens_vibrations", "block/washed_away_by_fluids", "block/combination_step_sound_blocks"):
         path = data / f"minecraft/tags/{tag}.json"
         tagged = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"values": []}
-        tagged["values"] = [v for v in tagged["values"] if v not in ids] + ids
+        tagged["values"] = [v for v in tagged["values"] if v not in rugs + carpets] + rugs
         write_json(path, tagged)
     beds_and_cushions(data)
     out = ROOT / "build/rugs_preview.png"

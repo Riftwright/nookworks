@@ -26,10 +26,6 @@ public class ItemChoiceButton extends AbstractButton {
     private final Runnable press;
     private final BooleanSupplier enabled;
 
-    public ItemChoiceButton(int x, int y, Component name, Supplier<ItemStack> shown, Supplier<List<Component>> tooltip, Runnable press) {
-        this(x, y, name, shown, tooltip, press, () -> true);
-    }
-
     /**
      * With {@code enabled} false the button shows what is made but takes no click: the Stone Maker's choice while blue
      * ice is in, which makes basalt whatever the choice says (the user, 2026-11-14).

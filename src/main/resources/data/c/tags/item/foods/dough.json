@@ -1,5 +1,7 @@
 {
   "values": [
-    "#c:foods/dough/wheat"
+    "#c:foods/dough/wheat",
+    "nookworks:risen_dough",
+    "nookworks:donut_dough"
   ]
 }

@@ -42,6 +42,8 @@ public final class RecipeChoiceClient {
     private static List<ItemStack> outputs = List.of();
     private static int selected = -1;
     private static boolean open;
+    /** Whether the button held down was pressed on ours: its release is no click of the screen's. */
+    private static boolean pressTaken;
     /** Whether the server was asked for the grid's result again while this screen has been shown. */
     private static boolean askedAgain;
 
@@ -179,8 +181,21 @@ public final class RecipeChoiceClient {
         g.fill(x, y + 5, x + 1, y + 6, colour);
     }
 
+    /**
+     * The release of a press the button or the row took is theirs too: the row stands partly outside the screen's panel,
+     * and vanilla threw the stack carried as the button came up there.
+     */
+    @SubscribeEvent
+    static void onRelease(ScreenEvent.MouseButtonReleased.Pre event) {
+        if (pressTaken && event.getButton() == InputConstants.MOUSE_BUTTON_LEFT) {
+            pressTaken = false;
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     static void onClick(ScreenEvent.MouseButtonPressed.Pre event) {
+        pressTaken = false;
         Slot slot = resultSlot(event.getScreen());
         if (slot == null || event.getButton() != InputConstants.MOUSE_BUTTON_LEFT) {
             return;
@@ -193,6 +208,7 @@ public final class RecipeChoiceClient {
         if (mx >= bx && mx < bx + SIZE && my >= by && my < by + SIZE) {
             open = !open;
             clickSound();
+            pressTaken = true;
             event.setCanceled(true);
             return;
         }
@@ -209,6 +225,7 @@ public final class RecipeChoiceClient {
                 ClientPacketDistributor.sendToServer(new NookworksNetwork.PickRecipe(containerId, index));
             }
             open = false;
+            pressTaken = true;
             event.setCanceled(true);
             return;
         }
@@ -223,6 +240,7 @@ public final class RecipeChoiceClient {
     @SubscribeEvent
     static void onClose(ScreenEvent.Closing event) {
         open = false;
+        pressTaken = false;
         askedAgain = false;
     }
 
