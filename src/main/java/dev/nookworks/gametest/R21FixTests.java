@@ -432,7 +432,7 @@ final class R21FixTests {
         pot.addIngredient(new ItemStack(Items.DRIED_KELP));
         Component why = pot.stuck();
         check(helper, says(why, "nookworks.iron_pot.needs_water")
-                && "500".equals(String.valueOf(((TranslatableContents) why.getContents()).getArgs()[0])),
+                && ((TranslatableContents) why.getContents()).getArgs()[0] instanceof Component of && "500".equals(of.getString()),
                 "a bottle of water under udon's 500 mB says how much it needs: " + why);
         List<String> lines = new ArrayList<>();
         pot.readout(line -> lines.add(line.getString()));

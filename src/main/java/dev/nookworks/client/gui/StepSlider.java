@@ -1,6 +1,7 @@
 package dev.nookworks.client.gui;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
@@ -9,8 +10,11 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import dev.nookworks.port.gui.KeyEvent;
 import dev.nookworks.port.gui.MouseButtonEvent;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.Util;
+import org.jspecify.annotations.Nullable;
+
 
 /**
  * A slider over a fixed number of steps, in the machine screens' style: a groove with a notch at each step and a brass
@@ -37,12 +41,19 @@ public class StepSlider extends dev.nookworks.port.gui.PortWidget {
      */
     private int sent = -1;
     private long sentAt;
+    private @Nullable IntFunction<Component> words;
 
     public StepSlider(int x, int y, int width, int steps, Component name, IntSupplier current, IntConsumer choose) {
         super(x, y, width, 12, name);
         this.steps = steps;
         this.current = current;
         this.choose = choose;
+    }
+
+    /** What each step is called, for the narrator: it reads the name and the value, as it does vanilla's sliders. */
+    public StepSlider named(IntFunction<Component> words) {
+        this.words = words;
+        return this;
     }
 
     /** The step on show: where it is being dragged to, the step just sent, or the value the server has. */
@@ -142,6 +153,7 @@ public class StepSlider extends dev.nookworks.port.gui.PortWidget {
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
-        output.add(NarratedElementType.TITLE, this.getMessage());
+        output.add(NarratedElementType.TITLE, Component.translatable("gui.narrate.slider", this.words == null ? this.getMessage()
+                : CommonComponents.optionNameValue(this.getMessage(), this.words.apply(this.shown()))));
     }
 }

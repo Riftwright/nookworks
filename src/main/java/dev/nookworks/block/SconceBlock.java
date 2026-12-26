@@ -1,10 +1,10 @@
 package dev.nookworks.block;
 
+import dev.nookworks.registry.ModSounds;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -124,7 +124,7 @@ public class SconceBlock extends TorchBlock {
         }
         level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL_IMMEDIATE);
         level.addParticle(ParticleTypes.SMOKE, flame.x, flame.y, flame.z, 0.0, 0.1, 0.0);
-        level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.LIGHT_SNUFF.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         return ItemInteractionResult.SUCCESS;
     }

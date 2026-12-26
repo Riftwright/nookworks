@@ -47,6 +47,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
  * another liquid;</li>
  * <li>{@code nookworks:flower} - the flower a cut flower was cut from ({@code nookworks:flower}), by its place in
  * {@link CutFlowerOrder}; 0 for another mod's, drawn as the plain one;</li>
+ * <li>{@code nookworks:leather} - a Punching Bag's leather, by its place in {@code BagLeather}, in quarters;</li>
  * <li>each {@link ConditionalItemModelProperty} the mod registers, as 1 or 0, on the items {@link #CONDITIONS} lists
  * ({@code nookworks:still_hot}, {@code nookworks:campfire_unlit}, {@code nookworks:photo});</li>
  * <li>{@code minecraft:angle} on the Nook Dowsing Rod: a compass needle, as vanilla's compass reads it, pointing at the
@@ -138,8 +139,10 @@ public final class ItemModelProperties {
                     Tint.constant(-1)),
             PortIds.id("mug"), List.of(Tint.of(PortIds.id("poured"), new JsonObject()), Tint.of(PortIds.id("poured"), new JsonObject())),
             PortIds.id("wine_glass"), List.of(Tint.of(PortIds.id("poured"), new JsonObject()), Tint.of(PortIds.id("poured"), new JsonObject())),
-            PortIds.id("dawnwood_boat"), List.of(Tint.constant(12701130)),
-            PortIds.id("dawnwood_chest_boat"), List.of(Tint.constant(12701130)));
+            PortIds.id("dawnwood_boat"), List.of(Tint.constant(13095119)),
+            PortIds.id("dawnwood_chest_boat"), List.of(Tint.constant(13095119)),
+            PortIds.id("dawnwood_sign"), List.of(Tint.constant(13095119)),
+            PortIds.id("dawnwood_hanging_sign"), List.of(Tint.constant(13095119)));
 
     /** The item properties, registered once the items are (at client setup, on the main thread). */
     static void registerProperties() {
@@ -151,6 +154,7 @@ public final class ItemModelProperties {
         number(PortIds.id("mug"), "poured", ItemModelProperties::poured);
         number(PortIds.id("wine_glass"), "poured", ItemModelProperties::poured);
         number(PortIds.id("cut_flower"), "flower", ItemModelProperties::flower);
+        number(PortIds.id("punching_bag"), "leather", stack -> dev.nookworks.punchingbag.PunchingBagItem.leather(stack).ordinal() / 4.0F);
         RegisterConditionalItemModelPropertyEvent.TYPES.forEach((id, codec) -> {
             ConditionalItemModelProperty property = decode(codec, new JsonObject());
             if (property == null) {

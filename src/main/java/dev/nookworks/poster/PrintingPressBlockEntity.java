@@ -295,12 +295,12 @@ public class PrintingPressBlockEntity extends MachineBlockEntity implements Menu
             press.status = MachineStatus.REDSTONE;
             return;
         }
-        if (press.energyStored() < press.workCost(FE_PER_TICK)) {
+        if (press.energyStored() < press.jobCost(FE_PER_TICK, TICKS)) {
             press.status = MachineStatus.NO_POWER; // and its lamp dark, as any machine's without power
             return;
         }
         press.status = MachineStatus.RUNNING;
-        press.payWork(FE_PER_TICK);
+        press.payJob(FE_PER_TICK, TICKS);
         if (++press.progress >= MachineTuning.time(TICKS)) {
             java.util.List<ItemStack> before = press.snapshot();
             boolean photo = !labels && PHOTO.equals(press.selected);

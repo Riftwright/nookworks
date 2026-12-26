@@ -146,6 +146,12 @@ neoForge {
                 // (1.21.1 runs on GLFW: the window's hints are set by mixin.dev.HiddenWindowMixin, added in this run alone)
                 systemProperty 'nookworks.agentHidden', 'true'
             }
+            // Nobody hears it (the user, 2026-12-26: the music of the games run for checks was a noise in their ears):
+            // OpenAL is given no output. The game plays its sounds and shows its subtitles as ever, and nothing reaches
+            // the speakers, whatever options.txt says of the volume. -PagentSound lets it be heard.
+            if (!project.hasProperty('agentSound')) {
+                environment 'ALSOFT_DRIVERS', 'null'
+            }
             // Several may run at once (reviewers each from their own worktree) beside the user's game: without a cap
             // each takes up to a quarter of the machine's memory.
             jvmArguments.add '-Xmx' + review.getProperty('heap', '4G')
@@ -208,6 +214,10 @@ neoForge {
             // which in the flat test world is 120 blocks over the ground (a respawn there is set down on it, far from
             // the spawn). Told the flat world's ground instead.
             programArguments.addAll '--spawnPos', '0,-60,0'
+            // Several may run at once, ours and the add-ons': without a cap each takes up to a quarter of the machine's
+            // memory whether it needs it or not (2026-12-26: 8 GB beside Nook Endear, 0.6 left free).
+            // -PtestHeap=8G for a run that needs more.
+            jvmArguments.add '-Xmx' + (project.findProperty('testHeap') ?: '4G')
             // -PcaptureCompat makes this version's save-compatibility fixture (gametest/SaveCompat) instead of checking
             // the ones kept: every block of ours, filled, into data/nookworks/structure/compat/<version>_mc1_21_1 (PORT: the
             // 1.21.1 line's fixtures carry the game version, as 26.2's did, so that none is taken for the 26.3 line's

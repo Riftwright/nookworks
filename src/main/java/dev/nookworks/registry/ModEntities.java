@@ -8,6 +8,7 @@ import dev.nookworks.label.LabelEntity;
 import dev.nookworks.pearl.ThrownLodePearl;
 import dev.nookworks.poster.NookItemFrame;
 import dev.nookworks.poster.PosterEntity;
+import dev.nookworks.punchingbag.PunchingBagEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -86,6 +87,15 @@ public final class ModEntities {
                     .noSummon()
                     .clientTrackingRange(8)
                     .build(Nookworks.id("seat").toString()));
+
+    /**
+     * A Punching Bag (dev.nookworks.punchingbag): as big as a zombie, its eyes at its neck, so that a shot at or above
+     * the eyes - a headshot, where a gun mod knows them - is one to the head one sees.
+     */
+    public static final Supplier<EntityType<PunchingBagEntity>> PUNCHING_BAG = ENTITY_TYPES.register("punching_bag",
+            () -> EntityType.Builder.<PunchingBagEntity>of(PunchingBagEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).eyeHeight(PunchingBagEntity.NECK).clientTrackingRange(10)
+                    .build(Nookworks.id("punching_bag").toString()));
 
     private ModEntities() {}
 }

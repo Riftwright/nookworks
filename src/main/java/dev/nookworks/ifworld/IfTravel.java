@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.feature.Permission;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.registry.ModTravel;
 import dev.nookworks.travel.DaemonTravel;
 import dev.nookworks.travel.TravelLog;
@@ -17,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
@@ -57,11 +57,11 @@ public final class IfTravel {
             return;
         }
         // the teleport takes a rider off their mount, once no mod has refused the trip: a refused one leaves them riding (r15)
-        from.playSound(null, mirror.above(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 0.6F);
+        from.playSound(null, mirror.above(), ModSounds.IF_MIRROR_PASS.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (IfGates.passing(() -> dev.nookworks.port.core.Teleports.teleport(player, transition)) != null) {
             ServerLevel to = transition.newLevel();
             Vec3 at = transition.pos();
-            to.playSound(null, BlockPos.containing(at), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 0.8F);
+            to.playSound(null, BlockPos.containing(at), ModSounds.IF_MIRROR_PASS.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             to.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.0, at.z, 12, 0.3, 0.6, 0.3, 0.01);
             LAST.put(player, server.getTickCount());
             DaemonTravel.arrived(player); // a door's doorway just there does not take them straight on
@@ -108,7 +108,7 @@ public final class IfTravel {
             IfMirrors.placed(target, there);
             clearRound(target, there, player);
         }
-        DimensionTransition arrival = arriveAt(target, there);
+        DimensionTransition arrival = arriveAt(target, there, player);
         if (arrival == null) {
             player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.blocked"), true);
         }
@@ -124,7 +124,7 @@ public final class IfTravel {
             player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.no_home"), true);
             return respawn(player);
         }
-        DimensionTransition arrival = arriveAt(level, there);
+        DimensionTransition arrival = arriveAt(level, there, player);
         if (arrival == null) {
             player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.blocked_home"), true);
             return respawn(player); // walled in at home: out of the If all the same
@@ -155,11 +155,14 @@ public final class IfTravel {
 
     /**
      * In front of the mirror at {@code mirror}, facing away from the glass - or behind it, or the nearest room near it when
-     * something has been built round it since; null with none.
+     * something has been built round it since, or on a {@link DaemonTravel#foothold} laid there; null with none.
      */
-    private static @Nullable DimensionTransition arriveAt(ServerLevel level, BlockPos mirror) {
+    private static @Nullable DimensionTransition arriveAt(ServerLevel level, BlockPos mirror, ServerPlayer traveller) {
         Direction out = level.getBlockState(mirror).getValue(IfMirrorBlock.FACING);
         BlockPos stand = DaemonTravel.standingRoom(level, mirror, out);
+        if (stand == null) {
+            stand = DaemonTravel.foothold(level, mirror, out, traveller);
+        }
         if (stand == null) {
             return null;
         }
@@ -191,11 +194,22 @@ public final class IfTravel {
         DaemonTravel.setTwoHigh(level, pos, lower, lower.setValue(IfMirrorBlock.HALF, DoubleBlockHalf.UPPER));
     }
 
-    /** For a test or the home command: {@code player} home from the If now, past the pause. */
+    /** For a test or an add-on (Nook of the Dead): {@code player} home from the If now, past the pause. */
     public static void sendHome(ServerPlayer player) {
+        wentHome(player);
+    }
+
+    /**
+     * {@link #sendHome}, and whether they went: another mod may keep them in (Nook of the Dead, until its town is saved), and
+     * says so to them itself. A method of its own, since to an add-on built already one that answers is another one.
+     */
+    public static boolean wentHome(ServerPlayer player) {
         LAST.remove(player);
         DimensionTransition transition = home(player, player.level().getServer());
-        IfGates.passing(() -> dev.nookworks.port.core.Teleports.teleport(player, transition));
+        if (IfGates.passing(() -> dev.nookworks.port.core.Teleports.teleport(player, transition)) == null) {
+            return false;
+        }
         DaemonTravel.arrived(player);
+        return true;
     }
 }

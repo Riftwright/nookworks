@@ -9,6 +9,7 @@ import dev.nookworks.oil.OilFluids;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import dev.nookworks.ventilation.Ventilation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import dev.nookworks.fluid.PipePorts;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import dev.nookworks.port.transfer.FluidResource;
@@ -90,7 +92,9 @@ public class GeneratorBlock extends MachineBlock {
         if (bottle) {
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
             level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
         }
+        HeldClick.mark(player); // the empty in hand, the same press would open the screen
         return ItemInteractionResult.SUCCESS;
     }
     @Override

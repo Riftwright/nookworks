@@ -7,6 +7,7 @@ import dev.nookworks.oil.OilFluids;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import dev.nookworks.ventilation.Ventilation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
@@ -123,7 +125,9 @@ public class DieselGeneratorBlock extends MachineBlock {
             if (bottle) {
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                 level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
             }
+            HeldClick.mark(player); // the empty in hand, the same press would open the screen
             return ItemInteractionResult.SUCCESS;
         }
         player.displayClientMessage(Component.translatable("message.nookworks.diesel_generator.full"), true);

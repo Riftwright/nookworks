@@ -52,8 +52,16 @@ public class PlateBlockEntity extends BlockEntity implements PreRemoveSideEffect
      * ({@link #GOES_ON_PLATES}): a cake (the user, 2026-11-14, play-testing: 「ケーキだけは皿に載せられない…悲しいな」).
      */
     public static boolean fits(ItemStack stack) {
-        return !stack.isEmpty() && (stack.has(DataComponents.FOOD) || stack.is(GOES_ON_PLATES))
+        return !stack.isEmpty() && (eaten(stack) || stack.is(GOES_ON_PLATES))
                 && dev.nookworks.decor.BottleLook.of(stack) == null && !Plating.inBowl(stack);
+    }
+
+    /**
+     * Whether {@code stack} is food one eats. PORT: 1.21.1 gives a food value to nothing else; 26.3 gives a bucket of fish
+     * the fish's too, for the animal fed out of it (Nook Endear's find, 2026-12-26).
+     */
+    static boolean eaten(ItemStack stack) {
+        return stack.has(DataComponents.FOOD);
     }
 
     /** What is food without being an item one eats - a cake, eaten set down as a block - and goes on a plate all the same. */

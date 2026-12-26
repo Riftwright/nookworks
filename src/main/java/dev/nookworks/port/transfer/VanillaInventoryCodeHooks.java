@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.rope.ChestVehicles;
+
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -34,6 +36,9 @@ public final class VanillaInventoryCodeHooks {
             return ContainerOrHandler.EMPTY;
         }
         Entity entity = list.get(level.getRandom().nextInt(list.size()));
+        if (ChestVehicles.isTied(entity)) {
+            return ChestVehicles.KEPT_SHUT; // its chest tied up with rope (26.3: mixin/VanillaInventoryCodeHooksMixin)
+        }
         if (entity instanceof Container container) {
             return new ContainerOrHandler(container, null);
         }

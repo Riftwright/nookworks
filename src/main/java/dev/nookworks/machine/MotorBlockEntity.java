@@ -190,6 +190,15 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
         super(ModBlockEntities.MOTOR.get(), pos, state, 0, 10_000, 200, 0);
     }
 
+    /**
+     * Its turn is short enough for the whole ticks it takes to tell: at 0.14 of the time a tick costs up to half as much again
+     * ({@link MachineTuning#evened}), and with eight machines on it that was more than it took in.
+     */
+    @Override
+    protected int intake(int base) {
+        return Math.max(super.intake(base), MachineTuning.workEnergy(base, TICKS_PER_TURN));
+    }
+
     /** A motor from before its cable sockets were drawn shows them once its chunk is in. */
     @Override
     public void onLoad() {
@@ -304,9 +313,13 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             giving |= !output.standsBy();
             against |= output.against();
         }
-        double shaftFe = overstressed ? IDLE_FE_PER_TICK : Math.max(IDLE_FE_PER_TICK, drawn * FE_PER_TICK);
+        // (all of these in FE as the settings have it; turning nothing is no job, and goes by energyUse alone)
+        double idleFe = MachineTuning.idleEnergyExact(IDLE_FE_PER_TICK);
+        double turnFe = MachineTuning.workEnergyExact(FE_PER_TICK, TICKS_PER_TURN);
+        double drawnFe = overstressed ? 0.0 : turnFe * drawn;
+        double shaftFe = Math.max(idleFe, drawnFe);
         boolean shafts = !outputs.isEmpty() && allowed && now >= this.shaftWaitUntil && this.energyStored() >= this.shaftWaitFor
-                && this.workCostFe(shaftFe) <= this.energyStored();
+                && this.exactCost(shaftFe) <= this.energyStored();
         if (!outputs.isEmpty() && allowed && !shafts && now >= this.shaftWaitUntil && this.shaftWaitFor == 0) {
             // stopped for want of power: again once two seconds have gone and it holds five seconds' cost, so a Motor on a
             // thin cable turns Create in bursts rather than stuttering every few ticks
@@ -315,22 +328,16 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
         } else if (shafts) {
             this.shaftWaitFor = 0;
         }
-        double paidFe = shafts ? (overstressed ? 0.0 : drawn * FE_PER_TICK) : 0.0;
+        double paidFe = shafts ? drawnFe : 0.0;
         this.noteReach(level, pos, machines, wheels, now);
         int affordable = 0;
-        if (paidFe == 0.0) {
-            while (allowed && affordable < wanting.size() && this.workCost(FE_PER_TICK, affordable + 1) <= this.energyStored()) {
-                affordable++;
-            }
-        } else {
-            while (allowed && affordable < wanting.size() && this.workCostFe(paidFe + FE_PER_TICK * (affordable + 1)) <= this.energyStored()) {
-                affordable++;
-            }
+        while (allowed && affordable < wanting.size() && this.exactCost(paidFe + turnFe * (affordable + 1)) <= this.energyStored()) {
+            affordable++;
         }
         // powered, it turns whether or not anything has work: on its own power when nothing does. A machine with work
         // it cannot pay for keeps it waiting, not idling: idle payments would eat what it saves up for the next turn
         boolean spins = allowed && (affordable > 0 || shafts
-                || wanting.isEmpty() && outputs.isEmpty() && this.workCost(IDLE_FE_PER_TICK) <= this.energyStored());
+                || wanting.isEmpty() && outputs.isEmpty() && this.exactCost(idleFe) <= this.energyStored());
         this.status = !allowed ? MachineStatus.STOPPED
                 : shafts && overstressed ? MachineStatus.OVERSTRESSED
                 : affordable > 0 ? MachineStatus.RUNNING
@@ -345,7 +352,7 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             int present = wheels.isEmpty() ? 0 : DriveNetwork.machines(level, wheels,
                     machine -> DrawRights.mayMove(level, pos, this, machine.getBlockPos(), machine)).size();
             double share = Math.max(0, DriveNetwork.MOST_MACHINES - present) / (double) DriveNetwork.MOST_MACHINES / outputs.size();
-            double fe = !shafts ? 0.0 : MachineTuning.workEnergyExact(1) * Math.max(IDLE_FE_PER_TICK, paidFe + FE_PER_TICK * affordable);
+            double fe = !shafts ? 0.0 : Math.max(idleFe, paidFe + turnFe * affordable);
             boolean stands = shafts;
             boolean opposed = false;
             for (ForeignDrives.Output output : outputs) {
@@ -375,19 +382,11 @@ public class MotorBlockEntity extends MachineBlockEntity implements DriveSource 
             TURNED_BY.put(machine, new Turning(pos.immutable(), now));
         }
         if (served.isEmpty()) {
-            if (paidFe > IDLE_FE_PER_TICK) {
-                this.payWorkFe(paidFe); // what Create draws of its shafts
-            } else {
-                this.payWork(IDLE_FE_PER_TICK);
-            }
+            this.payExact(Math.max(idleFe, paidFe)); // on its own, or what Create draws of its shafts
             // (saved by onEnergyChanged when it takes any: nothing else to save)
             return; // the turn counts only the ticks it turns a machine on
         }
-        if (paidFe > 0.0) {
-            this.payWorkFe(paidFe + FE_PER_TICK * served.size());
-        } else {
-            this.payWork(FE_PER_TICK, served.size());
-        }
+        this.payExact(paidFe + turnFe * served.size());
         if (++this.progress >= MachineTuning.time(TICKS_PER_TURN)) {
             this.progress = 0;
             for (BlockEntity machine : served) {

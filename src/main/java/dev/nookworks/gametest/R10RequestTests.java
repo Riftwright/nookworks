@@ -58,6 +58,10 @@ final class R10RequestTests {
         NookworksGameTests.test("sorter_leaves_kept_out_items_in_the_chest_above", 200, R10RequestTests::keepOut);
         NookworksGameTests.test("precision_sorter_keeps_out_by_its_exact_switch", 200, R10RequestTests::keepOutExact);
         NookworksGameTests.test("sorter_leaves_a_bundle_for_a_storage_barrel_above", 200, R10RequestTests::bundleForBarrel);
+        NookworksGameTests.test("sorter_leaves_a_bundle_bound_for_the_largest_barrel_above", 200,
+                helper -> barrelRefuses(helper, ModBlocks.NETHERITE_STORAGE.get(), Items.BUNDLE));
+        NookworksGameTests.test("sorter_leaves_a_shulker_box_bound_for_a_diamond_barrel_above", 200,
+                helper -> barrelRefuses(helper, ModBlocks.DIAMOND_STORAGE.get(), Items.SHULKER_BOX));
         NookworksGameTests.test("sorter_hands_back_a_bundle_it_was_stuck_on", 200, R10RequestTests::stuckBundleGoesBack);
         NookworksGameTests.test("hopper_cannot_feed_a_sorter_what_it_keeps_out", R10RequestTests::hopperKeptOut);
         NookworksGameTests.test("sorter_keep_out_row_is_set_by_clicks_and_saved", R10RequestTests::keepOutRow);
@@ -152,20 +156,24 @@ final class R10RequestTests {
      * it goes into the barrel all the same - the sorter is not stopped by it.
      */
     private static void bundleForBarrel(GameTestHelper helper) {
+        barrelRefuses(helper, ModBlocks.IRON_STORAGE.get(), Items.BUNDLE);
+    }
+
+    private static void barrelRefuses(GameTestHelper helper, Block store, net.minecraft.world.item.Item refused) {
         BlockPos pos = new BlockPos(3, 1, 3);
         sorter(helper, pos, ModBlocks.ITEM_SORTER.get());
         helper.setBlock(pos.west(), Blocks.CHEST);
-        helper.setBlock(pos.east(), ModBlocks.IRON_STORAGE.get());
+        helper.setBlock(pos.east(), store);
         helper.setBlock(pos.above(), Blocks.CHEST);
         Container above = chest(helper, pos.above());
-        above.setItem(0, new ItemStack(Items.BUNDLE));
+        above.setItem(0, new ItemStack(refused));
         above.setItem(1, new ItemStack(Items.DIRT, 5));
         above.setItem(2, new ItemStack(Items.DIAMOND, 1));
         var barrel = helper.getBlockEntity(pos.east(), StorageBlockEntity.class);
         helper.succeedWhen(() -> {
             check(helper, StorageTests.storageTotal(barrel, Items.DIRT) == 5, "the dirt reaches the barrel");
             check(helper, countIn(chest(helper, pos.west()), Items.DIAMOND) == 1, "the diamond goes right");
-            check(helper, countIn(above, Items.BUNDLE) == 1, "the bundle stays above");
+            check(helper, countIn(above, refused) == 1, "the bundle stays above");
         });
     }
 

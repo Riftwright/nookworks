@@ -89,7 +89,9 @@ public enum MachineStatus {
      */
     CREATE_AGAINST(Tone.QUIET),
     /** A Motor turning with nothing its shaft can turn set on it: a wheel on its back, say (it said no more than "idling"; last here: the numbers before it are the port's own). */
-    NOTHING_ON_SHAFT(Tone.QUIET);
+    NOTHING_ON_SHAFT(Tone.QUIET),
+    /** A Vacuum Distiller with less wood vinegar in its tank than a run takes, and nothing else to work on (it said "idle"). */
+    LOW_WOOD_VINEGAR(Tone.QUIET);
 
     public enum Tone {
         GOOD, QUIET, WARN, BAD

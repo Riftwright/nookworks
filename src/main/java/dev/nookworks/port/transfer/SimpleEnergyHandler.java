@@ -105,6 +105,27 @@ public class SimpleEnergyHandler implements EnergyHandler {
         }
 
         @Override
+        int takeBack(Integer before, Object kind, int amount) {
+            int back = kind != Settlement.ENERGY ? 0
+                    : Math.min(amount, Math.min(before, SimpleEnergyHandler.this.capacity) - SimpleEnergyHandler.this.energy);
+            if (back <= 0) {
+                return 0;
+            }
+            SimpleEnergyHandler.this.energy += back;
+            return back;
+        }
+
+        @Override
+        int giveUp(Integer before, Object kind, int amount) {
+            int less = kind != Settlement.ENERGY ? 0 : Math.min(amount, SimpleEnergyHandler.this.energy - before);
+            if (less <= 0) {
+                return 0;
+            }
+            SimpleEnergyHandler.this.energy -= less;
+            return less;
+        }
+
+        @Override
         protected void onRootCommit(Integer originalState) {
             if (SimpleEnergyHandler.this.energy != originalState) {
                 onEnergyChanged(originalState);

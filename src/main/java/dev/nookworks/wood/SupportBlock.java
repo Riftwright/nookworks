@@ -6,8 +6,6 @@ import java.util.Map;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -30,6 +28,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -178,7 +177,7 @@ public class SupportBlock extends HorizontalDirectionalBlock implements SimpleWa
         }
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SHAPE, state.getValue(SHAPE).next()), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 0.8F, 1.3F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return ItemInteractionResult.SUCCESS;
     }

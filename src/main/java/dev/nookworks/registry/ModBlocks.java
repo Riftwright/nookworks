@@ -185,15 +185,12 @@ public final class ModBlocks {
     public static final DeferredBlock<StorageBlock> VELARIUM_STORAGE = storage("velarium_storage_barrel", StorageTier.VELARIUM, SoundType.WOOD);
 
     public static final DeferredBlock<SpawnerLinkSenderBlock> SPAWNER_LINK_SENDER = BLOCKS.registerBlock("spawner_link_sender",
-            SpawnerLinkSenderBlock::new, Props.block(p -> metalProperties(p)
-                    .lightLevel(state -> state.getValue(SpawnerLinkSenderBlock.LIT) ? SpawnerLinkSenderBlock.LIGHT_LEVEL : 0)));
+            SpawnerLinkSenderBlock::new, Props.block(p -> metalProperties(p))); // none of the four gives light, lit or not: SpawnersDark
     public static final DeferredBlock<SpawnerLinkReceiverBlock> SPAWNER_LINK_RECEIVER = BLOCKS.registerBlock("spawner_link_receiver",
-            SpawnerLinkReceiverBlock::new, Props.block(p -> metalProperties(p)
-                    .lightLevel(state -> state.getValue(SpawnerLinkReceiverBlock.LIT) ? SpawnerLinkReceiverBlock.LIGHT_LEVEL : 0)));
+            SpawnerLinkReceiverBlock::new, Props.block(p -> metalProperties(p)));
     // The console model is a desk with a tilted screen, not a full cube, so it must not hide its neighbours' faces.
     public static final DeferredBlock<SpawnerControllerBlock> SPAWNER_CONTROLLER = BLOCKS.registerBlock("spawner_controller",
-            SpawnerControllerBlock::new, Props.block(p -> BodyShapes.solid(metalProperties(p).noOcclusion())
-                    .lightLevel(state -> state.getValue(SpawnerControllerBlock.LIT) ? SpawnerControllerBlock.LIGHT_LEVEL : 0)));
+            SpawnerControllerBlock::new, Props.block(p -> BodyShapes.solid(metalProperties(p).noOcclusion())));
 
     // ---- Mercury ----
     public static final DeferredBlock<MercuryBlock> MERCURY = BLOCKS.registerBlock("mercury",
@@ -364,10 +361,10 @@ public final class ModBlocks {
     public static final DeferredBlock<DarkMatterBlock> DARK_MATTER = BLOCKS.registerBlock("dark_matter",
             DarkMatterBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5F).requiresCorrectToolForDrops()
                     .sound(SoundType.AMETHYST)));
-    /** Stops warping round it (dev.nookworks.anchor): obsidian's hardness, amethyst's ring, its own faint glow while on. */
+    /** Stops warping round it (dev.nookworks.anchor): obsidian's hardness, amethyst's ring; it glows but gives no light (SpawnersDark). */
     public static final DeferredBlock<WarpAnchorBlock> WARP_ANCHOR = BLOCKS.registerBlock("warp_anchor",
             WarpAnchorBlock::new, Props.block(p -> p.mapColor(MapColor.COLOR_CYAN).strength(5.0F, 1200.0F).requiresCorrectToolForDrops()
-                    .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(WarpAnchorBlock.ON) ? WarpAnchorBlock.LIGHT : 0)));
+                    .sound(SoundType.AMETHYST).noOcclusion()));
     /** Tableware for decor, up to four to a block (dev.nookworks.decor.TablewareBlock): a glass's ring and a mug's clink. */
     public static final DeferredBlock<TablewareBlock> WINE_GLASS = BLOCKS.registerBlock("wine_glass", p -> new TablewareBlock(p, TablewareBlock.Vessel.GLASS),
             Props.block(p -> p.mapColor(MapColor.NONE).strength(0.1F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY)));

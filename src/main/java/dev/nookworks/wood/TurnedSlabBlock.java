@@ -2,6 +2,7 @@ package dev.nookworks.wood;
 
 import java.util.function.Supplier;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,7 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.ItemInteractionResult;
+import dev.nookworks.port.core.ItemInteractions;
 
 /**
  * A wooden slab with its boards turned to run across ({@link TurnedPlanks}): the slab in every way but the look. It
@@ -67,10 +70,23 @@ public class TurnedSlabBlock extends SlabBlock {
         if (!into || !player.mayBuild() || !player.mayUseItemAt(pos, face, stack)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
+        return ItemInteractions.of(this.fill(stack, state, level, pos, player, face));
+    }
+
+    /** Whether {@code stack} is the slab that fills this half, {@code state}, to a double. */
+    boolean takes(ItemStack stack, BlockState state) {
+        return state.getValue(TYPE) != SlabType.DOUBLE && !stack.isEmpty() && stack.is(this.plain.get().asItem());
+    }
+
+    /** The slab in hand set into the other half, turned as this one is. */
+    InteractionResult fill(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, Direction face) {
         BlockState doubled = state.setValue(TYPE, SlabType.DOUBLE).setValue(WATERLOGGED, false);
+        if (!level.isUnobstructed(doubled, pos, player == null ? CollisionContext.empty() : CollisionContext.of(player))) {
+            return Clicks.REFUSED; // somebody stands on the half: as a plain slab's own placing asks
+        }
         if (level instanceof ServerLevel server) {
             if (!Permission.mayPlace(server, pos, face, player, doubled)) {
-                return ItemInteractionResult.FAIL;
+                return Clicks.REFUSED;
             }
             level.setBlock(pos, doubled, Block.UPDATE_ALL);
             SoundType sound = doubled.getSoundType(level, pos, player);
@@ -79,6 +95,6 @@ public class TurnedSlabBlock extends SlabBlock {
             player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
             stack.consume(1, player);
         }
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 }

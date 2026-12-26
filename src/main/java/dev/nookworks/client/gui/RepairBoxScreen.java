@@ -138,7 +138,7 @@ public class RepairBoxScreen extends dev.nookworks.port.gui.PortContainerScreen<
         List<Component> lines = null;
         if (this.isHovering(ENERGY_X, ICON_Y, 10, GAUGE_Y + GAUGE_H - ICON_Y, mouseX, mouseY)) {
             lines = List.of(Component.translatable(k + "energy", number(this.menu.energy()), number(this.energyCapacity())),
-                    Component.translatable("gui.nookworks.repair_box.cost", MachineTuning.energy(RepairBoxBlockEntity.FE_PER_STEP),
+                    Component.translatable("gui.nookworks.repair_box.cost", number(MachineTuning.energy(RepairBoxBlockEntity.FE_PER_STEP)),
                             RepairBoxBlockEntity.MB_PER_STEP, RepairBoxBlockEntity.REPAIR_PER_STEP).withStyle(ChatFormatting.GRAY));
         } else if (this.isHovering(TANK_X, ICON_Y, 14, GAUGE_Y + GAUGE_H - ICON_Y, mouseX, mouseY)) {
             lines = List.of(Component.translatable("gui.nookworks.repair_box.experience", number(this.menu.experience()),

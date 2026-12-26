@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import com.mojang.logging.LogUtils;
 
+import dev.nookworks.decor.SetPlaces;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -117,6 +118,13 @@ public class PlacedBowlsBlockEntity extends BlockEntity implements PreRemoveSide
         super.loadAdditional(portTag, portLookup);
         this.bowls.clear();
         ContainerHelper.loadAllItems(input, this.bowls);
+        SetPlaces.closeUp(this.bowls, (from, to) -> {}); // over a dish whose mod is gone
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        SetPlaces.matchCount(this, PlacedBowlsBlock.BOWLS, this::count);
     }
 
     @Override

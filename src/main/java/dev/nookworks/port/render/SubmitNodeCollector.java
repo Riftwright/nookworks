@@ -166,6 +166,10 @@ public class SubmitNodeCollector {
     /** Text, its baseline's left at ({@code x}, {@code y}) in the pose, in {@code color} (ARGB) over {@code backgroundColor}. */
     public void submitText(PoseStack poseStack, float x, float y, FormattedCharSequence string, boolean dropShadow, Font.DisplayMode displayMode,
             int lightCoords, int color, int backgroundColor, int outlineColor) {
+        if (outlineColor != 0) { // as 26.3's text feature: drawn with its outline, and no shadow nor ground
+            Minecraft.getInstance().font.drawInBatch8xOutline(string, x, y, color, outlineColor, poseStack.last().pose(), this.buffers, lightCoords);
+            return;
+        }
         Minecraft.getInstance().font.drawInBatch(string, x, y, color, dropShadow, poseStack.last().pose(), this.buffers, displayMode,
                 backgroundColor, lightCoords);
     }

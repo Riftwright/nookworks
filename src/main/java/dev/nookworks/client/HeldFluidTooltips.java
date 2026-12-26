@@ -58,7 +58,7 @@ public final class HeldFluidTooltips {
         }
         for (var fluid : held) {
             event.getToolTip().add(Math.min(at++, event.getToolTip().size()),
-                    Component.translatable("tooltip.nookworks.held_fluid", fluid.copy().getHoverName(), fluid.getAmount())
+                    Component.translatable("tooltip.nookworks.held_fluid", fluid.copy().getHoverName(), Decimals.grouped(fluid.getAmount()))
                             .withStyle(ChatFormatting.GRAY));
         }
     }

@@ -1,5 +1,6 @@
 package dev.nookworks.rope;
 
+import dev.nookworks.port.core.EntityClicks;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,6 +10,7 @@ import dev.nookworks.carry.CarriedBlock;
 import dev.nookworks.carry.CarriedLook;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -51,7 +53,7 @@ import dev.nookworks.port.storage.ValueIO;
  * is put back as the block where it stands. Hit, it breaks as its block would, the harder the more hits; an explosion
  * strong enough for its block breaks it too (it was proof against both, a wither's cage in the making).
  */
-public class TiedLoadEntity extends Entity implements IShearable {
+public class TiedLoadEntity extends Entity implements IShearable, EntityClicks.AtAPoint {
     private static final EntityDataAccessor<CarriedLook> DATA_LOOK = SynchedEntityData.defineId(TiedLoadEntity.class, CarriedLook.ENTITY_SERIALIZER);
     /** Falling: how much faster each tick, and the fastest, in blocks a tick (no faster than a block, so no cell is skipped). */
     private static final double GRAVITY = 0.04;
@@ -80,6 +82,12 @@ public class TiedLoadEntity extends Entity implements IShearable {
         super(type, level);
         this.noPhysics = true;
         this.blocksBuilding = true; // nothing is set down where it stands, as where a block stands
+    }
+
+    /** Its data out of an item (a spawn egg made in creative) is an operator's alone. PORT: 26.3 says so in its type. */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
     }
 
     @Override
@@ -367,7 +375,7 @@ public class TiedLoadEntity extends Entity implements IShearable {
     @Override
     public List<ItemStack> onSheared(@Nullable Player player, ItemStack item, Level level, BlockPos pos) {
         if (level instanceof ServerLevel && TiedLoads.untie(this, player).placed()) {
-            this.playSound(net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, 1.0F, 1.0F); // PORT: 1.21.1 has no shears snip
+            this.playSound(ModSounds.ROPE_CUT.get(), 1.0F, 1.0F);
             return List.of(new ItemStack(ModItems.ROPE.get()));
         }
         return List.of();

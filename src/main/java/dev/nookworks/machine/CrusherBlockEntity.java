@@ -57,12 +57,12 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
             crusher.status = MachineStatus.REDSTONE;
             return;
         }
-        if (crusher.energyStored() < crusher.workCost(FE_PER_TICK)) {
+        if (crusher.energyStored() < crusher.jobCost(FE_PER_TICK, TICKS_PER_ITEM)) {
             crusher.status = MachineStatus.NO_POWER;
             return;
         }
         crusher.status = MachineStatus.RUNNING;
-        crusher.payWork(FE_PER_TICK);
+        crusher.payJob(FE_PER_TICK, TICKS_PER_ITEM);
         if (++crusher.progress >= MachineTuning.time(TICKS_PER_ITEM)) {
             crusher.progress = 0;
             ItemStack used = crusher.items.get(INPUT).copyWithCount(1);
@@ -119,7 +119,7 @@ public class CrusherBlockEntity extends MachineBlockEntity implements MachineInf
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS_PER_ITEM);
     }
 
     @Override

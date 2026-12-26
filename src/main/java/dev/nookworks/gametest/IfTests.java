@@ -6,6 +6,8 @@ import static dev.nookworks.gametest.NookworksGameTests.test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
+
 import dev.nookworks.ifworld.IfChunkGenerator;
 import dev.nookworks.ifworld.IfGates;
 import dev.nookworks.ifworld.IfLevel;
@@ -19,6 +21,8 @@ import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModTravel;
 import dev.nookworks.travel.DaemonTravel;
 import dev.nookworks.travel.TravelLog;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -72,6 +76,7 @@ final class IfTests {
         test("if_lode_pearl_goes_in_and_out", 300, IfTests::lodePearlInAndOut);
         test("if_mirror_set_down_in_tall_grass_stands_whole", 300, IfTests::mirrorInTallGrass);
         test("if_mirror_with_the_way_home_shut_is_not_called_a_way_home", 300, IfTests::mirrorWithHomeShut);
+        test("if_reset_names_who_another_mod_keeps_there", 300, IfTests::resetNamesWhoStays);
     }
 
     /**
@@ -196,6 +201,95 @@ final class IfTests {
             ifLevel.setBlock(spot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         helper.succeed();
+    }
+
+    /**
+     * An operator's reset is booked before anyone is sent home, so that a mod that keeps players in the If can see it is to go;
+     * whom it keeps is named to the operator, not counted as sent - by the home command too. While the reset waits nobody is
+     * taken in by any mod's trip, but by an operator's own command (Codex's review, 2026-12-26: Nook of the Dead kept those stranded
+     * in it there, and brought back the ones sent home).
+     */
+    private static void resetNamesWhoStays(GameTestHelper helper) {
+        if (notOurs(helper)) {
+            return;
+        }
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel ifLevel = rolled(server);
+        IfWorld world = IfWorld.get(server);
+        ServerPlayer goes = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        ServerPlayer kept = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        DimensionTransition in = new DimensionTransition(ifLevel, Vec3.atBottomCenterOf(new BlockPos(0, (ifLevel.getMaxBuildHeight() - 1) - 8, 0)), Vec3.ZERO, 0, 0,
+                DimensionTransition.DO_NOTHING);
+        List<Boolean> booked = new ArrayList<>();
+        Consumer<EntityTravelToDimensionEvent> keeps = event -> {
+            if (event.getEntity() == kept && !event.getDimension().equals(IfWorld.KEY)) {
+                booked.add(world.resetPending());
+                event.setCanceled(true);
+            }
+        };
+        List<Component> told = new ArrayList<>();
+        CommandSourceStack op = server.createCommandSourceStack().withSource(new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                told.add(message);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(EntityTravelToDimensionEvent.class, keeps);
+        try {
+            for (String command : List.of("nookworks if home @a", "nookworks if reset")) {
+                String said = command.endsWith("reset") ? "commands.nookworks.if.reset" : "commands.nookworks.if.home";
+                told.clear();
+                IfGates.passing(() -> goes.changeDimension(in));
+                IfGates.passing(() -> kept.changeDimension(in));
+                check(helper, goes.level() == ifLevel && kept.level() == ifLevel, "both in the If");
+                server.getCommands().performPrefixedCommand(op, command);
+                check(helper, goes.level() != ifLevel && kept.level() == ifLevel, command + ": one sent home, one kept: " + goes.level().dimension()
+                        + ", " + kept.level().dimension());
+                Object[] sent = words(told, said);
+                Object[] stays = words(told, "commands.nookworks.if.stays");
+                check(helper, sent != null && Integer.valueOf(1).equals(sent[sent.length - 1]), command + " counts the one sent: " + told);
+                check(helper, stays != null && stays[0] instanceof Component names && names.getString().equals(kept.getDisplayName().getString()),
+                        command + " names the one kept: " + told);
+            }
+            check(helper, booked.equals(List.of(false, true)), "the reset is booked before anyone is asked about: " + booked);
+            check(helper, IfGates.passing(() -> goes.changeDimension(in)) == null && goes.level() != ifLevel, "the If to go, no trip takes anyone in");
+            check(helper, IfGates.byAnOperator(() -> goes.changeDimension(in)) != null && goes.level() == ifLevel, "but an operator's command");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(keeps);
+            world.forgetReset();
+            server.getPlayerList().remove(goes);
+            server.getPlayerList().remove(kept);
+        }
+        helper.succeed();
+    }
+
+    /** What the line {@code key} among {@code told} was given to say; null with no such line. */
+    private static Object @Nullable [] words(List<Component> told, String key) {
+        for (Component line : told) {
+            if (line.getContents() instanceof TranslatableContents words && words.getKey().equals(key)) {
+                return words.getArgs();
+            }
+            Object[] within = words(line.getSiblings(), key);
+            if (within != null) {
+                return within;
+            }
+        }
+        return null;
     }
 
     /** Sets or clears the If's reset at the next start, for a test, as an operator's reset sets it and a start clears it. */

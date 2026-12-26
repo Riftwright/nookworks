@@ -189,6 +189,7 @@ public final class SettingsGroups {
         of(List.of("chest_sort"), NookworksClientConfig.CHEST_SORT, NookworksClientConfig.CHEST_SORT_ORDER, NookworksClientConfig.CHEST_SORT_REVERSED);
         of(List.of("inventory_tweaks"), NookworksClientConfig.WHEEL_TRANSFER, NookworksClientConfig.INVERT_WHEEL, NookworksClientConfig.SHIFT_DRAG);
         of(List.of("trinkets"), NookworksClientConfig.MIRROR_PACK_LIGHT); // the Standing Mirror
+        of(List.of("punching_bag"), NookworksClientConfig.PUNCHING_BAG_NUMBERS);
         of(List.of("redstone"), NookworksClientConfig.HUB_STONE_FLOW);
         of(List.of("kitchen"), NookworksStartupConfig.FLOUR_BAKERY);
         of(List.of("raw_foods"), NookworksStartupConfig.EDIBLE_RAW_FOODS);
@@ -332,7 +333,9 @@ public final class SettingsGroups {
                 client(NookworksClientConfig.MACHINE_STOP_CUE),
                 head(H + "looks", "nookworks:standing_mirror"),
                 client(NookworksClientConfig.MIRROR_PACK_LIGHT),
-                client(NookworksClientConfig.HUB_STONE_FLOW))));
+                client(NookworksClientConfig.HUB_STONE_FLOW),
+                client(NookworksClientConfig.CHRISTMAS_CHESTS),
+                client(NookworksClientConfig.PUNCHING_BAG_NUMBERS))));
         groups.add(new Group("world", "minecraft:filled_map", List.of(
                 world(NookworksConfig.TRADER_VILLAGE_MAP_CHANCE, "minecraft:filled_map", Unit.CHANCE),
                 head("item.nookworks.end_seed", "nookworks:end_seed"),

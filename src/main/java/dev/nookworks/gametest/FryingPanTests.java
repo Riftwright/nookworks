@@ -2,6 +2,8 @@ package dev.nookworks.gametest;
 
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
+import java.util.List;
+
 import dev.nookworks.cooking.GrillBlock;
 import dev.nookworks.cooking.IronPotBlock;
 import dev.nookworks.cooking.IronPotBlockEntity;
@@ -13,10 +15,13 @@ import dev.nookworks.registry.ModCooking;
 import dev.nookworks.registry.ModOil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -46,6 +51,7 @@ final class FryingPanTests {
         NookworksGameTests.test(NEED_KITCHEN[1], FryingPanTests::onGrill);
         NookworksGameTests.test(NEED_KITCHEN[2], FryingPanTests::eachToItsOwn);
         NookworksGameTests.test(NEED_KITCHEN[3], FryingPanTests::honeyBottle);
+        NookworksGameTests.test("plates_and_trays_take_no_bucket_of_fish", FryingPanTests::bucketOfFish);
     }
 
     private static BlockHitResult top(GameTestHelper helper, BlockPos pos) {
@@ -159,6 +165,20 @@ final class FryingPanTests {
         check(helper, PlateBlockEntity.fits(new ItemStack(Items.PUMPKIN_PIE)) && TrayBlockEntity.fits(new ItemStack(Items.PUMPKIN_PIE)),
                 "a pumpkin pie on either");
         check(helper, PlateBlockEntity.fits(new ItemStack(ModCooking.FRIED_EGG.get())), "and our dishes");
+        helper.succeed();
+    }
+
+    /**
+     * A bucket of fish goes on no plate or tray, the fish itself on both. PORT: 26.3's has the fish's food value and is nothing one
+     * can eat, and stood there as a dish (Nook Endear's find, 2026-12-26: it asks every such item); this Minecraft's has none.
+     */
+    private static void bucketOfFish(GameTestHelper helper) {
+        for (var item : java.util.List.of(Items.PUFFERFISH_BUCKET, Items.SALMON_BUCKET, Items.COD_BUCKET, Items.TROPICAL_FISH_BUCKET)) {
+            check(helper, !PlateBlockEntity.fits(new ItemStack(item)) && !TrayBlockEntity.fits(new ItemStack(item)), item + " on a plate or a tray");
+        }
+        for (var item : java.util.List.of(Items.PUFFERFISH, Items.COOKED_SALMON, Items.COD, Items.TROPICAL_FISH)) {
+            check(helper, PlateBlockEntity.fits(new ItemStack(item)) && TrayBlockEntity.fits(new ItemStack(item)), item + " goes on both");
+        }
         helper.succeed();
     }
 }

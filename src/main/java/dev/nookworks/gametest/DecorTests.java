@@ -68,6 +68,8 @@ final class DecorTests {
         test("a_cut_flower_wilts_out_of_water", DecorTests::cutFlowerWilts);
         test("a_cut_flower_stands_in_a_glass_or_mug", DecorTests::cutFlowerInTableware);
         test("water_poured_into_glasses_and_mugs", DecorTests::waterInTableware);
+        test("a_drink_in_its_vessel_is_of_its_own_colour_all_round", DecorTests::drinksUnshaded);
+        test("a_flower_in_a_vase_is_as_light_as_a_planted_one", DecorTests::vaseFlowersUnshaded);
         test("an_addons_drink_poured_into_glasses_and_mugs", DecorTests::addonDrinkInTableware);
         test("a_glass_taken_up_with_its_drink_goes_on_a_tray", DecorTests::vesselTakenUpWithItsDrink);
         test("a_vessel_of_a_liquid_gone_from_the_world_is_emptied", DecorTests::goneLiquidEmptied);
@@ -437,6 +439,66 @@ final class DecorTests {
                         || DecorTests.class.getResource(whole) != null, id + " is drawn at height '" + height + "'");
             }
         }
+        helper.succeed();
+    }
+
+    /**
+     * What is in a wine glass, a mug or a set-down bottle has none of the shade a block's sides are given: behind the glass
+     * it made honey and wine a muddy brown (Nook Cask &amp; Cup's session saw it; the user, 2026-12-24).
+     */
+    private static void drinksUnshaded(GameTestHelper helper) {
+        List<String> names = new java.util.ArrayList<>();
+        for (int place = 0; place < 4; place++) {
+            names.add("placed_bottle_liquid_" + place);
+            for (int standing = place + 1; standing <= 4; standing++) {
+                for (String drink : List.of("wine_glass_water_", "wine_glass_liquid_", "mug_water_", "mug_liquid_")) {
+                    names.add(drink + standing + "_" + place);
+                }
+            }
+        }
+        for (String name : names) {
+            check(helper, unshaded(helper, "block/" + name), "missing " + name);
+        }
+        // (carried in the hand or on a tray, a vessel's item is these same models, lit so by client/render/BoxLight: PORT)
+        helper.succeed();
+    }
+
+    /** Whether we have a model {@code name}; if we do, none of its boxes takes the shade of a block's sides: each is lit from above. */
+    private static boolean unshaded(GameTestHelper helper, String name) {
+        try (var in = DecorTests.class.getResourceAsStream("/assets/nookworks/models/" + name + ".json")) {
+            if (in == null) {
+                return false;
+            }
+            var boxes = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject().getAsJsonArray("elements");
+            check(helper, !boxes.isEmpty(), name + " has boxes");
+            for (var box : boxes) {
+                var word = box.getAsJsonObject().get("shade"); // PORT: 26.3's "shade_direction_override": "up"
+                check(helper, word != null && !word.getAsBoolean(), name + ": a box takes a block's shade");
+            }
+            return true;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * A flower in a vessel is as light as a planted one: every box of its models, at each height and its glow's too, says it
+     * is lit from above, as vanilla's plants are (client/render/BoxLight heeds that where the chunk does not draw), and the
+     * twig's with them (the user, 2026-12-24).
+     */
+    private static void vaseFlowersUnshaded(GameTestHelper helper) {
+        List<ResourceLocation> stands = new java.util.ArrayList<>(List.of(BuiltInRegistries.ITEM.getKey(ModItems.DEAD_TWIG.get())));
+        for (var flower : BuiltInRegistries.ITEM.getTag(net.minecraft.tags.ItemTags.FLOWERS).orElseThrow()) {
+            stands.add(BuiltInRegistries.ITEM.getKey(flower.value()));
+        }
+        int seen = 0;
+        for (ResourceLocation id : stands) {
+            for (String folder : VaseFlowers.folders()) {
+                seen += unshaded(helper, folder + "/" + id.getNamespace() + "/" + id.getPath()) ? 1 : 0;
+            }
+        }
+        check(helper, seen >= 285, "looked at every model of a flower in a vase: " + seen);
         helper.succeed();
     }
 

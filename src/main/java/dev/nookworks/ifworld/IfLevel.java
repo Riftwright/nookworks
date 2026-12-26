@@ -1,6 +1,7 @@
 package dev.nookworks.ifworld;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import dev.nookworks.mixin.MinecraftServerAccessor;
 import dev.nookworks.port.storage.SavedData;
 import dev.nookworks.port.storage.SavedDataType;
 import dev.nookworks.travel.DaemonDoors;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -85,6 +85,11 @@ public final class IfLevel {
         IfWorld world = IfWorld.get(server);
         if (existing != null || !world.rolled()) {
             return existing;
+        }
+        if (world.isDirty()) {
+            // its number on the disk now, not at the next autosave: the If's chunks are written within seconds, and after a
+            // power cut in between another six throws laid a second If over the first one's
+            server.overworld().getDataStorage().save(); // (1.21.1 keeps the server's data with the Overworld's)
         }
         long seed = IfWorld.seedOf(world.number());
         // PORT: 1.21.1's LevelStem has no seed of its own: told to the mixin before the level reads it (as it is made)
@@ -176,7 +181,7 @@ public final class IfLevel {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
                     Files.delete(file);
                 }
-            } catch (IOException e) {
+            } catch (IOException | UncheckedIOException e) { // (a folder that cannot be listed comes as the second)
                 Nookworks.LOGGER.warn("The old If is set aside but not all deleted ({}); it can be deleted by hand", aside, e);
             }
         }

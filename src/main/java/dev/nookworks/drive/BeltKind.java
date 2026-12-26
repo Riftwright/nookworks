@@ -3,9 +3,9 @@ package dev.nookworks.drive;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
@@ -41,26 +41,17 @@ public enum BeltKind implements StringRepresentable {
         return null;
     }
 
-    /** The longest any kind of belt reaches, in blocks. */
-    public static int longest() {
-        int most = 0;
-        for (BeltKind kind : values()) {
-            most = Math.max(most, kind.maxLength);
-        }
-        return most;
-    }
-
     /** How many a belt over {@code length} blocks takes: it goes there and back, one a block each way. */
     public static int itemsFor(double length) {
         return 2 * Math.max(1, Mth.ceil(length));
     }
 
     public SoundEvent sound() {
-        return this == CHAIN ? SoundEvents.CHAIN_PLACE : SoundEvents.WOOL_PLACE;
+        return (this == CHAIN ? ModSounds.DRIVE_BELT_FIT_CHAIN : ModSounds.DRIVE_BELT_FIT_ROPE).get();
     }
 
     public SoundEvent snapSound() {
-        return this == CHAIN ? SoundEvents.CHAIN_BREAK : SoundEvents.WOOL_BREAK;
+        return (this == CHAIN ? ModSounds.DRIVE_BELT_SNAP_CHAIN : ModSounds.DRIVE_BELT_SNAP_ROPE).get();
     }
 
     @Override

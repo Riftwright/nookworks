@@ -97,4 +97,14 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
     protected boolean affectedByCulling(T entity) {
         return true;
     }
+
+    /** {@link #affectedByCulling}, for a mirror's picture (26.3 opens it by a mixin). */
+    public final boolean culled(T entity) {
+        return this.affectedByCulling(entity);
+    }
+
+    /** {@link #getBoundingBoxForCulling(Entity, float)}, for the same. */
+    public final AABB cullingBox(T entity, float partialTicks) {
+        return this.getBoundingBoxForCulling(entity, partialTicks);
+    }
 }

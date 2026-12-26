@@ -32,6 +32,10 @@ public final class ClientRenderers {
         event.registerLayerDefinition(RepairBoxModel.LAYERS.single(), RepairBoxModel::single);
         event.registerLayerDefinition(RepairBoxModel.LAYERS.left(), RepairBoxModel::left);
         event.registerLayerDefinition(RepairBoxModel.LAYERS.right(), RepairBoxModel::right);
+        event.registerLayerDefinition(PunchingBagRenderer.BAG, PunchingBagModel::bag);
+        event.registerLayerDefinition(PunchingBagRenderer.FOOT, PunchingBagModel::foot);
+        event.registerLayerDefinition(PunchingBagRenderer.CHAIN, PunchingBagModel::chain);
+        event.registerLayerDefinition(PunchingBagRenderer.MOUNT, PunchingBagModel::mount);
     }
 
     @SubscribeEvent
@@ -45,6 +49,7 @@ public final class ClientRenderers {
         event.registerEntityRenderer(ModEntities.BRASS_GLOW_ITEM_FRAME.get(), NookItemFrameRenderer::new);
         event.registerEntityRenderer(ModEntities.SEAT.get(), SeatRenderer::new);
         event.registerEntityRenderer(ModEntities.LABEL.get(), LabelRenderer::new);
+        event.registerEntityRenderer(ModEntities.PUNCHING_BAG.get(), PunchingBagRenderer::new);
         event.registerEntityRenderer(ModEntities.LODE_PEARL.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DAWNWOOD_BOAT.get(), c -> new BoatRenderer(c, DAWNWOOD_BOAT));
         event.registerEntityRenderer(ModEntities.DAWNWOOD_CHEST_BOAT.get(), c -> new BoatRenderer(c, DAWNWOOD_CHEST_BOAT));

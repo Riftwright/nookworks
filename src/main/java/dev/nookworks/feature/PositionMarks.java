@@ -2,6 +2,7 @@ package dev.nookworks.feature;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -30,6 +31,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * A set of marked block positions, kept per chunk in a chunk attachment. The Fireproof Coating and the memory of
@@ -45,7 +47,7 @@ public final class PositionMarks {
 
     private final Supplier<AttachmentType<LongOpenHashSet>> type;
 
-    /** Treat the attachment's set as immutable: replace it, never change it in place. */
+    /** Treat the attachment's set as immutable: only {@link #set} changes one, and only the copy it made in the same tick. */
     public PositionMarks(Supplier<AttachmentType<LongOpenHashSet>> type) {
         this.type = type;
         ALL.add(this);
@@ -62,18 +64,61 @@ public final class PositionMarks {
     /** Marks or unmarks {@code pos}. Returns false if it was already that way. */
     public boolean set(Level level, BlockPos pos, boolean marked) {
         LevelChunk chunk = level.getChunkAt(pos);
-        LongOpenHashSet current = chunk.getData(this.type);
-        if (current.contains(pos.asLong()) == marked) {
+        LongOpenHashSet current = chunk.getExistingDataOrNull(this.type.get());
+        if ((current != null && current.contains(pos.asLong())) == marked) {
             return false;
         }
-        LongOpenHashSet next = new LongOpenHashSet(current);
-        if (marked) {
-            next.add(pos.asLong());
-        } else {
-            next.remove(pos.asLong());
+        Fresh fresh = this.fresh.get(chunk);
+        if (fresh != null && fresh.set == current) {
+            // this tick's own copy, sent once already: changed in it, and sent as it is when the tick is done. A blast's
+            // sixty blocks were sixty copies of the chunk's whole set, each of them sent (the review of 2026-12-24)
+            change(current, pos, marked);
+            chunk.setUnsaved(true);
+            fresh.again = true;
+            return true;
         }
+        LongOpenHashSet next = current == null ? new LongOpenHashSet() : new LongOpenHashSet(current);
+        change(next, pos, marked);
         chunk.setData(this.type, next); // marks the chunk dirty, and re-syncs it if the type syncs
+        if (!level.isClientSide()) {
+            this.fresh.put(chunk, new Fresh(next));
+        }
         return true;
+    }
+
+    private static void change(LongOpenHashSet set, BlockPos pos, boolean marked) {
+        if (marked) {
+            set.add(pos.asLong());
+        } else {
+            set.remove(pos.asLong());
+        }
+    }
+
+    /** A chunk's set as made in this tick, and whether it changed since it was sent. */
+    private static final class Fresh {
+        final LongOpenHashSet set;
+        boolean again;
+
+        Fresh(LongOpenHashSet set) {
+            this.set = set;
+        }
+    }
+
+    private final Map<LevelChunk, Fresh> fresh = new IdentityHashMap<>();
+
+    /** The tick done: what changed again after it was sent is sent as it stands now. */
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        for (PositionMarks marks : ALL) {
+            if (!marks.fresh.isEmpty()) {
+                marks.fresh.forEach((chunk, fresh) -> {
+                    if (fresh.again) {
+                        chunk.syncData(marks.type.get());
+                    }
+                });
+                marks.fresh.clear();
+            }
+        }
     }
 
     // ---- a block changed where it stands is not a block put down ----
@@ -202,5 +247,6 @@ public final class PositionMarks {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         PENDING.clear();
+        ALL.forEach(marks -> marks.fresh.clear());
     }
 }

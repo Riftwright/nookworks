@@ -1299,7 +1299,7 @@ final class RopeTests {
         level.addFreshEntity(copper);
         level.addFreshEntity(soul);
         Item unlitCopper = ModItems.UNLIT_LANTERN.get();
-        helper.runAfterDelay(3, () -> {
+        helper.runAfterDelay(12, () -> { // (past a held button's beat from tying the rope: HeldClick)
             BlockPos at = copper.litAt();
             check(helper, at != null && level.getBlockState(at).getValue(LightBlock.LEVEL) == 15, "hung lit, it lights at 15");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);

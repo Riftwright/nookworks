@@ -35,7 +35,6 @@ import dev.nookworks.port.core.BlockCodecs;
 public class SpawnerLinkReceiverBlock extends BaseEntityBlock implements RemovalHooks {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    public static final int LIGHT_LEVEL = SpawnerLinkSenderBlock.LIGHT_LEVEL;
 
     public SpawnerLinkReceiverBlock(Properties properties) {
         super(properties);

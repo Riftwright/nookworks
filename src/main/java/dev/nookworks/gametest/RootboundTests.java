@@ -3,6 +3,10 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -18,9 +22,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -63,6 +69,9 @@ final class RootboundTests {
         test("rootbound_plants_none_into_water_run_in", 60, RootboundTests::water);
         test("rootbound_is_traded_only_while_tree_felling_works", RootboundTests::traded);
         test("rootbound_axe_strips_no_logs", RootboundTests::noStripping);
+        test("rootbound_replants_a_tree_an_addon_fells", 60, RootboundTests::addOns);
+        test("rootbound_plants_none_for_an_addons_tree_not_all_down", 60, RootboundTests::addOnsUndone);
+        test("rootbound_is_found_by_addons_under_its_name", RootboundTests::addOnsName);
     }
 
     private static Holder<Enchantment> rootbound(GameTestHelper helper) {
@@ -192,6 +201,91 @@ final class RootboundTests {
             check(helper, player.getInventory().countItem(Items.OAK_SAPLING) == 3, "and no sapling was taken");
             helper.succeed();
         });
+    }
+
+    /**
+     * A tree as an add-on's may be, felled by the add-on ({@link Rootbound#replant}): in each of {@code columns} a log,
+     * bark all round on it, and under it a root of the same log in the ground. Its logs over the ground, where they are.
+     */
+    private static List<BlockPos> addOnsTree(GameTestHelper helper, List<BlockPos> columns) {
+        List<BlockPos> tree = new ArrayList<>();
+        for (BlockPos column : columns) {
+            helper.setBlock(column.atY(1), Blocks.OAK_LOG);
+            helper.setBlock(column.atY(2), Blocks.OAK_LOG);
+            helper.setBlock(column.atY(3), Blocks.OAK_WOOD);
+            tree.add(helper.absolutePos(column.atY(2)));
+            tree.add(helper.absolutePos(column.atY(3)));
+        }
+        return tree;
+    }
+
+    private static final List<BlockPos> FOUR = List.of(new BlockPos(2, 0, 2), new BlockPos(3, 0, 2), new BlockPos(2, 0, 3), new BlockPos(3, 0, 3));
+
+    private static boolean replant(GameTestHelper helper, ServerPlayer player, List<BlockPos> tree, List<BlockPos> columns) {
+        return Rootbound.replant(helper.getLevel(), player, player.getMainHandItem(), tree, (BlockItem) Items.OAK_SAPLING,
+                columns.stream().map(column -> helper.absolutePos(column.atY(2))).toList());
+    }
+
+    /** Its roots turned to soil as it falls: one sapling for the one, four for the four. */
+    private static void addOns(GameTestHelper helper) {
+        BlockPos one = new BlockPos(6, 0, 6);
+        List<BlockPos> single = addOnsTree(helper, List.of(one));
+        List<BlockPos> square = addOnsTree(helper, FOUR);
+        ServerPlayer player = feller(helper, Items.OAK_SAPLING, 7);
+        check(helper, replant(helper, player, single, List.of(one)) && replant(helper, player, square, FOUR), "both are to be planted");
+        check(helper, player.getInventory().countItem(Items.OAK_SAPLING) == 7, "none taken before the tree is down");
+        Stream.concat(single.stream(), square.stream()).forEach(log -> helper.getLevel().destroyBlock(log, false));
+        Stream.concat(Stream.of(one), FOUR.stream()).forEach(column -> helper.setBlock(column.atY(1), Blocks.DIRT));
+        helper.runAfterDelay(3, () -> {
+            check(helper, helper.getBlockState(one.atY(2)).is(Blocks.OAK_SAPLING), "one stands where the add-on said: " + helper.getBlockState(one.atY(2)));
+            check(helper, FOUR.stream().allMatch(column -> helper.getBlockState(column.atY(2)).is(Blocks.OAK_SAPLING)), "four stand where the four grew");
+            check(helper, player.getInventory().countItem(Items.OAK_SAPLING) == 2, "five taken from the seven");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * None, and none taken: a bark block of it left standing, though the logs are down; its root still a log under the
+     * place. Refused at once: an axe without Rootbound, three saplings for four places, no place at all.
+     */
+    private static void addOnsUndone(GameTestHelper helper) {
+        BlockPos barked = new BlockPos(5, 0, 1);
+        BlockPos rooted = new BlockPos(6, 0, 6);
+        List<BlockPos> standing = addOnsTree(helper, List.of(barked));
+        List<BlockPos> onRoot = addOnsTree(helper, List.of(rooted));
+        List<BlockPos> square = addOnsTree(helper, FOUR);
+        ServerPlayer player = feller(helper, Items.OAK_SAPLING, 3);
+        check(helper, replant(helper, player, standing, List.of(barked)) && replant(helper, player, onRoot, List.of(rooted)), "one sapling each is at hand");
+        check(helper, !replant(helper, player, square, FOUR), "three saplings are too few for four places");
+        check(helper, !replant(helper, player, square, List.of()), "no place, no planting");
+        ItemStack rootboundAxe = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+        check(helper, !replant(helper, player, square, List.of(FOUR.getFirst())), "an axe without Rootbound replants nothing");
+        player.setItemInHand(InteractionHand.MAIN_HAND, rootboundAxe);
+        helper.setBlock(barked.atY(1), Blocks.DIRT);
+        helper.getLevel().destroyBlock(standing.getFirst(), false); // the log; its bark above stays
+        Stream.concat(onRoot.stream(), square.stream()).forEach(log -> helper.getLevel().destroyBlock(log, false));
+        FOUR.forEach(column -> helper.setBlock(column.atY(1), Blocks.DIRT));
+        helper.runAfterDelay(3, () -> {
+            check(helper, helper.getBlockState(barked.atY(3)).is(Blocks.OAK_WOOD), "the bark still stands");
+            check(helper, helper.getBlockState(barked.atY(2)).isAir(), "none under what still stands: " + helper.getBlockState(barked.atY(2)));
+            check(helper, helper.getBlockState(rooted.atY(2)).isAir(), "none on a root");
+            check(helper, FOUR.stream().allMatch(column -> helper.getBlockState(column.atY(2)).isAir()), "none where it was refused");
+            check(helper, player.getInventory().countItem(Items.OAK_SAPLING) == 3, "and none taken");
+            helper.succeed();
+        });
+    }
+
+    /** Add-ons look {@link Rootbound#replant} up as the game runs, to go on without it beside an older Nookworks: its name and parameters stay. */
+    private static void addOnsName(GameTestHelper helper) {
+        try {
+            Method replant = Class.forName("dev.nookworks.feature.Rootbound").getMethod("replant", ServerLevel.class, ServerPlayer.class,
+                    ItemStack.class, Collection.class, BlockItem.class, List.class);
+            check(helper, Modifier.isStatic(replant.getModifiers()) && replant.getReturnType() == boolean.class, "static, saying whether it plants: " + replant);
+        } catch (ReflectiveOperationException e) {
+            check(helper, false, "add-ons no longer find it: " + e);
+        }
+        helper.succeed();
     }
 
     /** Right-clicks the top of {@code pos} with {@code stack} in the main hand: what the click came to. */

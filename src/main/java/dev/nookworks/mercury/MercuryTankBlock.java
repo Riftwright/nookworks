@@ -2,6 +2,7 @@ package dev.nookworks.mercury;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.machine.SightGlass;
 import dev.nookworks.registry.ModItems;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import dev.nookworks.fluid.PipePorts;
 import net.minecraft.world.level.LevelReader;
@@ -120,7 +122,7 @@ public class MercuryTankBlock extends BaseEntityBlock implements RemovalHooks {
         }
         if (empty ? tank.drainMercury(BUCKET, true) != BUCKET : tank.fillMercury(BUCKET, true) != BUCKET) {
             player.displayClientMessage(Component.translatable(empty ? "message.nookworks.mercury_tank.too_little"
-                    : "message.nookworks.mercury_tank.no_room", tank.mercury(), tank.mercuryCapacity()), true);
+                    : "message.nookworks.mercury_tank.no_room", Decimals.grouped(tank.mercury()), Decimals.grouped(tank.mercuryCapacity())), true);
             return ItemInteractions.of(Clicks.REFUSED);
         }
         if (empty) {
@@ -132,6 +134,7 @@ public class MercuryTankBlock extends BaseEntityBlock implements RemovalHooks {
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
             level.playSound(null, pos, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 1.0F, 1.2F);
         }
+        level.gameEvent(player, empty ? GameEvent.FLUID_PICKUP : GameEvent.FLUID_PLACE, pos);
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -141,7 +144,7 @@ public class MercuryTankBlock extends BaseEntityBlock implements RemovalHooks {
             return InteractionResult.PASS; // an empty hand reads it; anything else is used on it as on any block
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MercuryTankBlockEntity tank) {
-            player.displayClientMessage(Component.translatable("nookworks.mercury.amount", tank.mercury(), tank.mercuryCapacity()), true);
+            player.displayClientMessage(Component.translatable("nookworks.mercury.amount", Decimals.grouped(tank.mercury()), Decimals.grouped(tank.mercuryCapacity())), true);
         }
         return InteractionResult.SUCCESS;
     }

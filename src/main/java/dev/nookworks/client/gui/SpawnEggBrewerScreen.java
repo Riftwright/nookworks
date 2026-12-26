@@ -2,12 +2,10 @@ package dev.nookworks.client.gui;
 
 import java.util.List;
 
-import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.mobcapture.MobBottleItem;
 import dev.nookworks.mobcapture.SpawnEggBrewerBlockEntity;
 import dev.nookworks.mobcapture.SpawnEggBrewerMenu;
-import dev.nookworks.registry.ModItems;
 import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
@@ -27,8 +25,9 @@ import net.minecraft.world.item.Items;
  */
 public class SpawnEggBrewerScreen extends dev.nookworks.port.gui.PortContainerScreen<SpawnEggBrewerMenu> implements TabbedScreen {
     private ScreenTabs tabs;
-    private static final int ARROW_X = 80;
-    private static final int ARROW_Y = 34;
+    private final CutTexts cuts = new CutTexts();
+    public static final int ARROW_X = 80;
+    public static final int ARROW_Y = 34;
     private static final int INVENTORY_Y = SpawnEggBrewerMenu.INVENTORY_Y;
     private static final int STATUS_Y = 70;
 
@@ -93,12 +92,13 @@ public class SpawnEggBrewerScreen extends dev.nookworks.port.gui.PortContainerSc
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
+        this.cuts.begin();
+        this.cuts.text(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         graphics.text(this.font, Component.translatable("gui.nookworks.spawn_egg_brewer.fuel"), 8, 28, MachineStyle.DIM, false);
         MachineStatus status = this.status();
         Component line = SpawnEggBrewerBlockEntity.statusLine(status, this.menu.progress());
-        MachineStyle.fitText(graphics, this.font, line, 18, STATUS_Y + 2, this.imageWidth - 28, MachineStyle.toneColour(status.tone()), false);
+        this.cuts.text(graphics, this.font, line, 18, STATUS_Y + 2, this.imageWidth - 28, MachineStyle.toneColour(status.tone()), false);
     }
 
     @Override
@@ -131,6 +131,10 @@ public class SpawnEggBrewerScreen extends dev.nookworks.port.gui.PortContainerSc
                 graphics.setTooltipForNextFrame(MachineStyle.wrap(this.font, tabbed), mouseX, mouseY);
                 return;
             }
+        }
+        if (this.menu.getCarried().isEmpty() && this.hoveredSlot == null
+                && this.cuts.tooltip(graphics, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
+            return;
         }
         super.extractTooltip(graphics, mouseX, mouseY);
     }

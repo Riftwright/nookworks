@@ -70,3 +70,8 @@ config="nookworks.dev.mixins.json"
     versionRange="[${create_version_floor},)"
     ordering="NONE"
     side="BOTH"
+
+# BadOptimizations answers the view's zoom itself while Options > FOV Effects is OFF, and Squint did not come nearer: it
+# reads this and leaves that one of its savings out.
+["badoptimizations:incompatibilities"]
+options = ["enable_remove_redundant_fov_calculations"]

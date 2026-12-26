@@ -19,6 +19,9 @@ import net.neoforged.neoforge.items.IItemHandler;
  * Called while one of our transactions is open on the thread - another mod's handler that reaches back into ours from
  * inside one of our moves - the call is nested in it instead, and a real call then becomes final only with that
  * transaction (it cannot be otherwise: a second root cannot be opened inside the first).
+ *
+ * <p>A real call answers with what truly moved: a cable of ours hands power on to a third mod's machines, which may take less
+ * than they had said ({@link Transaction#fellShort}).
  */
 final class LegacyOut {
     private LegacyOut() {}
@@ -132,9 +135,11 @@ final class LegacyOut {
                 return 0;
             }
             try (Transaction tx = open()) {
-                int moved = this.handler.insert(FluidResource.of(resource), resource.getAmount(), tx);
+                FluidResource given = FluidResource.of(resource);
+                int moved = this.handler.insert(given, resource.getAmount(), tx);
                 if (action.execute()) {
                     tx.commit();
+                    moved = Math.max(0, moved - tx.fellShort(given));
                 }
                 return moved;
             }
@@ -150,6 +155,7 @@ final class LegacyOut {
                 int moved = this.handler.extract(wanted, resource.getAmount(), tx);
                 if (action.execute()) {
                     tx.commit();
+                    moved = Math.max(0, moved - tx.fellShort(wanted));
                 }
                 return wanted.toStack(moved);
             }
@@ -168,6 +174,7 @@ final class LegacyOut {
                 int moved = this.handler.extract(first, maxDrain, tx);
                 if (action.execute()) {
                     tx.commit();
+                    moved = Math.max(0, moved - tx.fellShort(first));
                 }
                 return first.toStack(moved);
             }
@@ -239,6 +246,7 @@ final class LegacyOut {
                 int moved = this.handler.insert(toReceive, tx);
                 if (!simulate) {
                     tx.commit();
+                    moved = Math.max(0, moved - tx.energyShort());
                 }
                 return moved;
             }
@@ -253,6 +261,7 @@ final class LegacyOut {
                 int moved = this.handler.extract(toExtract, tx);
                 if (!simulate) {
                     tx.commit();
+                    moved = Math.max(0, moved - tx.energyShort());
                 }
                 return moved;
             }

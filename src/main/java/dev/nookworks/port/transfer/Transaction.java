@@ -22,7 +22,11 @@ import org.jspecify.annotations.Nullable;
  * through {@link SnapshotJournal}: a journal saves its state the first time it is changed at a depth, and when that
  * transaction closes the snapshot is put back (aborted), handed down to the parent (a nested commit), or kept until the
  * root's commit is through, when each journal's {@code onRootCommit} runs once (the place for side effects: marking a
- * block entity changed, the real calls of another mod's handler).
+ * block entity changed).
+ *
+ * <p>PORT: the real calls to other mods' 1.21.1 handlers ({@link ForeignJournal}) are made as the root closes, before any of
+ * those callbacks, and what they moved less than promised is put right among the root's handlers ({@link Settlement}).
+ * {@link #fellShort} says how much that was.
  *
  * <p>An abort undoes the journals in the reverse order of their first change in the transaction, so two views over the
  * same storage (two wrappers of one chest) unwind to the state from before either changed it.
@@ -56,6 +60,10 @@ public final class Transaction implements AutoCloseable, TransactionContext {
     boolean open;
     /** The journals that hold a snapshot at this depth, in the order they were first changed in it. */
     final List<SnapshotJournal<?>> journals = new ArrayList<>();
+    /** The other mods' handlers of the root being closed. */
+    private @Nullable List<Settlement.Turn<?>> foreign;
+    /** What came of the last root committed as this, if another mod's handler was in it. */
+    private @Nullable Settlement settlement;
 
     private Transaction(Stack stack, int depth) {
         this.stack = stack;
@@ -89,6 +97,7 @@ public final class Transaction implements AutoCloseable, TransactionContext {
             tx = stack.levels.get(depth);
         }
         tx.open = true;
+        tx.settlement = null;
         return tx;
     }
 
@@ -121,6 +130,21 @@ public final class Transaction implements AutoCloseable, TransactionContext {
     /** Keeps everything changed in this transaction: final if it is the root, else handed to the parent. */
     public void commit() {
         close(false);
+    }
+
+    /**
+     * After {@link #commit} of a root: how much less of {@code resource} moved for real than its handlers had said, because
+     * another mod's handler did not take or give what it had promised. Handlers of ours in the transaction have been put
+     * right; whoever keeps its own count outside it (a machine that takes off what a call says went) takes this off.
+     * PORT: 26.3's handlers cannot fall short.
+     */
+    public int fellShort(Resource resource) {
+        return this.settlement == null ? 0 : this.settlement.fellShort(resource);
+    }
+
+    /** {@link #fellShort(Resource)}, of energy. */
+    public int energyShort() {
+        return this.settlement == null ? 0 : this.settlement.fellShort(Settlement.ENERGY);
     }
 
     /** Closes the transaction; if it was not committed, everything changed in it is put back. */
@@ -173,6 +197,14 @@ public final class Transaction implements AutoCloseable, TransactionContext {
         this.stack.rootCommits.add(journal);
     }
 
+    /** Queues another mod's handler for its real calls; {@code before} is what was pending on it before this root. */
+    <T> void queueForeign(ForeignJournal<T> journal, T before) {
+        if (this.foreign == null) {
+            this.foreign = new ArrayList<>(2);
+        }
+        this.foreign.add(new Settlement.Turn<>(journal, before));
+    }
+
     private void close(boolean aborted) {
         checkCurrent();
         checkOpen();
@@ -188,10 +220,16 @@ public final class Transaction implements AutoCloseable, TransactionContext {
                 failure = add(failure, e, "closing a transaction");
             }
         }
+        // (both read off here: a root opened by a real call or a callback is this same object)
+        List<Settlement.Turn<?>> foreign = this.foreign;
+        SnapshotJournal<?>[] all = foreign == null ? null : this.journals.toArray(new SnapshotJournal<?>[0]);
+        this.foreign = null;
         this.journals.clear();
         this.stack.top--;
         if (this.stack.top < 0) {
-            failure = finishRoot(this.stack, failure);
+            Settlement settlement = foreign == null ? null : new Settlement();
+            failure = finishRoot(this.stack, settlement, foreign, all, failure);
+            this.settlement = settlement;
         }
         if (failure != null) {
             throw failure;
@@ -199,15 +237,20 @@ public final class Transaction implements AutoCloseable, TransactionContext {
     }
 
     /**
-     * Runs the queued root commit callbacks. A callback may open and commit roots of its own (a real call of another mod's
-     * handler that reaches back into ours): those queue more journals, which this same loop runs.
+     * Makes the real calls to other mods' handlers, then runs the queued root commit callbacks. Either may open and commit
+     * roots of its own (a real call that reaches back into ours): those make their own real calls at once - the other mod is
+     * told what truly went - and queue more callbacks, which the outermost loop runs.
      */
-    private static @Nullable RuntimeException finishRoot(Stack stack, @Nullable RuntimeException failure) {
+    private static @Nullable RuntimeException finishRoot(Stack stack, @Nullable Settlement settlement, @Nullable List<Settlement.Turn<?>> foreign,
+            SnapshotJournal<?> @Nullable [] all, @Nullable RuntimeException failure) {
         if (stack.finishingRoot) {
-            return failure;
+            return settlement == null ? failure : settlement.run(foreign, all, failure);
         }
         stack.finishingRoot = true;
         try {
+            if (settlement != null) {
+                failure = settlement.run(foreign, all, failure);
+            }
             SnapshotJournal<?> journal;
             while ((journal = stack.rootCommits.poll()) != null) {
                 try {
@@ -222,7 +265,7 @@ public final class Transaction implements AutoCloseable, TransactionContext {
         return failure;
     }
 
-    private static RuntimeException add(@Nullable RuntimeException failure, RuntimeException e, String what) {
+    static RuntimeException add(@Nullable RuntimeException failure, RuntimeException e, String what) {
         if (failure == null) {
             return new RuntimeException("A transaction journal failed while " + what, e);
         }

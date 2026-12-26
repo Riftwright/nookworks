@@ -352,6 +352,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> NESTED_TIMER = ITEMS.registerSimpleBlockItem(ModBlocks.NESTED_TIMER);
     public static final DeferredItem<DiceItem> DICE = ITEMS.registerItem("dice",
             p -> new DiceItem(ModBlocks.DICE.get(), p), Props.item(p -> p.stacksTo(16)));
+    /** Set up as an entity ({@link dev.nookworks.punchingbag.PunchingBagEntity}), in the leather it carries. */
+    public static final DeferredItem<dev.nookworks.punchingbag.PunchingBagItem> PUNCHING_BAG = ITEMS.registerItem("punching_bag",
+            // (PORT: the component as the item is made, when there is one; 1.21.1's properties are made long before)
+            p -> new dev.nookworks.punchingbag.PunchingBagItem(p.component(ModDataComponents.PUNCHING_BAG_LEATHER.get(), dev.nookworks.punchingbag.BagLeather.BLACK)),
+            Props.item(p -> p.stacksTo(16)));
 
 
     private static DeferredItem<Item> hammer(String name, Tier material) {

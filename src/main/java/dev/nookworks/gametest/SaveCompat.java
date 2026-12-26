@@ -57,6 +57,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
@@ -67,6 +68,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import dev.nookworks.port.storage.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.Container;
@@ -93,6 +95,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import dev.nookworks.port.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import dev.nookworks.port.transfer.Capabilities;
@@ -118,7 +121,8 @@ import dev.nookworks.port.storage.Nbt;
  * player's head hung on it, a Thin Chain with a head and glow berries, a bottle under a Thin Rope let down from a
  * ceiling, a poster and two printed photos (two by two, two by one) on walls, a picture label and a letter label on a
  * filled crate and a banner's label on a chest, each off the middle of its face, a seat left on a chair, a Dawnwood boat
- * and a filled chest boat, and a Motor's wheel belted on to two more (one belt of rope, one of chain). Each entity of
+ * and a filled chest boat, two Punching Bags (one standing, dressed, one hanging), and a Motor's wheel belted on to two
+ * more (one belt of rope, one of chain). Each entity of
  * ours is kept as it was found ({@link #entity}: its kind, where it is, and what its save holds that matters - a knot's
  * spans, a hung thing's item with its components (a banner's patterns, a head's owner) and its span, a poster's design
  * and where it lies, a label's text, item and where on its face it sits), and found the same as the fixture loads - each read from its
@@ -152,7 +156,7 @@ final class SaveCompat {
      * version as for the 26.3 line's.
      */
     static final List<String> FIXTURES = List.of("1_7_1_mc1_21_1", "1_10_0_mc1_21_1", "1_10_0_1_mc1_21_1", "1_14_0_mc1_21_1",
-            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1", "1_15_0_mc1_21_1", "1_16_0_mc1_21_1");
+            "1_14_0_1_mc1_21_1", "1_14_0_2_mc1_21_1", "1_15_0_mc1_21_1", "1_16_0_mc1_21_1", "1_17_0_mc1_21_1");
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -249,7 +253,10 @@ final class SaveCompat {
         // as a chunk read from disk is set: no neighbour updates, no shapes worked out, no drops; its entities after
         template.placeInWorld(level, AT, AT, new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true),
                 RandomSource.create(0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
-        loadEntities(level, template, name, problems);
+        Map<String, String> unsaved = new TreeMap<>();
+        savedAgain(level, template, name, unsaved);
+        loadEntities(level, template, name, problems, unsaved);
+        unsaved.forEach((key, what) -> problems.add(name + ": " + key + " " + what));
         JsonObject places = expected.getAsJsonObject("places");
         for (Map.Entry<String, JsonElement> entry : places.entrySet()) {
             JsonObject now = place(level, at(entry.getKey()));
@@ -301,11 +308,66 @@ final class SaveCompat {
     }
 
     /**
+     * What each block entity of ours was kept with, against what it is saved with again as soon as it is loaded: every key
+     * still there, a number or a text the same. What the game shows of a block ({@link #place}) says nothing of what it was
+     * set to - a timer's count, a sorter's link, a press's text - and a key renamed in both its save and its load passed
+     * every other test (the review of 2026-12-24).
+     */
+    private static void savedAgain(ServerLevel level, StructureTemplate template, String name, Map<String, String> unsaved) {
+        for (CompoundTag info : Nbt.compoundStream(Nbt.getListOrEmpty(template.save(new CompoundTag()), "blocks")).toList()) {
+            CompoundTag was = Nbt.getCompoundOrEmpty(info, "nbt");
+            ListTag at = Nbt.getListOrEmpty(info, "pos");
+            BlockPos pos = AT.offset(Nbt.getIntOr(at, 0, 0), Nbt.getIntOr(at, 1, 0), Nbt.getIntOr(at, 2, 0));
+            if (Nbt.getStringOr(was, "id", "").startsWith(Nookworks.MODID + ":") && level.getBlockEntity(pos) instanceof BlockEntity entity) {
+                stillSaved(Nbt.getStringOr(was, "id", ""), was, entity.saveWithFullMetadata(level.registryAccess()), unsaved);
+            }
+        }
+    }
+
+    /** Each key of {@code was} that {@code now} has not, or has with another number or text, put into {@code unsaved} by {@code path}. */
+    private static void stillSaved(String path, Tag was, @Nullable Tag now, Map<String, String> unsaved) {
+        if (MOVED_ON.stream().anyMatch(path::matches)) {
+            return;
+        }
+        if (now == null) {
+            unsaved.putIfAbsent(path, "is not saved again; it was " + was);
+        } else if (was.getId() != now.getId()) {
+            unsaved.putIfAbsent(path, "was " + was + ", now " + now);
+        } else if (was instanceof CompoundTag old) {
+            for (String key : Nbt.keySet(old)) {
+                stillSaved(path + "." + key, old.get(key), ((CompoundTag) now).get(key), unsaved);
+            }
+        } else if (path.endsWith(".attributes") && was instanceof ListTag old) { // a living entity's, out of a hash map: in any order
+            for (CompoundTag attribute : Nbt.compoundStream(old).toList()) {
+                String id = Nbt.getStringOr(attribute, "id", "");
+                stillSaved(path + "[" + id + "]", attribute, Nbt.compoundStream(((ListTag) now)).filter(it -> Nbt.getStringOr(it, "id", "").equals(id)).findFirst().orElse(null), unsaved);
+            }
+        } else if (was instanceof ListTag old) {
+            for (int i = 0; i < old.size(); i++) {
+                stillSaved(path + "[]", old.get(i), i < ((ListTag) now).size() ? ((ListTag) now).get(i) : null, unsaved);
+            }
+        } else if (!was.equals(now)) {
+            unsaved.putIfAbsent(path, "was " + was + ", now " + now);
+        }
+    }
+
+    /** What is meant to be saved in another way now, or not at all: paths of {@link #stillSaved}, each with its reason. */
+    private static final List<String> MOVED_ON = List.of(
+            // 1.5: wood vinegar is a liquid, and nothing is bottled in the machine: the bottles waiting in it are given back
+            // as it loads (what is in a place is compared by itself, see intended)
+            "nookworks:retort\\.Items\\[]", "nookworks:retort\\.Bottles", "nookworks:electric_furnace\\.Items\\[]",
+            // the Iron Pot's time is kept as cooking_progress; one cooking then starts its dish over
+            "nookworks:iron_pot\\.Progress",
+            // the Distiller's inlets are the ports every machine has
+            "nookworks:distiller\\.wood_vinegar_inlets");
+
+    /**
      * The fixture's entities as a chunk read from disk brings them in: each read from its save as kept (brought up to
      * date by the data fixers with the fixture) where it was - not set down as a structure sets down a copy, which moves
      * and turns it (tried by {@code R15CheckFourTests} and {@code StructureCopyTests}).
      */
-    private static void loadEntities(ServerLevel level, StructureTemplate template, String name, List<String> problems) {
+    private static void loadEntities(ServerLevel level, StructureTemplate template, String name, List<String> problems,
+            Map<String, String> unsaved) {
         ListTag kept = template.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND);
         for (int i = 0; i < kept.size(); i++) {
             CompoundTag info = kept.getCompound(i);
@@ -324,6 +386,11 @@ final class SaveCompat {
             });
             if (loaded.isEmpty()) {
                 problems.add(name + ": an entity does not load: " + (nbt.contains("id", Tag.TAG_STRING) ? nbt.getString("id") : "?"));
+            } else if (nbt.getString("id").startsWith(Nookworks.MODID + ":")) {
+                CompoundTag now = loaded.getFirst().saveWithoutId(new CompoundTag());
+                CompoundTag was = nbt.copy();
+                was.remove("id");
+                stillSaved(nbt.getString("id"), was, now, unsaved);
             }
             level.addLegacyChunkEntities(loaded.stream());
         }
@@ -775,6 +842,13 @@ final class SaveCompat {
                 out.addProperty("light", rel(hung.litAt()));
             }
         }
+        if (entity instanceof dev.nookworks.punchingbag.PunchingBagEntity bag) { // from the version after 1.16.2
+            out.addProperty("leather", bag.leather().getSerializedName());
+            out.addProperty("hanging", bag.hanging());
+            out.addProperty("name", bag.hasCustomName() ? bag.getCustomName().getString() : "");
+            out.addProperty("on_its_head", item(entity, bag.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
+            out.addProperty("on_its_chest", item(entity, bag.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)));
+        }
         if (entity instanceof HungBannerEntity banner) {
             out.addProperty("slope", round(banner.slope(), 1000));
         }
@@ -978,7 +1052,7 @@ final class SaveCompat {
             throw new IllegalStateException("cannot write the fixture to " + dir, e);
         }
         clearAll(level, AT, size);
-        check(helper, entities.size() == 26, "the scene holds 26 entities of ours (four knots, seven hung things, three posters, three labels, a seat, two boats, a tied load, four item frames, a framed painting): " + entities);
+        check(helper, entities.size() == 28, "the scene holds 28 entities of ours (four knots, seven hung things, three posters, three labels, a seat, two boats, a tied load, four item frames, a framed painting, two punching bags): " + entities);
         Nookworks.LOGGER.info("save compat fixture {}: {} blocks, {} places, {} entities, written to {}", name, blocks.size(),
                 places.size(), entities.size(), dir);
         helper.succeed();
@@ -1145,6 +1219,21 @@ final class SaveCompat {
         hold.setItem(4, named);
         hold.setItem(26, new ItemStack(ModItems.THIN_ROPE.get(), 3));
         level.addFreshEntity(boat);
+        // two Punching Bags (from the version after 1.16.2): a brown one with a name, standing, in a worn helmet and a
+        // chestplate; a green one hanging from a ceiling
+        BlockPos stoodOn = s.offset(28, 0, 6);
+        BlockPos hungFrom = s.offset(33, 6, 5);
+        level.setBlockAndUpdate(stoodOn, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(hungFrom, Blocks.STONE.defaultBlockState());
+        ItemStack slugger = dev.nookworks.punchingbag.PunchingBagItem.of(dev.nookworks.punchingbag.BagLeather.BROWN);
+        slugger.set(DataComponents.CUSTOM_NAME, Component.literal("Slugger"));
+        var standing = PunchingBagTests.setUp(player, slugger, stoodOn, Direction.UP);
+        var hung = PunchingBagTests.setUp(player, dev.nookworks.punchingbag.PunchingBagItem.of(dev.nookworks.punchingbag.BagLeather.GREEN), hungFrom, Direction.DOWN);
+        check(helper, standing != null && hung != null && hung.hanging(), "the punching bags are set up: " + standing + ", " + hung);
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.setDamageValue(12);
+        standing.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
+        standing.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.GOLDEN_CHESTPLATE));
 
         // from 1.14: a lit lantern on a hook under a ceiling (PORT: a soul lantern, 1.21.1 having no copper ones), one gone out on a hook on a wall; three wine glasses,
         // one of water, one of an add-on's drink and one empty; a machine named at an anvil

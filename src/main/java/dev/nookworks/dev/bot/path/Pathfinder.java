@@ -7,6 +7,7 @@ import java.util.PriorityQueue;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.dev.bot.BotRules;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,8 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * A* over the cells a player can be in, with every way a player gets about: walking, stepping up slabs and stairs,
  * jumping up a block, dropping down (safely, or into water from any height), swimming, climbing ladders and vines,
- * running jumps over gaps, opening doors, and - when its {@link Abilities} allow - tunnelling through blocks, bridging
- * gaps and pillaring up with blocks of its own. Costs are in ticks.
+ * running jumps over gaps, opening doors, riding Nookworks' elevators, and - when its {@link Abilities} allow - tunnelling
+ * through blocks, bridging gaps and pillaring up with blocks of its own. Costs are in ticks.
  * <p>
  * A search is run a slice at a time ({@link #run}), so a long one never holds up a tick for long. When the goal is out of
  * reach - not loaded yet, or too far for one search - it ends with the best partial path (the cell nearest the goal), and
@@ -37,6 +38,10 @@ public final class Pathfinder {
     /** A pillar's jump and the block set down at its top, over and above a plain jump. */
     static final double PILLAR = 14.0;
     static final double DOOR = 8.0;
+    /** A ride on an elevator, however far: a stop on the middle of its block, the key, the moment till it stands above. */
+    static final double RIDE = 14.0;
+    /** Over a small thing set down on the floor (a lantern, a bed) rather than round it. */
+    static final double THING = 12.0;
     static final double UNDERWATER = 7.0;
     static final double FALL_PER_BLOCK = 1.2;
     /** Each block of a fall past the safe 3: about 43 blocks' walk, so a drop that hurts is a way down only where there
@@ -176,6 +181,14 @@ public final class Pathfinder {
         boolean onGround = n.kind == PathWorld.Kind.GROUND;
         boolean inWater = n.kind == PathWorld.Kind.WATER;
         boolean fullFloor = onGround && Math.abs(feet - y) < 1e-3; // stood on a full block: room to bridge or pillar
+        // on an elevator a jump goes up to the next one and a crouch begun there down: those rides, and no other jump (a step
+        // up, a gap, a pillar) nor crouch (a bridge's) from it while there is somewhere for it to take the body
+        BlockPos rideUp = onGround && !n.virtualFloor ? w.ride(x, feet, z, true) : null;
+        BlockPos rideDown = onGround && !n.virtualFloor ? w.ride(x, feet, z, false) : null;
+        this.ride(n, rideUp);
+        this.ride(n, rideDown);
+        boolean jumps = rideUp == null;
+        boolean crouches = rideDown == null;
 
         for (int[] d : DIRS) {
             int dx = d[0];
@@ -196,9 +209,13 @@ public final class Pathfinder {
                 if (kind == PathWorld.Kind.NONE) {
                     continue;
                 }
+                if (kind == PathWorld.Kind.CLIMB && ny > y && w.kind(nx, y, nz, false) == PathWorld.Kind.GROUND) {
+                    continue; // a ladder or a rope is gone up from its foot, not jumped into from beside it
+                }
                 double to = w.feet(nx, ny, nz, kind, false);
                 double rise = to - feet;
-                if (rise <= PathWorld.STEP + 1e-3 && rise >= -0.5) {
+                // (down as far as up: from the top of a lantern, 9/16, nothing led off at -0.5 and it stood there for good, 2026-12-25)
+                if (rise <= PathWorld.STEP + 1e-3 && rise >= -PathWorld.STEP - 1e-3) {
                     if (!cornersClear) {
                         continue; // (a diagonal past a block: only a step up, below)
                     }
@@ -207,12 +224,12 @@ public final class Pathfinder {
                     this.offer(n, nx, ny, nz, kind, to, false, kind == PathWorld.Kind.WATER || inWater ? Move.SWIM : Move.WALK,
                             cost, List.of(), null, null, null);
                     levelDone = true;
-                } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && straight
+                } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && straight && jumps
                         && this.jumpRoom(x, z, feet, rise)) {
                     this.offer(n, nx, ny, nz, kind, to, false, Move.ASCEND,
                             WALK * this.slowness(nx, ny, nz, kind) + JUMP + this.doorCost(nx, ny, nz), List.of(), null, null, null);
                     levelDone = true;
-                } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && !straight && w.ab.diagonalUp && onGround
+                } else if (rise > PathWorld.STEP && rise <= PathWorld.JUMP + 1e-3 && !straight && w.ab.diagonalUp && onGround && jumps
                         && this.jumpRoom(x, z, feet, rise)
                         && w.bodyFits(x + dx, z, to) && w.bodyFits(x, z + dz, to)) {
                     // a step up across a hillside's corner: the body passes over both cells beside it, room in each at
@@ -232,15 +249,15 @@ public final class Pathfinder {
                     // a drop found; a bridge or a jump over may still be better, so go on
                 }
                 if (straight && onGround && !inWater) {
-                    this.bridge(n, dx, dz, fullFloor);
-                    this.parkour(n, dx, dz, fullFloor);
+                    this.bridge(n, dx, dz, fullFloor && crouches);
+                    this.parkour(n, dx, dz, fullFloor && jumps);
                 }
                 continue;
             }
 
             // a wall: tunnel through it, or up a step into it
             if (straight && w.ab.canBreak && !inWater) {
-                this.dig(n, dx, dz);
+                this.dig(n, dx, dz, jumps);
             }
         }
 
@@ -256,21 +273,32 @@ public final class Pathfinder {
             }
         }
         BlockState here = w.state(x, y, z);
-        if (PathWorld.climbable(here)) {
+        // (one whose end hangs a block over the floor is jumped up into from under it)
+        boolean hung = !PathWorld.climbable(here);
+        if (jumps && (!hung || onGround)) {
             PathWorld.Kind up = w.kind(x, y + 1, z, false);
-            if (up == PathWorld.Kind.CLIMB || up == PathWorld.Kind.GROUND && PathWorld.climbable(w.state(x, y + 1, z))) {
-                this.offer(n, x, y + 1, z, up, w.feet(x, y + 1, z, up, false), false, Move.CLIMB, CLIMB_UP, List.of(), null, null, null);
+            if (up == PathWorld.Kind.CLIMB || !hung && up == PathWorld.Kind.GROUND && PathWorld.climbable(w.state(x, y + 1, z))) {
+                this.offer(n, x, y + 1, z, up, w.feet(x, y + 1, z, up, false), false, Move.CLIMB, hung ? CLIMB_UP + JUMP : CLIMB_UP,
+                        List.of(), null, null, null);
             }
         }
         PathWorld.Kind below = w.kind(x, y - 1, z, false);
         if (below == PathWorld.Kind.CLIMB) {
             this.offer(n, x, y - 1, z, below, y - 1, false, Move.CLIMB, CLIMB_DOWN, List.of(), null, null, null);
         }
-        if (onGround && fullFloor && w.ab.placeBlocks > n.placed) {
+        if (onGround && fullFloor && w.ab.placeBlocks > n.placed && jumps && crouches) {
             this.pillar(n);
         }
         if (onGround && w.ab.canBreak) {
             this.digDown(n);
+        }
+    }
+
+    /** Off the elevator under the feet, to where a ride on it ends (null: nowhere). */
+    private void ride(Node n, @Nullable BlockPos to) {
+        if (to != null && this.world.kind(to.getX(), to.getY(), to.getZ(), false) == PathWorld.Kind.GROUND) {
+            this.offer(n, to.getX(), to.getY(), to.getZ(), PathWorld.Kind.GROUND, this.world.standY(to.getX(), to.getY(), to.getZ(), false),
+                    false, Move.RIDE, RIDE, List.of(), null, null, null);
         }
     }
 
@@ -408,14 +436,16 @@ public final class Pathfinder {
         }
     }
 
-    /** Through a wall ahead: the cells broken, on the level or a step up into it. */
-    private void dig(Node n, int dx, int dz) {
+    /** Through a wall ahead: the cells broken, on the level or (where it can jump) a step up into it. */
+    private void dig(Node n, int dx, int dz, boolean jumps) {
         int nx = n.x + dx;
         int nz = n.z + dz;
         // level: break the body's two cells ahead; a floor must be there after
         this.tunnel(n, nx, n.y, nz, false);
         // up a step: the head room above and the two cells a block up
-        this.tunnel(n, nx, n.y + 1, nz, true);
+        if (jumps) {
+            this.tunnel(n, nx, n.y + 1, nz, true);
+        }
     }
 
     private void tunnel(Node n, int nx, int ny, int nz, boolean up) {
@@ -536,6 +566,9 @@ public final class Pathfinder {
     private void offer(Node from, int x, int y, int z, PathWorld.Kind kind, double feet, boolean virtualFloor, Move move,
             double cost, List<BlockPos> breaks, @Nullable BlockPos place, @Nullable BlockPos against, @Nullable Direction face) {
         double g = from.g + cost + this.world.danger(x, y, z);
+        if (kind == PathWorld.Kind.GROUND && !virtualFloor && feet > y + 1e-3 && BotRules.onAThing(this.world.level, x, y, z)) {
+            g += THING;
+        }
         boolean under = PathWorld.water(this.world.state(x, y + 1, z));
         if (under) {
             g += UNDERWATER; // a swimmer floats up: under the surface is slow, and air runs out

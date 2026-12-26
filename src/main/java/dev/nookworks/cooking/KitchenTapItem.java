@@ -2,6 +2,7 @@ package dev.nookworks.cooking;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -23,8 +24,8 @@ public class KitchenTapItem extends BlockItem {
         Consumer<Component> builder = tooltipLines::add;
         SimpleFluidContent held = stack.getOrDefault(ModDataComponents.FLUID_CONTENTS.get(), SimpleFluidContent.EMPTY);
         if (!held.isEmpty()) {
-            builder.accept(Component.translatable("nookworks.copper_tank.holds", held.copy().getHoverName(), held.getAmount(),
-                    KitchenTapBlockEntity.CAPACITY).withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.translatable("nookworks.copper_tank.holds", held.copy().getHoverName(), Decimals.grouped(held.getAmount()),
+                    Decimals.grouped(KitchenTapBlockEntity.CAPACITY)).withStyle(ChatFormatting.GRAY));
         }
     }
 }

@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
@@ -164,6 +165,9 @@ public class SmallThingsBlock extends BaseEntityBlock implements RemovalHooks {
         }
         if (!player.isSecondaryUseActive() && SmallThings.BOWL.is(set.thing(place)) && SmallThings.BOWL.is(held)) {
             InteractionResult joined = SmallThings.join(level, pos, hit.getDirection(), player, held, SmallThings.BOWL);
+            if (joined == InteractionResult.FAIL) {
+                return Clicks.REFUSED; // the land says no: the dish is not eaten for it
+            }
             return joined == InteractionResult.CONSUME ? null : joined; // two there: the third is eaten, as beside two alone
         }
         if (held.getItem() instanceof BucketItem && !held.is(net.minecraft.world.item.Items.BUCKET)) {
@@ -280,7 +284,7 @@ public class SmallThingsBlock extends BaseEntityBlock implements RemovalHooks {
     private static void putOut(BlockState state, Level level, BlockPos pos, SmallThingsBlockEntity set, @Nullable Player player) {
         forWicks(pos, set, (x, z) -> level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 0.5, z, 0, 0.1F, 0));
         level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL_IMMEDIATE);
-        level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.LIGHT_SNUFF.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
     }
 
@@ -297,7 +301,7 @@ public class SmallThingsBlock extends BaseEntityBlock implements RemovalHooks {
         }
     }
 
-    /** Each candle's flame, now and then its smoke and its crackle: as vanilla's candles. */
+    /** Each candle's flame, and now and then its smoke, as vanilla's candles - but no crackle (the user wanted none, 2026-12-26). */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(LIT) && level.getBlockEntity(pos) instanceof SmallThingsBlockEntity set) {
@@ -306,10 +310,6 @@ public class SmallThingsBlock extends BaseEntityBlock implements RemovalHooks {
                 float chance = random.nextFloat();
                 if (chance < 0.3F) {
                     level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0, 0);
-                    if (chance < 0.17F) {
-                        level.playLocalSound(x, y, z, SoundEvents.CANDLE_AMBIENT, SoundSource.BLOCKS, 1.0F + random.nextFloat(),
-                                random.nextFloat() * 0.7F + 0.3F, false);
-                    }
                 }
                 level.addParticle(ParticleTypes.SMALL_FLAME, x, y, z, 0, 0, 0);
             });

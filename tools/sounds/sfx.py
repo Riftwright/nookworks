@@ -7,7 +7,7 @@ What the earlier synthetic attempt got wrong (DECISIONS.md, "Sound is left to me
 is what the kit works against: nothing here repeats sample for sample, steady tones are bands of noise or detuned
 pairs rather than bare sines, and nothing sits on 50/60 Hz or their doubles.
 
-Used by tools/sounds/gen_sounds.py (and the add-on's own gen_sounds.py, which imports this file).
+Used by tools/sounds/gen_sounds.py and picked.py (and by the add-on's own scripts, which import this file).
 """
 import subprocess
 import wave
@@ -755,7 +755,7 @@ def finish(x, level=-23.0, peak=-1.5, fin=0.0, fout=0.03, lowcut=40.0, highcut=1
     return x
 
 
-# no tags, no encoder version, a fixed stream serial: the file comes out the same each run (as make_sounds.py's do)
+# no tags, no encoder version, a fixed stream serial: the file comes out the same each run
 EXACT = ["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact"]
 
 

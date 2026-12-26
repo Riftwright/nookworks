@@ -10,12 +10,13 @@ import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.RedstoneMode;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModItems;
+import net.minecraft.world.item.Items;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import dev.nookworks.port.storage.ContainerHelper;
@@ -28,7 +29,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -167,6 +167,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         return stack.is(net.neoforged.neoforge.common.Tags.Items.EGGS); // 1.21.1 has no #minecraft:eggs: the common tag
     }
 
+    /** What a Brewing Stand burns. PORT: on 1.21.1 that is Blaze Powder and nothing else (26.3: whatever is marked as brewing fuel). */
     public static boolean isFuel(ItemStack stack) {
         return stack.is(Items.BLAZE_POWDER);
     }
@@ -281,7 +282,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         } else {
             out.grow(1);
         }
-        level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.SPAWN_EGG_BREWER_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         brewer.setChanged();
     }
 

@@ -9,6 +9,7 @@ import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -125,6 +126,9 @@ public class DriveWheelBlock extends BaseEntityBlock implements RemovalHooks {
             return InteractionResult.PASS;
         }
         if (level instanceof ServerLevel server) {
+            if (HeldClick.emptied(player)) {
+                return InteractionResult.SUCCESS; // the press that tied it with the last rope
+            }
             if (!Permission.mayBreak(server, pos, player)) {
                 return Clicks.REFUSED;
             }

@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import dev.nookworks.port.transfer.Capabilities;
@@ -243,6 +244,7 @@ public final class GaugePouring {
             }
             swapOne(player, menu, new ItemStack(Items.GLASS_BOTTLE));
             player.level().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.8F, 1.0F);
+            player.level().gameEvent(player, GameEvent.FLUID_PLACE, player.blockPosition()); // as a bucket of it is heard
             return true;
         }
         if (carried.is(Items.GLASS_BOTTLE)) {
@@ -253,6 +255,7 @@ public final class GaugePouring {
             }
             swapOne(player, menu, filled);
             player.level().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.8F, 1.0F);
+            player.level().gameEvent(player, GameEvent.FLUID_PICKUP, player.blockPosition());
             return true;
         }
         // in creative the bucket stays, as a right-click with it keeps it; what it would become goes into the inventory

@@ -22,7 +22,6 @@ import dev.nookworks.port.render.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import dev.nookworks.port.render.BlockEntityRenderState;
 import dev.nookworks.port.render.ModelFeatureRenderer;
-import net.minecraft.client.renderer.RenderType;
 import dev.nookworks.port.render.RenderTypes;
 import dev.nookworks.port.render.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -123,7 +122,7 @@ public class DaemonDoorRenderer implements BlockEntityRenderer<DaemonDoorBlockEn
         state.slidesRight = DaemonDoorBlock.slideSide(block) == front.getCounterClockWise();
         state.time = AnimationTime.cycle(level, partialTicks, AnimationTime.VIEW_CYCLE);
         state.eye = camera.subtract(Vec3.atLowerCornerOf(door.getBlockPos()));
-        state.openness = door.openness(level.getGameTime() + partialTicks);
+        state.openness = door.openness(level.getGameTime() + (double) partialTicks);
         // cracks as it is broken: the game hands a block entity only its own block's, so the upper half's is looked up
         // PORT: 1.21.1 lays the lower half's cracks over what this draws by itself (the buffers it is handed do it, so
         // breakProgress is null). The upper half's are not drawn: 26.3 reads them from ClientLevel.destructionProgress(),

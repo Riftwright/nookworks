@@ -50,6 +50,7 @@ final class CreateMotorTests {
         NookworksGameTests.test("create_motor_shaft_broken_drops_one_shaft", 100, CreateMotorTests::shaftBroken);
         NookworksGameTests.test("create_motor_overstressed_says_so", 120, CreateMotorTests::overstressed);
         NookworksGameTests.test("create_motor_through_a_shaft_costs_what_it_costs_itself", 200, CreateMotorTests::pressCostsTheSame);
+        NookworksGameTests.test("create_motor_costs_the_same_at_any_work_time", 120, CreateMotorTests::costsAtAnyWorkTime);
         NookworksGameTests.test("create_motor_shares_its_budget_with_its_line", 120, CreateMotorTests::sharedBudget);
         NookworksGameTests.test("create_motor_line_is_never_turned_by_create", 120, CreateMotorTests::motorLineKeepsItsSense);
         NookworksGameTests.test("create_motor_follows_a_network_turning_the_other_way", 100, CreateMotorTests::followsTheNetwork);
@@ -141,6 +142,38 @@ final class CreateMotorTests {
 
     static double fe(double perTick) {
         return MachineTuning.workEnergyExact(1) * perTick;
+    }
+
+    /**
+     * With machines set to go eight times as fast, whole ticks and all, a Motor against a still shaft draws what it does turning
+     * nothing, and one turning a Millstone what two hand machines on its own axle would cost it (26.3's NW-11 and NW-12, 2026-12-26).
+     */
+    private static void costsAtAnyWorkTime(GameTestHelper helper) {
+        MotorBlockEntity idle = CreateTests.motor(helper, new BlockPos(1, 1, 1), Direction.UP);
+        CreateTests.shaft(helper, new BlockPos(1, 2, 1), Direction.Axis.Y);
+        MotorBlockEntity turning = CreateTests.motor(helper, new BlockPos(3, 1, 3), Direction.UP);
+        CreateTests.shaft(helper, new BlockPos(3, 2, 3), Direction.Axis.Y);
+        helper.setBlock(new BlockPos(3, 3, 3), CreateTests.createBlock("millstone"));
+        helper.runAfterDelay(60, () -> {
+            check(helper, at30(driven(helper, new BlockPos(3, 2, 3)).getSpeed()) && at30(driven(helper, new BlockPos(1, 2, 1)).getSpeed()), "both turn");
+            double was = dev.nookworks.NookworksConfig.MACHINE_TIME.get();
+            dev.nookworks.NookworksConfig.MACHINE_TIME.set(0.12); // a turn of 10 is 1 tick then, not 1.2
+            try {
+                for (MotorBlockEntity motor : new MotorBlockEntity[] {idle, turning}) {
+                    motor.energy().set(9_000);
+                    for (int i = 0; i < 10; i++) {
+                        MotorBlockEntity.serverTick(helper.getLevel(), motor.getBlockPos(), motor.getBlockState(), motor);
+                    }
+                }
+            } finally {
+                dev.nookworks.NookworksConfig.MACHINE_TIME.set(was);
+            }
+            int idled = 9_000 - idle.energyStored();
+            int turned = 9_000 - turning.energyStored();
+            check(helper, Math.abs(idled - 10 * MotorBlockEntity.IDLE_FE_PER_TICK) <= 1, "against a still line, for ten ticks: " + idled);
+            check(helper, Math.abs(turned - 10 * 2 * MotorBlockEntity.FE_PER_TICK * MotorBlockEntity.TICKS_PER_TURN) <= 1, "turning a Millstone, ten turns of two: " + turned);
+            helper.succeed();
+        });
     }
 
     /** A stand-in claim mod over the blocks {@code inside}: only {@code owners} may break them. Gone when the test ends. */

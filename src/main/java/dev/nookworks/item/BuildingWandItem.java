@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -313,6 +314,12 @@ public class BuildingWandItem extends Item {
             return false;
         }
         placing = asPlacedAt(level, target, placing);
+        // kelp, seagrass and brown rice are water themselves: only into a source, as by hand. Set in a dry square they
+        // made one, in the Nether too
+        FluidState own = placing.getFluidState();
+        if (!own.isEmpty() && !level.getFluidState(target).isSourceOfType(own.getType())) {
+            return false;
+        }
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, target);
         if (!level.setBlock(target, placing, Block.UPDATE_ALL)) {
             return false;
@@ -444,20 +451,22 @@ public class BuildingWandItem extends Item {
                 .mapToInt(ItemStack::getCount).sum();
     }
 
-    /** Takes {@code cost} matching blocks, starting with the one in {@code slot}. */
-    static void take(Player player, BlockState placing, int slot, int cost) {
+    /**
+     * Takes {@code cost} matching blocks, starting with the one in {@code slot}, and returns them as they were: a stack for
+     * each slot they came out of, for one's name is not the next one's.
+     */
+    static List<ItemStack> take(Player player, BlockState placing, int slot, int cost) {
         var items = stacks(player);
-        int left = cost - Math.min(cost, items.get(slot).getCount());
-        items.get(slot).shrink(cost - left);
-        while (left > 0) {
-            int next = find(player, placing);
-            if (next < 0) {
-                return;
+        List<ItemStack> taken = new java.util.ArrayList<>(1);
+        int left = cost;
+        for (int from = slot; left > 0 && from >= 0; from = find(player, placing)) {
+            ItemStack some = items.get(from).split(left);
+            if (!some.isEmpty()) {
+                left -= some.getCount();
+                taken.add(some);
             }
-            int take = Math.min(left, items.get(next).getCount());
-            items.get(next).shrink(take);
-            left -= take;
         }
+        return taken;
     }
 
     static int find(Player player, BlockState placing) {

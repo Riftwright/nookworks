@@ -254,7 +254,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
             condenserChanged(level, pos);
         }
         if (formed && this.mercury.amount() > 0) {
-            MercuryNetwork.push(level, condenser(pos), this, PIPE_RATE, true);
+            this.mercuryRetry.moving(level, () -> MercuryNetwork.push(level, condenser(pos), this, PIPE_RATE, true));
         }
         if (formed && this.methanolStored() > 0) {
             this.pushMethanol(level, pos);
@@ -277,7 +277,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
         boolean flushed = this.flushFor(level, pos, most(recipe));
         MachineStatus blocked = !isFormed(level, pos) ? MachineStatus.INCOMPLETE
                 : !flushed ? this.outputWaits()
-                : recipe == null ? MachineStatus.IDLE
+                : recipe == null ? this.woodVinegarStored() > 0 && (charge.isEmpty() || pouring) ? MachineStatus.LOW_WOOD_VINEGAR : MachineStatus.IDLE
                 : this.mercury.space() < recipe.mercury() ? MachineStatus.MERCURY_FULL
                 : METHANOL_TANK - this.methanolStored() < methanolMade(recipe) ? MachineStatus.TANK_FULL : null;
         if (blocked != null) {
@@ -293,12 +293,12 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
             this.status = MachineStatus.REDSTONE;
             return;
         }
-        if (this.energyStored() < this.workCost(FE_PER_TICK)) {
+        if (this.energyStored() < this.jobCost(FE_PER_TICK, TICKS)) {
             this.status = MachineStatus.NO_POWER;
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
             // what it used: the charge, or with the tank's wood vinegar, the bottle its entry is for
@@ -813,7 +813,7 @@ public class DistillerBlockEntity extends MercuryMachineBlockEntity implements M
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS);
     }
 
     @Override

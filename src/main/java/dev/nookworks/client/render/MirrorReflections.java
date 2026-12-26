@@ -45,15 +45,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,6 +65,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.FogType;
@@ -170,6 +175,12 @@ public final class MirrorReflections {
     private static boolean chosen;
     /** While a picture is drawn: name tags are left out of it (they face the camera, not the glass, and read backwards). */
     private static boolean drawing;
+
+    /** Whether a picture is being drawn now: what would face the camera and read backwards in it, a Punching Bag's numbers, stays out. */
+    static boolean drawing() {
+        return drawing;
+    }
+
     /** The programs' load the pictures were made under: they are let go when the resources load again. */
     private static int programs = -1;
 
@@ -530,7 +541,10 @@ public final class MirrorReflections {
             }
         }
         Vec3 eye = cam.subtract(normal.scale(2 * normal.dot(cam.subtract(centre)))); // the camera reflected
-        MirrorScenes.Drawn chunks = MirrorScenes.prepare(level, wanted, new Vector3d(eye.x, eye.y, eye.z));
+        MirrorSight.Window window = window(glass, camera.projection, view, cam);
+        MirrorScenes.Drawn chunks = MirrorScenes.prepare(level, wanted, section -> window == null || window.shows(new AABB(section.minBlockX(),
+                section.minBlockY(), section.minBlockZ(), section.maxBlockX() + 1, section.maxBlockY() + 1, section.maxBlockZ() + 1).inflate(1)),
+                new Vector3d(eye.x, eye.y, eye.z));
 
         // the fog of where the glass looks out, not of where the eye is (from under water, a mirror in the air)
         float partial = delta.getGameTimeDeltaPartialTick(false);
@@ -578,7 +592,7 @@ public final class MirrorReflections {
             boolean lit = IrisHooks.shaderPackInUse() && MirrorLight.mode() == MirrorLight.Mode.ON && slot.light != null && slot.light.measured;
             MirrorLight.use(lit ? slot.light : null);
             drawing = true;
-            drawWorld(chunks, level, camera, view, projection, centre, normal, partial);
+            drawWorld(chunks, level, camera, view, projection, centre, normal, partial, window);
         } finally {
             drawing = false;
             MirrorLight.use(null);
@@ -591,7 +605,7 @@ public final class MirrorReflections {
 
     /** The blocks, entities and block entities before the glass, into the picture bound, as the world draws its own. */
     private static void drawWorld(MirrorScenes.Drawn chunks, ClientLevel level, View camera, Matrix4f view, Matrix4f projection,
-            Vec3 centre, Vec3 normal, float partial) {
+            Vec3 centre, Vec3 normal, float partial, MirrorSight.@Nullable Window window) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = camera.pos;
         chunks.render(RenderType.solid(), cam, view, projection);
@@ -619,6 +633,9 @@ public final class MirrorReflections {
             if (normal.dot(entity.position().subtract(centre)) < -0.5) {
                 continue; // behind the mirror
             }
+            if (window != null && !shows(window, entities.getRenderer(entity), entity, partial)) {
+                continue; // not in the glass
+            }
             double x = Mth.lerp(partial, entity.xOld, entity.getX());
             double y = Mth.lerp(partial, entity.yOld, entity.getY());
             double z = Mth.lerp(partial, entity.zOld, entity.getZ());
@@ -644,10 +661,13 @@ public final class MirrorReflections {
                             || normal.dot(Vec3.atCenterOf(pos).subtract(centre)) < -0.5) {
                         continue;
                     }
-                    pose.pushPose();
-                    pose.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
-                    blockEntities.render(blockEntity, partial, pose, source);
-                    pose.popPose();
+                    BlockEntityRenderer<BlockEntity> renderer = blockEntities.getRenderer(blockEntity);
+                    if (renderer != null && seen(renderer, blockEntity, cam, window)) {
+                        pose.pushPose();
+                        pose.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
+                        renderer.render(blockEntity, partial, pose, source, LevelRenderer.getLightColor(level, pos), OverlayTexture.NO_OVERLAY);
+                        pose.popPose();
+                    }
                 }
             }
         }
@@ -687,6 +707,79 @@ public final class MirrorReflections {
             buffers = source;
         }
         return source;
+    }
+
+    /**
+     * What {@code glass} can show this frame: from the very eye its picture is drawn for - the camera's reflected, the
+     * shaking of the view with it - which is the one point the two matrices bring to nothing.
+     */
+    private static MirrorSight.@Nullable Window window(Glass glass, Matrix4f projection, Matrix4f view, Vec3 cam) {
+        Vector4f eye = new Matrix4f(projection).mul(view).invert().transform(new Vector4f(0, 0, 1, 0));
+        Vec3 at = cam.add(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
+        return Double.isFinite(at.x) && Double.isFinite(at.y) && Double.isFinite(at.z) ? MirrorSight.window(glass.lower, glass.facing, at) : null;
+    }
+
+    /**
+     * Whether {@code window} shows any of {@code entity}, as its renderer's own shouldRender works it out - which is not
+     * asked: Sodium (in the series' pack) answers it first by what the player's own screen shows, and a mirror showed no
+     * animal, player or armor stand behind them. One on a lead, or whose renderer has a rule of its own (a Guardian's
+     * beam reaches far beyond it), is always drawn. PORT: 1.21.1 keeps the box on the entity, at its last tick's place; and
+     * whether it is asked at all, there too (noCulling) - of a renderer of ours, on both.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean shows(MirrorSight.Window window, EntityRenderer<?> renderer, Entity entity, float partial) {
+        if (OWN_RULE.get(renderer.getClass()) || entity.noCulling || entity instanceof Leashable leashed && leashed.getLeashHolder() != null) {
+            return true;
+        }
+        AABB box;
+        if (renderer instanceof dev.nookworks.port.render.EntityRenderer ours) {
+            if (!ours.culled(entity)) {
+                return true;
+            }
+            box = ours.cullingBox(entity, partial).inflate(0.5);
+        } else {
+            box = entity.getBoundingBoxForCulling().move(Mth.lerp(partial, entity.xOld, entity.getX()) - entity.getX(),
+                    Mth.lerp(partial, entity.yOld, entity.getY()) - entity.getY(), Mth.lerp(partial, entity.zOld, entity.getZ()) - entity.getZ()).inflate(0.5);
+        }
+        return box.hasNaN() || box.isInfinite() || window.shows(box);
+    }
+
+    /**
+     * Whether a renderer says by a rule of its own when it is drawn. PORT: looked for by what the method takes, not by its name:
+     * on 1.20.1 the game's names are others as it runs.
+     */
+    private static final ClassValue<Boolean> OWN_RULE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> renderer) {
+            try {
+                for (Class<?> at = renderer; at != null && at != EntityRenderer.class && at != dev.nookworks.port.render.EntityRenderer.class; at = at.getSuperclass()) {
+                    for (var method : at.getDeclaredMethods()) {
+                        Class<?>[] takes = method.getParameterTypes();
+                        if (method.getReturnType() == boolean.class && takes.length >= 5 && takes[1] == Frustum.class && takes[2] == double.class) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            } catch (LinkageError e) {
+                return true; // it names a class that is not there
+            }
+        }
+    };
+
+    /**
+     * Whether {@code renderer} is to draw {@code blockEntity}: asked of the renderer itself, as the dispatcher asks it. Asked
+     * of the dispatcher, Entity Culling (in the series' pack) left out whatever was not on the player's own screen, so a
+     * mirror showed no chest behind them.
+     */
+    private static <E extends BlockEntity> boolean seen(BlockEntityRenderer<E> renderer, E blockEntity, Vec3 cam, MirrorSight.@Nullable Window window) {
+        if (window != null && !renderer.shouldRenderOffScreen(blockEntity)) {
+            AABB box = renderer.getRenderBoundingBox(blockEntity);
+            if (!box.isInfinite() && !window.shows(box.inflate(0.5))) {
+                return false; // not in the glass
+            }
+        }
+        return blockEntity.hasLevel() && blockEntity.getType().isValid(blockEntity.getBlockState()) && renderer.shouldRender(blockEntity, cam);
     }
 
     /** The fog of a place: the water's in water, lava's in lava, the air's anywhere else. */

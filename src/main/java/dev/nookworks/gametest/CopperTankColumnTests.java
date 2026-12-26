@@ -22,6 +22,7 @@ import dev.nookworks.registry.ModOil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import dev.nookworks.port.test.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -237,7 +238,8 @@ final class CopperTankColumnTests {
         // in a key of its own (2026-12-01)
         check(helper, "nookworks.copper_tank.column".equals(key[0]) || "gui.nooktech.copper_tank_column".equals(key[0]),
                 "the readout is the column's: " + key[0]);
-        check(helper, args.size() == 4 && args.get(0).equals(4) && args.get(2).equals(32_000) && args.get(3).equals(64_000),
+        check(helper, args.size() == 4 && args.get(0).equals(4) && args.get(2) instanceof Component held && "32,000".equals(held.getString())
+                        && args.get(3) instanceof Component room && "64,000".equals(room.getString()),
                 "four tanks, 32,000 of 64,000 mB: " + args);
         int signal = tanks.get(3).comparatorSignal();
         check(helper, signal == 1 + 32_000 * 14 / 64_000, "the empty top tank's comparator reads the column half full: " + signal);

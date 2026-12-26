@@ -1,11 +1,14 @@
 package dev.nookworks.pearl;
 
+import java.util.List;
+
 import net.minecraft.server.level.ServerLevel;
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.Features;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -56,8 +59,11 @@ public final class LodePearls {
         } else if (!player.getInventory().add(bound)) {
             player.drop(bound, false);
         }
-        level.playSound(null, event.getPos(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.playSound(null, event.getPos(), ModSounds.LODESTONE_BIND.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         LodestoneNames.ensure((ServerLevel) level, event.getPos()); // the pearl carries its name
+        if (player instanceof ServerPlayer server) {
+            LodestoneNames.tell(server, List.of(here));
+        }
     }
 
     private LodePearls() {}

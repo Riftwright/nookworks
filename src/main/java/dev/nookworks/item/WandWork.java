@@ -1,6 +1,7 @@
 package dev.nookworks.item;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -9,8 +10,11 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
+import dev.nookworks.decor.CutFlowers;
 import dev.nookworks.feature.Permission;
+import dev.nookworks.pearl.LodestoneNames;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +33,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ConcretePowderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -55,10 +61,16 @@ public final class WandWork {
     public static final int PER_TICK = 256;
 
     /**
-     * One square the wand changed: the block it put there as it stood once set, what stood there before, the material it
-     * took, what it gave.
+     * One square the wand changed: the block it set, that square as it stood once set, what stood there before, the
+     * material it took - each stack as it came out of its slot - and what it gave. The two differ where a block is used up or
+     * changed the moment it is set: TNT beside power lit, a pumpkin made a golem, a sponge soaked, concrete powder set by water.
      */
-    record Done(BlockPos pos, BlockState placed, BlockState before, ItemStack material, List<ItemStack> given) {}
+    record Done(BlockPos pos, Block set, BlockState placed, BlockState before, List<ItemStack> material, List<ItemStack> given, Runnable remembered) {
+        /** Whether what the wand set is still what stands there (or is set hard: concrete goes back to its powder). */
+        boolean stands() {
+            return this.placed.is(this.set) || this.set instanceof ConcretePowderBlock && !this.placed.isAir();
+        }
+    }
 
     /**
      * The last use of a player's wand, as taken back: the wand it was (the very stack) and the wear it really took, which
@@ -136,8 +148,11 @@ public final class WandWork {
      */
     static Step placeOne(ServerLevel level, Player player, BlockPos pos, Direction face, BlockState template, ItemStack wand,
             Last last) {
+        if (!level.isLoaded(pos)) {
+            return Step.SKIPPED; // asked before the square is read: reading it loads it, and a box was filled where nobody was
+        }
         BlockState before = level.getBlockState(pos);
-        if (!level.isLoaded(pos) || !before.canBeReplaced()) {
+        if (!before.canBeReplaced()) {
             return Step.SKIPPED;
         }
         int cost = BuildingWandItem.cost(template);
@@ -148,14 +163,11 @@ public final class WandWork {
         }
         ItemStack from = slot < 0 ? ItemStack.EMPTY : BuildingWandItem.stacks(player).get(slot);
         BlockState block = slot < 0 ? template : BuildingWandItem.placing(template, from);
-        ItemStack material = free ? ItemStack.EMPTY : from.copyWithCount(cost);
         if (!BuildingWandItem.place(level, player, pos, face, block, wand)) {
             return Step.SKIPPED;
         }
-        if (!free) {
-            BuildingWandItem.take(player, template, slot, cost);
-        }
-        last.done.add(new Done(pos, level.getBlockState(pos), before, material, List.of()));
+        List<ItemStack> material = free ? List.of() : BuildingWandItem.take(player, template, slot, cost);
+        last.done.add(new Done(pos, block.getBlock(), level.getBlockState(pos), before, material, List.of(), () -> {}));
         return Step.PLACED;
     }
 
@@ -286,20 +298,20 @@ public final class WandWork {
             }
             ItemStack from = slot < 0 ? ItemStack.EMPTY : BuildingWandItem.stacks(player).get(slot);
             BlockState block = slot < 0 ? template : BuildingWandItem.placing(template, from);
-            ItemStack material = free ? ItemStack.EMPTY : from.copyWithCount(cost);
-            List<ItemStack> drops = free ? List.of() : drops(level, pos, old, player, tool);
+            // (a flower Cut Flowers were cut from gives nothing, whatever takes it away; leaves drop as ever)
+            List<ItemStack> drops = free || !old.is(BlockTags.LEAVES) && CutFlowers.everCut(level, pos) ? List.of() : drops(level, pos, old, player, tool);
+            Runnable remembered = remembered(level, pos, old);
             if (!BuildingWandItem.place(level, player, pos, face, block, wand)) {
                 continue;
             }
-            if (!free) {
-                BuildingWandItem.take(player, template, slot, cost);
-            }
+            List<ItemStack> material = free ? List.of() : BuildingWandItem.take(player, template, slot, cost);
             List<ItemStack> given = new ArrayList<>();
             for (ItemStack drop : drops) {
                 given.add(drop.copy());
                 give(player, drop);
             }
-            last.done.add(new Done(pos, level.getBlockState(pos), old, material, given));
+            last.done.add(new Done(pos, block.getBlock(), level.getBlockState(pos), old, material, given, remembered));
+            forgetName(level, pos, old);
             replaced++;
             if (!tool.isEmpty() && tool.isDamageableItem()) {
                 tool.hurtAndBreak(1, level, player, broken -> {}); // dug, as a hand digging it would wear it
@@ -459,9 +471,14 @@ public final class WandWork {
     }
 
     /**
-     * Takes the last use back: every square whose block the wand put there still stands goes back to what it was, its
-     * material back to the player (and, for a replaced block, what it gave taken back - only while the player still has
+     * Takes the last use back: every square whose block the wand put there still stands ({@link Done#stands}: TNT lit as it
+     * was set came back, and exploded all the same) goes back to what it was, its material back to the player (and, for a replaced block, what it gave taken back - only while the player still has
      * it). The wand mends by as many points.
+     * <p>
+     * A square that cannot go back now and may later - what it gave not carried, the land shut to the player, its block kept
+     * there by another mod, its chunk not loaded - is kept to be tried again, as a use tried in another world is: tried once
+     * with the cobblestone in a chest, the whole use was forgotten (Codex's review, 2026-12-26). One changed since is the
+     * player's, and is let go.
      */
     static void undo(ServerLevel level, Player player, ItemStack wand) {
         finishJob(player.getUUID());
@@ -470,32 +487,73 @@ public final class WandWork {
             fail(level, player, player.blockPosition(), "nothing_to_undo");
             return; // kept: taken back from the world it was made in
         }
-        LAST.remove(player.getUUID());
+        int all = last.done.size();
         int undone = 0;
-        for (int i = last.done.size() - 1; i >= 0; i--) {
-            Done done = last.done.get(i);
-            if (!level.isLoaded(done.pos()) || !unchanged(level, done.pos(), done.placed())
-                    || !Permission.mayBreak(level, done.pos(), player)) {
+        boolean lacking = false;
+        List<Done> later = new ArrayList<>();
+        for (Done done : last.done.reversed()) {
+            if (level.isLoaded(done.pos()) && (!done.stands() || !unchanged(level, done.pos(), done.placed()) || CutFlowers.everCut(level, done.pos()))) {
+                continue;
+            }
+            if (!level.isLoaded(done.pos()) || !Permission.mayBreak(level, done.pos(), player)) {
+                later.addFirst(done);
                 continue;
             }
             if (!done.given().isEmpty() && !takeBack(player, done.given())) {
+                later.addFirst(done);
+                lacking = true;
                 continue;
             }
+            BlockState stood = level.getBlockState(done.pos());
             level.setBlock(done.pos(), done.before(), Block.UPDATE_ALL);
-            if (!done.material().isEmpty()) {
-                give(player, done.material().copy());
+            if (level.getBlockState(done.pos()) == stood) { // kept there by another mod: nothing for it, what it gave the player's still
+                done.given().forEach(stack -> give(player, stack.copy()));
+                later.addFirst(done);
+                continue;
             }
+            forgetName(level, done.pos(), done.placed());
+            done.remembered().run();
+            done.material().forEach(stack -> give(player, stack.copy()));
             undone++;
         }
         // the wear really taken, in the share of the squares taken back, mended on the wand that took it
         if (undone > 0 && last.wand != null && last.wear > 0 && holds(player, last.wand)) {
-            int mend = (int) ((long) last.wear * undone / last.done.size());
+            int mend = (int) ((long) last.wear * undone / all);
             last.wand.setDamageValue(Math.max(0, last.wand.getDamageValue() - mend));
+        }
+        if (later.isEmpty()) {
+            LAST.remove(player.getUUID());
+        } else {
+            last.wear = (int) ((long) last.wear * later.size() / all); // the share of those still to go back
+            last.done.clear();
+            last.done.addAll(later);
         }
         if (undone > 0) {
             level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.8F);
+            if (lacking) {
+                say(player, "undo_needs");
+            }
         } else {
-            fail(level, player, player.blockPosition(), "nothing_to_undo");
+            fail(level, player, player.blockPosition(), lacking ? "undo_needs" : "nothing_to_undo");
+        }
+    }
+
+    /**
+     * What is kept of {@code old} at {@code pos} apart from the block, to be set back with it when the work is taken back:
+     * a lodestone's name, and how much was cut from a flower (it came back whole, to be cut again).
+     */
+    private static Runnable remembered(ServerLevel level, BlockPos pos, BlockState old) {
+        if (old.is(Blocks.LODESTONE)) {
+            return LodestoneNames.keeper(level, pos);
+        }
+        CutFlowers.Cut cut = CutFlowers.cutAt(level, pos);
+        return cut == null ? () -> {} : () -> CutFlowers.keep(level, pos, cut);
+    }
+
+    /** A lodestone the wand takes away is forgotten, as one broken by hand is: its name stayed, and "Plains 2" with it. */
+    private static void forgetName(ServerLevel level, BlockPos pos, BlockState was) {
+        if (was.is(Blocks.LODESTONE) && !level.getBlockState(pos).is(Blocks.LODESTONE)) {
+            LodestoneNames.forget(level, pos);
         }
     }
 
@@ -509,9 +567,9 @@ public final class WandWork {
         return now == placed || (now.is(placed.getBlock()) && Block.updateFromNeighbourShapes(placed, level, pos) == now);
     }
 
-    /** Takes {@code stacks} out of the player's inventory, all or none. */
+    /** Takes {@code stacks} out of the player's inventory and other hand (what Replace digs goes onto a stack of it there), all or none. */
     private static boolean takeBack(Player player, List<ItemStack> stacks) {
-        var items = player.getInventory().items;
+        var items = BuildingWandItem.stacks(player);
         for (ItemStack wanted : stacks) {
             int have = 0;
             for (ItemStack stack : items) {
@@ -544,7 +602,8 @@ public final class WandWork {
     }
 
     static void say(Player player, String key, Object... args) {
-        player.displayClientMessage(Component.translatable("message.nookworks.wand." + key, args), true);
+        Object[] told = Arrays.stream(args).map(arg -> arg instanceof Integer n ? Decimals.grouped(n) : arg).toArray(); // 4,096
+        player.displayClientMessage(Component.translatable("message.nookworks.wand." + key, told), true);
     }
 
     private static void fail(ServerLevel level, Player player, BlockPos at, @Nullable String key) {

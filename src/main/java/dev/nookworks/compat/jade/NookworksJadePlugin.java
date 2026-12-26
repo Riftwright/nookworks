@@ -3,12 +3,12 @@ package dev.nookworks.compat.jade;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.CameraView;
 import dev.nookworks.machine.MachineInfo;
-import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.machine.MachineStatus;
-import dev.nookworks.machine.MachineTuning;
+import dev.nookworks.machine.MachineStatusText;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.mercury.DistillerBlockEntity;
 import dev.nookworks.mercury.MercuryMachineBlockEntity;
@@ -98,6 +98,10 @@ public final class NookworksJadePlugin implements IWailaPlugin {
             if (accessor instanceof snownee.jade.api.BlockAccessor block && block.getBlockEntity() instanceof DistillerBlockEntity) {
                 box.getTooltip().remove(snownee.jade.api.JadeIds.UNIVERSAL_FLUID_STORAGE);
             }
+            // nor a Punching Bag's hearts, of which it loses none
+            if (accessor instanceof EntityAccessor entity && entity.getEntity() instanceof dev.nookworks.punchingbag.PunchingBagEntity) {
+                box.getTooltip().remove(snownee.jade.api.JadeIds.MC_ENTITY_HEALTH);
+            }
         });
     }
 
@@ -142,12 +146,9 @@ public final class NookworksJadePlugin implements IWailaPlugin {
     /** A machine's status in its screen's words and colour, with how far along the work is. */
     static Component status(MachineInfo machine) {
         MachineStatus status = machine.guiStatus();
-        int max = machine.guiProgressMax();
-        Component line = status == MachineStatus.RUNNING && max > 0 && machine.layout().gauge() == MachineLayout.Gauge.ARROW
-                ? Component.translatable("gui.nookworks.machine.running_percent", MachineTuning.percent(machine.guiProgress(), max))
-                // an incomplete tower says what it lacks, as its screen's tooltip does
-                : status == MachineStatus.INCOMPLETE ? Component.translatable("nookworks.machine.distiller.incomplete")
-                : Component.translatable(status.translationKey());
+        // an incomplete tower says what it lacks, as its screen's tooltip does
+        Component line = status == MachineStatus.INCOMPLETE ? Component.translatable("nookworks.machine.distiller.incomplete")
+                : MachineStatusText.line(machine);
         return line.copy().withColor(switch (status.tone()) {
             case GOOD -> 0x7EDC7E;
             case QUIET -> 0xA3A9B2;
@@ -212,7 +213,7 @@ public final class NookworksJadePlugin implements IWailaPlugin {
     /** A tank with something in it, as a machine's screen words one. */
     private static void tank(List<Component> lines, Fluid fluid, int amount, int capacity) {
         if (amount > 0) {
-            lines.add(Component.translatable("gui.nookworks.machine.tank", new FluidStack(fluid, 1).getHoverName(), amount, capacity));
+            lines.add(Component.translatable("gui.nookworks.machine.tank", new FluidStack(fluid, 1).getHoverName(), Decimals.grouped(amount), Decimals.grouped(capacity)));
         }
     }
 

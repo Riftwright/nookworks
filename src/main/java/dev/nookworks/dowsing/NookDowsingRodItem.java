@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -107,7 +108,7 @@ public class NookDowsingRodItem extends Item {
         TagKey<Structure> structures = server.dimension() == Level.NETHER ? NETHER_FIND : END_FIND;
         if (server.structureManager().getStructureWithPieceAt(at, structures).isValid()) {
             player.displayClientMessage(Component.translatable("message.nookworks.nook_dowsing_rod.inside", name(what)), true);
-            server.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6F, 1.4F);
+            server.playSound(null, at, ModSounds.DOWSING_ROD_ANSWER.get(), SoundSource.PLAYERS, 0.6F, 1.0F);
             return ItemUse.holder(InteractionResult.SUCCESS, player, hand);
         }
         if (DowsingSearch.running(seeker.getUUID())) {
@@ -132,7 +133,7 @@ public class NookDowsingRodItem extends Item {
             return ItemUse.holder(InteractionResult.FAIL, player, hand); // the last search of theirs still running
         }
         if (!answered[0]) { // the chime of a search begun; a world with none has answered already
-            server.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 0.8F);
+            server.playSound(null, at, ModSounds.DOWSING_ROD_SEARCH.get(), SoundSource.PLAYERS, 0.6F, 1.0F);
         }
         return ItemUse.holder(InteractionResult.SUCCESS, player, hand);
     }
@@ -234,7 +235,7 @@ public class NookDowsingRodItem extends Item {
                     Decimals.grouped(distance), at.getY()), true);
         }
         ServerLevel here = seeker.serverLevel();
-        here.playSound(null, seeker.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.9F);
+        here.playSound(null, seeker.blockPosition(), ModSounds.DOWSING_ROD_ANSWER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         if (rod.isEmpty()) {
             return; // no longer with them: told, but there is no needle to set
         }

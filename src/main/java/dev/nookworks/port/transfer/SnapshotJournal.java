@@ -33,6 +33,29 @@ public abstract class SnapshotJournal<T extends @Nullable Object> {
     /** Called once after a root transaction in which the state changed committed; {@code originalState} is from before it. */
     protected void onRootCommit(T originalState) {}
 
+    /**
+     * PORT: another mod's handler took less for real than the root that is committing had been promised ({@link Settlement}).
+     * Takes back up to {@code amount} of {@code kind} out of what this journal's state gave since {@code before}; returns how
+     * much. A journal that keeps no amounts takes nothing back.
+     */
+    int takeBack(T before, Object kind, int amount) {
+        return 0;
+    }
+
+    /** PORT: another mod's handler gave less than promised: gives up up to {@code amount} of what came in since {@code before}. */
+    int giveUp(T before, Object kind, int amount) {
+        return 0;
+    }
+
+    /** {@link #takeBack(Object, Object, int)} from the state before the root, for one whose callback is still to run. */
+    final int takeBack(Object kind, int amount) {
+        return this.rootCommitQueued ? takeBack(this.beforeRoot, kind, amount) : 0;
+    }
+
+    final int giveUp(Object kind, int amount) {
+        return this.rootCommitQueued ? giveUp(this.beforeRoot, kind, amount) : 0;
+    }
+
     /** Whether some open transaction holds a snapshot of this journal. */
     public final boolean isInTransaction() {
         return this.held > 0;
@@ -62,7 +85,9 @@ public abstract class SnapshotJournal<T extends @Nullable Object> {
             releaseSnapshot(snapshot);
             this.held--;
         } else if (depth == 0) {
-            if (!this.rootCommitQueued) {
+            if (this instanceof ForeignJournal<T> foreign) {
+                tx.queueForeign(foreign, snapshot); // PORT: its real calls, made at once
+            } else if (!this.rootCommitQueued) {
                 this.rootCommitQueued = true;
                 this.beforeRoot = snapshot;
                 tx.queueRootCommit(this);

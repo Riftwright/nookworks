@@ -85,7 +85,7 @@ public final class DishModels {
                 }
                 ResourceLocation model = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), name + "/" + rest);
                 StandaloneModelKey<BlockStateModelPart> key = KEYS.computeIfAbsent(model, m -> new StandaloneModelKey<>(m::toString));
-                event.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(model));
+                event.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(model, BoxLight::asAsked));
                 models.put(item, key);
             }
             all.put(name, Map.copyOf(models));

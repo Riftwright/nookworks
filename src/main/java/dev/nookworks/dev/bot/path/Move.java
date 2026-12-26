@@ -20,5 +20,7 @@ public enum Move {
     /** Straight up, a block set down under the feet at the top of a jump. */
     PILLAR,
     /** A running jump over a gap, one to three blocks wide. */
-    PARKOUR
+    PARKOUR,
+    /** From one of Nookworks' elevators to the next straight above (a jump) or below (a crouch). */
+    RIDE
 }

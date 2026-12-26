@@ -4,15 +4,15 @@
     "sounds": [
       {
         "name": "nookworks:block/generator_run_1",
-        "volume": 0.18
+        "volume": 0.37
       },
       {
         "name": "nookworks:block/generator_run_2",
-        "volume": 0.18
+        "volume": 0.22
       },
       {
         "name": "nookworks:block/generator_run_3",
-        "volume": 0.18
+        "volume": 0.31
       }
     ]
   },
@@ -20,10 +20,18 @@
     "subtitle": "subtitles.nookworks.block.diesel_generator.run",
     "sounds": [
       {
-        "name": "minecraft:entity.minecart.riding",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 0.55
+        "name": "nookworks:block/diesel_generator_run_1",
+        "volume": 0.18,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/diesel_generator_run_1",
+        "volume": 0.18
+      },
+      {
+        "name": "nookworks:block/diesel_generator_run_1",
+        "volume": 0.18,
+        "pitch": 1.03
       }
     ]
   },
@@ -65,10 +73,18 @@
     "subtitle": "subtitles.nookworks.block.electric_furnace.run",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 1.4
+        "name": "nookworks:block/electric_furnace_run_1",
+        "volume": 0.089,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/electric_furnace_run_1",
+        "volume": 0.089
+      },
+      {
+        "name": "nookworks:block/electric_furnace_run_1",
+        "volume": 0.089,
+        "pitch": 1.03
       }
     ]
   },
@@ -76,10 +92,18 @@
     "subtitle": "subtitles.nookworks.block.laser.run",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.8
+        "name": "nookworks:block/laser_run_1",
+        "volume": 0.089,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/laser_run_1",
+        "volume": 0.089
+      },
+      {
+        "name": "nookworks:block/laser_run_1",
+        "volume": 0.089,
+        "pitch": 1.03
       }
     ]
   },
@@ -88,15 +112,15 @@
     "sounds": [
       {
         "name": "nookworks:block/retort_run_1",
-        "volume": 0.22
+        "volume": 0.46
       },
       {
         "name": "nookworks:block/retort_run_2",
-        "volume": 0.22
+        "volume": 0.27
       },
       {
         "name": "nookworks:block/retort_run_3",
-        "volume": 0.22
+        "volume": 0.44
       }
     ]
   },
@@ -139,15 +163,15 @@
     "sounds": [
       {
         "name": "nookworks:block/electrolytic_cell_run_1",
-        "volume": 0.28
+        "volume": 0.27
       },
       {
         "name": "nookworks:block/electrolytic_cell_run_2",
-        "volume": 0.28
+        "volume": 0.27
       },
       {
         "name": "nookworks:block/electrolytic_cell_run_3",
-        "volume": 0.28
+        "volume": 0.3
       }
     ]
   },
@@ -183,10 +207,18 @@
     "subtitle": "subtitles.nookworks.block.barter_terminal.run",
     "sounds": [
       {
-        "name": "minecraft:block.respawn_anchor.ambient",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 0.9
+        "name": "nookworks:block/barter_terminal_run_1",
+        "volume": 0.089,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/barter_terminal_run_1",
+        "volume": 0.089
+      },
+      {
+        "name": "nookworks:block/barter_terminal_run_1",
+        "volume": 0.089,
+        "pitch": 1.03
       }
     ]
   },
@@ -195,11 +227,11 @@
     "sounds": [
       {
         "name": "nookworks:block/repair_box_done_1",
-        "volume": 0.8
+        "volume": 0.79
       },
       {
         "name": "nookworks:block/repair_box_done_2",
-        "volume": 0.8
+        "volume": 0.79
       }
     ]
   },
@@ -254,14 +286,98 @@
       }
     ]
   },
+  "entity.punching_bag.hit": {
+    "subtitle": "subtitles.nookworks.entity.punching_bag.hit",
+    "sounds": [
+      {
+        "name": "nookworks:entity/punching_bag_hit_1",
+        "volume": 0.33
+      },
+      {
+        "name": "nookworks:entity/punching_bag_hit_2",
+        "volume": 0.33
+      },
+      {
+        "name": "nookworks:entity/punching_bag_hit_3",
+        "volume": 0.33
+      },
+      {
+        "name": "nookworks:entity/punching_bag_hit_4",
+        "volume": 0.33
+      }
+    ]
+  },
+  "entity.punching_bag.place": {
+    "subtitle": "subtitles.nookworks.entity.punching_bag.place",
+    "sounds": [
+      {
+        "name": "nookworks:entity/punching_bag_place_1",
+        "volume": 0.32,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/punching_bag_place_1",
+        "volume": 0.32
+      },
+      {
+        "name": "nookworks:entity/punching_bag_place_1",
+        "volume": 0.32,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "entity.punching_bag.hang": {
+    "subtitle": "subtitles.nookworks.entity.punching_bag.hang",
+    "sounds": [
+      {
+        "name": "nookworks:entity/punching_bag_hang_1",
+        "volume": 0.71,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/punching_bag_hang_1",
+        "volume": 0.71
+      },
+      {
+        "name": "nookworks:entity/punching_bag_hang_1",
+        "volume": 0.71,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "entity.punching_bag.take_down": {
+    "subtitle": "subtitles.nookworks.entity.punching_bag.take_down",
+    "sounds": [
+      {
+        "name": "nookworks:entity/punching_bag_take_down_1",
+        "volume": 0.25,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/punching_bag_take_down_1",
+        "volume": 0.25
+      },
+      {
+        "name": "nookworks:entity/punching_bag_take_down_1",
+        "volume": 0.25,
+        "pitch": 1.03
+      }
+    ]
+  },
   "entity.thin_chain.tie": {
     "subtitle": "subtitles.nookworks.entity.thin_chain.tie",
     "sounds": [
       {
-        "name": "minecraft:block.chain.place",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.2
+        "name": "nookworks:entity/thin_chain_tie_1",
+        "volume": 0.56
+      },
+      {
+        "name": "nookworks:entity/thin_chain_tie_2",
+        "volume": 0.56
+      },
+      {
+        "name": "nookworks:entity/thin_chain_tie_3",
+        "volume": 0.56
       }
     ]
   },
@@ -269,10 +385,16 @@
     "subtitle": "subtitles.nookworks.entity.thin_chain.untie",
     "sounds": [
       {
-        "name": "minecraft:block.chain.break",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.25
+        "name": "nookworks:entity/thin_chain_untie_1",
+        "volume": 0.5
+      },
+      {
+        "name": "nookworks:entity/thin_chain_untie_2",
+        "volume": 0.56
+      },
+      {
+        "name": "nookworks:entity/thin_chain_untie_3",
+        "volume": 0.5
       }
     ]
   },
@@ -280,10 +402,16 @@
     "subtitle": "subtitles.nookworks.entity.thin_chain.break",
     "sounds": [
       {
-        "name": "minecraft:block.chain.fall",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 1.0
+        "name": "nookworks:entity/thin_chain_break_1",
+        "volume": 0.94
+      },
+      {
+        "name": "nookworks:entity/thin_chain_break_2",
+        "volume": 0.94
+      },
+      {
+        "name": "nookworks:entity/thin_chain_break_3",
+        "volume": 0.94
       }
     ]
   },
@@ -291,16 +419,20 @@
     "subtitle": "subtitles.nookworks.entity.thin_chain.rattle",
     "sounds": [
       {
-        "name": "minecraft:block.chain.step",
-        "type": "event",
-        "volume": 0.55,
-        "pitch": 1.15
+        "name": "nookworks:entity/thin_chain_rattle_1",
+        "volume": 0.42
       },
       {
-        "name": "minecraft:block.chain.hit",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.3
+        "name": "nookworks:entity/thin_chain_rattle_2",
+        "volume": 0.42
+      },
+      {
+        "name": "nookworks:entity/thin_chain_rattle_3",
+        "volume": 0.42
+      },
+      {
+        "name": "nookworks:entity/thin_chain_rattle_4",
+        "volume": 0.42
       }
     ]
   },
@@ -308,31 +440,19 @@
     "subtitle": "subtitles.nookworks.block.absorption_pad.drain",
     "sounds": [
       {
-        "name": "minecraft:entity.experience_orb.pickup",
-        "type": "event",
-        "volume": 0.15
-      }
-    ]
-  },
-  "item.camera.raise": {
-    "subtitle": "subtitles.nookworks.item.camera.raise",
-    "sounds": [
+        "name": "nookworks:block/absorption_pad_drain_1",
+        "volume": 0.28,
+        "pitch": 1.617
+      },
       {
-        "name": "minecraft:item.armor.equip_leather",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.3
-      }
-    ]
-  },
-  "item.camera.lower": {
-    "subtitle": "subtitles.nookworks.item.camera.lower",
-    "sounds": [
+        "name": "nookworks:block/absorption_pad_drain_1",
+        "volume": 0.28,
+        "pitch": 1.667
+      },
       {
-        "name": "minecraft:item.armor.equip_leather",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.6
+        "name": "nookworks:block/absorption_pad_drain_1",
+        "volume": 0.28,
+        "pitch": 1.717
       }
     ]
   },
@@ -358,7 +478,7 @@
     "sounds": [
       {
         "name": "nookworks:block/motor_run_1",
-        "volume": 0.15
+        "volume": 0.075
       }
     ]
   },
@@ -392,8 +512,18 @@
     "subtitle": "subtitles.nookworks.block.trash_can.swallow",
     "sounds": [
       {
-        "name": "nookworks:block/trash_can_swallow",
+        "name": "nookworks:block/trash_can_swallow_1",
+        "volume": 0.5,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/trash_can_swallow_1",
         "volume": 0.5
+      },
+      {
+        "name": "nookworks:block/trash_can_swallow_1",
+        "volume": 0.5,
+        "pitch": 1.03
       }
     ]
   },
@@ -412,19 +542,13 @@
     "sounds": [
       {
         "name": "nookworks:block/dice_roll_1",
-        "volume": 0.55
+        "volume": 0.5,
+        "pitch": 0.625
       },
       {
         "name": "nookworks:block/dice_roll_2",
-        "volume": 0.55
-      },
-      {
-        "name": "nookworks:block/dice_roll_3",
-        "volume": 0.55
-      },
-      {
-        "name": "nookworks:block/dice_roll_4",
-        "volume": 0.55
+        "volume": 0.5,
+        "pitch": 0.625
       }
     ]
   },
@@ -450,15 +574,15 @@
     "sounds": [
       {
         "name": "nookworks:block/recycler_run_1",
-        "volume": 0.35
+        "volume": 0.33
       },
       {
         "name": "nookworks:block/recycler_run_2",
-        "volume": 0.35
+        "volume": 0.33
       },
       {
         "name": "nookworks:block/recycler_run_3",
-        "volume": 0.35
+        "volume": 0.33
       }
     ]
   },
@@ -492,15 +616,15 @@
       },
       {
         "name": "nookworks:block/oil_press_turn_2",
-        "volume": 1.0
+        "volume": 0.94
       },
       {
         "name": "nookworks:block/oil_press_turn_3",
-        "volume": 1.0
+        "volume": 0.94
       },
       {
         "name": "nookworks:block/oil_press_turn_4",
-        "volume": 1.0
+        "volume": 0.95
       }
     ]
   },
@@ -543,15 +667,15 @@
     "sounds": [
       {
         "name": "nookworks:block/grill_sizzle_1",
-        "volume": 0.5
+        "volume": 0.47
       },
       {
         "name": "nookworks:block/grill_sizzle_2",
-        "volume": 0.5
+        "volume": 0.47
       },
       {
         "name": "nookworks:block/grill_sizzle_3",
-        "volume": 0.5
+        "volume": 0.47
       }
     ]
   },
@@ -572,7 +696,7 @@
       },
       {
         "name": "nookworks:item/wrench_turn_4",
-        "volume": 1.0
+        "volume": 0.94
       }
     ]
   },
@@ -580,10 +704,16 @@
     "subtitle": "subtitles.nookworks.item.oil_can.squirt",
     "sounds": [
       {
-        "name": "minecraft:block.honey_block.slide",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.4
+        "name": "nookworks:item/oil_can_squirt_1",
+        "volume": 0.45
+      },
+      {
+        "name": "nookworks:item/oil_can_squirt_2",
+        "volume": 0.45
+      },
+      {
+        "name": "nookworks:item/oil_can_squirt_3",
+        "volume": 0.45
       }
     ]
   },
@@ -626,36 +756,11 @@
     "sounds": [
       {
         "name": "nookworks:block/sorter_sort_1",
-        "volume": 0.22
+        "volume": 0.21
       },
       {
         "name": "nookworks:block/sorter_sort_2",
-        "volume": 0.22
-      },
-      {
-        "name": "nookworks:block/sorter_sort_3",
-        "volume": 0.22
-      },
-      {
-        "name": "nookworks:block/sorter_sort_4",
-        "volume": 0.22
-      }
-    ]
-  },
-  "block.seat.sit": {
-    "subtitle": "subtitles.nookworks.block.seat.sit",
-    "sounds": [
-      {
-        "name": "nookworks:block/seat_sit_1",
-        "volume": 0.4
-      },
-      {
-        "name": "nookworks:block/seat_sit_2",
-        "volume": 0.4
-      },
-      {
-        "name": "nookworks:block/seat_sit_3",
-        "volume": 0.4
+        "volume": 0.21
       }
     ]
   },
@@ -693,15 +798,15 @@
     "sounds": [
       {
         "name": "nookworks:block/iron_pot_done_1",
-        "volume": 0.7
+        "volume": 0.67
       },
       {
         "name": "nookworks:block/iron_pot_done_2",
-        "volume": 0.7
+        "volume": 0.67
       },
       {
         "name": "nookworks:block/iron_pot_done_3",
-        "volume": 0.7
+        "volume": 0.67
       }
     ]
   },
@@ -710,15 +815,17 @@
     "sounds": [
       {
         "name": "nookworks:block/iron_pot_add_1",
+        "volume": 0.6,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/iron_pot_add_1",
         "volume": 0.6
       },
       {
-        "name": "nookworks:block/iron_pot_add_2",
-        "volume": 0.6
-      },
-      {
-        "name": "nookworks:block/iron_pot_add_3",
-        "volume": 0.6
+        "name": "nookworks:block/iron_pot_add_1",
+        "volume": 0.6,
+        "pitch": 1.03
       }
     ]
   },
@@ -727,15 +834,11 @@
     "sounds": [
       {
         "name": "nookworks:block/iron_pot_plop_1",
-        "volume": 0.7
+        "volume": 0.71
       },
       {
         "name": "nookworks:block/iron_pot_plop_2",
-        "volume": 0.7
-      },
-      {
-        "name": "nookworks:block/iron_pot_plop_3",
-        "volume": 0.7
+        "volume": 0.71
       }
     ]
   },
@@ -760,10 +863,18 @@
     "subtitle": "subtitles.nookworks.block.iron_pot.serve",
     "sounds": [
       {
-        "name": "minecraft:item.bottle.fill",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8
+        "name": "nookworks:block/iron_pot_serve_1",
+        "volume": 0.53,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/iron_pot_serve_1",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/iron_pot_serve_1",
+        "volume": 0.53,
+        "pitch": 1.03
       }
     ]
   },
@@ -772,19 +883,19 @@
     "sounds": [
       {
         "name": "nookworks:block/plate_clink_1",
-        "volume": 0.55
+        "volume": 0.53
       },
       {
         "name": "nookworks:block/plate_clink_2",
-        "volume": 0.55
+        "volume": 0.53
       },
       {
         "name": "nookworks:block/plate_clink_3",
-        "volume": 0.55
+        "volume": 0.53
       },
       {
         "name": "nookworks:block/plate_clink_4",
-        "volume": 0.55
+        "volume": 0.53
       }
     ]
   },
@@ -814,7 +925,7 @@
     "sounds": [
       {
         "name": "nookworks:block/tray_dough_1",
-        "volume": 0.6
+        "volume": 0.72
       },
       {
         "name": "nookworks:block/tray_dough_2",
@@ -831,15 +942,11 @@
     "sounds": [
       {
         "name": "nookworks:block/grill_place_1",
-        "volume": 0.55
+        "volume": 0.56
       },
       {
         "name": "nookworks:block/grill_place_2",
-        "volume": 0.55
-      },
-      {
-        "name": "nookworks:block/grill_place_3",
-        "volume": 0.55
+        "volume": 0.56
       }
     ]
   },
@@ -886,15 +993,11 @@
     "sounds": [
       {
         "name": "nookworks:item/building_wand_mark_1",
-        "volume": 0.45
+        "volume": 0.42
       },
       {
         "name": "nookworks:item/building_wand_mark_2",
-        "volume": 0.45
-      },
-      {
-        "name": "nookworks:item/building_wand_mark_3",
-        "volume": 0.45
+        "volume": 0.42
       }
     ]
   },
@@ -903,15 +1006,11 @@
     "sounds": [
       {
         "name": "nookworks:item/magnet_switch_1",
-        "volume": 0.4
+        "volume": 0.38
       },
       {
         "name": "nookworks:item/magnet_switch_2",
-        "volume": 0.4
-      },
-      {
-        "name": "nookworks:item/magnet_switch_3",
-        "volume": 0.4
+        "volume": 0.38
       }
     ]
   },
@@ -946,7 +1045,7 @@
     "sounds": [
       {
         "name": "nookworks:block/kitchen_tap_pour_1",
-        "volume": 0.22
+        "volume": 0.21
       }
     ]
   },
@@ -954,8 +1053,16 @@
     "subtitle": "subtitles.nookworks.block.valve.turn",
     "sounds": [
       {
-        "name": "minecraft:block.copper_trapdoor.open",
-        "type": "event"
+        "name": "nookworks:block/valve_turn_1",
+        "volume": 1.0
+      },
+      {
+        "name": "nookworks:block/valve_turn_2",
+        "volume": 1.0
+      },
+      {
+        "name": "nookworks:block/valve_turn_3",
+        "volume": 1.0
       }
     ]
   },
@@ -963,8 +1070,12 @@
     "subtitle": "subtitles.nookworks.block.iron_lid.open",
     "sounds": [
       {
-        "name": "minecraft:block.iron_trapdoor.open",
-        "type": "event"
+        "name": "nookworks:block/iron_lid_open_1",
+        "volume": 0.84
+      },
+      {
+        "name": "nookworks:block/iron_lid_open_2",
+        "volume": 0.84
       }
     ]
   },
@@ -972,8 +1083,12 @@
     "subtitle": "subtitles.nookworks.block.iron_lid.close",
     "sounds": [
       {
-        "name": "minecraft:block.iron_trapdoor.close",
-        "type": "event"
+        "name": "nookworks:block/iron_lid_close_1",
+        "volume": 1.4
+      },
+      {
+        "name": "nookworks:block/iron_lid_close_2",
+        "volume": 1.4
       }
     ]
   },
@@ -981,8 +1096,19 @@
     "subtitle": "subtitles.nookworks.block.dice.roll",
     "sounds": [
       {
-        "name": "minecraft:block.bone_block.hit",
-        "type": "event"
+        "name": "nookworks:block/dice_clack_1",
+        "volume": 0.71,
+        "pitch": 0.606
+      },
+      {
+        "name": "nookworks:block/dice_clack_1",
+        "volume": 0.71,
+        "pitch": 0.625
+      },
+      {
+        "name": "nookworks:block/dice_clack_1",
+        "volume": 0.71,
+        "pitch": 0.644
       }
     ]
   },
@@ -990,8 +1116,12 @@
     "subtitle": "subtitles.nookworks.item.building_wand.fail",
     "sounds": [
       {
-        "name": "minecraft:block.dispenser.fail",
-        "type": "event"
+        "name": "nookworks:item/building_wand_fail_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:item/building_wand_fail_2",
+        "volume": 0.89
       }
     ]
   },
@@ -999,8 +1129,16 @@
     "subtitle": "subtitles.nookworks.block.daemon_door.open",
     "sounds": [
       {
-        "name": "minecraft:block.barrel.open",
-        "type": "event"
+        "name": "nookworks:block/daemon_door_open_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:block/daemon_door_open_2",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:block/daemon_door_open_3",
+        "volume": 0.89
       }
     ]
   },
@@ -1008,8 +1146,16 @@
     "subtitle": "subtitles.nookworks.block.daemon_door.close",
     "sounds": [
       {
-        "name": "minecraft:block.barrel.close",
-        "type": "event"
+        "name": "nookworks:block/daemon_door_close_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:block/daemon_door_close_2",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:block/daemon_door_close_3",
+        "volume": 0.89
       }
     ]
   },
@@ -1017,8 +1163,14 @@
     "subtitle": "subtitles.nookworks.block.warp_anchor.on",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event"
+        "name": "nookworks:block/warp_anchor_on_1",
+        "volume": 0.45,
+        "pitch": 0.625
+      },
+      {
+        "name": "nookworks:block/warp_anchor_on_2",
+        "volume": 0.45,
+        "pitch": 0.625
       }
     ]
   },
@@ -1026,17 +1178,19 @@
     "subtitle": "subtitles.nookworks.block.warp_anchor.off",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event"
-      }
-    ]
-  },
-  "block.warp_anchor.stop": {
-    "subtitle": "subtitles.nookworks.block.warp_anchor.stop",
-    "sounds": [
+        "name": "nookworks:block/warp_anchor_off_1",
+        "volume": 0.71,
+        "pitch": 0.606
+      },
       {
-        "name": "minecraft:block.respawn_anchor.deplete",
-        "type": "event"
+        "name": "nookworks:block/warp_anchor_off_1",
+        "volume": 0.71,
+        "pitch": 0.625
+      },
+      {
+        "name": "nookworks:block/warp_anchor_off_1",
+        "volume": 0.71,
+        "pitch": 0.644
       }
     ]
   },
@@ -1044,8 +1198,14 @@
     "subtitle": "subtitles.nookworks.block.trading_counter.bell",
     "sounds": [
       {
-        "name": "minecraft:block.note_block.bell",
-        "type": "event"
+        "name": "nookworks:block/trading_counter_bell_1",
+        "volume": 0.89,
+        "pitch": 0.625
+      },
+      {
+        "name": "nookworks:block/trading_counter_bell_2",
+        "volume": 0.89,
+        "pitch": 0.625
       }
     ]
   },
@@ -1053,8 +1213,14 @@
     "subtitle": "subtitles.nookworks.block.machine_bell.switch",
     "sounds": [
       {
-        "name": "minecraft:block.comparator.click",
-        "type": "event"
+        "name": "nookworks:block/machine_bell_switch_1",
+        "volume": 1.8,
+        "pitch": 1.818
+      },
+      {
+        "name": "nookworks:block/machine_bell_switch_2",
+        "volume": 1.8,
+        "pitch": 1.818
       }
     ]
   },
@@ -1062,8 +1228,863 @@
     "subtitle": "subtitles.nookworks.block.nested_timer.tick",
     "sounds": [
       {
-        "name": "minecraft:block.comparator.click",
+        "name": "nookworks:block/nested_timer_tick_1",
+        "volume": 1.1,
+        "pitch": 0.714
+      },
+      {
+        "name": "nookworks:block/nested_timer_tick_2",
+        "volume": 1.1,
+        "pitch": 0.714
+      }
+    ]
+  },
+  "block.noodle_maker.turn": {
+    "subtitle": "subtitles.nookworks.block.noodle_maker.turn",
+    "sounds": [
+      {
+        "name": "nookworks:block/noodle_maker_turn_1",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/noodle_maker_turn_2",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/noodle_maker_turn_3",
+        "volume": 0.53
+      }
+    ]
+  },
+  "block.machine.put": {
+    "subtitle": "subtitles.nookworks.block.machine.put",
+    "sounds": [
+      {
+        "name": "nookworks:block/machine_put_1",
+        "volume": 0.78
+      },
+      {
+        "name": "nookworks:block/machine_put_2",
+        "volume": 0.75
+      },
+      {
+        "name": "nookworks:block/machine_put_3",
+        "volume": 0.75
+      }
+    ]
+  },
+  "block.machine.take": {
+    "subtitle": "subtitles.nookworks.block.machine.take",
+    "sounds": [
+      {
+        "name": "minecraft:entity.item_frame.remove_item",
         "type": "event"
+      }
+    ]
+  },
+  "block.nukadoko.bury": {
+    "subtitle": "subtitles.nookworks.block.nukadoko.bury",
+    "sounds": [
+      {
+        "name": "nookworks:block/nukadoko_bury_1",
+        "volume": 1.1,
+        "pitch": 0.808
+      },
+      {
+        "name": "nookworks:block/nukadoko_bury_1",
+        "volume": 1.1,
+        "pitch": 0.833
+      },
+      {
+        "name": "nookworks:block/nukadoko_bury_1",
+        "volume": 1.1,
+        "pitch": 0.858
+      }
+    ]
+  },
+  "block.nukadoko.dig": {
+    "subtitle": "subtitles.nookworks.block.nukadoko.dig",
+    "sounds": [
+      {
+        "name": "nookworks:block/nukadoko_dig_1",
+        "volume": 0.84,
+        "pitch": 0.808
+      },
+      {
+        "name": "nookworks:block/nukadoko_dig_1",
+        "volume": 0.84,
+        "pitch": 0.833
+      },
+      {
+        "name": "nookworks:block/nukadoko_dig_1",
+        "volume": 0.84,
+        "pitch": 0.858
+      }
+    ]
+  },
+  "block.sifter.sift": {
+    "subtitle": "subtitles.nookworks.block.sifter.sift",
+    "sounds": [
+      {
+        "name": "nookworks:block/sifter_sift_1",
+        "volume": 0.35,
+        "pitch": 0.769
+      },
+      {
+        "name": "nookworks:block/sifter_sift_2",
+        "volume": 0.35,
+        "pitch": 0.769
+      },
+      {
+        "name": "nookworks:block/sifter_sift_3",
+        "volume": 0.35,
+        "pitch": 0.769
+      },
+      {
+        "name": "nookworks:block/sifter_sift_4",
+        "volume": 0.38,
+        "pitch": 0.769
+      }
+    ]
+  },
+  "block.oil_press.drip": {
+    "subtitle": "subtitles.nookworks.block.oil_press.drip",
+    "sounds": [
+      {
+        "name": "nookworks:block/oil_press_drip_1",
+        "volume": 0.38,
+        "pitch": 1.212
+      },
+      {
+        "name": "nookworks:block/oil_press_drip_1",
+        "volume": 0.38,
+        "pitch": 1.25
+      },
+      {
+        "name": "nookworks:block/oil_press_drip_1",
+        "volume": 0.38,
+        "pitch": 1.288
+      }
+    ]
+  },
+  "block.if_gate.fail": {
+    "subtitle": "subtitles.nookworks.block.if_gate.fail",
+    "sounds": [
+      {
+        "name": "nookworks:block/if_gate_fail_1",
+        "volume": 0.75,
+        "pitch": 0.588
+      },
+      {
+        "name": "nookworks:block/if_gate_fail_2",
+        "volume": 0.75,
+        "pitch": 0.588
+      }
+    ]
+  },
+  "item.storage_upgrade.fit": {
+    "subtitle": "subtitles.nookworks.item.storage_upgrade.fit",
+    "sounds": [
+      {
+        "name": "nookworks:item/storage_upgrade_fit_1",
+        "volume": 1.1,
+        "pitch": 0.909
+      },
+      {
+        "name": "nookworks:item/storage_upgrade_fit_2",
+        "volume": 1.1,
+        "pitch": 0.909
+      },
+      {
+        "name": "nookworks:item/storage_upgrade_fit_3",
+        "volume": 1.1,
+        "pitch": 0.909
+      }
+    ]
+  },
+  "block.crate.open": {
+    "subtitle": "subtitles.nookworks.block.crate.open",
+    "sounds": [
+      {
+        "name": "nookworks:block/crate_open_1",
+        "volume": 0.94
+      },
+      {
+        "name": "nookworks:block/crate_open_2",
+        "volume": 0.94
+      },
+      {
+        "name": "nookworks:block/crate_open_3",
+        "volume": 0.94
+      }
+    ]
+  },
+  "block.crate.close": {
+    "subtitle": "subtitles.nookworks.block.crate.close",
+    "sounds": [
+      {
+        "name": "nookworks:block/crate_close_1",
+        "volume": 0.84
+      },
+      {
+        "name": "nookworks:block/crate_close_2",
+        "volume": 0.84
+      }
+    ]
+  },
+  "block.storage_barrel.open": {
+    "subtitle": "subtitles.nookworks.block.storage_barrel.open",
+    "sounds": [
+      {
+        "name": "nookworks:block/storage_barrel_open_1",
+        "volume": 1.1
+      },
+      {
+        "name": "nookworks:block/storage_barrel_open_2",
+        "volume": 1.1
+      }
+    ]
+  },
+  "block.storage_barrel.close": {
+    "subtitle": "subtitles.nookworks.block.storage_barrel.close",
+    "sounds": [
+      {
+        "name": "nookworks:block/storage_barrel_close_1",
+        "volume": 1.0
+      },
+      {
+        "name": "nookworks:block/storage_barrel_close_2",
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.light.snuff": {
+    "subtitle": "subtitles.nookworks.block.light.snuff",
+    "sounds": [
+      {
+        "name": "nookworks:block/light_snuff_1",
+        "volume": 0.18
+      },
+      {
+        "name": "nookworks:block/light_snuff_2",
+        "volume": 0.18
+      },
+      {
+        "name": "nookworks:block/light_snuff_3",
+        "volume": 0.18
+      }
+    ]
+  },
+  "block.light.strike": {
+    "subtitle": "subtitles.nookworks.block.light.strike",
+    "sounds": [
+      {
+        "name": "nookworks:block/light_strike_1",
+        "volume": 0.79
+      },
+      {
+        "name": "nookworks:block/light_strike_2",
+        "volume": 0.87
+      },
+      {
+        "name": "nookworks:block/light_strike_3",
+        "volume": 0.88
+      }
+    ]
+  },
+  "block.placed_books.put": {
+    "subtitle": "subtitles.nookworks.block.placed_books.put",
+    "sounds": [
+      {
+        "name": "nookworks:block/placed_books_put_1",
+        "volume": 0.28
+      },
+      {
+        "name": "nookworks:block/placed_books_put_2",
+        "volume": 0.28
+      },
+      {
+        "name": "nookworks:block/placed_books_put_3",
+        "volume": 0.28
+      }
+    ]
+  },
+  "block.placed_books.take": {
+    "subtitle": "subtitles.nookworks.block.placed_books.take",
+    "sounds": [
+      {
+        "name": "nookworks:block/placed_books_take_1",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/placed_books_take_2",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/placed_books_take_3",
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.leaf_gathering.switch": {
+    "subtitle": "subtitles.nookworks.item.leaf_gathering.switch",
+    "sounds": [
+      {
+        "name": "nookworks:item/leaf_gathering_switch_1",
+        "volume": 0.32
+      },
+      {
+        "name": "nookworks:item/leaf_gathering_switch_2",
+        "volume": 0.22
+      },
+      {
+        "name": "nookworks:item/leaf_gathering_switch_3",
+        "volume": 0.29
+      }
+    ]
+  },
+  "block.elevator.ride": {
+    "subtitle": "subtitles.nookworks.block.elevator.ride",
+    "sounds": [
+      {
+        "name": "nookworks:block/elevator_ride_1",
+        "volume": 1.1
+      },
+      {
+        "name": "nookworks:block/elevator_ride_2",
+        "volume": 1.1
+      }
+    ]
+  },
+  "entity.cushion.place": {
+    "subtitle": "subtitles.nookworks.entity.cushion.place",
+    "sounds": [
+      {
+        "name": "nookworks:entity/cushion_place_1",
+        "volume": 0.28
+      },
+      {
+        "name": "nookworks:entity/cushion_place_2",
+        "volume": 0.28
+      }
+    ]
+  },
+  "block.if_mirror.set": {
+    "subtitle": "subtitles.nookworks.block.if_mirror.set",
+    "sounds": [
+      {
+        "name": "nookworks:block/if_mirror_set_1",
+        "volume": 0.5
+      },
+      {
+        "name": "nookworks:block/if_mirror_set_2",
+        "volume": 0.24
+      }
+    ]
+  },
+  "block.if_mirror.pass": {
+    "subtitle": "subtitles.nookworks.block.if_mirror.pass",
+    "sounds": [
+      {
+        "name": "nookworks:block/if_mirror_pass_1",
+        "volume": 0.35
+      },
+      {
+        "name": "nookworks:block/if_mirror_pass_2",
+        "volume": 0.35
+      }
+    ]
+  },
+  "item.armor.equip_velarium": {
+    "subtitle": "subtitles.nookworks.item.armor.equip_velarium",
+    "sounds": [
+      {
+        "name": "nookworks:item/armor_equip_velarium_1",
+        "volume": 0.67,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:item/armor_equip_velarium_1",
+        "volume": 0.67
+      },
+      {
+        "name": "nookworks:item/armor_equip_velarium_1",
+        "volume": 0.67,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "item.wool_shears.comb": {
+    "subtitle": "subtitles.nookworks.item.wool_shears.comb",
+    "sounds": [
+      {
+        "name": "nookworks:item/wool_shears_comb_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:item/wool_shears_comb_2",
+        "volume": 0.89
+      }
+    ]
+  },
+  "item.wrench.join": {
+    "subtitle": "subtitles.nookworks.item.wrench.join",
+    "sounds": [
+      {
+        "name": "nookworks:item/wrench_join_1",
+        "volume": 0.84
+      },
+      {
+        "name": "nookworks:item/wrench_join_2",
+        "volume": 0.84
+      },
+      {
+        "name": "nookworks:item/wrench_join_3",
+        "volume": 0.85
+      }
+    ]
+  },
+  "entity.label.stick": {
+    "subtitle": "subtitles.nookworks.entity.label.stick",
+    "sounds": [
+      {
+        "name": "nookworks:entity/label_stick_1",
+        "volume": 0.89,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/label_stick_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:entity/label_stick_1",
+        "volume": 0.89,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "entity.label.peel": {
+    "subtitle": "subtitles.nookworks.entity.label.peel",
+    "sounds": [
+      {
+        "name": "nookworks:entity/label_peel_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:entity/label_peel_2",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:entity/label_peel_3",
+        "volume": 0.89
+      }
+    ]
+  },
+  "block.laser.cut": {
+    "subtitle": "subtitles.nookworks.block.laser.cut",
+    "sounds": [
+      {
+        "name": "nookworks:block/laser_cut_1",
+        "volume": 1.4
+      },
+      {
+        "name": "nookworks:block/laser_cut_2",
+        "volume": 1.4
+      },
+      {
+        "name": "nookworks:block/laser_cut_3",
+        "volume": 1.4
+      }
+    ]
+  },
+  "block.enchanting_table.bottle": {
+    "subtitle": "subtitles.nookworks.block.enchanting_table.bottle",
+    "sounds": [
+      {
+        "name": "nookworks:block/enchanting_table_bottle_1",
+        "volume": 0.45
+      },
+      {
+        "name": "nookworks:block/enchanting_table_bottle_2",
+        "volume": 0.45
+      }
+    ]
+  },
+  "block.spawn_egg_brewer.done": {
+    "subtitle": "subtitles.nookworks.block.spawn_egg_brewer.done",
+    "sounds": [
+      {
+        "name": "nookworks:block/spawn_egg_brewer_done_1",
+        "volume": 0.79,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/spawn_egg_brewer_done_1",
+        "volume": 0.79
+      },
+      {
+        "name": "nookworks:block/spawn_egg_brewer_done_1",
+        "volume": 0.79,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "item.lode_pearl.throw": {
+    "subtitle": "subtitles.nookworks.item.lode_pearl.throw",
+    "sounds": [
+      {
+        "name": "nookworks:item/lode_pearl_throw_1",
+        "volume": 1.6
+      },
+      {
+        "name": "nookworks:item/lode_pearl_throw_2",
+        "volume": 1.6
+      }
+    ]
+  },
+  "item.lode_pearl.arrive": {
+    "subtitle": "subtitles.nookworks.item.lode_pearl.arrive",
+    "sounds": [
+      {
+        "name": "nookworks:item/lode_pearl_arrive_1",
+        "volume": 0.94
+      },
+      {
+        "name": "nookworks:item/lode_pearl_arrive_2",
+        "volume": 0.94
+      }
+    ]
+  },
+  "block.lodestone.bind": {
+    "subtitle": "subtitles.nookworks.block.lodestone.bind",
+    "sounds": [
+      {
+        "name": "nookworks:block/lodestone_bind_1",
+        "volume": 0.96
+      },
+      {
+        "name": "nookworks:block/lodestone_bind_2",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.rope.untie": {
+    "subtitle": "subtitles.nookworks.entity.rope.untie",
+    "sounds": [
+      {
+        "name": "nookworks:entity/rope_untie_1",
+        "volume": 0.75,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/rope_untie_1",
+        "volume": 0.75
+      },
+      {
+        "name": "nookworks:entity/rope_untie_1",
+        "volume": 0.75,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "entity.rope.cut": {
+    "subtitle": "subtitles.nookworks.entity.rope.cut",
+    "sounds": [
+      {
+        "name": "nookworks:entity/rope_cut_1",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:entity/rope_cut_2",
+        "volume": 0.89
+      },
+      {
+        "name": "nookworks:entity/rope_cut_3",
+        "volume": 0.89
+      }
+    ]
+  },
+  "entity.rope.break": {
+    "subtitle": "subtitles.nookworks.entity.rope.break",
+    "sounds": [
+      {
+        "name": "nookworks:entity/rope_break_1",
+        "volume": 0.56,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:entity/rope_break_1",
+        "volume": 0.56
+      },
+      {
+        "name": "nookworks:entity/rope_break_1",
+        "volume": 0.56,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "block.filament_bulb.on": {
+    "subtitle": "subtitles.nookworks.block.filament_bulb.on",
+    "sounds": [
+      {
+        "name": "nookworks:block/filament_bulb_on_1",
+        "volume": 0.53
+      },
+      {
+        "name": "nookworks:block/filament_bulb_on_2",
+        "volume": 0.53
+      }
+    ]
+  },
+  "block.filament_bulb.off": {
+    "subtitle": "subtitles.nookworks.block.filament_bulb.off",
+    "sounds": [
+      {
+        "name": "nookworks:block/filament_bulb_off_1",
+        "volume": 0.38
+      },
+      {
+        "name": "nookworks:block/filament_bulb_off_2",
+        "volume": 0.38
+      },
+      {
+        "name": "nookworks:block/filament_bulb_off_3",
+        "volume": 0.38
+      }
+    ]
+  },
+  "block.hook.hang_plant": {
+    "subtitle": "subtitles.nookworks.block.hook.hang_plant",
+    "sounds": [
+      {
+        "name": "nookworks:block/hook_hang_plant_1",
+        "volume": 0.5
+      },
+      {
+        "name": "nookworks:block/hook_hang_plant_2",
+        "volume": 0.5
+      },
+      {
+        "name": "nookworks:block/hook_hang_plant_3",
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.hook.pick_plant": {
+    "subtitle": "subtitles.nookworks.block.hook.pick_plant",
+    "sounds": [
+      {
+        "name": "nookworks:block/hook_pick_plant_1",
+        "volume": 0.35
+      },
+      {
+        "name": "nookworks:block/hook_pick_plant_2",
+        "volume": 0.35
+      },
+      {
+        "name": "nookworks:block/hook_pick_plant_3",
+        "volume": 0.35
+      }
+    ]
+  },
+  "block.hook.hang_lantern": {
+    "subtitle": "subtitles.nookworks.block.hook.hang_lantern",
+    "sounds": [
+      {
+        "name": "nookworks:block/hook_hang_lantern_1",
+        "volume": 1.0
+      },
+      {
+        "name": "nookworks:block/hook_hang_lantern_2",
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.hook.take_lantern": {
+    "subtitle": "subtitles.nookworks.block.hook.take_lantern",
+    "sounds": [
+      {
+        "name": "nookworks:block/hook_take_lantern_1",
+        "volume": 1.0
+      },
+      {
+        "name": "nookworks:block/hook_take_lantern_2",
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.spawner_link.bind": {
+    "subtitle": "subtitles.nookworks.block.spawner_link.bind",
+    "sounds": [
+      {
+        "name": "nookworks:block/spawner_link_bind_1",
+        "volume": 0.28
+      },
+      {
+        "name": "nookworks:block/spawner_link_bind_2",
+        "volume": 0.28
+      }
+    ]
+  },
+  "block.trading_counter.sold": {
+    "subtitle": "subtitles.nookworks.block.trading_counter.sold",
+    "sounds": [
+      {
+        "name": "nookworks:block/trading_counter_sold_1",
+        "volume": 0.63
+      },
+      {
+        "name": "nookworks:block/trading_counter_sold_2",
+        "volume": 0.63
+      },
+      {
+        "name": "nookworks:block/trading_counter_sold_3",
+        "volume": 0.63
+      }
+    ]
+  },
+  "block.daemon_door.portal": {
+    "subtitle": "subtitles.nookworks.block.daemon_door.portal",
+    "sounds": [
+      {
+        "name": "nookworks:block/daemon_door_portal_1",
+        "volume": 0.62
+      },
+      {
+        "name": "nookworks:block/daemon_door_portal_2",
+        "volume": 2.0
+      }
+    ]
+  },
+  "block.daemon_door.travel": {
+    "subtitle": "subtitles.nookworks.block.daemon_door.travel",
+    "sounds": [
+      {
+        "name": "nookworks:block/daemon_door_travel_1",
+        "volume": 1.1
+      },
+      {
+        "name": "nookworks:block/daemon_door_travel_2",
+        "volume": 1.1
+      }
+    ]
+  },
+  "block.plant.snip": {
+    "subtitle": "subtitles.nookworks.block.plant.snip",
+    "sounds": [
+      {
+        "name": "nookworks:block/plant_snip_1",
+        "volume": 0.79
+      },
+      {
+        "name": "nookworks:block/plant_snip_2",
+        "volume": 0.79
+      },
+      {
+        "name": "nookworks:block/plant_snip_3",
+        "volume": 0.79
+      }
+    ]
+  },
+  "item.nook_dowsing_rod.search": {
+    "subtitle": "subtitles.nookworks.item.nook_dowsing_rod.search",
+    "sounds": [
+      {
+        "name": "nookworks:item/nook_dowsing_rod_search_1",
+        "volume": 0.24
+      },
+      {
+        "name": "nookworks:item/nook_dowsing_rod_search_2",
+        "volume": 0.24
+      }
+    ]
+  },
+  "item.nook_dowsing_rod.answer": {
+    "subtitle": "subtitles.nookworks.item.nook_dowsing_rod.answer",
+    "sounds": [
+      {
+        "name": "nookworks:item/nook_dowsing_rod_answer_1",
+        "volume": 0.24
+      },
+      {
+        "name": "nookworks:item/nook_dowsing_rod_answer_2",
+        "volume": 0.24
+      }
+    ]
+  },
+  "block.drive_belt.fit_rope": {
+    "subtitle": "subtitles.nookworks.block.drive_belt.fit_rope",
+    "sounds": [
+      {
+        "name": "nookworks:block/drive_belt_fit_rope_1",
+        "volume": 0.38,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/drive_belt_fit_rope_1",
+        "volume": 0.38
+      },
+      {
+        "name": "nookworks:block/drive_belt_fit_rope_1",
+        "volume": 0.38,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "block.drive_belt.fit_chain": {
+    "subtitle": "subtitles.nookworks.block.drive_belt.fit_chain",
+    "sounds": [
+      {
+        "name": "nookworks:block/drive_belt_fit_chain_1",
+        "volume": 0.75,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/drive_belt_fit_chain_1",
+        "volume": 0.75
+      },
+      {
+        "name": "nookworks:block/drive_belt_fit_chain_1",
+        "volume": 0.75,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "block.drive_belt.snap_rope": {
+    "subtitle": "subtitles.nookworks.block.drive_belt.snap_rope",
+    "sounds": [
+      {
+        "name": "nookworks:block/drive_belt_snap_rope_1",
+        "volume": 0.35,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/drive_belt_snap_rope_1",
+        "volume": 0.35
+      },
+      {
+        "name": "nookworks:block/drive_belt_snap_rope_1",
+        "volume": 0.35,
+        "pitch": 1.03
+      }
+    ]
+  },
+  "block.drive_belt.snap_chain": {
+    "subtitle": "subtitles.nookworks.block.drive_belt.snap_chain",
+    "sounds": [
+      {
+        "name": "nookworks:block/drive_belt_snap_chain_1",
+        "volume": 0.75,
+        "pitch": 0.97
+      },
+      {
+        "name": "nookworks:block/drive_belt_snap_chain_1",
+        "volume": 0.75
+      },
+      {
+        "name": "nookworks:block/drive_belt_snap_chain_1",
+        "volume": 0.75,
+        "pitch": 1.03
       }
     ]
   }

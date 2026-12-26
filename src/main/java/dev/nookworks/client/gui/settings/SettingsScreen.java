@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import dev.nookworks.Decimals;
+import dev.nookworks.client.gui.MachineStyle;
 import dev.nookworks.client.settings.SettingsModel;
 import dev.nookworks.client.settings.SettingsModel.Entry;
 import dev.nookworks.client.settings.SettingsModel.Group;
@@ -25,7 +27,6 @@ import net.minecraft.client.Minecraft;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -159,7 +160,7 @@ public abstract class SettingsScreen extends ListScreen {
         SettingsLook.ListKey all = new SettingsLook.ListKey(x, y, h, this.text("all"),
                 () -> this.minecraft.setScreen(new ConfigurationScreen(this.mod, this)));
         Component shut = this.allShut();
-        all.setTooltip(Tooltip.create(shut != null ? shut : this.text("all.tooltip")));
+        all.setTooltip(MachineStyle.hover(shut != null ? shut : this.text("all.tooltip")));
         all.active = shut == null;
         this.addRenderableWidget(all);
         this.addRenderableWidget(new SettingsLook.Key(x + h + 3, y, w - h - 3, h, CommonComponents.GUI_DONE, this::onClose));
@@ -181,12 +182,6 @@ public abstract class SettingsScreen extends ListScreen {
     /** The screen this one goes back to. */
     protected final @Nullable Screen parent() {
         return this.parent;
-    }
-
-    /** The rows made again from the settings as they are now: something they depend on changed. */
-    protected final void rebuild() {
-        this.later = false;
-        this.rows();
     }
 
     // ---- laying it out
@@ -364,7 +359,7 @@ public abstract class SettingsScreen extends ListScreen {
                 this.set(opt, opt.value().getDefault());
                 this.later = true;
             });
-            reset.setTooltip(Tooltip.create(name));
+            reset.setTooltip(MachineStyle.hover(name));
         }
         return new Line(entry, Component.translatable(opt.key()), opt.icon(), false, widget, reset, x, w, y, ROW);
     }
@@ -456,21 +451,16 @@ public abstract class SettingsScreen extends ListScreen {
     }
 
     private Component number(Opt opt, double v) {
-        String n = opt.value() instanceof ModConfigSpec.IntValue ? String.format(Locale.ROOT, "%,d", Math.round(v)) : shortest(v);
+        Component n = opt.value() instanceof ModConfigSpec.IntValue ? Decimals.grouped(Math.round(v)) : Decimals.of(v, 2);
         return switch (opt.unit()) {
-            case PLAIN -> Component.literal(n);
+            case PLAIN -> n;
             case BLOCKS -> this.text("unit.blocks", n);
             case TIMES -> this.text("unit.times", n);
             case PERCENT -> this.text("unit.percent", n);
-            case CHANCE -> this.text("unit.percent", String.valueOf(Math.round(v * 100)));
-            case TICKS -> this.text("unit.seconds", shortest(v / 20.0));
+            case CHANCE -> this.text("unit.percent", Decimals.grouped(Math.round(v * 100)));
+            case TICKS -> this.text("unit.seconds", Decimals.of(v / 20.0, 2));
             case STACKS -> this.text("unit.stacks", n);
         };
-    }
-
-    /** At most two decimals, none that say nothing: 1, 2.5, 0.25. */
-    private static String shortest(double v) {
-        return java.math.BigDecimal.valueOf(Math.round(v * 100) / 100.0).stripTrailingZeros().toPlainString();
     }
 
     private AbstractWidget control(Opt opt, int x, int w) {

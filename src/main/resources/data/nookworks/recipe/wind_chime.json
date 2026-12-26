@@ -16,7 +16,7 @@
   ],
   "key": {
     "S": {
-      "item": "minecraft:string"
+      "tag": "c:strings"
     },
     "W": {
       "tag": "minecraft:wooden_slabs"

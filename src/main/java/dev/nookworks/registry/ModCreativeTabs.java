@@ -75,6 +75,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_WORKBENCH.get());
                         output.accept(ModItems.ELEVATOR.get());
                         output.accept(ModItems.DICE.get());
+                        for (var leather : dev.nookworks.punchingbag.BagLeather.values()) {
+                            output.accept(dev.nookworks.punchingbag.PunchingBagItem.of(leather));
+                        }
                         output.accept(ModItems.FIREPROOF_COATING.get());
                     }))
                     .build());

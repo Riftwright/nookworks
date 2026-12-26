@@ -4,9 +4,9 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.compat.FeatureGate;
 import dev.nookworks.registry.ModDataComponents;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -77,8 +77,8 @@ public final class LeafGathering {
             } else {
                 axe.set(ModDataComponents.GATHERS_LEAVES.get(), false);
             }
-            event.getLevel().playSound(null, player.blockPosition(), SoundEvents.AZALEA_LEAVES_HIT, SoundSource.PLAYERS, 0.8F,
-                    on ? 1.2F : 0.8F);
+            event.getLevel().playSound(null, player.blockPosition(), ModSounds.LEAF_GATHERING_SWITCH.get(), SoundSource.PLAYERS, 0.8F,
+                    on ? 1.1F : 0.9F);
             player.displayClientMessage(Component.translatable(on ? "message.nookworks.leaf_gathering.on" : "message.nookworks.leaf_gathering.off"), true);
             player.getCooldowns().addCooldown(axe.getItem(), COOLDOWN); // 1.21.1's cooldowns are per item
         }

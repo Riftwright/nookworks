@@ -1,5 +1,6 @@
 package dev.nookworks.rope;
 
+import dev.nookworks.port.core.EntityClicks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -59,7 +60,7 @@ import dev.nookworks.port.storage.ValueIO;
  * the far end of a span, and lightning striking the lightning rod it is tied to ({@link StruckLoose}). On a client, a
  * chain span of its own swings a little and rattles when something goes through it ({@link ChainSway}).
  */
-public class RopeKnotEntity extends BlockAttachedEntity {
+public class RopeKnotEntity extends BlockAttachedEntity implements EntityClicks.AtAPoint {
     private static final EntityDataAccessor<List<BlockPos>> DATA_SPANS = SynchedEntityData.defineId(RopeKnotEntity.class, ModRope.POSITIONS);
     /** Which of its spans are chain (the rest are rope): a knot saved before there were chains has none. */
     private static final EntityDataAccessor<List<BlockPos>> DATA_CHAINS = SynchedEntityData.defineId(RopeKnotEntity.class, ModRope.POSITIONS);
@@ -117,6 +118,12 @@ public class RopeKnotEntity extends BlockAttachedEntity {
         super(ModRope.ROPE_KNOT.get(), level, post);
         this.setPos(post.getX(), post.getY(), post.getZ());
         this.endsStale = false; // a post with no knot has no line ending at it
+    }
+
+    /** Its data out of an item (a spawn egg made in creative) is an operator's alone. PORT: 26.3 says so in its type. */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
     }
 
     @Override

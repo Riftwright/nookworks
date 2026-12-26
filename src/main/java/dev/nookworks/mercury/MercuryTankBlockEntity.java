@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.SightGlass;
@@ -28,7 +29,7 @@ import dev.nookworks.port.storage.ValueIO;
 public class MercuryTankBlockEntity extends BlockEntity implements MercuryHandler, Readout, DrawRights.Owned {
     @Override
     public void readout(Consumer<Component> lines) {
-        lines.accept(Component.translatable("nookworks.mercury.amount", this.mercury(), this.mercuryCapacity()));
+        lines.accept(Component.translatable("nookworks.mercury.amount", Decimals.grouped(this.mercury()), Decimals.grouped(this.mercuryCapacity())));
     }
 
     public static final int CAPACITY = 16_000;

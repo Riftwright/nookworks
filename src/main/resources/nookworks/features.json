@@ -7,7 +7,7 @@
     "logistics": ["storage", "sorting", "warps", "elevator", "magnets", "trading_counter", "redstone"],
     "tools": ["hammers", "building_wand", "laser", "velarium", "lode_pearl", "dowsing_rod", "wrench", "fireproofing", "wool_shears"],
     "living": ["kitchen", "printing", "player_photos", "carpet_underlay", "extra_recipes"],
-    "decor": ["furniture", "cloth", "lights", "ropes", "tableware", "garden", "trinkets", "dawnwood", "placed_items", "small_things", "painting_frames"],
+    "decor": ["furniture", "cloth", "lights", "ropes", "tableware", "garden", "trinkets", "punching_bag", "dawnwood", "placed_items", "small_things", "painting_frames"],
     "wonders": ["dark_matter", "daemon_door", "if_world", "mob_bottle", "spawner_control", "barter_terminal"]
   },
   "_switches": {
@@ -28,7 +28,8 @@
   },
   "_later": {
     "_comment": "Every part and switch added after 1.15.0, the first version with locked worlds: the one it was split from (a part from a part, a switch from a switch), or \"\" if it is new. A world's file written before does not name it: a new one is then off in a locked world, which stays as it was locked, and on in any other; a split one is as the one it came from (the user, 2026-12-19). A test fails for one not named here.",
-    "small_things": ""
+    "small_things": "",
+    "punching_bag": ""
   },
   "_icons": {
     "_comment": "The item drawn by a part that has no items of its own.",
@@ -53,6 +54,17 @@
     "nookworks:velarium_sorter_gear": ["velarium"],
     "nookworks:velarium_storage_barrel": ["velarium"],
     "nookworks:velarium_storage_upgrade": ["velarium"]
+  },
+  "_no_use_without": {
+    "_comment": "An item that does nothing without another item of ours: where the parts switched off leave that other out of reach it goes too, as what nothing reaches does (the user, 2026-12-25). Only a Motor turns a Drive Wheel; the Vacuum Distiller works under a tower of Distillation Columns with a Condenser on it; the Noodle Maker takes Udon Dough alone, Mercury Pipes and Tanks mercury, the Oil Lamp vegetable oil, the Diesel Generator biodiesel. Not the Experience Tank: its liquid comes by way of a tank, so neither would ever be reached.",
+    "nookworks:drive_wheel": "nookworks:motor",
+    "nookworks:distiller": "nookworks:distillation_column",
+    "nookworks:condenser": "nookworks:distillation_column",
+    "nookworks:noodle_maker": "nookworks:udon_dough",
+    "nookworks:mercury_pipe": "nookworks:mercury_bucket",
+    "nookworks:mercury_tank": "nookworks:mercury_bucket",
+    "nookworks:oil_lamp": "nookworks:vegetable_oil_bottle",
+    "nookworks:diesel_generator": "nookworks:biodiesel_bucket"
   },
   "kitchen": [
     "nookworks:rice_polisher", "nookworks:hand_quern", "nookworks:noodle_maker", "nookworks:grill", "nookworks:iron_pot", "nookworks:frying_pan",
@@ -212,6 +224,7 @@
     "nookworks:dice", "nookworks:wind_chime", "nookworks:trash_can", "nookworks:standing_mirror", "nookworks:dark_oak_item_frame",
     "nookworks:dark_oak_glow_item_frame", "nookworks:brass_item_frame", "nookworks:brass_glow_item_frame"
   ],
+  "punching_bag": ["nookworks:punching_bag"],
   "dawnwood": [
     "nookworks:rare_seed", "nookworks:dawnwood_boat", "nookworks:dawnwood_button", "nookworks:dawnwood_chest_boat", "nookworks:dawnwood_door",
     "nookworks:dawnwood_fence", "nookworks:dawnwood_fence_gate", "nookworks:dawnwood_hanging_sign", "nookworks:dawnwood_leaves", "nookworks:dawnwood_log",

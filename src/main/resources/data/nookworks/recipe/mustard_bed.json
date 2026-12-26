@@ -15,10 +15,10 @@
       "item": "minecraft:white_bed"
     },
     {
-      "item": "minecraft:yellow_dye"
+      "tag": "c:dyes/yellow"
     },
     {
-      "item": "minecraft:brown_dye"
+      "tag": "c:dyes/brown"
     }
   ],
   "result": {

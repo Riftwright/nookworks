@@ -11,6 +11,7 @@ import dev.nookworks.NookworksConfig;
 import dev.nookworks.block.StorageBlock;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModDataComponents;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import dev.nookworks.port.core.DataComponentGetter;
@@ -22,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.MenuProvider;
@@ -61,13 +61,13 @@ public class StorageBlockEntity extends BlockEntity implements PreRemoveSideEffe
             new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
-            StorageBlockEntity.this.playSound(state, SoundEvents.BARREL_OPEN);
+            StorageBlockEntity.this.playSound(state, ModSounds.STORAGE_BARREL_OPEN.get());
             StorageBlockEntity.this.setOpen(state, true);
         }
 
         @Override
         protected void onClose(Level level, BlockPos pos, BlockState state) {
-            StorageBlockEntity.this.playSound(state, SoundEvents.BARREL_CLOSE);
+            StorageBlockEntity.this.playSound(state, ModSounds.STORAGE_BARREL_CLOSE.get());
             StorageBlockEntity.this.setOpen(state, false);
         }
 
@@ -119,7 +119,7 @@ public class StorageBlockEntity extends BlockEntity implements PreRemoveSideEffe
                 this.worldPosition.getY() + 0.5 + step.getY() / 2.0,
                 this.worldPosition.getZ() + 0.5 + step.getZ() / 2.0,
                 sound, SoundSource.BLOCKS, 0.5F,
-                this.level.getRandom().nextFloat() * 0.1F + 0.9F);
+                this.level.getRandom().nextFloat() * 0.1F + 0.95F);
     }
 
     public StorageBlockEntity(BlockPos pos, BlockState state) {

@@ -42,7 +42,7 @@ final class LaserFruitTests {
     }
 
     /** A Laser at {@code pos} firing east, full of power. */
-    private static LaserBlockEntity laser(GameTestHelper helper, BlockPos pos) {
+    static LaserBlockEntity laser(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModBlocks.LASER.get().defaultBlockState().setValue(LaserBlock.FACING, Direction.EAST));
         var laser = helper.getBlockEntity(pos, LaserBlockEntity.class);
         laser.energy().set(LaserBlockEntity.CAPACITY);
@@ -50,14 +50,14 @@ final class LaserFruitTests {
     }
 
     /** A fruit at {@code fruit}, its stem south of it on farmland, attached and facing it. */
-    private static void grown(GameTestHelper helper, BlockPos fruit, Block block, Block attached) {
+    static void grown(GameTestHelper helper, BlockPos fruit, Block block, Block attached) {
         helper.setBlock(fruit.below(), Blocks.STONE);
         helper.setBlock(fruit.south().below(), Blocks.FARMLAND);
         helper.setBlock(fruit, block);
         helper.setBlock(fruit.south(), attached.defaultBlockState().setValue(AttachedStemBlock.FACING, Direction.NORTH));
     }
 
-    private static void tick(GameTestHelper helper, BlockPos pos, LaserBlockEntity laser, int ticks) {
+    static void tick(GameTestHelper helper, BlockPos pos, LaserBlockEntity laser, int ticks) {
         ServerLevel level = helper.getLevel();
         for (int i = 0; i < ticks; i++) {
             LaserBlockEntity.serverTick(level, helper.absolutePos(pos), helper.getBlockState(pos), laser);

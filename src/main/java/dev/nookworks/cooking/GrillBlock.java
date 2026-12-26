@@ -169,6 +169,7 @@ public class GrillBlock extends BaseEntityBlock implements RemovalHooks {
             // or cold, and four pieces set quickly were four fires)
             level.playSound(null, pos, hot(level, pos) ? ModSounds.IRON_POT_SEAR.get() : ModSounds.GRILL_PLACE.get(),
                     SoundSource.BLOCKS, 0.5F, 0.95F + level.getRandom().nextFloat() * 0.1F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a Plate
         }
         return ItemInteractionResult.SUCCESS;
     }
@@ -221,6 +222,8 @@ public class GrillBlock extends BaseEntityBlock implements RemovalHooks {
                 }
             }
             if (any) {
+                TrayBlock.keepHandEmpty(player.getInventory()); // as a Tray gives back: in the hand, the next click ate it
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
                 level.playSound(null, pos, ModSounds.GRILL_PLACE.get(), SoundSource.BLOCKS, 0.4F, 1.3F);
             }
         }

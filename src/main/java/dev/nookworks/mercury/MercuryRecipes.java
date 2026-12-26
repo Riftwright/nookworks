@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -104,6 +105,14 @@ public final class MercuryRecipes {
                 Codec.floatRange(0.0F, 100.0F).optionalFieldOf("experience", 0.2F).forGetter(Retorting::experience),
                 Liquid.CODEC.optionalFieldOf("liquid").forGetter(Retorting::liquid))
                 .apply(i, Retorting::new));
+        /**
+         * As it is sent to clients: each reagent the items it is, no tag's name. At a {@code /reload} the data maps go out
+         * before the tags do, and a client told of a tag new with that reload could not read the map and was thrown out.
+         * (An entry goes as one string of 32,767 letters at most: a reagent tag of some thousand items would not fit.)
+         */
+        public static final Codec<Retorting> NETWORK_CODEC = CODEC.xmap(entry -> entry, entry -> new Retorting(entry.mercury, entry.byproduct,
+                entry.count, entry.remainder, entry.reagents.stream().<HolderSet<Item>>map(set -> HolderSet.direct(set.stream().toList())).toList(),
+                entry.experience, entry.liquid));
 
         /** Whether this entry needs anything in the reagent slot at all. */
         public boolean needsReagents() {
@@ -117,7 +126,9 @@ public final class MercuryRecipes {
      */
     public record Liquid(Fluid fluid, int amount) {
         public static final Codec<Liquid> CODEC = RecordCodecBuilder.create(i -> i.group(
-                BuiltInRegistries.FLUID.byNameCodec().fieldOf("id").forGetter(Liquid::fluid),
+                BuiltInRegistries.FLUID.byNameCodec().validate(fluid -> fluid == Fluids.EMPTY
+                        ? DataResult.error(() -> "A liquid has to be one: minecraft:empty is none") : DataResult.success(fluid))
+                        .fieldOf("id").forGetter(Liquid::fluid),
                 Codec.intRange(1, 64_000).fieldOf("amount").forGetter(Liquid::amount)).apply(i, Liquid::new));
 
         public Fluid getFluid() {
@@ -167,7 +178,7 @@ public final class MercuryRecipes {
     }
 
     public static final DataMapType<Item, Retorting> RETORTING = DataMapType.builder(Nookworks.id("retorting"), Registries.ITEM, Retorting.CODEC)
-            .synced(Retorting.CODEC, false).build();
+            .synced(Retorting.NETWORK_CODEC, false).build();
     public static final DataMapType<Item, Amalgamation> AMALGAMATION = DataMapType.builder(Nookworks.id("amalgamation"), Registries.ITEM, Amalgamation.CODEC)
             .synced(Amalgamation.CODEC, false).build();
     public static final DataMapType<Item, Distillation> DISTILLATION = DataMapType.builder(Nookworks.id("distillation"), Registries.ITEM, Distillation.CODEC)

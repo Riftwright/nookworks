@@ -3,8 +3,10 @@ package dev.nookworks.trading;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
@@ -124,6 +126,8 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
     private @Nullable UUID villager;
     private final List<Integer> ticked = new ArrayList<>();
     private final List<String> tickedWhat = new ArrayList<>();
+    /** What an offer looked at reads as, by the offer itself: written out again each second for every tick, it was work for nothing. */
+    private final Map<MerchantOffer, String> known = new WeakHashMap<>();
     private Status status = Status.NO_VILLAGER;
     private int villagerLevel;
     private long askedAt = NEVER;
@@ -271,7 +275,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
     // ---- working ----
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TradingCounterBlockEntity counter) {
-        if (Math.floorMod(level.getGameTime() + pos.asLong(), INTERVAL) == 0 && level instanceof ServerLevel server) {
+        if (Math.floorMod(level.getGameTime() + pos.hashCode(), INTERVAL) == 0 && level instanceof ServerLevel server) {
             counter.work(server, pos, state);
         }
     }
@@ -355,7 +359,7 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
             // its owner's own count: no player traded, so not vanilla's traded_with_villager (DECISIONS, the Trading Counter)
             dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.COUNTER_TRADES, 1);
             level.broadcastEntityEvent(v, (byte) 14); // the sparkle a trade gives
-            level.playSound(null, v, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6F, 1.0F);
+            level.playSound(null, this.worldPosition, ModSounds.TRADING_COUNTER_SOLD.get(), SoundSource.BLOCKS, 0.6F, level.getRandom().nextFloat() * 0.1F + 0.95F);
             this.setChanged();
             return Status.TRADING;
         }
@@ -380,10 +384,17 @@ public class TradingCounterBlockEntity extends BlockEntity implements WorldlyCon
     private void forgetChanged(MerchantOffers offers, HolderLookup.Provider registries) {
         for (int i = this.ticked.size() - 1; i >= 0; i--) {
             int index = this.ticked.get(i);
-            if (index < 0 || index >= offers.size() || !what(offers.get(index), registries).equals(this.tickedWhat.get(i))) {
+            MerchantOffer offer = index < 0 || index >= offers.size() ? null : offers.get(index);
+            String was = this.tickedWhat.get(i);
+            if (offer != null && was.equals(this.known.get(offer))) {
+                continue; // the very offer looked at before: what it asks and gives does not change in it
+            }
+            if (offer == null || !what(offer, registries).equals(was)) {
                 this.ticked.remove(i);
                 this.tickedWhat.remove(i);
                 this.setChanged();
+            } else {
+                this.known.put(offer, was);
             }
         }
     }

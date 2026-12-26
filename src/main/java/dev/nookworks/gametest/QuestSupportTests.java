@@ -662,14 +662,18 @@ final class QuestSupportTests {
         done(helper, player);
     }
 
-    /** #nookworks:spawn_eggs holds every spawn egg of vanilla's and nothing else; #nookworks:cookers the Iron Pot and the Grill. */
+    /** #nookworks:spawn_eggs holds every spawn egg of vanilla's and nothing that is no spawn egg; #nookworks:cookers the Iron Pot and the Grill. */
     private static void tags(GameTestHelper helper) {
         TagKey<Item> eggs = TagKey.create(Registries.ITEM, Nookworks.id("spawn_eggs"));
         int count = 0;
         for (Item item : BuiltInRegistries.ITEM) {
-            boolean egg = item instanceof SpawnEggItem && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft");
-            check(helper, egg == item.builtInRegistryHolder().is(eggs), item + (egg ? " is a spawn egg out of the tag" : " is in the tag, no spawn egg"));
-            count += egg ? 1 : 0;
+            // an add-on's own eggs join the tag by a file of its own (docs/compat.md): run beside one, they are in it too
+            boolean egg = item instanceof SpawnEggItem;
+            boolean vanillas = egg && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft");
+            boolean held = item.builtInRegistryHolder().is(eggs);
+            check(helper, held || !vanillas, item + " is a spawn egg out of the tag");
+            check(helper, egg || !held, item + " is in the tag, no spawn egg");
+            count += vanillas ? 1 : 0;
         }
         check(helper, count > 70, "vanilla's eggs found: " + count);
         TagKey<Block> cookers = TagKey.create(Registries.BLOCK, Nookworks.id("cookers"));

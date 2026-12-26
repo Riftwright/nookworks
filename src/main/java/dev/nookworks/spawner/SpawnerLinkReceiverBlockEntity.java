@@ -101,6 +101,14 @@ public class SpawnerLinkReceiverBlockEntity extends BlockEntity implements DrawR
         super(ModBlockEntities.SPAWNER_LINK_RECEIVER.get(), pos, state);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (this.level != null) {
+            SpawnersDark.look(this.level, this.worldPosition);
+        }
+    }
+
     public SimpleEnergyHandler energy() {
         return this.energy;
     }

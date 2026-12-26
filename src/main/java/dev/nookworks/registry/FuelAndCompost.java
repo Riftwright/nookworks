@@ -7,8 +7,9 @@ package dev.nookworks.registry;
  * The amounts are the ones those gave: the wood as vanilla's own pieces of each kind, a support as a fence, a bucket of
  * oil or biodiesel 16,000 ticks (a block of coal's), the compost chances 30, 50, 65 and 85 in a hundred. The wooden
  * furniture burns as a crafting table does (r21: it caught fire but no furnace took it), and so do the wooden
- * workstations that spill what they hold when broken (r25); a wall shelf, on iron brackets, does not, nor the Crate,
- * which keeps what it holds when broken: a furnace would burn it with its contents. A wood chip, a plank crushed to
+ * workstations that spill what they hold when broken (r25); a wall shelf, on iron brackets, does not, nor the Crate
+ * and the Wooden Tray, which keep what they hold when taken up: a furnace would burn them with it (the tray did, as a
+ * wooden slab, till 1.16.2: a laden one shift-clicked into a furnace went as fuel, its meal and plates with it). A wood chip, a plank crushed to
  * one, burns as bamboo does: four of a log's give less than the log.
  *
  * PORT: 1.21.1 has no such item components. The same values are in the data maps

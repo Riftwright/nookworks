@@ -2,6 +2,7 @@ package dev.nookworks.block;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.rope.HeldClick;
 import dev.nookworks.storage.StorageBlockEntity;
 import dev.nookworks.storage.StorageTier;
 import net.minecraft.core.BlockPos;
@@ -84,6 +85,9 @@ public class StorageBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof StorageBlockEntity storage) {
+            if (HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the button held on from fitting the last upgrade
+            }
             player.openMenu(storage); // the tier goes with it (StorageBlockEntity.writeClientSideData)
         }
         return InteractionResult.SUCCESS;

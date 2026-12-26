@@ -68,7 +68,7 @@ def icon():
 def recipe():
     return {"type": "minecraft:crafting_shaped", "category": "misc",
             "pattern": [" S ", "WWW", "NNN"],
-            "key": {"S": "minecraft:string", "W": "#minecraft:wooden_slabs", "N": "minecraft:iron_nugget"},
+            "key": {"S": "#c:strings", "W": "#minecraft:wooden_slabs", "N": "minecraft:iron_nugget"},
             "result": {"id": "nookworks:wind_chime", "count": 1}}
 
 

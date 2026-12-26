@@ -62,11 +62,6 @@ public enum SortOrder implements TranslatableEnum {
         return Component.translatable(this.translationKey());
     }
 
-    /** The lots in this order; ties fall back to the game's item order, then to the items' components. */
-    public Comparator<Lot> comparator() {
-        return this.comparator(false);
-    }
-
     /**
      * The lots in this order, or in it turned round ({@code reversed}: fewest first, the game's order from its end, the
      * mods Z-A with Minecraft last, first added first). Ties fall back as they do either way: the game's item order, and

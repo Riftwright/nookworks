@@ -13,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import dev.nookworks.port.core.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -155,15 +154,17 @@ public class DieselGeneratorBlockEntity extends MachineBlockEntity implements Ma
         return true;
     }
 
-    /** Into whatever takes items under it, or else onto its top. */
+    /**
+     * Into whatever takes items under it, or else out where there is room: set down on top whatever stood there, the
+     * empties went inside the hopper that feeds it, and filled it (12-24).
+     */
     private void putAside(ServerLevel level, ItemStack stack) {
         var below = MachineIO.itemsAt(level, this.worldPosition.below(), Direction.UP);
         if (below != null) {
             stack.shrink(Move.insert(below, ItemResource.of(stack), stack.getCount()));
         }
         if (!stack.isEmpty()) {
-            Containers.dropItemStack(level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0,
-                    this.worldPosition.getZ() + 0.5, stack);
+            MachineIO.popOut(level, this.worldPosition, stack);
         }
     }
 

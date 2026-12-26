@@ -7,6 +7,7 @@ import java.util.List;
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.gui.MachineScreen;
 import dev.nookworks.client.gui.SorterScreen;
+import dev.nookworks.client.gui.SpawnEggBrewerScreen;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.compat.recipes.InfoPages;
 import dev.nookworks.compat.recipes.RecipePage;
@@ -169,6 +170,18 @@ public class NookworksJeiPlugin implements IModPlugin {
                         area.onClick(focusFactory, recipesGui);
                     }
                 });
+            }
+        });
+        registration.addGuiContainerHandler(SpawnEggBrewerScreen.class, new IGuiContainerHandler<>() {
+            @Override
+            public Collection<IGuiClickableArea> getGuiClickableAreas(SpawnEggBrewerScreen screen, double mouseX, double mouseY) {
+                List<RecipePages.Opens> pages = RecipePages.openedByBrewer();
+                if (pages.isEmpty()) {
+                    return List.of();
+                }
+                RecipePages.Area arrow = RecipePages.brewerArrow();
+                return List.of(IGuiClickableArea.createBasic(arrow.x(), arrow.y(), arrow.width(), arrow.height(),
+                        pages.stream().map(JeiPage::type).toArray(RecipeType<?>[]::new)));
             }
         });
     }

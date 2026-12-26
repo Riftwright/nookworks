@@ -3,6 +3,7 @@ package dev.nookworks.block;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.registry.ModOil;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -195,7 +196,7 @@ public class OilLampBlock extends Block {
         level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_ALL_IMMEDIATE);
         Vec3 tip = flame(pos, state);
         level.addParticle(ParticleTypes.SMOKE, tip.x, tip.y, tip.z, 0.0, 0.1, 0.0);
-        level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.LIGHT_SNUFF.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** The wick's lit end, over the rim on the side the dish faces (models: tools/textures/gen_oil_lamp.py). */

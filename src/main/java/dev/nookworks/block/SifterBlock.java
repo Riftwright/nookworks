@@ -4,13 +4,13 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.entity.SifterBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -104,7 +104,7 @@ public class SifterBlock extends BaseEntityBlock implements RemovalHooks {
         } else { // coarse salt and the like: a rustle of grains, and a few of them
             serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, one),
                     pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 8, 0.2, 0.05, 0.2, 0.02);
-            level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, 0.6F, 1.3F);
+            level.playSound(null, pos, ModSounds.SIFTER_SIFT.get(), SoundSource.BLOCKS, 0.6F, 1.3F);
         }
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         stack.consume(1, player);

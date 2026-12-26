@@ -226,7 +226,7 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
                 this.random.setSeed(42L);
                 // PORT: a 1.21.1 model is one part; its tints are asked of the block's colours, an index at a time
                 Minecraft mc = Minecraft.getInstance();
-                BlockStateModelPart model = new BlockStateModelPart(mc.getBlockRenderer().getBlockModel(plant), plant);
+                BlockStateModelPart model = BoxLight.kept(mc.getBlockRenderer().getBlockModel(plant), plant); // as light as it is planted
                 int layers = 0;
                 List<BakedQuad> quads = model.allQuads();
                 for (BakedQuad quad : quads) {

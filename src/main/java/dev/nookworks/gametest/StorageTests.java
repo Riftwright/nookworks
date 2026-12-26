@@ -886,6 +886,7 @@ final class StorageTests {
         ItemStack camera = new ItemStack(ModItems.CAMERA.get());
         camera.set(ModDataComponents.CAMERA_PHOTOS.get(), List.of(3, 40_000, 1_234_567));
         sample.accept(ModDataComponents.CAMERA_PHOTOS.get(), camera);
+        sample.accept(ModDataComponents.PUNCHING_BAG_LEATHER.get(), dev.nookworks.punchingbag.PunchingBagItem.of(dev.nookworks.punchingbag.BagLeather.GREEN));
         // a carried block on any item (the add-on's packed loads): a chest with a diamond, both its parts' data whole
         ItemStack packed = new ItemStack(Items.PAPER);
         CompoundTag chestData = new CompoundTag();
@@ -1354,12 +1355,12 @@ final class StorageTests {
         check(helper, onTop.linked() == 1 && onTop.powered(), "on its receiver it controls the spawner");
         BlockState lit = helper.getBlockState(controllerPos);
         check(helper, lit.getValue(SpawnerControllerBlock.LIT), "and its screen is on");
-        check(helper, lit.getLightEmission() > 0 && lit.getLightEmission() < 14, "a glow short of a torch's: " + lit.getLightEmission());
+        check(helper, lit.getLightEmission() == 0, "yet it gives no light, which would keep a spawner's mobs away: " + lit.getLightEmission());
         check(helper, helper.getBlockState(receiverPos).getValue(SpawnerLinkReceiverBlock.LIT),
                 "the receiver's lines light with it");
         BlockPos senderPos = SPAWNER_POS.above();
         check(helper, helper.getBlockState(senderPos).getValue(SpawnerLinkSenderBlock.LIT)
-                && helper.getBlockState(senderPos).getLightEmission() > 0, "and the sender's, far off as it may be");
+                && helper.getBlockState(senderPos).getLightEmission() == 0, "and the sender's, far off as it may be, no light either");
         check(helper, onTop.energy().getAmountAsLong() == 1_000 - SpawnerControllerBlockEntity.PERIOD * SpawnerSettings.BASE_FE_PER_TICK,
                 "it pays from the receiver's FE, left " + onTop.energy().getAmountAsLong());
 

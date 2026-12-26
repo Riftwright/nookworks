@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "nookworks:available",
+      "items": [
+        "nookworks:punching_bag"
+      ]
+    }
+  ],
+  "type": "nookworks:crafting_transmute",
+  "category": "misc",
+  "group": "punching_bag_dye",
+  "input": {
+    "item": "nookworks:punching_bag"
+  },
+  "material": {
+    "tag": "c:dyes/brown"
+  },
+  "result": {
+    "id": "nookworks:punching_bag",
+    "components": {
+      "nookworks:punching_bag_leather": "brown"
+    }
+  }
+}

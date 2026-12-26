@@ -79,10 +79,8 @@ public final class MachineIO {
         if (handler != null) {
             return handler;
         }
+        // a tied one answers with a handler of no slots (ChestVehicles.KEPT_SHUT)
         var found = VanillaInventoryCodeHooks.getEntityContainerOrHandler(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, side);
-        if (found.container() instanceof net.minecraft.world.entity.Entity entity && dev.nookworks.rope.ChestVehicles.isTied(entity)) {
-            return dev.nookworks.port.transfer.EmptyResourceHandler.instance();
-        }
         return found.container() != null ? VanillaContainerWrapper.of(found.container()) : found.itemHandler();
     }
 
@@ -238,9 +236,12 @@ public final class MachineIO {
      * signature); ours call {@link #dropOut} and keep what finds no room.
      */
     public static void popOut(ServerLevel level, BlockPos pos, ItemStack stack) {
-        if (!dropOut(level, pos, stack)) {
-            level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, stack, 0.0, 0.0, 0.0));
+        if (dropOut(level, pos, stack)) {
+            return;
         }
+        BlockPos beside = open(level, pos.above()) ? null : openBeside(level, pos); // (a rail under it, and a hopper on top)
+        level.addFreshEntity(beside == null ? new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, stack, 0.0, 0.0, 0.0)
+                : new ItemEntity(level, beside.getX() + 0.5, beside.getY() + 0.1, beside.getZ() + 0.5, stack, 0.0, 0.0, 0.0));
     }
 
     /**
@@ -265,15 +266,9 @@ public final class MachineIO {
         } else if (open(level, pos.above()) && !railAt(level, pos.above())) {
             at = new Vec3(pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5);
         } else {
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                BlockPos beside = pos.relative(side);
-                // not into lava, fire or water beside it, which only an open cell under it ever took before; nor into the
-                // next chunk before its entities are in (as the front of handOut: nookTechnology's find, 2026-11-28)
-                if (level.isLoaded(beside) && entitiesLoaded(level, beside) && open(level, beside) && level.getFluidState(beside).isEmpty()
-                        && !level.getBlockState(beside).is(BlockTags.FIRE) && railBelow(level, beside) == null) {
-                    at = new Vec3(beside.getX() + 0.5, beside.getY() + 0.1, beside.getZ() + 0.5);
-                    break;
-                }
+            BlockPos beside = openBeside(level, pos);
+            if (beside != null) {
+                at = new Vec3(beside.getX() + 0.5, beside.getY() + 0.1, beside.getZ() + 0.5);
             }
         }
         if (at == null) {
@@ -285,6 +280,22 @@ public final class MachineIO {
         }
         level.addFreshEntity(item);
         return true;
+    }
+
+    /**
+     * The first side of {@code pos} a thing may be set down in: not lava, fire or water, which only an open cell under it
+     * ever took before; no rail; nor the next chunk before its entities are in (as the front of handOut: nookTechnology's
+     * find, 2026-11-28). Null with none.
+     */
+    public static @Nullable BlockPos openBeside(ServerLevel level, BlockPos pos) {
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            BlockPos beside = pos.relative(side);
+            if (level.isLoaded(beside) && entitiesLoaded(level, beside) && open(level, beside) && level.getFluidState(beside).isEmpty()
+                    && !level.getBlockState(beside).is(BlockTags.FIRE) && railBelow(level, beside) == null) {
+                return beside;
+            }
+        }
+        return null;
     }
 
     private static boolean open(ServerLevel level, BlockPos pos) {
@@ -487,12 +498,21 @@ public final class MachineIO {
         final List<Receiver> receivers;
         /** The generators of ours the cables touch (they take no power in, so are no receivers): for PowerNetworks. */
         final List<BlockPos> generators;
+        /** Each receiver's feed, in the same order. */
+        final List<Feed> feeds;
         final boolean cut;
         final long until;
         boolean stale;
+        /**
+         * The tick a push looked through all of them and none had room: the others of that tick need not look again. A base
+         * stands so most of the time - its machines full, its Generators too - and 64 Generators by 64 furnaces were
+         * 4,096 looks a tick for nothing (the review of 2026-12-24).
+         */
+        long fullAt = -1;
 
-        Network(List<Receiver> receivers, List<BlockPos> generators, boolean cut, long until) {
+        Network(List<Receiver> receivers, List<Feed> feeds, List<BlockPos> generators, boolean cut, long until) {
             this.receivers = receivers;
+            this.feeds = feeds;
             this.generators = generators;
             this.cut = cut;
             this.until = until;
@@ -522,6 +542,11 @@ public final class MachineIO {
             this.networks = networks;
             this.cut = cut;
             this.until = until;
+        }
+
+        /** The one network whose list this is, or null: another's too, or a machine touched straight on. */
+        @Nullable Network only() {
+            return this.networks.size() == 1 && this.networks.getFirst().receivers == this.receivers ? this.networks.getFirst() : null;
         }
 
         boolean fresh(long now) {
@@ -671,6 +696,15 @@ public final class MachineIO {
                 }
             }
         }
+        if (found.isEmpty() && networks.size() == 1) {
+            Network only = networks.getFirst();
+            if (only.receivers.stream().noneMatch(receiver -> receiver.pos().equals(origin))) {
+                // a Generator on a line and nothing else: the line's own lists, not a copy for each of its Generators
+                Reach reach = new Reach(only.receivers, only.feeds, List.of(only), only.cut, until(now, origin));
+                kept.byOrigin.put(origin.immutable(), reach);
+                return reach;
+            }
+        }
         boolean cut = false;
         for (Network network : networks) {
             cut |= network.cut;
@@ -682,15 +716,24 @@ public final class MachineIO {
                 }
             }
         }
+        List<Receiver> receivers = receivers(found);
+        Reach reach = new Reach(receivers, feeds(kept, receivers), List.copyOf(networks), cut, until(now, origin));
+        kept.byOrigin.put(origin.immutable(), reach);
+        return reach;
+    }
+
+    private static List<Receiver> receivers(Map<BlockPos, List<Direction>> found) {
         List<Receiver> receivers = new ArrayList<>(found.size());
         found.forEach((pos, sides) -> receivers.add(new Receiver(pos, List.copyOf(sides))));
+        return List.copyOf(receivers);
+    }
+
+    private static List<Feed> feeds(Kept kept, List<Receiver> receivers) {
         List<Feed> feeds = new ArrayList<>(receivers.size());
         for (Receiver receiver : receivers) {
             feeds.add(kept.feeds.computeIfAbsent(receiver, r -> new Feed()));
         }
-        Reach reach = new Reach(List.copyOf(receivers), List.copyOf(feeds), List.copyOf(networks), cut, until(now, origin));
-        kept.byOrigin.put(origin.immutable(), reach);
-        return reach;
+        return List.copyOf(feeds);
     }
 
     /** The network of the cable at {@code cable}: as kept, or walked now from there. */
@@ -745,9 +788,8 @@ public final class MachineIO {
             LOGGER.info("The Energy Cable network at {} runs on past {} cables, the most one is followed through (the energyCableReach"
                     + " setting): machines further along get no power from it. Said once a run.", start.toShortString(), reach);
         }
-        List<Receiver> receivers = new ArrayList<>(found.size());
-        found.forEach((pos, sides) -> receivers.add(new Receiver(pos, List.copyOf(sides))));
-        Network network = new Network(List.copyOf(receivers), List.copyOf(generators), cut, until(now, start));
+        List<Receiver> receivers = receivers(found);
+        Network network = new Network(receivers, feeds(kept, receivers), List.copyOf(generators), cut, until(now, start));
         for (BlockPos cable : walked) {
             kept.byCable.put(cable, network);
         }
@@ -845,9 +887,18 @@ public final class MachineIO {
         if (reach.receivers.isEmpty()) {
             return 0;
         }
+        Network only = reach.only();
+        if (only != null && only.fullAt == level.getGameTime()) {
+            return 0; // looked through already this tick, and nobody hungry
+        }
         LevelChunk here = loadedChunk(level, origin);
         BlockEntity giver = here == null ? null : here.getBlockEntity(origin);
-        return share(source, new Takers(level, reach, origin, giver), (int) Math.min(max, source.getAmountAsLong()));
+        Takers takers = new Takers(level, reach, origin, giver);
+        int sent = share(source, takers, (int) Math.min(max, source.getAmountAsLong()));
+        if (only != null && takers.nobody()) {
+            only.fullAt = level.getGameTime(); // (one hungry later in this tick is served in the next)
+        }
+        return sent;
     }
 
     /**
@@ -877,6 +928,8 @@ public final class MachineIO {
         private final List<EnergyHandler> found = new ArrayList<>();
         private @Nullable List<EnergyHandler> through;
         private int throughGiven;
+        /** Whether one was passed over that another giver may still reach: a claim's, or one with no handler just now. */
+        private boolean kept;
 
         Takers(ServerLevel level, Reach reach, BlockPos origin, @Nullable BlockEntity giver) {
             this.level = level;
@@ -884,6 +937,11 @@ public final class MachineIO {
             this.origin = origin;
             this.giver = giver;
             this.start = Math.floorMod(level.getGameTime() + origin.hashCode(), reach.receivers.size());
+        }
+
+        /** Whether every receiver has been come to, and each was full: so it is for whoever asks next, too. */
+        boolean nobody() {
+            return this.passed >= this.reach.receivers.size() && this.found.isEmpty() && this.through == null && !this.kept;
         }
 
         /** The taker at {@code index} in the order, or null when there are not so many. */
@@ -903,7 +961,11 @@ public final class MachineIO {
             while (this.passed < receivers.size()) {
                 int at = (this.start + this.passed++) % receivers.size();
                 EnergyHandler target = given(this.level, this.reach.feeds.get(at), receivers.get(at), this.origin, this.giver);
-                if (target == null || !this.seen.add(target)) {
+                if (target == null) {
+                    this.kept = true;
+                    continue;
+                }
+                if (!this.seen.add(target)) {
                     continue;
                 }
                 if (target.getAmountAsLong() < target.getCapacityAsLong()) {
@@ -971,7 +1033,7 @@ public final class MachineIO {
             int taken = from.extract(accepted, tx);
             if (taken == accepted) {
                 tx.commit();
-                return taken;
+                return Math.max(0, taken - tx.energyShort()); // PORT: another mod's machine may take less than its faces said
             }
             amount = taken; // closing without commit rolls both sides back; then once more, at what the source gives
         }
@@ -983,7 +1045,7 @@ public final class MachineIO {
                 return 0;
             }
             tx.commit();
-            return amount;
+            return Math.max(0, amount - tx.energyShort());
         }
     }
 

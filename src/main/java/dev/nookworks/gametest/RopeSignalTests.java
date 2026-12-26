@@ -132,7 +132,7 @@ final class RopeSignalTests {
 
     /** {@code then}, once the lights on the lines of the knot at {@code post} are loaded, however late under load. */
     private static void onceLinesAreIn(GameTestHelper helper, BlockPos post, Runnable then) {
-        if (RopeSignals.linesLoaded(helper.getLevel(), post)) {
+        if (NookworksGameTests.inTime(() -> RopeSignals.linesLoaded(helper.getLevel(), post))) {
             then.run();
         } else {
             helper.runAfterDelay(1, () -> onceLinesAreIn(helper, post, then));
@@ -140,11 +140,12 @@ final class RopeSignalTests {
     }
 
     /**
-     * {@code then}, once {@code entity} has ticked {@code ticks} times: one added to a world under load may start late. A
-     * knot waits too until the things on its lines are all in ({@link RopeSignals#linesLoaded}), in time as well as ticks.
+     * {@code then}, once {@code entity} has ticked {@code ticks} times: one added to a world under load may start late (by the
+     * clock: 400 of the test server's ticks were over in three seconds, 2026-12-26). A knot waits too until the things on its
+     * lines are all in ({@link RopeSignals#linesLoaded}), in time as well as ticks.
      */
     private static void afterTicks(GameTestHelper helper, Entity entity, int ticks, Runnable then) {
-        if (entity.tickCount >= ticks && (!(entity instanceof RopeKnotEntity knot)
+        if (NookworksGameTests.inTime(() -> entity.tickCount >= ticks) && (!(entity instanceof RopeKnotEntity knot)
                 || NookworksGameTests.inTime(() -> RopeSignals.linesLoaded(helper.getLevel(), knot.getPos())))) {
             then.run();
         } else {

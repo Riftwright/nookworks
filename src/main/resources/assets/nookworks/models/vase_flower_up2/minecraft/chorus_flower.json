@@ -17,7 +17,6 @@
         12.0,
         8.25
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -73,7 +72,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -86,7 +86,6 @@
         10.75,
         8.5
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -142,7 +141,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -155,7 +155,6 @@
         10.5,
         8.25
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -202,7 +201,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -215,7 +215,6 @@
         11.5,
         8.25
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -271,7 +270,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -284,7 +284,6 @@
         13.0,
         8.75
       ],
-      "shade": false,
       "rotation": {
         "origin": [
           4.75,
@@ -349,7 +348,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -362,7 +362,6 @@
         11.5,
         8.25
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -409,7 +408,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -422,7 +422,6 @@
         12.25,
         8.25
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -478,7 +477,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -491,7 +491,6 @@
         13.25,
         8.5
       ],
-      "shade": false,
       "rotation": {
         "origin": [
           10.75,
@@ -556,7 +555,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -569,7 +569,6 @@
         14.0,
         9.0
       ],
-      "shade": false,
       "rotation": {
         "origin": [
           8.0,
@@ -634,7 +633,8 @@
           ],
           "texture": "#chorus"
         }
-      }
+      },
+      "shade": false
     }
   ]
 }

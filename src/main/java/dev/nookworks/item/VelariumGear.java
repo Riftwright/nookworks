@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ArmorItem;
@@ -44,7 +44,7 @@ public final class VelariumGear {
     public static final DeferredHolder<ArmorMaterial, ArmorMaterial> ARMOR = MATERIALS.register("velarium", () -> new ArmorMaterial(
             Map.of(ArmorItem.Type.BOOTS, 4, ArmorItem.Type.LEGGINGS, 7, ArmorItem.Type.CHESTPLATE, 9, ArmorItem.Type.HELMET, 4,
                     ArmorItem.Type.BODY, 20),
-            18, SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ARMOR_MATERIALS),
+            18, ModSounds.ARMOR_EQUIP_VELARIUM, () -> Ingredient.of(ARMOR_MATERIALS),
             List.of(new ArmorMaterial.Layer(Nookworks.id("velarium"))), 4.0F, 0.15F));
 
     private VelariumGear() {}

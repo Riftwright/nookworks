@@ -17,6 +17,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,16 +79,19 @@ public final class IfCommands {
     }
 
     private static int home(CommandSourceStack source, Collection<ServerPlayer> players) {
-        int sent = 0;
-        for (ServerPlayer player : players) {
-            if (player.level().dimension().equals(IfWorld.KEY)) {
-                IfTravel.sendHome(player);
-                sent++;
-            }
+        List<ServerPlayer> inside = players.stream().filter(player -> player.level().dimension().equals(IfWorld.KEY)).toList();
+        List<ServerPlayer> sent = inside.stream().filter(IfTravel::wentHome).toList();
+        source.sendSuccess(() -> Component.translatable("commands.nookworks.if.home", sent.size()), true);
+        sayWhoStays(source, inside, sent);
+        return sent.size();
+    }
+
+    /** Tells the operator who of {@code inside} did not go home with {@code sent}: they were counted as gone (Codex's review, 2026-12-26). */
+    private static void sayWhoStays(CommandSourceStack source, List<ServerPlayer> inside, List<ServerPlayer> sent) {
+        List<ServerPlayer> stay = inside.stream().filter(player -> !sent.contains(player)).toList();
+        if (!stay.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.nookworks.if.stays", ComponentUtils.formatList(stay, ServerPlayer::getDisplayName)));
         }
-        int count = sent;
-        source.sendSuccess(() -> Component.translatable("commands.nookworks.if.home", count), true);
-        return sent;
     }
 
     private static int reset(CommandSourceStack source) throws CommandSyntaxException {
@@ -99,12 +103,13 @@ public final class IfCommands {
         }
         ServerLevel level = server.getLevel(IfWorld.KEY);
         List<ServerPlayer> inside = level == null ? List.of() : List.copyOf(level.players());
-        inside.forEach(player -> {
-            IfTravel.sendHome(player);
-            player.sendSystemMessage(Component.translatable("message.nookworks.if.reset_sent_home")); // (r15: nothing was said)
-        });
+        // asked for first: a mod that keeps players in the If can see, as each is sent home, that it is to go (and nothing takes
+        // them back in: IfGates)
         world.requestReset();
-        source.sendSuccess(() -> Component.translatable("commands.nookworks.if.reset", world.number(), inside.size()), true);
+        List<ServerPlayer> sent = inside.stream().filter(IfTravel::wentHome).toList();
+        sent.forEach(player -> player.sendSystemMessage(Component.translatable("message.nookworks.if.reset_sent_home"))); // (r15: nothing was said)
+        source.sendSuccess(() -> Component.translatable("commands.nookworks.if.reset", world.number(), sent.size()), true);
+        sayWhoStays(source, inside, sent);
         return 1;
     }
 }

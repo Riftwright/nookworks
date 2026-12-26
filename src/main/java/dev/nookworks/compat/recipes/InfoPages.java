@@ -164,7 +164,7 @@ public final class InfoPages {
                 ModItems.NETHERITE_STORAGE.get(), ModItems.VELARIUM_STORAGE.get())) {
             // an iron one opens on a barrel's 27 slots: that each holds two stacks was nowhere said (2026-12-14)
             StorageTier tier = ((StorageBlock) ((BlockItem) barrel).getBlock()).tier;
-            page.accept(barrel, Component.translatable("jei.nookworks.info.storage_barrel", breakLimit, tier.slots, tier.slotCapacity(1)));
+            page.accept(barrel, Component.translatable("jei.nookworks.info.storage_barrel", breakLimit, tier.slots, Decimals.grouped(tier.slotCapacity(1))));
         }
 
         info(page, ModItems.STONE_MAKER.get(), "stone_maker");
@@ -191,6 +191,7 @@ public final class InfoPages {
         info(page, ModItems.LASER.get(), "laser");
         info(page, ModItems.PLANTER.get(), "planter");
         info(page, ModItems.DICE.get(), "dice");
+        info(page, ModItems.PUNCHING_BAG.get(), "punching_bag");
         info(page, ModItems.PEBBLES.get(), "pebbles"); // that they lie four to a place is not plain from the item
         info(page, GlazedPots.HANGING_GREEN_ITEM.get(), "hanging_planter");
         info(page, GlazedPots.HANGING_PINK_ITEM.get(), "hanging_planter");

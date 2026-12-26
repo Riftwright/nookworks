@@ -43,7 +43,7 @@ public final class ResourceHandlerUtil {
                     continue; // nothing fits, or the source will not give exactly that: this index is left as it was
                 }
                 step.commit();
-                moved += taken;
+                moved += Math.max(0, taken - step.fellShort(resource)); // PORT: another mod's handler may move less than it said
                 chosen = resource;
             }
         }
@@ -81,7 +81,7 @@ public final class ResourceHandlerUtil {
                     continue; // nothing fits, or the source will not give exactly that: this index is left as it was
                 }
                 step.commit();
-                moved += taken;
+                moved += Math.max(0, taken - step.fellShort(resource)); // PORT: another mod's handler may move less than it said
             }
         }
         return moved;

@@ -27,7 +27,7 @@
       "tag": "minecraft:small_flowers"
     },
     {
-      "item": "minecraft:green_dye"
+      "tag": "c:dyes/green"
     }
   ],
   "result": {

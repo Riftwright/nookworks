@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.experience.ExperienceBuffer;
 import dev.nookworks.fluid.LiquidOutlet;
@@ -163,7 +164,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
     private void tick(ServerLevel level, BlockPos pos) {
         this.putOutLeftovers(level, pos);
         if (this.mercury.amount() > 0) {
-            MercuryNetwork.push(level, pos, this, PIPE_RATE);
+            this.mercuryRetry.moving(level, () -> MercuryNetwork.push(level, pos, this, PIPE_RATE));
         }
         this.experience.push(level, pos, this);
         if (this.liquidStored() > 0) {
@@ -199,13 +200,13 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
             this.showFire(level, pos, false);
             return;
         }
-        if (!this.redstoneAllows() || this.energyStored() < this.workCost(FE_PER_TICK)) {
+        if (!this.redstoneAllows() || this.energyStored() < this.jobCost(FE_PER_TICK, TICKS)) {
             this.status = !this.redstoneAllows() ? MachineStatus.REDSTONE : MachineStatus.NO_POWER;
             this.showFire(level, pos, false);
             return;
         }
         this.status = MachineStatus.RUNNING;
-        this.payWork(FE_PER_TICK);
+        this.payJob(FE_PER_TICK, TICKS);
         this.showFire(level, pos, true);
         if (++this.progress >= MachineTuning.time(TICKS)) {
             this.progress = 0;
@@ -559,7 +560,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
 
     @Override
     public int guiEnergyRate() {
-        return MachineTuning.workEnergy(FE_PER_TICK);
+        return MachineTuning.workEnergy(FE_PER_TICK, TICKS);
     }
 
     @Override
@@ -571,7 +572,7 @@ public class RetortBlockEntity extends MercuryMachineBlockEntity implements Mach
     public Component status() {
         Component base = Component.translatable("nookworks.machine.mercury_status", this.energyText(), this.mercuryText(), MachineTuning.percent(this.progress, MachineTuning.time(TICKS)));
         return this.waterStored() <= 0 ? base
-                : base.copy().append(Component.translatable("nookworks.machine.retort_water", this.waterStored(), WATER_TANK));
+                : base.copy().append(Component.translatable("nookworks.machine.retort_water", Decimals.grouped(this.waterStored()), Decimals.grouped(WATER_TANK)));
     }
 
     // ---- the experience a charge leaves behind ----

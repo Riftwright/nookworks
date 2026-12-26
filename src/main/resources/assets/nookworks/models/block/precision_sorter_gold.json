@@ -1,12 +1,13 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "nookworks:block/precision_sorter_side",
-    "front": "nookworks:block/precision_sorter_front_gold",
-    "side": "nookworks:block/precision_sorter_side",
-    "top": "nookworks:block/precision_sorter_top",
-    "back": "nookworks:block/precision_sorter_back",
-    "bottom": "nookworks:block/precision_sorter_bottom"
+    "particle": "nookworks:block/precision_sorter_back",
+    "north": "nookworks:block/precision_sorter_front_gold",
+    "east": "nookworks:block/precision_sorter_outlet",
+    "south": "nookworks:block/precision_sorter_back",
+    "west": "nookworks:block/precision_sorter_outlet_registered",
+    "up": "nookworks:block/precision_sorter_top",
+    "down": "nookworks:block/precision_sorter_bottom"
   },
   "elements": [
     {
@@ -22,27 +23,27 @@
       ],
       "faces": {
         "north": {
-          "texture": "#front",
+          "texture": "#north",
           "cullface": "north"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#east",
           "cullface": "east"
         },
         "south": {
-          "texture": "#back",
+          "texture": "#south",
           "cullface": "south"
         },
         "west": {
-          "texture": "#side",
+          "texture": "#west",
           "cullface": "west"
         },
         "up": {
-          "texture": "#top",
+          "texture": "#up",
           "cullface": "up"
         },
         "down": {
-          "texture": "#bottom",
+          "texture": "#down",
           "cullface": "down"
         }
       }

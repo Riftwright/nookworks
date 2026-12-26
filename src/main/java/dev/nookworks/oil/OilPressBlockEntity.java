@@ -2,6 +2,7 @@ package dev.nookworks.oil;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.Move;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.fluid.OneTank;
@@ -19,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -183,7 +183,7 @@ public class OilPressBlockEntity extends MachineBlockEntity implements Crankable
             }
             if (level.getGameTime() != this.finishSoundAt) { // once a tick too: a geared Motor finishes two seeds in one
                 this.finishSoundAt = level.getGameTime();
-                level.playSound(null, this.worldPosition, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.6F, 0.8F);
+                level.playSound(null, this.worldPosition, ModSounds.OIL_PRESS_DRIP.get(), SoundSource.BLOCKS, 0.6F, 0.8F);
             }
         }
         this.setChanged();
@@ -256,7 +256,7 @@ public class OilPressBlockEntity extends MachineBlockEntity implements Crankable
 
     @Override
     public Component status() {
-        return Component.translatable("nookworks.machine.oil_press", this.stored(), TANK, this.state());
+        return Component.translatable("nookworks.machine.oil_press", Decimals.grouped(this.stored()), Decimals.grouped(TANK), this.state());
     }
 
     /** Turns made of the turns its job needs, or what holds it up. */

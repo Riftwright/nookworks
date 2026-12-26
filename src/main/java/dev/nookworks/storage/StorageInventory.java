@@ -104,11 +104,6 @@ public class StorageInventory extends ItemStacksResourceHandler {
         return this.added[index];
     }
 
-    /** Sorts in the game's own item order. */
-    public void sort() {
-        this.sort(SortOrder.DEFAULT);
-    }
-
     /** Sorts the barrel in the given order, as it runs by itself (see {@link #sort(SortOrder, boolean)}). */
     public void sort(SortOrder by) {
         this.sort(by, false);

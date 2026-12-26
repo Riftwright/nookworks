@@ -2,6 +2,7 @@
   "values": [
     "#c:ingots/velarium",
     "#c:ingots/zinc",
-    "#c:ingots/brass"
+    "#c:ingots/brass",
+    "#c:ingots/tempered_velarium"
   ]
 }

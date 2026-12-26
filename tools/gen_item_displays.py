@@ -50,6 +50,40 @@ def third(rotation, translation, scale):
     return {"thirdperson_righthand": view, "thirdperson_lefthand": view}
 
 
+def turned(rotation, v):
+    """A point turned as an item transform turns it (rotationXYZ: about z first, then y, then x)."""
+    x, y, z = v
+    a, b, c = (math.radians(r) for r in rotation)
+    x, y = x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c)
+    x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+    return x, y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+
+
+def in_fist(grip, scale, ahead=-0.3):
+    """
+    Held upright at the fist, seen from outside: the model's +x side, where a handle is, turned to the hand, and its point
+    {@code grip} brought there - {@code ahead} pixels before the arm's front face (less: in it), a pixel and a half up from
+    the arm's end. A narrow model brought to where a full block's middle is (displays below) stood off the hand by up to
+    two pixels (Nook Cask & Cup's session, 2026-12-25; its own vessels are held by the same sums). An item's space with the
+    arm down is +y ahead of it and +z up it, 0 the arm's front at its very end; an arm with a thing in the hand is raised 18
+    degrees. The left hand's is written too: the game turns a transform over for it, and the handle would look away.
+    """
+    rotation = [90 - 18, -90, 0]
+    x, y, z = turned(rotation, [(c - 8) * scale for c in grip])
+    at = round2([-x, ahead - y, 1.5 - z])
+    return {"thirdperson_righthand": {"rotation": rotation, "translation": at, "scale": [scale] * 3},
+            "thirdperson_lefthand": {"rotation": [rotation[0], 90, 0], "translation": at, "scale": [scale] * 3}}
+
+
+def round2(v):
+    return [round(x, 2) + 0.0 for x in v]
+
+
+# Items held upright at the fist: the point of the model that is there, and how far before the arm's front it is. The
+# glass by its bowl's side, the mug by its handle (which goes into the fist), the lamp with its gallery at the hand
+IN_FIST = {"wine_glass": ((9.5, 3.78, 8), -0.3), "mug": ((10, 2.75, 8), 0.35), "gas_lamp": ((10.25, 4.4, 8), 0)}
+
+
 # Views set by hand, for models whose shape the rules above do not fit (the r21 review's shots, 2026-11-06): merged
 # into the model's own display last. Paths under models/.
 TUNED = {
@@ -70,9 +104,11 @@ TUNED = {
     "block/duct_item": held([10, 10, 0], [0, 3, 0], 0.4),
     "block/experience_pipe_inventory": held([10, 10, 0], [0, 3, 0], 0.4),
     "block/mercury_pipe_inventory": held([10, 10, 0], [0, 3, 0], 0.4),
-    # the Filament Bulb: its glass in sight in first person, upright in the fist in third
-    "block/filament_bulb": {**held([0, 45, 0], [0, 4, 0], 0.6), **third([75, 45, 0], [0, 2.3, -0.6], 0.6)},
-    "block/filament_bulb_off": {**held([0, 45, 0], [0, 4, 0], 0.6), **third([75, 45, 0], [0, 2.3, -0.6], 0.6)},
+    # the Filament Bulb: its glass in sight in first person, held by its cap in third
+    "block/filament_bulb": {**held([0, 45, 0], [0, 4, 0], 0.6), **in_fist((9.75, 10.5, 8), 0.6)},
+    "block/filament_bulb_off": {**held([0, 45, 0], [0, 4, 0], 0.6), **in_fist((9.75, 10.5, 8), 0.6)},
+    # the Sconce by its ring, seen from outside
+    "item/sconce": in_fist((11, 1.5, 8), 0.5, 0.35),
     # the Warp Anchor: its core and ring bigger, and tilted in a frame so the ring reads as a ring
     "item/warp_anchor": {**held([0, 45, 0], [0, 3, 0], 0.5),
                          "gui": {"rotation": [40, 225, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
@@ -113,7 +149,8 @@ def composite_layers(node, first, out):
     """
     if isinstance(node, dict):
         if node.get("type") in ("minecraft:composite", "composite"):
-            refs = [m.get("model") for m in node.get("models", []) if isinstance(m, dict) and m.get("type") in ("minecraft:model", "model")]
+            refs = [m.get("model") for m in node.get("models", []) if isinstance(m, dict)
+                    and m.get("type") in ("minecraft:model", "model", "nookworks:poured")]
             if refs and refs[0] == first:
                 out.extend(ref for ref in refs[1:] if ref and ref not in out)
         for value in node.values():
@@ -156,10 +193,6 @@ def rod_along_z(elements):
     lo = [min(e["from"][i] for e in elements) for i in range(3)]
     hi = [max(e["to"][i] for e in elements) for i in range(3)]
     return hi[2] - lo[2] >= 15.9 and hi[0] - lo[0] <= 12 and hi[1] - lo[1] <= 12
-
-
-def round2(v):
-    return [round(x, 2) + 0.0 for x in v]
 
 
 def displays(lo, hi):
@@ -271,6 +304,9 @@ def main():
         if is_low:
             display = dict(own)
             display.update(displays(lo, hi))
+            if item.stem in IN_FIST:
+                grip, ahead = IN_FIST[item.stem]
+                display.update(in_fist(grip, display["thirdperson_righthand"]["scale"][0], ahead))
             gui = None if "gui" in own else gui_for(elements)
             if gui:
                 display["gui"] = gui

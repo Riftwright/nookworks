@@ -997,6 +997,35 @@ public final class BotRules {
                 || level.getBlockState(new BlockPos(x, y + 1, z)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
     }
 
+    /** Whether feet in this cell stand on one of Nookworks' elevators (a carpet on it or not): no place to idle on - in the way
+     *  of whoever rides after it, and a jump or a crouch there carries it off. */
+    public static boolean onElevator(BlockGetter level, int x, int y, int z) {
+        return level.getBlockState(new BlockPos(x, y - 1, z)).is(dev.nookworks.registry.ModBlocks.ELEVATOR.get());
+    }
+
+    /** Whether feet in this cell stand on some thing set down on the floor - a lantern, a pot, a plate, a bed - rather than on a
+     *  floor, a slab or a carpet: it is narrower than the block, or higher than a slab. Low enough to be stepped onto, but
+     *  nobody walks over it or waits on it by choice (it ended a walk on a lantern beside a lift, 2026-12-25). */
+    public static boolean onAThing(BlockGetter level, int x, int y, int z) {
+        BlockPos at = new BlockPos(x, y, z);
+        var shape = level.getBlockState(at).getCollisionShape(level, at);
+        return !shape.isEmpty() && (shape.max(net.minecraft.core.Direction.Axis.X) - shape.min(net.minecraft.core.Direction.Axis.X) < 0.9
+                || shape.max(net.minecraft.core.Direction.Axis.Z) - shape.min(net.minecraft.core.Direction.Axis.Z) < 0.9
+                || shape.max(net.minecraft.core.Direction.Axis.Y) > 0.51);
+    }
+
+    /**
+     * Whether a cell is one to stop in beside a friend: dry, not a doorway, an elevator nor the top of some thing. When they stand
+     * on a floor ({@code floor}, its height; null while they climb, swim or fly), one on the same floor, a step or two up or down,
+     * and not on a ladder or a rope: four blocks off counts as beside them, and it stopped half way up a rope to the floor they
+     * stood on (2026-12-25).
+     */
+    public static boolean restSpot(BlockGetter level, int x, int y, int z, @Nullable Integer floor) {
+        return dry(level, x, y, z) && !doorway(level, x, y, z) && !onElevator(level, x, y, z) && !onAThing(level, x, y, z)
+                && (floor == null || Math.abs(y - floor) <= 2
+                        && !dev.nookworks.dev.bot.path.PathWorld.climbable(level.getBlockState(new BlockPos(x, y, z))));
+    }
+
     /** From when the sun sets to when the night's mobs come (day time, ticks of 24000). */
     public static final long DUSK = 12000;
     public static final long NIGHT = 13000;

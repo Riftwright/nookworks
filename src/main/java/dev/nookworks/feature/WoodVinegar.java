@@ -18,7 +18,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -76,7 +76,7 @@ public final class WoodVinegar {
 
     /** Ground the vinegar takes to: farmland, and nourished soil once it is tilled. */
     public static boolean takes(BlockState state) {
-        return state.is(Blocks.FARMLAND) || state.is(ModBlocks.FERTILE_SOIL.get())
+        return state.getBlock() instanceof FarmBlock || state.is(ModBlocks.FERTILE_SOIL.get())
                 && state.getValue(FertileSoilBlock.TILLED);
     }
 

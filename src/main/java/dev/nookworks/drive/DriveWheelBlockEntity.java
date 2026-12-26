@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import dev.nookworks.port.storage.TagValueOutput;
 import dev.nookworks.port.storage.ValueInput;
 import dev.nookworks.port.storage.ValueOutput;
@@ -309,7 +310,7 @@ public class DriveWheelBlockEntity extends BlockEntity implements PreRemoveSideE
     private void snap(Level level, Belt belt) {
         Vec3 middle = Vec3.atCenterOf(this.worldPosition).lerp(Vec3.atCenterOf(belt.other()), 0.5);
         drop(level, middle, belt);
-        level.playSound(null, middle.x, middle.y, middle.z, belt.kind().snapSound(), SoundSource.BLOCKS, 1.0F, 0.8F);
+        level.playSound(null, middle.x, middle.y, middle.z, belt.kind().snapSound(), SoundSource.BLOCKS, 1.0F, 0.95F);
         if (level.isLoaded(belt.other()) && level.getBlockEntity(belt.other()) instanceof DriveWheelBlockEntity far) {
             far.remove(this.worldPosition);
         }
@@ -318,6 +319,7 @@ public class DriveWheelBlockEntity extends BlockEntity implements PreRemoveSideE
 
     /** Sneak-used with an empty hand: every belt off, its rope or chain into the player's hands, the far ends freed. */
     void takeOff(Player player) {
+        boolean any = false;
         for (Belt belt : List.copyOf(this.belts)) {
             if (this.level != null && !this.level.isLoaded(belt.other()) && !this.owns(belt.other())) {
                 // left on while the end that owns it is away: that end settles it when it loads, by what it finds here.
@@ -337,9 +339,15 @@ public class DriveWheelBlockEntity extends BlockEntity implements PreRemoveSideE
                 far.remove(this.worldPosition);
             }
             this.remove(belt.other());
+            any = true;
             if (this.level != null) {
                 this.level.playSound(null, this.worldPosition, belt.kind().snapSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
+        }
+        if (any && this.level != null) {
+            // off the hand, as a rope comes back: in it, the next click began a new belt
+            dev.nookworks.cooking.TrayBlock.keepHandEmpty(player.getInventory());
+            this.level.gameEvent(player, GameEvent.BLOCK_DETACH, this.worldPosition);
         }
     }
 

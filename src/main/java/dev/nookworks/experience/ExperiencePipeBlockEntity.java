@@ -1,10 +1,13 @@
 package dev.nookworks.experience;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import dev.nookworks.fluid.FluidPipeBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,6 +46,7 @@ public class ExperiencePipeBlockEntity extends FluidPipeBlockEntity implements P
         return resource.typeHolder().is(ExperienceFluids.EXPERIENCE);
     }
 
+    /** Ours first, then every other in the tag: asked about ours alone, a tank of another mod's was no place to go. */
     @Override
     protected FluidResource heldAs(FluidResource held, FluidResource incoming) {
         return ExperienceKinds.as(held, incoming); // other mods' experience worth the same joins what is there
@@ -50,7 +54,13 @@ public class ExperiencePipeBlockEntity extends FluidPipeBlockEntity implements P
 
     @Override
     protected List<Fluid> candidates() {
-        return List.of(ExperienceFluids.SOURCE.get());
+        List<Fluid> all = new ArrayList<>(List.of(ExperienceFluids.SOURCE.get()));
+        for (Holder<Fluid> fluid : BuiltInRegistries.FLUID.getTagOrEmpty(ExperienceFluids.EXPERIENCE)) {
+            if (!all.contains(fluid.value())) {
+                all.add(fluid.value());
+            }
+        }
+        return all;
     }
 
     /** The glass shows its green while there is experience in it, and for {@link #SHOW_FOR} ticks after. */

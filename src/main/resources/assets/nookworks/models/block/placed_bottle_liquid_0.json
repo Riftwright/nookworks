@@ -80,7 +80,8 @@
           "texture": "#liquid",
           "tintindex": 0
         }
-      }
+      },
+      "shade": false
     }
   ]
 }

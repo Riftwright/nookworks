@@ -95,8 +95,9 @@ def dawnwood():
                 out = DATA / rename_path(rel)
             else:
                 continue
-            if out.stem in ("dawnwood_boat", "dawnwood_chest_boat") and out.parent.name in ("items", "item"):
-                continue  # the boats' items are vanilla's birch boats tinted, written by textures/gen_dawnwood_extras.py
+            if out.parent.name in ("items", "item") and out.stem in (
+                    "dawnwood_boat", "dawnwood_chest_boat", "dawnwood_sign", "dawnwood_hanging_sign"):
+                continue  # these items are vanilla's birch ones tinted, written by textures/gen_dawnwood_extras.py
             text = rename(jar.read(name).decode("utf-8"))
             if out.name == "dawnwood_sapling.json" and "/items/" in out.as_posix():
                 out = out.with_name("rare_seed.json")  # the sapling's item is the seed

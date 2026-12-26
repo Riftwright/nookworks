@@ -62,7 +62,7 @@ public final class PlanterPreview {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         Level level = mc.level;
-        if (player == null || level == null || player.isSpectator()) {
+        if (player == null || level == null || player.isSpectator() || mc.options.hideGui) { // (F1, as vanilla's own outline)
             return;
         }
         ItemStack held = player.getMainHandItem().is(ModBlocks.PLANTER.asItem()) ? player.getMainHandItem() : player.getOffhandItem();

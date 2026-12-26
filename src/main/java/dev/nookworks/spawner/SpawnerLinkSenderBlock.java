@@ -11,13 +11,13 @@ import dev.nookworks.block.Clicks;
 import dev.nookworks.feature.DrawRights;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import dev.nookworks.port.core.Permissions;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -52,8 +52,6 @@ import dev.nookworks.port.core.RemovalHooks;
 public class SpawnerLinkSenderBlock extends Block implements RemovalHooks, EntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    /** Lit, it glows a little: well under a torch. */
-    public static final int LIGHT_LEVEL = 4;
     /** Till when each lit sender is kept lit, by level (the server's alone; a restart lets them go dark, and the running
      * controllers light them again at once). */
     private static final Map<Level, Map<BlockPos, Long>> LEASES = new WeakHashMap<>();
@@ -172,7 +170,7 @@ public class SpawnerLinkSenderBlock extends Block implements RemovalHooks, Entit
             }
             stack.set(ModDataComponents.SPAWNER_LINK.get(), GlobalPos.of(level.dimension(), pos));
             stack.set(ModDataComponents.SPAWNER_LINK_STAMP.get(), sender == null ? 0L : sender.stamp());
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
+            level.playSound(null, pos, ModSounds.SPAWNER_LINK_BIND.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             player.displayClientMessage(Component.translatable("message.nookworks.spawner_link.paired"), true);
         }
         return ItemInteractionResult.SUCCESS;

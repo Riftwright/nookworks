@@ -1,5 +1,7 @@
 package dev.nookworks.port.render;
 
+import java.util.function.UnaryOperator;
+
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,7 +25,12 @@ public final class SimpleUnbakedStandaloneModel<T> {
 
     /** The model file's quads, as one part ({@link BlockStateModelPart}). */
     public static SimpleUnbakedStandaloneModel<BlockStateModelPart> simpleModelWrapper(ResourceLocation modelId) {
-        return new SimpleUnbakedStandaloneModel<>(modelId, BlockStateModelPart::new);
+        return simpleModelWrapper(modelId, model -> model);
+    }
+
+    /** The same, the baked model made over by {@code by} first (26.3's callers make the part themselves). */
+    public static SimpleUnbakedStandaloneModel<BlockStateModelPart> simpleModelWrapper(ResourceLocation modelId, UnaryOperator<BakedModel> by) {
+        return new SimpleUnbakedStandaloneModel<>(modelId, model -> new BlockStateModelPart(by.apply(model)));
     }
 
     /** The model file as a whole baked model, as a block state's model is in 1.21.1. */

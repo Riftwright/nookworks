@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.nookworks.registry.ModItems;
-import net.minecraft.sounds.SoundEvents;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -66,7 +66,7 @@ abstract class EnchantmentMenuMixin {
             }
             this.enchantSlots.setChanged();
             dev.nookworks.feature.ModAdvancements.quest(player, "bottled_enchanting"); // the pack's quest: a bottle of one's own
-            level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+            level.playSound(null, pos, ModSounds.ENCHANTING_TABLE_BOTTLE.get(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.95F);
         });
         cir.setReturnValue(true);
     }

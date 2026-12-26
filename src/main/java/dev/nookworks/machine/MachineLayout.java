@@ -46,13 +46,13 @@ public enum MachineLayout {
             List.of(tank(90, Flow.IN), tank(106, Flow.UP), tank(122, Flow.IN), tank(138, Flow.IN), tank(154, Flow.IN))),
     // The charge, four outputs; the methanol it pipes off and the wood vinegar piped in (both since 1.5), and the
     // mercury it gives back - its slots a little further left for the third tank.
-    DISTILLER(Gauge.ARROW, 58, 37, 104, 66, List.of(in(34, 37), out(86, 28), out(104, 28), out(86, 46), out(104, 46)),
+    DISTILLER(Gauge.ARROW, 58, 37, 100, 66, List.of(in(34, 37), out(86, 28), out(104, 28), out(86, 46), out(104, 46)),
             List.of(tank(122, Flow.OUT), tank(138, Flow.IN), tank(154, Flow.OUT))),
     // What it smelts and what that becomes, and the experience it keeps (its fill box went in 1.5, to the Liquid tab).
     ELECTRIC_FURNACE(Gauge.ARROW, 72, 36, 108, 56, List.of(in(48, 36), out(104, 36)),
             List.of(tank(152, Flow.OUT))),
     // What it works on, then the result and its extra; the water it uses and the mercury pool of its mercury cell.
-    ELECTROLYTIC_CELL(Gauge.ARROW, 58, 36, 96, 56, List.of(in(34, 36), out(88, 36), out(106, 36)),
+    ELECTROLYTIC_CELL(Gauge.ARROW, 58, 36, 102, 56, List.of(in(34, 36), out(88, 36), out(106, 36)),
             List.of(tank(135, Flow.IN), tank(152, Flow.IN))),
     // Gold, and a piglin's Mob Bottle under it; the nine slots what the piglins throw is drawn into (and bottles come
     // back to); the Nether's air it keeps the room filled with, which goes through no pipe.
@@ -102,7 +102,7 @@ public enum MachineLayout {
     private final int belowY;
     private final List<Spot> spots;
     private final List<TankSpot> tanks;
-    /** The bay drawn closer to make room for an add-on's tanks ({@link #addTanks}); null as it stands. */
+    /** The bay with room made for an add-on's tanks ({@link #addTanks}); null as it stands. */
     private volatile @Nullable Crowded crowded;
 
     /**
@@ -115,9 +115,11 @@ public enum MachineLayout {
     /**
      * An add-on's tanks on this machine's screen, in the same row as its own and after them, drawn as they are
      * (MachineScreen#addGauges on the client). Called once as the add-on is constructed, on client and server alike:
-     * the menu's slots stand where the crowded bay puts them, on both sides. The Stirring Tank alone has room for any,
-     * two at most (nookTechnology's creosote oil and liquid experience, which stood in its Extra Slots tab: the user,
-     * 2026-11-25, 「なんで攪拌槽の経験値とクレオソートだけ追加スロットに入ってるの？変だと思わなかった？」).
+     * the menu's slots stand where the crowded bay puts them, on both sides. Two machines have room for any: the Stirring
+     * Tank for two (nookTechnology's creosote oil and liquid experience, which stood in its Extra Slots tab: the user,
+     * 2026-11-25, 「なんで攪拌槽の経験値とクレオソートだけ追加スロットに入ってるの？変だと思わなかった？」), and the Generator
+     * for one (its lava, which nothing of ours pipes or stores: the user, 2026-12-26, 「NWでは溶岩用のタンクやパイプないから、
+     * バケツでいいし溶岩用の液体バーは要らないでしょ? Ntec入った時だけ出るようにできる?」).
      */
     public static void addTanks(MachineLayout layout, List<Flow> flows) {
         // after another add-on's, if one gave some (a second call took the first's place)
@@ -127,10 +129,20 @@ public enum MachineLayout {
             before.addOnTanks().forEach(tank -> all.add(tank.flow()));
         }
         all.addAll(flows);
-        if (layout != STIRRING_TANK || flows.isEmpty() || all.size() > 2) {
+        int room = switch (layout) {
+            case STIRRING_TANK -> 2;
+            case GENERATOR -> 1;
+            default -> 0;
+        };
+        if (flows.isEmpty() || all.size() > room) {
             throw new IllegalArgumentException("no room for " + flows.size() + " more tanks on " + layout);
         }
-        layout.crowded = crowdedStirringTank(all);
+        layout.crowded = layout == GENERATOR ? generatorWithTank(all.getFirst()) : crowdedStirringTank(all);
+    }
+
+    /** Takes the add-ons' tanks off {@code layout} again, its screen as it stands without any (for tests). */
+    public static void removeAddOnTanks(MachineLayout layout) {
+        layout.crowded = null;
     }
 
     /**
@@ -149,6 +161,15 @@ public enum MachineLayout {
         }
         return new Crowded(30, 38, true, 50, 63, List.of(in(21, 20), in(39, 20), out(30, 57)), List.copyOf(own),
                 List.copyOf(added));
+    }
+
+    /**
+     * The Generator with an add-on's tank: on the right of its own, where the Electrolytic Cell's second stands, and
+     * nothing else moved.
+     */
+    public static Crowded generatorWithTank(Flow flow) {
+        return new Crowded(GENERATOR.gaugeX, GENERATOR.gaugeY, false, GENERATOR.belowX, GENERATOR.belowY, GENERATOR.spots, GENERATOR.tanks,
+                List.of(tank(152, flow)));
     }
 
     /** The add-on's tanks after the machine's own ({@link #addTanks}); none for most. */

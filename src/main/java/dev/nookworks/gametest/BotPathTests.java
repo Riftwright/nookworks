@@ -5,12 +5,19 @@ import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
+import dev.nookworks.dev.bot.BotRules;
 import dev.nookworks.dev.bot.path.Abilities;
 import dev.nookworks.dev.bot.path.Goal;
 import dev.nookworks.dev.bot.path.Move;
 import dev.nookworks.dev.bot.path.PathWorld;
 import dev.nookworks.dev.bot.path.Pathfinder;
 import dev.nookworks.dev.bot.path.Step;
+import dev.nookworks.feature.Elevators;
+import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModTravel;
+import dev.nookworks.registry.ModWoods;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import dev.nookworks.port.test.GameTestHelper;
@@ -23,6 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import dev.nookworks.port.core.ColorBlocks;
 
 /**
  * The agent walker's planner (dev tooling: the agent client's player that walks, climbs, swims, bridges and digs its
@@ -63,6 +71,11 @@ final class BotPathTests {
         test("bot_path_stopped_search_gives_a_leg", BotPathTests::stoppedLeg);
         test("bot_path_no_long_swim_without_air", BotPathTests::floodedTunnel);
         test("bot_path_failure_says_what_shut_it", BotPathTests::whyNot);
+        test("bot_path_rides_elevators", BotPathTests::elevators);
+        test("bot_path_does_not_jump_on_an_elevator", BotPathTests::elevatorJump);
+        test("bot_path_goes_round_things_on_the_floor", BotPathTests::things);
+        test("bot_path_climbs_a_rope", BotPathTests::rope);
+        test("bot_path_rests_on_the_friends_floor", BotPathTests::rest);
     }
 
     /**
@@ -384,7 +397,187 @@ final class BotPathTests {
         door(helper, Blocks.IRON_DOOR.defaultBlockState());
         Pathfinder iron = search(helper, Abilities.walkOnly(), new BlockPos(3, 1, 1), new BlockPos(3, 1, 5));
         check(helper, iron.runToEnd() != Pathfinder.Status.FOUND, "an iron door wants redstone, not a hand");
+        // Nookworks' own: its Dawnwood door as any, its Dock-a-Daemon Door as a wall, shut or open - it lets out elsewhere
+        door(helper, ModWoods.DAWNWOOD_DOOR.get().defaultBlockState());
+        expect(helper, Abilities.walkOnly(), new BlockPos(3, 1, 0), new BlockPos(3, 1, 6), true);
+        for (boolean open : new boolean[] {false, true}) {
+            door(helper, ModTravel.DAEMON_DOOR.get().defaultBlockState().setValue(DoorBlock.OPEN, open));
+            expect(helper, Abilities.walkOnly(), new BlockPos(3, 1, 0), new BlockPos(3, 1, 6), false);
+        }
         helper.succeed();
+    }
+
+    /**
+     * Two floors with no stair between, one elevator (Nookworks') in each: ridden up and down, and the plan's step ends where
+     * the elevator itself sets a player down. NookAI took them for plain blocks and stood below while the player it followed
+     * rode up to a laboratory in the sky (the user, 2026-12-25).
+     */
+    private static void elevators(GameTestHelper helper) {
+        BlockPos down = new BlockPos(3, 0, 3);
+        BlockPos up = new BlockPos(3, 6, 3);
+        fill(helper, 0, 6, 0, 6, 6, 6, Blocks.STONE.defaultBlockState());
+        helper.setBlock(down, ModBlocks.ELEVATOR.get());
+        helper.setBlock(up, ModBlocks.ELEVATOR.get());
+        BlockPos below = new BlockPos(0, 1, 0);
+        BlockPos above = new BlockPos(6, 7, 6);
+        List<Step> rise = expect(helper, rider(64), below, above, true);
+        check(helper, rides(helper, rise).equals(List.of(up.above())), "one ride up: " + show(helper, rise));
+        List<Step> fall = expect(helper, rider(64), above, below, true);
+        check(helper, rides(helper, fall).equals(List.of(down.above())), "one ride down: " + show(helper, fall));
+        // controls: elevators not reckoned with (as before), and out of their reach
+        expect(helper, rider(0), below, above, false);
+        expect(helper, rider(5), below, above, false);
+        expect(helper, rider(6), below, above, true);
+        // the plan against the elevator itself: a carpet on the upper one, stood on
+        helper.setBlock(up.above(), ColorBlocks.CARPET.red());
+        Step ride = expect(helper, rider(64), below, above, true).stream().filter(s -> s.move() == Move.RIDE).findFirst().orElseThrow();
+        var player = TransportTests.playerOn(helper, down);
+        check(helper, Elevators.tryMove(player, true), "the elevator takes a player up");
+        check(helper, player.blockPosition().equals(ride.to()) && Math.abs(player.getY() - ride.standY()) < 1e-3,
+                "the player is at " + player.position() + ", the plan said " + ride.to().toShortString() + " at " + ride.standY());
+        // something set down over the upper one: no way up
+        helper.setBlock(up.above(), Blocks.STONE);
+        expect(helper, rider(64), below, above, false);
+        // one in between with no room over it is ridden past
+        helper.setBlock(up.above(), Blocks.AIR);
+        helper.setBlock(new BlockPos(3, 3, 3), ModBlocks.ELEVATOR.get());
+        helper.setBlock(new BlockPos(3, 4, 3), Blocks.STONE);
+        List<Step> past = expect(helper, rider(64), below, above, true);
+        check(helper, rides(helper, past).equals(List.of(up.above())), "past the blocked one: " + show(helper, past));
+        helper.succeed();
+    }
+
+    /** A step up beside an elevator: gone up from the floor round it, never with a jump off the elevator - that jump is a ride. */
+    private static void elevatorJump(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(3, 0, 3);
+        fill(helper, 0, 1, 4, 6, 1, 6, Blocks.STONE.defaultBlockState());
+        fill(helper, 0, 7, 0, 6, 7, 6, Blocks.STONE.defaultBlockState());
+        BlockPos from = new BlockPos(3, 1, 1);
+        BlockPos to = new BlockPos(3, 2, 5);
+        // control: over a plain block, straight on and up
+        check(helper, jumpsFrom(helper, expect(helper, rider(64), from, to, true), from, pad.above()), "a plain floor: up from it");
+        helper.setBlock(pad, ModBlocks.ELEVATOR.get());
+        // control: an elevator with nowhere to go is a floor like any other
+        check(helper, jumpsFrom(helper, expect(helper, rider(64), from, to, true), from, pad.above()), "alone: up from it");
+        helper.setBlock(new BlockPos(3, 7, 3), ModBlocks.ELEVATOR.get());
+        List<Step> path = expect(helper, rider(64), from, to, true);
+        check(helper, !jumpsFrom(helper, path, from, pad.above()) && rides(helper, path).isEmpty(), "round it and up: " + show(helper, path));
+        // stood on it with a wall on three sides, the step up the only way on: no way (a jump there would not end on the step)
+        for (BlockPos wall : new BlockPos[] {new BlockPos(2, 1, 3), new BlockPos(4, 1, 3), new BlockPos(3, 1, 2)}) {
+            fill(helper, wall.getX(), 1, wall.getZ(), wall.getX(), 3, wall.getZ(), Blocks.STONE.defaultBlockState());
+        }
+        fill(helper, 2, 7, 2, 4, 9, 4, Blocks.STONE.defaultBlockState());
+        helper.setBlock(new BlockPos(3, 7, 3), ModBlocks.ELEVATOR.get());
+        fill(helper, 3, 8, 3, 3, 9, 3, Blocks.AIR.defaultBlockState());
+        expect(helper, rider(64), pad.above(), to, false);
+        expect(helper, rider(0), pad.above(), to, true); // control
+        // and no place to stand and wait on
+        BlockPos on = helper.absolutePos(pad.above());
+        check(helper, BotRules.onElevator(helper.getLevel(), on.getX(), on.getY(), on.getZ())
+                && !BotRules.onElevator(helper.getLevel(), on.getX(), on.getY(), on.getZ() - 2), "on it, and beside it");
+        helper.succeed();
+    }
+
+    /** Where it stops beside a friend: on their floor, not half way up to it, on the elevator, in the doorway or on a lantern. */
+    private static void rest(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(3, 7, 3), Blocks.STONE);
+        for (int y = 6; y >= 1; y--) {
+            helper.setBlock(new BlockPos(3, y, 3), ModBlocks.ROPE.get());
+        }
+        fill(helper, 4, 4, 2, 6, 4, 4, Blocks.STONE.defaultBlockState());
+        helper.setBlock(new BlockPos(5, 5, 2), Blocks.LANTERN);
+        helper.setBlock(new BlockPos(6, 4, 2), ModBlocks.ELEVATOR.get());
+        helper.setBlock(new BlockPos(5, 5, 4), Blocks.OAK_DOOR);
+        int floor = helper.absolutePos(new BlockPos(0, 5, 0)).getY();
+        check(helper, rests(helper, 5, 5, 3, floor), "beside them");
+        check(helper, !rests(helper, 3, 4, 3, floor) && !rests(helper, 3, 5, 3, floor), "not on the rope to their floor");
+        check(helper, rests(helper, 3, 4, 3, null), "on the rope while they climb it themselves");
+        check(helper, !rests(helper, 5, 1, 3, floor) && rests(helper, 5, 1, 3, floor - 2), "not under their floor, on a step below it");
+        check(helper, !rests(helper, 5, 5, 2, floor) && !rests(helper, 6, 5, 2, floor) && !rests(helper, 5, 5, 4, floor),
+                "not on a lantern, an elevator or in a doorway");
+        helper.succeed();
+    }
+
+    private static boolean rests(GameTestHelper helper, int x, int y, int z, @Nullable Integer floor) {
+        BlockPos at = helper.absolutePos(new BlockPos(x, y, z));
+        return BotRules.restSpot(helper.getLevel(), at.getX(), at.getY(), at.getZ(), floor);
+    }
+
+    /** A rope hung free from a beam, up to a floor beside it: gone up from its foot, and from under its end a block over the floor. */
+    private static void rope(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(3, 7, 3), Blocks.STONE);
+        for (int y = 6; y >= 1; y--) {
+            helper.setBlock(new BlockPos(3, y, 3), ModBlocks.ROPE.get());
+        }
+        fill(helper, 4, 4, 2, 6, 4, 4, Blocks.STONE.defaultBlockState());
+        BlockPos below = new BlockPos(0, 1, 3);
+        BlockPos above = new BlockPos(6, 5, 3);
+        for (int end = 1; end <= 2; end++) {
+            List<Step> up = expect(helper, Abilities.walkOnly(), below, above, true);
+            check(helper, up.stream().anyMatch(s -> s.move() == Move.WALK && rel(helper, s.to()).equals(new BlockPos(3, 1, 3)))
+                    && up.stream().filter(s -> s.move() == Move.CLIMB).count() >= 3, "from the rope's foot, its end at " + end + ": " + show(helper, up));
+            expect(helper, Abilities.walkOnly(), above, below, true);
+            helper.setBlock(new BlockPos(3, end, 3), Blocks.AIR); // its end a block higher
+        }
+        // control: its end two blocks over the floor is out of a jump's reach
+        expect(helper, Abilities.walkOnly(), below, above, false);
+        helper.succeed();
+    }
+
+    /** Lanterns, beds, pots on the floor: gone round where there is room, over where there is none, and got off again. */
+    private static void things(GameTestHelper helper) {
+        BlockPos on = new BlockPos(3, 1, 3);
+        helper.setBlock(on, Blocks.LANTERN);
+        // stood on it: nine sixteenths up, and there was no way off
+        expect(helper, Abilities.walkOnly(), on, new BlockPos(3, 1, 6), true);
+        List<Step> round = expect(helper, Abilities.walkOnly(), new BlockPos(3, 1, 1), new BlockPos(3, 1, 5), true);
+        check(helper, round.stream().noneMatch(s -> rel(helper, s.to()).equals(on)), "round it: " + show(helper, round));
+        // control: with nothing there, straight on
+        helper.setBlock(on, Blocks.AIR);
+        List<Step> straight = expect(helper, Abilities.walkOnly(), new BlockPos(3, 1, 1), new BlockPos(3, 1, 5), true);
+        check(helper, straight.stream().anyMatch(s -> rel(helper, s.to()).equals(on)), "straight on: " + show(helper, straight));
+        // in a passage it fills: over it
+        helper.setBlock(on, Blocks.LANTERN);
+        fill(helper, 0, 1, 3, 2, 3, 3, Blocks.STONE.defaultBlockState());
+        fill(helper, 4, 1, 3, 6, 3, 3, Blocks.STONE.defaultBlockState());
+        List<Step> over = expect(helper, Abilities.walkOnly(), new BlockPos(3, 1, 1), new BlockPos(3, 1, 5), true);
+        check(helper, over.stream().anyMatch(s -> rel(helper, s.to()).equals(on)), "over it: " + show(helper, over));
+        // what is a thing, and what a floor
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (var b : new net.minecraft.world.level.block.Block[] {Blocks.LANTERN, Blocks.FLOWER_POT, Blocks.CAKE, Blocks.STONECUTTER,
+                ColorBlocks.BED.pick(net.minecraft.world.item.DyeColor.RED), ModBlocks.MUG.get()}) {
+            helper.setBlock(new BlockPos(1, 1, 1), b);
+            check(helper, BotRules.onAThing(helper.getLevel(), at.getX(), at.getY(), at.getZ()), b + " is a thing");
+        }
+        for (var b : new net.minecraft.world.level.block.Block[] {Blocks.AIR, Blocks.STONE_SLAB,
+                ColorBlocks.CARPET.pick(net.minecraft.world.item.DyeColor.RED), Blocks.SNOW, Blocks.SHORT_GRASS}) {
+            helper.setBlock(new BlockPos(1, 1, 1), b);
+            check(helper, !BotRules.onAThing(helper.getLevel(), at.getX(), at.getY(), at.getZ()), b + " is a floor, or nothing");
+        }
+        helper.succeed();
+    }
+
+    private static Abilities rider(int range) {
+        Abilities ab = Abilities.walkOnly();
+        ab.elevatorRange = range;
+        return ab;
+    }
+
+    /** Where the rides of a path end, in the arena's coordinates. */
+    private static List<BlockPos> rides(GameTestHelper helper, List<Step> path) {
+        return path.stream().filter(s -> s.move() == Move.RIDE).map(s -> rel(helper, s.to())).toList();
+    }
+
+    /** Whether a path goes up a step from this very cell. */
+    private static boolean jumpsFrom(GameTestHelper helper, List<Step> path, BlockPos start, BlockPos cell) {
+        BlockPos at = start;
+        for (Step s : path) {
+            if (s.move() == Move.ASCEND && at.equals(cell)) {
+                return true;
+            }
+            at = rel(helper, s.to());
+        }
+        return false;
     }
 
     private static void digDown(GameTestHelper helper) {

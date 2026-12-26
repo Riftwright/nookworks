@@ -1,7 +1,7 @@
 """The data of recycling (DECISIONS, "Recycling", 2026-10-18): the blockstates, models and item definitions of what is
 built of scrap, the loot tables, recipes, tags and data maps of the whole set, and its part in features.json. Not its
-sounds: the Compressor's and the Recycler's are tools/sounds/gen_sounds.py's, as the user chose them (writing its old
-stand-ins into sounds.json here took them back at every gen_all.py, r22 CXC-002).
+sounds: the Compressor's is tools/sounds/gen_sounds.py's and the Recycler's tools/sounds/picked.py's, as the user chose them
+(writing its old stand-ins into sounds.json here took them back at every gen_all.py, r22 CXC-002).
 
 - The Recycler's list (data map nookworks:recycling): how many ingots each piece of metal junk took to make; gear as
   the Crusher counts it (data_maps/item/crushing.json), the rest from vanilla's recipes. The tag #nookworks:recyclable
@@ -79,9 +79,10 @@ def sheet_model(texture, centered=False):
                         # little; the plate brought to the block's middle (it floated mid-screen: the user, 2026-10-20)
                         "firstperson_righthand": {"rotation": [-15, 200, 0], "translation": [1, 0.8, 2.9], "scale": [0.4, 0.4, 0.4]},
                         "firstperson_lefthand": {"rotation": [-15, 200, 0], "translation": [1, 0.8, 2.9], "scale": [0.4, 0.4, 0.4]},
-                        # in the fist, the plate's middle where a held block's is (r21: it dangled below the hand)
-                        "thirdperson_righthand": {"rotation": [75, 180, 0], "translation": [0, -0.2, 0.72], "scale": [0.4, 0.4, 0.4]},
-                        "thirdperson_lefthand": {"rotation": [75, 180, 0], "translation": [0, -0.2, 0.72], "scale": [0.4, 0.4, 0.4]}}}
+                        # in the fist, the plate's back at the arm's front (r21: it dangled below the hand; then, its
+                        # middle where a held block's is, it stood two pixels before it: 2026-12-25)
+                        "thirdperson_righthand": {"rotation": [75, 180, 0], "translation": [0, -2.45, 0.72], "scale": [0.4, 0.4, 0.4]},
+                        "thirdperson_lefthand": {"rotation": [75, 180, 0], "translation": [0, -2.45, 0.72], "scale": [0.4, 0.4, 0.4]}}}
 
 
 def sheet_states(name):
@@ -292,9 +293,8 @@ OURS = {"iron_hammer": (5, False), "copper_hammer": (5, False), "golden_hammer":
         "gold_sorter_gear": (4.44, True), "gold_storage_upgrade": (9, True), "iron_storage_upgrade": (8, False),
         "iron_storage_barrel": (8, False), "magnet": (5, False), "magnet_chest": (12, False), "trash_can": (7, False),
         "iron_workbench": (5.75, False), "item_sorter": (12, False), "precision_sorter": (12, False),
-        "item_warp_sender": (5.75, False), "item_warp_receiver": (0.75, False),
-        "horizontal_item_warp_sender": (6.5, False), "horizontal_item_warp_receiver": (1.5, False),
-        "spawner_link_sender": (1.75, False), "spawner_link_receiver": (1, False), "absorption_pad": (9, False),
+        # (the four Item Warps, on the list till 1.16.2, have brass in them since 2026-11-13; an ender pearl is no metal)
+        "spawner_link_sender": (1, False), "spawner_link_receiver": (1, False), "absorption_pad": (9, False),
         "machine_chassis": (13, False), "generator": (19, False), "crusher": (19, False), "electric_furnace": (19, False),
         "stone_maker": (21, False), "sifter": (12.38, False), "compressor": (20, False), "baler": (7.75, False),
         "recycler": (46.75, False), "motor": (20, False), "water_pump": (10, False), "printing_press": (18, False),
@@ -396,6 +396,7 @@ def write_maps_and_tags():
     write(DATA / "tags/item/compressible.json", {"values": compressible()})
     write(DATA / "tags/item/scrap_bales.json", {"values": [f"nookworks:{n}" for n in bales()]})
     write(DATA / "tags/item/bare_corrugated_sheets.json", {"values": [f"nookworks:{n}" for n in bare_sheets()]})
+    write(DATA / "tags/item/corrugated_sheets.json", {"values": ["#nookworks:bare_corrugated_sheets"] + [f"nookworks:{n}" for n in painted_sheets()]})
     neo = RES / "data/neoforge/data_maps/block"
     oxid, wax, axe = {}, {}, {}
     for base in ("scrap_bale", "corrugated_sheet"):

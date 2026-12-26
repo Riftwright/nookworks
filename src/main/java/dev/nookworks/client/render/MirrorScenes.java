@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Predicate;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -149,9 +150,10 @@ public final class MirrorScenes {
 
     /**
      * The sections {@code wanted}, as many as are compiled, ready to draw ({@link Drawn#render}): those not compiled, or
-     * changed, are sent to be, nearest {@code eye} first, and shown as they were meanwhile.
+     * changed, are sent to be, nearest {@code eye} first, and shown as they were meanwhile. Drawn, only those {@code shown}
+     * says the glass shows now; the others are kept ready.
      */
-    static Drawn prepare(ClientLevel world, Collection<SectionPos> wanted, Vector3dc eye) {
+    static Drawn prepare(ClientLevel world, Collection<SectionPos> wanted, Predicate<SectionPos> shown, Vector3dc eye) {
         Minecraft mc = Minecraft.getInstance();
         // PORT: 1.21.1 bakes its block models anew into the same model manager on a reload: the missing model, made anew
         // each time, stands for them; leaves' looks go with the graphics setting (26.3 has an option of their own)
@@ -171,7 +173,7 @@ public final class MirrorScenes {
             if (section.dirty && !section.pending) {
                 toCompile.add(pos);
             }
-            if (section.compiled) {
+            if (section.compiled && shown.test(pos)) {
                 drawn.add(section);
             }
         }

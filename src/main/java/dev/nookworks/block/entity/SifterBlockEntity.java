@@ -19,6 +19,7 @@ import dev.nookworks.machine.RedstoneMode;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModCrops;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -28,7 +29,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
@@ -216,7 +216,7 @@ public class SifterBlockEntity extends BlockEntity implements PreRemoveSideEffec
         // them, ran into a patter)
         if (serverLevel.getRandom().nextInt(3) == 0) {
             SoundEvent sound = one.getItem() instanceof BlockItem block
-                    ? block.getBlock().defaultBlockState().getSoundType().getBreakSound() : SoundEvents.SAND_BREAK;
+                    ? block.getBlock().defaultBlockState().getSoundType().getBreakSound() : ModSounds.SIFTER_SIFT.get();
             level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.35F, 1.1F + serverLevel.getRandom().nextFloat() * 0.15F);
         }
         sifter.placePending();

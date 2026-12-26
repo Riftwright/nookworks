@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.PipeSides;
 import dev.nookworks.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -147,7 +148,8 @@ public class AbsorptionPadBlock extends BaseEntityBlock implements RemovalHooks 
             return InteractionResult.PASS; // an empty hand reads it; anything else is used on it as on any block
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AbsorptionPadBlockEntity pad) {
-            player.displayClientMessage(Component.translatable("nookworks.experience.amount", pad.stored(), AbsorptionPadBlockEntity.BUFFER), true);
+            player.displayClientMessage(Component.translatable("nookworks.experience.amount", Decimals.grouped(pad.stored()),
+                    Decimals.grouped(AbsorptionPadBlockEntity.BUFFER)), true);
         }
         return InteractionResult.SUCCESS;
     }

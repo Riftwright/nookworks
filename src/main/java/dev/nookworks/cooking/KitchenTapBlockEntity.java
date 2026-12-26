@@ -184,8 +184,8 @@ public class KitchenTapBlockEntity extends BlockEntity implements DrawRights.Own
         ResourceHandler<FluidResource> source = this.source();
         int room = CAPACITY - this.held();
         if (source != null && room > 0 && this.may(true)) {
-            FluidResource kind = this.held() > 0 ? this.cup.getResource(0) : firstIn(source);
-            if (!kind.isEmpty() && (wouldTake(below, kind, PER_TICK) || wouldTake(below, kind, CAPACITY))) {
+            FluidResource kind = this.held() > 0 ? this.cup.getResource(0) : firstOut(source, below);
+            if (!kind.isEmpty() && takesAny(below, kind)) {
                 Move.transfer(source, this.cup, kind, room);
             }
         }
@@ -296,13 +296,32 @@ public class KitchenTapBlockEntity extends BlockEntity implements DrawRights.Own
         }
     }
 
-    static FluidResource firstIn(ResourceHandler<FluidResource> handler) {
-        for (int i = 0; i < handler.size(); i++) {
-            if (!handler.getResource(i).isEmpty() && handler.getAmountAsLong(i) > 0) {
-                return handler.getResource(i);
+    /** Whether {@code below} takes {@code kind} at all, by a tick's pour or by the bucket. */
+    private static boolean takesAny(ResourceHandler<FluidResource> below, FluidResource kind) {
+        return wouldTake(below, kind, PER_TICK) || wouldTake(below, kind, CAPACITY);
+    }
+
+    /**
+     * The first liquid in {@code source} that it gives out - and that {@code below} takes, if one is named. A machine
+     * shows what goes into it as well: the oil in a Stirring Tank stood before its biodiesel, and nothing ran.
+     */
+    private static FluidResource firstOut(ResourceHandler<FluidResource> source, @Nullable ResourceHandler<FluidResource> below) {
+        for (int i = 0; i < source.size(); i++) {
+            FluidResource kind = source.getResource(i);
+            if (!kind.isEmpty() && source.getAmountAsLong(i) > 0 && (gives(source, kind, PER_TICK) || gives(source, kind, CAPACITY))
+                    && (below == null || takesAny(below, kind))) {
+                return kind;
             }
         }
         return FluidResource.EMPTY;
+    }
+
+    /** Whether {@code source} gives out {@code amount} of {@code kind} or some of it: asked, nothing moved. */
+    // (what is held to the tap asks its outlet what is there with a transaction open, and does not say which)
+    private static boolean gives(ResourceHandler<FluidResource> source, FluidResource kind, int amount) {
+        try (Transaction asking = Transaction.open(Transaction.current())) {
+            return source.extract(kind, amount, asking) > 0;
+        }
     }
 
     /**
@@ -338,7 +357,7 @@ public class KitchenTapBlockEntity extends BlockEntity implements DrawRights.Own
                 return tap.cup.getResource(0);
             }
             ResourceHandler<FluidResource> behind = this.behind();
-            return behind == null ? FluidResource.EMPTY : firstIn(behind);
+            return behind == null ? FluidResource.EMPTY : firstOut(behind, null);
         }
 
         @Override

@@ -33,13 +33,18 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * The Dock-a-Daemon Door. Where the doors stand is kept for the whole world, so each of these runs in a batch of its own
@@ -57,6 +62,9 @@ final class TravelTests {
         test("daemon_door_return_door_prefers_a_place_to_a_pocket", 200, TravelTests::offAPocket);
         test("daemon_door_ends_first_door_faces_the_platform", TravelTests::endLanding);
         test("daemon_door_comes_out_on_a_floor", TravelTests::comesOutOnAFloor);
+        test("daemon_door_takes_no_torch_for_a_floor", TravelTests::whatIsNoFloor);
+        test("daemon_door_with_no_floor_lays_one_block", TravelTests::laysAFoothold);
+        test("daemon_door_whose_floor_is_gone_lets_out_on_a_block", 400, TravelTests::floorGoneBeyond);
         test("daemon_door_goes_nowhere_unless_set_into_a_wall", 400, TravelTests::onlyInAWall);
         test("daemon_door_from_behind_is_a_door", 100, TravelTests::fromBehind);
         test("daemon_door_set_off_is_a_door", TravelTests::setOff);
@@ -80,7 +88,7 @@ final class TravelTests {
     }
 
     @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper helper) {
+    static ServerPlayer player(GameTestHelper helper) {
         return MockPlayers.inLevel(helper);
     }
 
@@ -611,6 +619,165 @@ final class TravelTests {
         BlockPos stand = DaemonTravel.standingRoom(level, helper.absolutePos(at), Direction.NORTH);
         check(helper, helper.absolutePos(at.south()).equals(stand), "out behind it, on the floor: " + stand);
         helper.succeed();
+    }
+
+    /**
+     * What stops nobody is no floor to come out on: a torch, a flower, an open trapdoor over lava, a ladder that ends over it, nor
+     * a lit campfire; a shut trapdoor, one put out and water are, and a ladder is slid down to whatever is at its foot (Codex's
+     * review, 2026-12-26: whatever stood there was taken for one).
+     */
+    private static void whatIsNoFloor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = new BlockPos(3, 6, 3); // nothing round it but what is set in front
+        BlockPos front = at.north();
+        BlockState trapdoor = Blocks.OAK_TRAPDOOR.defaultBlockState();
+        BlockState campfire = Blocks.CAMPFIRE.defaultBlockState();
+        for (BlockState nothing : List.of(Blocks.AIR.defaultBlockState(), Blocks.TORCH.defaultBlockState(), Blocks.POPPY.defaultBlockState(),
+                Blocks.OAK_SIGN.defaultBlockState(), trapdoor.setValue(TrapDoorBlock.OPEN, true), campfire.setValue(CampfireBlock.LIT, true),
+                Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.LAVA.defaultBlockState(), Blocks.LADDER.defaultBlockState())) {
+            under(helper, front, nothing);
+            BlockPos stand = DaemonTravel.standingRoom(level, helper.absolutePos(at), Direction.NORTH);
+            check(helper, stand == null, nothing + " over lava is no floor: " + stand);
+        }
+        for (BlockState floor : List.of(trapdoor, campfire.setValue(CampfireBlock.LIT, false),
+                Blocks.WATER.defaultBlockState(), Blocks.OAK_SLAB.defaultBlockState())) {
+            under(helper, front, floor);
+            BlockPos stand = DaemonTravel.standingRoom(level, helper.absolutePos(at), Direction.NORTH);
+            check(helper, helper.absolutePos(front).equals(stand), "in front, on " + floor + ": " + stand);
+        }
+        for (int down = 1; down <= 4; down++) {
+            quietly(helper, front.below(down), Blocks.LADDER.defaultBlockState());
+        }
+        quietly(helper, front.below(5), Blocks.STONE.defaultBlockState());
+        BlockPos stand = DaemonTravel.standingRoom(level, helper.absolutePos(at), Direction.NORTH);
+        check(helper, helper.absolutePos(front).equals(stand), "in front, over a ladder down to a floor: " + stand);
+        for (int down = 5; down >= 1; down--) {
+            quietly(helper, front.below(down), Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    /** {@code state} set there with nothing round it told: a torch or a ladder in the air stays for the length of the test. */
+    private static void quietly(GameTestHelper helper, BlockPos at, BlockState state) {
+        helper.getLevel().setBlock(helper.absolutePos(at), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /** {@code state} under {@code front}, with nothing between it and lava three blocks down. */
+    private static void under(GameTestHelper helper, BlockPos front, BlockState state) {
+        quietly(helper, front.below(3), Blocks.LAVA.defaultBlockState());
+        quietly(helper, front.below(), state);
+    }
+
+    /**
+     * With no floor anywhere near, one block of stone bricks is laid in front to stand on - at the foot of a ladder there. Where
+     * the traveller may not build, or another mod takes the block away again, none is, and there is nowhere to come out over lava
+     * - but over open water, or a floor that only burns the feet, there is.
+     */
+    private static void laysAFoothold(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = player(helper);
+        BlockPos at = new BlockPos(3, 6, 3);
+        BlockPos front = at.north();
+        BlockPos door = helper.absolutePos(at);
+        under(helper, front, Blocks.TORCH.defaultBlockState());
+        helper.setBlock(front.below(), Blocks.AIR);
+        BlockPos stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+        check(helper, helper.absolutePos(front).equals(stand) && helper.getBlockState(front.below()).is(Blocks.STONE_BRICKS)
+                && helper.absolutePos(front).equals(DaemonTravel.standingRoom(level, door, Direction.NORTH)),
+                "in front, on a block laid there: " + stand + ", " + helper.getBlockState(front.below()));
+        under(helper, front, Blocks.LADDER.defaultBlockState());
+        stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+        check(helper, helper.absolutePos(front).equals(stand) && helper.getBlockState(front.below()).is(Blocks.LADDER)
+                && helper.getBlockState(front.below(2)).is(Blocks.STONE_BRICKS), "at a ladder's foot: " + stand + ", " + helper.getBlockState(front.below(2)));
+        quietly(helper, front.below(2), Blocks.AIR.defaultBlockState());
+        helper.setBlock(front.below(), Blocks.AIR);
+        java.util.function.Consumer<BlockEvent.NeighborNotifyEvent> away = event -> {
+            if (event.getLevel() == level && event.getState().is(Blocks.STONE_BRICKS) && event.getPos().closerThan(door, 6)) {
+                level.setBlock(event.getPos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(BlockEvent.NeighborNotifyEvent.class, away);
+        try {
+            stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(away);
+        }
+        check(helper, stand == null, "the block taken away again, nobody is let out over the lava: " + stand);
+        claim(new net.minecraft.world.level.levelgen.structure.BoundingBox(door).inflatedBy(4), player);
+        try {
+            stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+            check(helper, stand == null && helper.getBlockState(front.below()).isAir() && helper.getBlockState(at.south().below()).isAir(),
+                    "on another's land nothing is laid, and nobody let out over the lava: " + stand);
+            under(helper, front, Blocks.MAGMA_BLOCK.defaultBlockState());
+            stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+            check(helper, helper.absolutePos(front).equals(stand), "a floor that burns the feet is stepped off: " + stand);
+            under(helper, front, Blocks.AIR.defaultBlockState());
+            level.setBlock(helper.absolutePos(front.below(5)), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            check(helper, DaemonTravel.foothold(level, door, Direction.NORTH, player) == null, "the lava comes before the water under it");
+            helper.setBlock(front.below(3), Blocks.AIR);
+            stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+            check(helper, helper.absolutePos(front).equals(stand), "over water, however far down: " + stand);
+            quietly(helper, front.below(5), Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+            stand = DaemonTravel.foothold(level, door, Direction.NORTH, player);
+            check(helper, stand == null, "roots under water break a fall no more than dry ones: " + stand);
+        } finally {
+            claimed = null;
+            claimant = null;
+            helper.setBlock(front.below(5), Blocks.AIR);
+            helper.setBlock(front.below(3), Blocks.AIR);
+            player.connection.disconnect(Component.empty());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The Nether's door with all its floor gone, lava far below it: the trip ends on a block of stone bricks laid in front of
+     * it. On land the traveller may not build on it is not made at all: they stay by the door at home.
+     */
+    private static void floorGoneBeyond(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        forgetAllDoors(level);
+        ServerPlayer player = player(helper);
+        placeDoor(helper, player, new BlockPos(1, 1, 1));
+        BlockPos home = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockState shut = level.getBlockState(home);
+        ((DoorBlock) shut.getBlock()).setOpen(null, level, shut, home, true);
+        player.setData(TravelLog.TYPE, TravelLog.of(player).withVisit(Level.NETHER).withDestination(Optional.of(Level.NETHER)));
+        ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+        BlockPos far = new BlockPos(340, 80, 300);
+        int quietly = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (BlockPos cell : BlockPos.betweenClosed(far.offset(-4, -8, -4), far.offset(4, 4, 4))) {
+            nether.setBlock(cell, (cell.getY() == far.getY() - 8 ? Blocks.LAVA : Blocks.AIR).defaultBlockState(), quietly);
+        }
+        for (BlockPos cell : DaemonDoorBlock.frame(far, Direction.NORTH)) {
+            nether.setBlock(cell, Blocks.STONE.defaultBlockState(), quietly);
+        }
+        BlockState lower = ModTravel.DAEMON_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+        nether.setBlock(far, lower, quietly);
+        nether.setBlock(far.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), quietly);
+        DaemonDoors.get(level.getServer()).record(Level.NETHER, far);
+        check(helper, DaemonDoorBlock.framed(nether, far, Direction.NORTH), "the far door set into its wall, over nothing");
+        claim(new net.minecraft.world.level.levelgen.structure.BoundingBox(far).inflatedBy(4), player);
+        try {
+            DaemonTravel.through(player, home);
+            check(helper, player.level() == level, "with nothing to stand on beyond, and none to be laid, not sent: " + player.level().dimension());
+        } finally {
+            claimed = null;
+            claimant = null;
+        }
+        helper.runAfterDelay(45, () -> { // past the door's pause
+            DaemonTravel.through(player, home);
+            BlockPos out = player.blockPosition();
+            check(helper, player.level() == nether && out.equals(far.south()) && nether.getBlockState(out.below()).is(Blocks.STONE_BRICKS),
+                    "sent, onto a block laid for it: " + player.level().dimension() + " " + out + ", on " + nether.getBlockState(out.below()));
+            for (BlockPos cell : BlockPos.betweenClosed(far.offset(-4, -8, -4), far.offset(4, 4, 4))) {
+                nether.setBlock(cell, Blocks.AIR.defaultBlockState(), quietly | Block.UPDATE_SUPPRESS_DROPS);
+            }
+            forgetAllDoors(level);
+            player.connection.disconnect(Component.empty());
+            helper.succeed();
+        });
     }
 
     /**

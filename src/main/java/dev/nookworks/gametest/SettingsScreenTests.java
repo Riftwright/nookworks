@@ -3,8 +3,11 @@ package dev.nookworks.gametest;
 import static dev.nookworks.gametest.NookworksGameTests.check;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
+import dev.nookworks.client.ChristmasChests;
 import dev.nookworks.client.NookworksClientConfig;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.settings.SettingsModel.Entry;
@@ -25,6 +28,8 @@ import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -44,6 +49,7 @@ final class SettingsScreenTests {
         NookworksGameTests.test("the_feature_that_took_another_is_named", SettingsScreenTests::takenBy);
         NookworksGameTests.test("a_setting_of_how_a_feature_works_knows_its_feature", SettingsScreenTests::featuresOfSettings);
         NookworksGameTests.test("a_name_on_two_lines_goes_on_where_a_word_begins", SettingsScreenTests::nameBreaks);
+        NookworksGameTests.test("a_chest_keeps_its_usual_look_at_christmas_when_told", SettingsScreenTests::christmasChests);
     }
 
     /**
@@ -223,6 +229,9 @@ final class SettingsScreenTests {
                 check(helper, SettingsGroups.featureOff(opt, id -> true) == null, opt.key() + " with everything on");
                 check(helper, features.isEmpty() == (SettingsGroups.featureOff(opt, id -> false) == null), opt.key() + " with everything off");
                 of += features.isEmpty() ? 0 : 1;
+                if (opt.value() == dev.nookworks.client.NookworksClientConfig.PUNCHING_BAG_NUMBERS) { // it said nothing of the bag switched off
+                    check(helper, features.equals(List.of("punching_bag")), "the bag's numbers are of the bag: " + features);
+                }
             }
         }
         check(helper, of >= 28, "the settings of features: " + of);
@@ -241,6 +250,19 @@ final class SettingsScreenTests {
         }
         check(helper, CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide) == 8, "at the last word that fits: " + CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide));
         check(helper, CjkLines.nameBreak("とても長くて二行にも入らない名前", 10, wide) == 0, "too long for two lines");
+        helper.succeed();
+    }
+
+    /**
+     * The setting that keeps a chest a chest from December 24 to 26 (the user, 2026-12-23). PORT: 1.21.1 draws all of them
+     * - the block, a minecart's, the item - by one renderer, which asks one method for its picture: that our hook finds its
+     * place there is ClientHookTests' to see, and that the renderer asks it still is seen here.
+     */
+    private static void christmasChests(GameTestHelper helper) {
+        check(helper, !ChristmasChests.presents(true, true) && ChristmasChests.presents(true, false), "a present, but for who wants the usual look");
+        check(helper, !ChristmasChests.presents(false, true) && !ChristmasChests.presents(false, false), "no present on another day");
+        check(helper, ClientHookTests.calls("net/minecraft/client/renderer/blockentity/ChestRenderer", "net/minecraft/client/renderer/Sheets", "chooseMaterial"),
+                "the chest's renderer asks Sheets.chooseMaterial for its picture");
         helper.succeed();
     }
 }

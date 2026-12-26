@@ -1,6 +1,7 @@
 package dev.nookworks.feature;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -142,7 +143,7 @@ public final class Rootbound {
             }
             BuiltInRegistries.ITEM.getOptional(this.sapling).ifPresent(kinds::add);
             for (Item kind : kinds) {
-                if (kind instanceof BlockItem item && (player.getAbilities().instabuild || player.getInventory().countItem(item) >= count)) {
+                if (kind instanceof BlockItem item && carries(player, item, count)) {
                     return item;
                 }
             }
@@ -153,14 +154,53 @@ public final class Rootbound {
     /** Crown block -> what replants its tree (data/nookworks/data_maps/block/replants.json). */
     public static final DataMapType<Block, Replant> REPLANTS = DataMapType.builder(Nookworks.id("replants"), Registries.BLOCK, Replant.CODEC).build();
 
-    /** A felling's saplings to set down once the tree is gone. */
-    private record Plan(ServerLevel level, ServerPlayer player, Item sapling, BlockState planted, List<BlockPos> at, Set<BlockPos> tree,
-            Block log, long due) {}
+    /** A felling's saplings to set down once the tree is gone: {@code tree} is what stood at each of its places. */
+    private record Plan(ServerLevel level, ServerPlayer player, BlockItem sapling, BlockState planted, List<BlockPos> at,
+            Map<BlockPos, Block> tree, long due) {}
 
     /** Server thread only. */
     private static final List<Plan> PENDING = new ArrayList<>();
 
     private Rootbound() {}
+
+    /**
+     * For an add-on that fells its own trees (Nook Endear's, of logs and bark mixed): {@code sapling} set down at each of
+     * {@code at} once {@code tree} is down, as after our own felling. Called on the server before any of the tree is
+     * broken, {@code tree} with the log cut in it. Whether it is to be planted: {@code tool} has Rootbound and
+     * {@code player} carries one for each place.
+     * <p>
+     * A tick later every sapling is planted, or none: none unless nothing of {@code tree} stands as it stood, each place
+     * is free and dry, the ground under it takes the sapling - looked at only then, so an add-on may lay soil where a
+     * root was, once the tree is down - and claims let the player. The saplings come out of the inventory, with the sound
+     * and the quest of any other. The rest is the caller's, who knows its trees: only for a tree cut at its bottom log
+     * and gathered whole, and nothing where the place is in doubt (docs/compat.md, "Trees (Rootbound)").
+     * <p>
+     * Add-ons look this up by its name and parameters as the game runs: neither may change.
+     */
+    public static boolean replant(ServerLevel level, ServerPlayer player, ItemStack tool, Collection<BlockPos> tree, BlockItem sapling,
+            List<BlockPos> at) {
+        if (!has(tool) || at.isEmpty() || !carries(player, sapling, at.size())) {
+            return false;
+        }
+        plan(level, player, sapling, tree, at);
+        return true;
+    }
+
+    private static boolean carries(ServerPlayer player, BlockItem sapling, int count) {
+        return player.getAbilities().instabuild || player.getInventory().countItem(sapling) >= count;
+    }
+
+    /** {@code sapling} at each of {@code at}, the tick after this, if all of {@code tree} is down by then ({@link #plant}). */
+    private static void plan(ServerLevel level, ServerPlayer player, BlockItem sapling, Collection<BlockPos> tree, List<BlockPos> at) {
+        Map<BlockPos, Block> stood = new HashMap<>();
+        for (BlockPos log : tree) {
+            if (level.isLoaded(log) && !level.getBlockState(log).isAir()) {
+                stood.put(log.immutable(), level.getBlockState(log).getBlock());
+            }
+        }
+        PENDING.add(new Plan(level, player, sapling, sapling.getBlock().defaultBlockState(), at.stream().map(BlockPos::immutable).distinct().toList(),
+                stood, level.getGameTime() + 1));
+    }
 
     public static boolean has(ItemStack tool) {
         return tool.getEnchantments().keySet().stream().anyMatch(holder -> holder.is(KEY));
@@ -200,7 +240,6 @@ public final class Rootbound {
         if (logs.size() >= NookworksConfig.TIMBER_MAX_BLOCKS.getAsInt()) {
             return; // felling stops at its limit: the rest of the tree would stay up, over the saplings
         }
-        BlockState cutState = level.getBlockState(cut);
         if (level.getBlockState(cut.below()).is(BlockTags.LOGS)) {
             return; // cut higher up than its bottom log (felling takes only the logs from the cut up)
         }
@@ -222,7 +261,7 @@ public final class Rootbound {
                 return;
             }
         }
-        PENDING.add(new Plan(level, player, item, planted, at, tree, cutState.getBlock(), level.getGameTime() + 1));
+        plan(level, player, item, tree, at);
     }
 
     /** The replant the tree's crown votes for: each crown block touching a log one vote, an outvoting kind's over the rest. */
@@ -399,8 +438,8 @@ public final class Rootbound {
         if (player.isRemoved() || player.level() != level) {
             return; // gone (left, died, through a portal) in the tick since
         }
-        for (BlockPos log : plan.tree()) {
-            if (level.isLoaded(log) && level.getBlockState(log).is(plan.log())) {
+        for (Map.Entry<BlockPos, Block> log : plan.tree().entrySet()) {
+            if (level.isLoaded(log.getKey()) && level.getBlockState(log.getKey()).is(log.getValue())) {
                 return; // not all of it came down (the axe gave out halfway): a sapling under a standing trunk is no replanting
             }
         }
@@ -411,10 +450,10 @@ public final class Rootbound {
                 return;
             }
         }
+        if (!carries(player, plan.sapling(), plan.at().size())) {
+            return;
+        }
         if (!player.getAbilities().instabuild) {
-            if (player.getInventory().countItem(plan.sapling()) < plan.at().size()) {
-                return;
-            }
             take(player, plan.sapling(), plan.at().size());
         }
         for (BlockPos pos : plan.at()) {

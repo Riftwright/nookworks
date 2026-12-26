@@ -4,12 +4,14 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.block.MachineBlock;
 import dev.nookworks.machine.Drive;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModOil;
 import dev.nookworks.fluid.PipePorts;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +42,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import dev.nookworks.port.core.Shapes;
@@ -152,7 +155,7 @@ public class OilPressBlock extends MachineBlock {
         int amount = bucket ? 1_000 : OilFluids.BOTTLE;
         if (press.stored() < amount) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(Component.translatable("nookworks.oil_press.too_little", press.stored(), amount)
+                player.displayClientMessage(Component.translatable("nookworks.oil_press.too_little", Decimals.grouped(press.stored()), Decimals.grouped(amount))
                         .withStyle(ChatFormatting.RED), true);
             }
             return ItemInteractions.of(Clicks.REFUSED);
@@ -161,6 +164,7 @@ public class OilPressBlock extends MachineBlock {
             press.pour(amount);
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
             level.playSound(null, pos, bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
         }
         return ItemInteractionResult.SUCCESS;
     }
@@ -182,11 +186,12 @@ public class OilPressBlock extends MachineBlock {
                 ItemStack cakes = press.getItem(OilPressBlockEntity.CAKE).isEmpty() ? press.takeInput()
                         : press.removeItemNoUpdate(OilPressBlockEntity.CAKE);
                 press.setChanged();
-                level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.0F);
+                level.playSound(null, pos, ModSounds.MACHINE_TAKE.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
                 if (!player.getInventory().add(cakes)) {
                     player.drop(cakes, false);
                 }
             }
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // turned, or taken out of: a sculk sensor hears it
             player.displayClientMessage(press.status(), true);
         }
         return InteractionResult.SUCCESS;

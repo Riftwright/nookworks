@@ -51,7 +51,7 @@ public final class NookworksClientConfig {
             .translation(sound("machineFrequency")).defineInRange("machineSoundFrequency", 100, 25, 200);
     public static final ModConfigSpec.BooleanValue MACHINE_STOP_CUE = BUILDER
             .comment("A short sound from a machine near you that has stopped for a reason to see to (out of fuel or power, its output",
-                    "blocked, a tank full...): once, after it has stood two seconds stopped.")
+                    "blocked, a tank full...): once, after it has stood stopped two seconds for want of fuel or power, half a minute for the rest.")
             .translation(sound("machineStopCue")).define("machineStopCue", true);
 
     // the Standing Mirror under a shader pack (the user, 2026-11-11: the pack's look in the mirror); a switch, as the
@@ -69,6 +69,15 @@ public final class NookworksClientConfig {
                     "Off: a powered Hub Stone glows steadily. Changing this reads the game's resources again, as changing a",
                     "resource pack does.")
             .translation(Nookworks.MODID + ".configuration.hubStone.flow").define("hubStoneFlow", true);
+
+    // vanilla's presents (the user, 2026-12-23: 「クリスマスになると、チェストがプレゼントに変わるじゃん？ あれって止められないのかな」)
+    public static final ModConfigSpec.BooleanValue CHRISTMAS_CHESTS = BUILDER
+            .comment("From December 24 to 26 a chest and a trapped chest look like presents, as vanilla has it. Off: they keep their usual look.")
+            .translation(Nookworks.MODID + ".configuration.christmasChests").define("christmasChests", true);
+
+    public static final ModConfigSpec.BooleanValue PUNCHING_BAG_NUMBERS = BUILDER
+            .comment("The damage a blow does is written in the air beside a Punching Bag.")
+            .translation(Nookworks.MODID + ".configuration.punchingBagNumbers").define("punchingBagNumbers", true);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

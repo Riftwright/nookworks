@@ -42,17 +42,21 @@
     "LevelChunkSkipOnPlaceMixin",
     "ServerLevelSeedMixin",
     "StructureTemplateRotationMixin",
-    "VanillaInventoryCodeHooksMixin",
     "EntityInsideShapeMixin",
     "RecipeManagerOursOverNeoForgeMixin",
     "BlockStateCarpetMixin",
+    "LlamaCarpetMixin",
     "BoatMixin",
     "ChestBoatMixin",
     "AbstractMinecartContainerMixin",
     "HopperBlockEntityMixin",
+    "VanillaInventoryCodeHooksMixin",
     "PlayerAdvancementsMixin",
     "RecipeBookMixin",
-    "ServerRecipeBookMixin"
+    "ServerRecipeBookMixin",
+    "SecondaryPoiSensorMixin",
+    "HarvestFarmlandMixin",
+    "WardenMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
@@ -67,7 +71,8 @@
     "client.MultiPartBakeMixin",
     "client.StatsScreenGeneralMixin",
     "client.BoatRendererMixin",
-    "client.MinecartRendererMixin"
+    "client.MinecartRendererMixin",
+    "client.SheetsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

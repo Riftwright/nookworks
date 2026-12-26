@@ -2,11 +2,13 @@ package dev.nookworks.block;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.experience.ExperienceBottling;
 import dev.nookworks.experience.ExperienceFluids;
 import dev.nookworks.experience.RepairBoxBlockEntity;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -172,10 +174,11 @@ public class RepairBoxBlock extends BaseEntityBlock implements RemovalHooks {
             return ItemInteractionResult.SUCCESS; // the client does not know how full the box is: the server decides
         }
         if (box.pourFrom(player, hand, stack)) {
+            HeldClick.mark(player);
             return ItemInteractionResult.SUCCESS;
         }
         player.displayClientMessage(Component.translatable("message.nookworks.repair_box.no_room",
-                box.pairExperience(), box.pairCapacity()), true);
+                Decimals.grouped(box.pairExperience()), Decimals.grouped(box.pairCapacity())), true);
         return ItemInteractions.of(Clicks.REFUSED); // and the bucket or bottle stays as it was
     }
 
@@ -190,6 +193,9 @@ public class RepairBoxBlock extends BaseEntityBlock implements RemovalHooks {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RepairBoxBlockEntity box) {
+            if (HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the button held on from pouring the last bottle in
+            }
             RepairBoxBlockEntity.openFor(player, box);
         }
         return InteractionResult.SUCCESS;

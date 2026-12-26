@@ -145,6 +145,13 @@ public final class AssetAudit {
 
     private final List<String> problems = new ArrayList<>();
     private final Set<String> visitedModels = new HashSet<>();
+    private final PartPlanes partPlanes = new PartPlanes(path -> {
+        try {
+            return open(path);
+        } catch (IOException e) {
+            return null;
+        }
+    });
 
     private void blockstate(ResourceLocation block) {
         String path = "assets/" + block.getNamespace() + "/blockstates/" + block.getPath() + ".json";
@@ -166,6 +173,7 @@ public final class AssetAudit {
         if (models.isEmpty()) {
             problems.add(path + " names no model at all");
         }
+        problems.addAll(partPlanes.problems(block.toString(), json));
         for (String model : models) {
             model(model, "blockstate " + block.getPath());
         }
@@ -263,7 +271,7 @@ public final class AssetAudit {
             List<String> refs = new ArrayList<>();
             for (JsonElement model : node.getAsJsonArray("models")) {
                 if (model.isJsonObject() && model.getAsJsonObject().has("model")
-                        && model.getAsJsonObject().get("type").getAsString().replace("minecraft:", "").equals("model")) {
+                        && Set.of("model", "nookworks:poured").contains(model.getAsJsonObject().get("type").getAsString().replace("minecraft:", ""))) {
                     refs.add(model.getAsJsonObject().get("model").getAsString());
                 }
             }
@@ -463,6 +471,7 @@ public final class AssetAudit {
         // The elements the model is drawn with: the nearest in the chain (a child's replace its parent's), if ours.
         JsonArray elements = null;
         boolean elementsOurs = false;
+        String said = null; // its render_type
         String current = modelId;
         Set<String> seen = new HashSet<>();
         while (current != null && !isBuiltin(current)) {
@@ -480,11 +489,17 @@ public final class AssetAudit {
                     textures.putIfAbsent(entry.getKey(), entry.getValue().getAsString());
                 }
             }
+            if (json.has("render_type") && said == null) {
+                said = json.get("render_type").getAsString();
+            }
             if (json.has("elements") && elements == null) {
                 elements = json.getAsJsonArray("elements");
                 elementsOurs = current.startsWith(Nookworks.MODID + ":");
             }
             if (json.has("elements")) {
+                if (current.startsWith(Nookworks.MODID + ":")) {
+                    unreadWords(current, usedBy, json.getAsJsonArray("elements"));
+                }
                 for (JsonElement element : json.getAsJsonArray("elements")) {
                     JsonObject faces = element.getAsJsonObject().getAsJsonObject("faces");
                     for (var face : faces.entrySet()) {
@@ -527,6 +542,57 @@ public final class AssetAudit {
             if (recolour != null) {
                 problems.add(usedBy + " -> " + modelId + ": texture " + texture + " does not exist (" + png + ")" + recolour);
             }
+            // PORT: here the word is read and the picture is cut out, half-clear pixels whole or gone: wrong for a picture of ours;
+            // vanilla's are drawn as vanilla draws them (its pot of crimson roots has three pixels all but clear)
+            if ("minecraft:cutout".equals(said) && id.getNamespace().equals(Nookworks.MODID) && halfClear.computeIfAbsent(png, AssetAudit::hasHalfClear)) {
+                problems.add(usedBy + " -> " + modelId + ": it is cut out, but " + texture + " has half-clear pixels, which would be whole or gone");
+            }
+        }
+    }
+
+    private final Map<String, Boolean> halfClear = new java.util.HashMap<>();
+
+    /**
+     * Whether a picture has half-clear pixels. 26.3 no longer reads a model's {@code render_type}: it looks at the pixels under
+     * each face, and one half-clear among them has the whole face blended, out of order with the glass and the water around it.
+     */
+    private static boolean hasHalfClear(String png) {
+        try (InputStream in = open(png)) {
+            BufferedImage picture = in == null ? null : ImageIO.read(in);
+            for (int i = 0; picture != null && i < picture.getWidth() * picture.getHeight(); i++) {
+                int alpha = picture.getRGB(i % picture.getWidth(), i / picture.getWidth()) >>> 24;
+                if (alpha > 0 && alpha < 255) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** What the game reads of a model's box, and of one of its faces ("name" is only for whoever opens the file). */
+    private static final Set<String> BOX_WORDS = Set.of("name", "from", "to", "rotation", "faces", "shade",
+            "neoforge_data"); // PORT: 1.21.1's; 26.3 reads shade_direction_override and light_emission, which the converter turns into these
+    private static final Set<String> FACE_WORDS = Set.of("uv", "texture", "cullface", "rotation", "tintindex", "neoforge_data");
+
+    /**
+     * The game passes over a word it does not know without a warning, so an old one goes on looking as if it did something:
+     * {@code "shade": false}, which 26.3 no longer reads (1.21.1 does), left the flowers in vases shaded there (2026-12-24).
+     */
+    private void unreadWords(String modelId, String usedBy, JsonArray elements) {
+        Set<String> unread = new java.util.TreeSet<>();
+        for (JsonElement element : elements) {
+            JsonObject box = element.getAsJsonObject();
+            unread.addAll(box.keySet());
+            unread.removeAll(BOX_WORDS);
+            for (var face : box.getAsJsonObject("faces").entrySet()) {
+                face.getValue().getAsJsonObject().keySet().stream().filter(word -> !FACE_WORDS.contains(word))
+                        .forEach(word -> unread.add("face." + word));
+            }
+        }
+        if (!unread.isEmpty()) {
+            problems.add(usedBy + " -> " + modelId + ": the game does not read " + unread + " on a model's box");
         }
     }
 
@@ -845,7 +911,8 @@ public final class AssetAudit {
         return java.nio.file.Files.exists(found) ? found : null;
     }
 
-    private static @Nullable InputStream open(String path) throws IOException {
+    /** A file of ours or of the game's jar (an asset, a class), or null where there is none. */
+    static @Nullable InputStream open(String path) throws IOException {
         InputStream ours = AssetAudit.class.getResourceAsStream("/" + path);
         if (ours != null) {
             return ours;
@@ -869,7 +936,7 @@ public final class AssetAudit {
      * The patched Minecraft jar. It is where the running game code came from, so its assets are the ones this
      * build would actually ship against.
      */
-    private static synchronized @Nullable ZipFile gameJar() {
+    static synchronized @Nullable ZipFile gameJar() {
         if (gameJarLooked) {
             return gameJar;
         }

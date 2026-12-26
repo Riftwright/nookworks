@@ -1,5 +1,6 @@
 package dev.nookworks.poster;
 
+import dev.nookworks.port.core.EntityClicks;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.feature.StructureTurns;
@@ -42,7 +43,7 @@ import dev.nookworks.port.core.Directions;
  * The design is synced as its registry id rather than as a holder, so a poster added by a datapack needs no
  * custom network serializer; an id the client cannot resolve simply renders nothing.
  */
-public class PosterEntity extends HangingEntity {
+public class PosterEntity extends HangingEntity implements EntityClicks.AtAPoint {
     /** A sheet of paper: one quarter of a painting's thickness. */
     public static final float DEPTH = 0.015625F;
 
@@ -67,6 +68,12 @@ public class PosterEntity extends HangingEntity {
         super(ModEntities.POSTER.get(), level, pos);
         this.setVariantId(variant);
         this.setDirection(direction);
+    }
+
+    /** Its data out of an item (a spawn egg made in creative) is an operator's alone. PORT: 26.3 says so in its type. */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
     }
 
     @Override

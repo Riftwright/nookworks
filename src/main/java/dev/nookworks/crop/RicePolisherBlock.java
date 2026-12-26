@@ -5,10 +5,10 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.block.MachineBlock;
 import dev.nookworks.machine.Drive;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -101,7 +102,7 @@ public class RicePolisherBlock extends MachineBlock {
             } else {
                 var taken = polisher.takeOut();
                 if (!taken.isEmpty()) {
-                    level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.0F);
+                    level.playSound(null, pos, ModSounds.MACHINE_TAKE.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
                 }
                 for (ItemStack out : taken) {
                     if (!player.getInventory().add(out)) {
@@ -109,6 +110,7 @@ public class RicePolisherBlock extends MachineBlock {
                     }
                 }
             }
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // turned, or taken out of: a sculk sensor hears it
             player.displayClientMessage(polisher.status(), true);
         }
         return InteractionResult.SUCCESS;

@@ -6,13 +6,11 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import dev.nookworks.Nookworks;
-import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -93,7 +91,7 @@ public final class WarpAnchors {
     }
 
     /**
-     * A warp of {@code entity} was stopped: motes where it stands, a low hum, and a player told why. A mob is marked once
+     * A warp of {@code entity} was stopped: motes where it stands, and a player told why. A mob is marked once
      * a second at most: an enderman in the rain tries every tick.
      */
     public static void stopped(Entity entity) {
@@ -103,7 +101,6 @@ public final class WarpAnchors {
         if (entity.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + entity.getBbHeight() / 2, entity.getZ(),
                     12, 0.3, entity.getBbHeight() / 3, 0.3, 0.02);
-            level.playSound(null, entity.blockPosition(), ModSounds.WARP_ANCHOR_STOP.get(), SoundSource.BLOCKS, 0.35F, 1.8F);
         }
         if (entity instanceof ServerPlayer player) {
             player.displayClientMessage(Component.translatable("message.nookworks.warp_anchor.stopped"), true);

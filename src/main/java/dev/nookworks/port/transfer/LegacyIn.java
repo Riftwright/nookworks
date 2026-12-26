@@ -6,7 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.common.collect.MapMaker;
 import com.mojang.logging.LogUtils;
@@ -33,6 +35,8 @@ import net.neoforged.neoforge.items.IItemHandler;
  * state together with what is already pending in the transaction (so a second insert into a slot asks the handler about
  * both at once), keep what is pending in a journal (a nested transaction that aborts takes its part back), and make the
  * real calls when the root transaction commits. A transaction that aborts so leaves the other mod's storage untouched.
+ * What a fluid or energy handler then moves less than it had said is put right among the handlers of the transaction
+ * ({@link Settlement}): it stays with, or goes back to, the one it came from.
  *
  * <p>The limits, where 1.21.1 cannot be asked what 26.3's handlers can:
  * <ul>
@@ -41,16 +45,18 @@ import net.neoforged.neoforge.items.IItemHandler;
  *     fluid in per transaction.</li>
  * <li>Each slot (each fluid) is simulated on its own. A storage whose slots share one capacity (a network, a drawer
  *     controller) may take less, when the root commits, than the simulations promised: what an item insert has left
- *     over is offered to the handler's other slots, then dropped at the block (or entity) - never lost; a fluid or
- *     energy insert's rest is lost, and logged. An extract that comes up short when the root commits is made up from
- *     the handler's other slots of that item; what is still missing is logged, and told to one who commits through
- *     {@link Shortfalls#commit}, for nothing here can take it back from where it went.</li>
+ *     over is offered to the handler's other slots, then dropped at the block (or entity) - never lost. An item extract
+ *     that comes up short when the root commits is made up from the handler's other slots of that item; what is still
+ *     missing is logged, and told to one who commits through {@link Shortfalls#commit}, for nothing here can take it back
+ *     from where it went. A fluid or energy insert's rest goes back to who gave it, an extract's is taken off what was
+ *     made of it; only what a giver of ours cannot take back in part (a cauldron, a bottle) is lost, and logged.</li>
  * <li>A fluid handler is filled and drained as a whole (1.21.1 cannot aim at one tank): an indexed insert or extract
  *     goes to the handler, and the tanks shown in the transaction carry the pending amounts on the first tank of that
  *     fluid (or the first empty one).</li>
- * <li>Two wrappers of one storage in one transaction (two lookups whose handlers are different objects) do not see
- *     each other's pending amounts, and each promises the whole. One wrapper is kept per handler object, so a handler a
- *     block entity keeps is shared. Whoever takes from several stores in one transaction commits by {@link Shortfalls}.</li>
+ * <li>Two wrappers of one storage in one transaction (two lookups whose handlers are different objects: Mekanism gives
+ *     one for each face) do not see each other's pending amounts, and each promises the whole. One wrapper is kept per
+ *     handler object, so a handler a block entity keeps is shared. Whoever takes items from several stores in one
+ *     transaction commits by {@link Shortfalls}; power and fluids are settled for everyone.</li>
  * </ul>
  */
 final class LegacyIn {
@@ -330,7 +336,7 @@ final class LegacyIn {
     }
 
     /** Fluids: pending per fluid, the handler filled and drained as a whole. */
-    static final class Fluids extends SnapshotJournal<Map<FluidResource, Integer>> implements ResourceHandler<FluidResource> {
+    static final class Fluids extends ForeignJournal<Map<FluidResource, Integer>> implements ResourceHandler<FluidResource> {
         private final IFluidHandler real;
         private Map<FluidResource, Integer> pending = new LinkedHashMap<>();
 
@@ -496,25 +502,51 @@ final class LegacyIn {
         }
 
         @Override
-        protected void onRootCommit(Map<FluidResource, Integer> originalState) {
+        boolean gives(Map<FluidResource, Integer> before) {
+            for (var e : this.pending.entrySet()) {
+                if (e.getValue() < before.getOrDefault(e.getKey(), 0)) {
+                    return true;
+                }
+            }
+            return !this.pending.keySet().containsAll(before.keySet());
+        }
+
+        /** What this root added to {@code before}, for real: what leaves first, then what comes in. */
+        @Override
+        void real(Map<FluidResource, Integer> before, Settlement settlement) {
             Map<FluidResource, Integer> done = this.pending;
-            this.pending = new LinkedHashMap<>();
+            this.pending = before;
+            before.forEach((resource, amount) -> done.merge(resource, -amount, Integer::sum));
             for (var e : done.entrySet()) {
                 if (e.getValue() < 0) {
-                    FluidStack got = this.real.drain(e.getKey().toStack(-e.getValue()), IFluidHandler.FluidAction.EXECUTE);
-                    if (!e.getKey().matches(got) || got.getAmount() < -e.getValue()) {
-                        LOGGER.warn("{} gave {} where {} x{} was drained in a transaction", this.real, got, e.getKey(), -e.getValue());
+                    int asked = -e.getValue();
+                    FluidStack got = this.real.drain(e.getKey().toStack(asked), IFluidHandler.FluidAction.EXECUTE);
+                    boolean right = e.getKey().matches(got);
+                    if (!right && !got.isEmpty()) {
+                        this.real.fill(got, IFluidHandler.FluidAction.EXECUTE); // not what was drawn: put it back
                     }
+                    int came = right ? held(got.getAmount(), asked) : 0;
+                    if (came < asked) {
+                        tell(this.real, "gave", came, asked, e.getKey());
+                    }
+                    settlement.gave(this, e.getKey(), asked, came);
                 }
             }
             for (var e : done.entrySet()) {
-                if (e.getValue() > 0) {
-                    int filled = this.real.fill(e.getKey().toStack(e.getValue()), IFluidHandler.FluidAction.EXECUTE);
-                    if (filled < e.getValue()) {
-                        LOGGER.warn("{} took {} of {} x{} promised in a transaction; the rest is lost", this.real, filled, e.getKey(), e.getValue());
+                int put = e.getValue() <= 0 ? 0 : settlement.toPut(e.getKey(), e.getValue());
+                if (put > 0) {
+                    int taken = held(this.real.fill(e.getKey().toStack(put), IFluidHandler.FluidAction.EXECUTE), put);
+                    if (taken < put) {
+                        tell(this.real, "took", taken, put, e.getKey());
                     }
+                    settlement.took(e.getKey(), put, taken);
                 }
             }
+        }
+
+        @Override
+        int putBack(Object kind, int amount) {
+            return held(this.real.fill(((FluidResource) kind).toStack(amount), IFluidHandler.FluidAction.EXECUTE), amount);
         }
 
         @Override
@@ -523,10 +555,22 @@ final class LegacyIn {
         }
     }
 
+    /** The classes of handlers told of in the log: each once, as a pipe or a tap asks the same one every tick. */
+    private static final Set<Class<?>> TOLD = ConcurrentHashMap.newKeySet();
+
+    private static void tell(IFluidHandler real, String did, int moved, int promised, FluidResource resource) {
+        if (TOLD.add(real.getClass())) {
+            LOGGER.warn("{} ({}) {} {} of the {} of {} it had said it would; the rest stays where it came from. Told once for this kind of handler",
+                    real, real.getClass().getName(), did, moved, promised, resource);
+        }
+    }
+
     /** Energy: one pending amount. */
-    static final class Energy extends SnapshotJournal<Integer> implements EnergyHandler {
+    static final class Energy extends ForeignJournal<Integer> implements EnergyHandler {
         private final IEnergyStorage real;
         private int pending;
+        /** While a real call puts power in: another mod's cable that passes it straight on may come back round to this. */
+        private boolean putting;
 
         Energy(IEnergyStorage real) {
             this.real = real;
@@ -549,7 +593,7 @@ final class LegacyIn {
         @Override
         public int insert(int amount, TransactionContext transaction) {
             TransferPreconditions.checkNonNegative(amount);
-            if (amount == 0) {
+            if (amount == 0 || this.putting) {
                 return 0;
             }
             long wanted = (long) this.pending + amount;
@@ -603,20 +647,38 @@ final class LegacyIn {
         }
 
         @Override
-        protected void onRootCommit(Integer originalState) {
-            int done = this.pending;
-            this.pending = 0;
-            if (done > 0) {
-                int in = this.real.receiveEnergy(done, false);
-                if (in < done) {
-                    LOGGER.debug("{} took {} of {} energy promised in a transaction", this.real, in, done);
-                }
-            } else if (done < 0) {
-                int out = this.real.extractEnergy(-done, false);
-                if (out < -done) {
-                    LOGGER.debug("{} gave {} of {} energy taken in a transaction", this.real, out, -done);
+        boolean gives(Integer before) {
+            return this.pending < before;
+        }
+
+        /** What this root added to {@code before}, for real. To come short is nothing odd (two faces of one store): not logged. */
+        @Override
+        void real(Integer before, Settlement settlement) {
+            int done = this.pending - before;
+            this.pending = before;
+            if (done < 0) {
+                settlement.gave(this, Settlement.ENERGY, -done, held(this.real.extractEnergy(-done, false), -done));
+            } else if (done > 0) {
+                int put = settlement.toPut(Settlement.ENERGY, done);
+                if (put > 0) {
+                    settlement.took(Settlement.ENERGY, put, put(put));
                 }
             }
+        }
+
+        private int put(int amount) {
+            boolean outer = this.putting;
+            this.putting = true;
+            try {
+                return held(this.real.receiveEnergy(amount, false), amount);
+            } finally {
+                this.putting = outer;
+            }
+        }
+
+        @Override
+        int putBack(Object kind, int amount) {
+            return put(amount);
         }
     }
 

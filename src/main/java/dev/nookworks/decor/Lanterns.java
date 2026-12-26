@@ -11,6 +11,7 @@ import com.google.common.collect.HashBiMap;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
 import dev.nookworks.rope.HookBlock;
 import net.minecraft.core.BlockPos;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -111,7 +113,8 @@ public final class Lanterns {
                 && player.mayBuild() && event.getUseBlock() != TriState.FALSE) {
             if (level instanceof ServerLevel server) {
                 server.setBlock(pos, out, Block.UPDATE_ALL);
-                server.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
+                server.playSound(null, pos, ModSounds.LIGHT_SNUFF.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                server.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as a candle put out
                 boolean onHook = out.getBlock() instanceof HookBlock;
                 Vec3 at = onHook ? out.getShape(level, pos).bounds().getCenter().add(Vec3.atLowerCornerOf(pos)) : Vec3.atCenterOf(pos);
                 server.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.01);
@@ -128,6 +131,7 @@ public final class Lanterns {
             if (level instanceof ServerLevel server) {
                 server.setBlock(pos, in, Block.UPDATE_ALL);
                 server.playSound(null, pos, useLighter(held, player, event.getHand()), SoundSource.BLOCKS, 1.0F, 1.0F);
+                server.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
             done(event);
         }
@@ -162,7 +166,7 @@ public final class Lanterns {
     public static SoundEvent useLighter(ItemStack held, LivingEntity user, InteractionHand hand) {
         if (held.isDamageableItem()) {
             held.hurtAndBreak(1, user, LivingEntity.getSlotForHand(hand));
-            return SoundEvents.FLINTANDSTEEL_USE;
+            return ModSounds.LIGHT_STRIKE.get();
         }
         held.consume(1, user);
         return SoundEvents.FIRECHARGE_USE;

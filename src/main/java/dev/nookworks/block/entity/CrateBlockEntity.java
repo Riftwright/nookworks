@@ -4,11 +4,11 @@ import java.util.List;
 
 import dev.nookworks.menu.CrateMenu;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import dev.nookworks.port.storage.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
@@ -34,12 +34,12 @@ public class CrateBlockEntity extends RandomizableContainerBlockEntity implement
     private final ContainerOpenersCounter openersCounter = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level level, BlockPos pos, BlockState state) {
-            playSound(SoundEvents.BARREL_OPEN);
+            playSound(ModSounds.CRATE_OPEN.get());
         }
 
         @Override
         protected void onClose(Level level, BlockPos pos, BlockState state) {
-            playSound(SoundEvents.BARREL_CLOSE);
+            playSound(ModSounds.CRATE_CLOSE.get());
         }
 
         @Override
@@ -137,6 +137,6 @@ public class CrateBlockEntity extends RandomizableContainerBlockEntity implement
     private void playSound(SoundEvent event) {
         BlockPos pos = this.worldPosition;
         this.level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, event, SoundSource.BLOCKS, 0.5F,
-                this.level.getRandom().nextFloat() * 0.1F + 1.0F);
+                this.level.getRandom().nextFloat() * 0.1F + 0.95F);
     }
 }

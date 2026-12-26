@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import dev.nookworks.Decimals;
 import dev.nookworks.block.NestedTimerBlock;
+import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.menu.NestedTimerMenu;
 import dev.nookworks.registry.ModBlockEntities;
@@ -119,14 +120,6 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
         return this.interval;
     }
 
-    public int pulses() {
-        return this.pulses;
-    }
-
-    public int gap() {
-        return this.gap;
-    }
-
     /** How many pulses a round sends: of those set, the ones that come before the next round starts. */
     public int sent() {
         return Math.min(this.pulses, (this.interval - 1) / this.gap + 1);
@@ -181,6 +174,9 @@ public class NestedTimerBlockEntity extends BlockEntity implements MenuProvider,
         } else if (timer.fired && timer.elapsed % timer.gap == 0 && timer.elapsed / timer.gap < timer.pulses && !timer.held()) {
             // A signal that arrives part-way through a round holds the rest of it, as the screen says.
             timer.pulse(level, pos);
+        }
+        if (timer.elapsed % 20 == 0) {
+            MachineBlockEntity.savePower(timer); // the count is to be saved: a chunk nothing marks is not written, and an hour began anew
         }
     }
 

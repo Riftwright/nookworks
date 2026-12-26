@@ -34,7 +34,7 @@ abstract class TeleportCommandMixin {
             Set<RelativeMovement> relatives, float yRot, float xRot, Operation<Boolean> original,
             @Local(argsOnly = true) CommandSourceStack source) {
         if (Permissions.has(source, Permissions.COMMANDS_GAMEMASTER)) {
-            return IfGates.passing(() -> original.call(victim, level, x, y, z, relatives, yRot, xRot));
+            return IfGates.byAnOperator(() -> original.call(victim, level, x, y, z, relatives, yRot, xRot));
         }
         return original.call(victim, level, x, y, z, relatives, yRot, xRot);
     }

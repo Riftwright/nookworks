@@ -2,6 +2,7 @@ package dev.nookworks.fluid;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -23,8 +24,9 @@ public class CopperTankItem extends BlockItem {
         Consumer<Component> builder = tooltipLines::add;
         SimpleFluidContent held = stack.getOrDefault(ModDataComponents.FLUID_CONTENTS.get(), SimpleFluidContent.EMPTY);
         builder.accept((held.isEmpty()
-                ? Component.translatable("nookworks.copper_tank.empty", CopperTankBlockEntity.CAPACITY)
-                : Component.translatable("nookworks.copper_tank.holds", held.copy().getHoverName(), held.getAmount(), CopperTankBlockEntity.CAPACITY))
+                ? Component.translatable("nookworks.copper_tank.empty", Decimals.grouped(CopperTankBlockEntity.CAPACITY))
+                : Component.translatable("nookworks.copper_tank.holds", held.copy().getHoverName(), Decimals.grouped(held.getAmount()),
+                        Decimals.grouped(CopperTankBlockEntity.CAPACITY)))
                 .withStyle(ChatFormatting.GRAY));
     }
 }

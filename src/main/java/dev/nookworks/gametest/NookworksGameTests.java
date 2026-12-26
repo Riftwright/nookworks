@@ -197,14 +197,17 @@ public final class NookworksGameTests {
         WrenchModeTests.register();
         RootboundTests.register();
         CompatSweepTests.register();
+        ClientHookTests.register();
         ForeignBlockTests.register();
         MachineTabTests.register();
         CarryTests.register();
         ChestVehicleTests.register();
         TagPickerTests.register();
+        SortingTagTests.register();
         OtherModPipesTests.register();
         OtherModLiquidsTests.register();
         OtherModCableTests.register(); // every run: another mod's cable, store and tank stood in by a jukebox (from 26.3, 2026-11-17)
+        BridgeSettleTests.register(); // PORT: another mod's handlers that move less for real than they said (NW-05)
         IndustrialForegoingTests.register(); // its machines on our blocks and crops: only with its jar (and Titanium's)
         Ae2Tests.register(); // other mods' pipes, cables and buses on ours: each part only with its mod
         RightClickHarvestTests.register(); // Right Click Harvest on our crops: only with its jar
@@ -244,6 +247,10 @@ public final class NookworksGameTests {
         B7ClientTests.register();
         CarpetUnderlayTests.register();
         ForeignOutletTests.register();
+        TotalReviewTests.register();
+        TotalReviewAfterTests.register();
+        PunchingBagTests.register();
+        RefusedTests.register();
         if (dev.nookworks.gametest.fuzz.FuzzTests.wanted()) {
             dev.nookworks.gametest.fuzz.FuzzTests.register(NookworksGameTests::test); // -Pfuzz only (docs/fuzz.md)
         }
@@ -257,6 +264,7 @@ public final class NookworksGameTests {
         R15LateAuditTests.listen(modEventBus);
         ForeignBlockTests.listen(modEventBus); // stand-ins for another mod's blocks, in GameTest runs only
         OtherModCableTests.listen(modEventBus); // stand-ins for another mod's cables, stores and tanks
+        BridgeSettleTests.listen(modEventBus); // PORT: another mod's machine with a power handler for each face
         CarryTests.listen(modEventBus); // a stand-in block entity that wants a word in being carried
         FunnelAuditTests.listen(modEventBus); // which blocks of ours have an item handler, for the funnel audit
         PerfTests.listen(modEventBus); // the benchmarks' timers, in a run that names them only
@@ -466,8 +474,10 @@ public final class NookworksGameTests {
                 return;
             }
             // Where the Dock-a-Daemon Doors stand, and the If, are the whole server's, as are the recipes the recipe choice's
-            // test adds for a while: each of their tests runs alone, in a batch of its own.
+            // test adds for a while: each of their tests runs alone, in a batch of its own. So do those of what another mod
+            // refuses: for a moment theirs lets no block of the world be changed.
             boolean own = name.startsWith("daemon_door_") || name.startsWith("if_") || name.startsWith("recipe_choice_")
+                    || name.startsWith("refused_")
                     || name.startsWith("xmod_loop_") // (a ring of two mods' cables measures the tick time)
                     || name.startsWith(ClaimModTests.PREFIX) // (a claim covers the chunks round its arena)
                     || name.startsWith(PerfTests.PREFIX) || name.startsWith("fuzz_");

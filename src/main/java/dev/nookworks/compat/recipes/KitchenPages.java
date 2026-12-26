@@ -10,6 +10,7 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.compat.recipes.PageLayout.Role;
 import dev.nookworks.cooking.HandWork;
 import dev.nookworks.cooking.PicklingRecipe;
@@ -147,7 +148,7 @@ public final class KitchenPages {
         page.output(110, 10).large().item(new ItemStack(recipe.result().item(), recipe.result().count()));
         page.arrow(78, 10, Math.max(20, recipe.time()));
         page.text(duration(recipe.time()), 76, 28, 40);
-        page.text(Component.translatable("jei.nookworks.millibuckets", recipe.amount()), 20, 44, 40);
+        page.text(Component.translatable("jei.nookworks.millibuckets", Decimals.grouped(recipe.amount())), 20, 44, 42);
     }
 
     // ---- the hand machines ----
@@ -162,7 +163,7 @@ public final class KitchenPages {
                     .tip(Component.translatable("jei.nookworks.chance", chance).withStyle(ChatFormatting.GOLD));
         }
         page.stillArrow(26, 5);
-        page.text(Component.translatable("jei.nookworks.millibuckets", r.recipe().oil()), 61, 25, 58);
+        page.text(Component.translatable("jei.nookworks.millibuckets", Decimals.grouped(r.recipe().oil())), 61, 25, 58);
         page.text(Component.translatable("jei.nookworks.turns", r.recipe().turns()), 1, 37, 118);
     }
 

@@ -89,7 +89,8 @@
         ],
         "axis": "y",
         "angle": 22.5
-      }
+      },
+      "shade": false
     }
   ]
 }

@@ -8,11 +8,11 @@ import org.jspecify.annotations.Nullable;
 import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.registry.ModBlocks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -73,7 +73,7 @@ public final class Elevators {
      * The elevator under the player's feet, or null. Standing on it, that is: a player flying or gliding over one, or a
      * spectator passing through, goes nowhere (sneaking is how a flying player comes down).
      */
-    static @Nullable BlockPos standingOn(ServerPlayer player) {
+    public static @Nullable BlockPos standingOn(Player player) {
         if (player.isSpectator() || player.getAbilities().flying || player.isFallFlying()) {
             return null;
         }
@@ -113,7 +113,7 @@ public final class Elevators {
         // position on the server (its client zeroes its own movement on the axes not relative)
         player.setDeltaMovement(Vec3.ZERO);
         player.resetFallDistance();
-        player.level().playSound(null, to.above(), SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 0.4F, 1.4F);
+        player.level().playSound(null, to.above(), ModSounds.ELEVATOR_RIDE.get(), SoundSource.PLAYERS, 0.4F, 1.0F);
         return true;
     }
 
@@ -137,7 +137,8 @@ public final class Elevators {
         return shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
     }
 
-    public static @Nullable BlockPos findDestination(ServerLevel level, BlockPos from, boolean up, int range) {
+    /** The next elevator straight above or below {@code from} that can be ridden to, or null (the agent bot's planner asks too). */
+    public static @Nullable BlockPos findDestination(BlockGetter level, BlockPos from, boolean up, int range) {
         int step = up ? 1 : -1;
         for (int d = 1; d <= range; d++) {
             BlockPos pos = from.above(d * step);
@@ -155,7 +156,7 @@ public final class Elevators {
      * Room to stand over the elevator, and nothing there that would hurt or carry off whoever arrives. A carpet or a
      * little snow laid on it is no obstacle (the user, 2026-10-01): one arrives standing on it.
      */
-    private static boolean hasHeadroom(ServerLevel level, BlockPos elevator) {
+    private static boolean hasHeadroom(BlockGetter level, BlockPos elevator) {
         for (int i = 1; i <= 2; i++) {
             BlockPos p = elevator.above(i);
             BlockState state = level.getBlockState(p);

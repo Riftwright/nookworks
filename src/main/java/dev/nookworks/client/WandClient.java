@@ -77,7 +77,8 @@ public final class WandClient {
     static void submit(SubmitCustomGeometryEvent event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+        if (player == null || mc.level == null || mc.options.hideGui // (F1, as vanilla's own outline)
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
                 || !(player.getMainHandItem().getItem() instanceof BuildingWandItem) || player.isSpectator() || !FeatureGate.wand()) {
             return;
         }

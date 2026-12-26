@@ -16,7 +16,7 @@
   ],
   "key": {
     "C": {
-      "item": "minecraft:copper_ingot"
+      "tag": "c:ingots/copper"
     },
     "R": {
       "item": "minecraft:redstone"

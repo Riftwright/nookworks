@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.inventory.GhostSlots;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.sorter.SorterBlockEntity;
 import dev.nookworks.sorter.SorterGear;
@@ -16,6 +17,7 @@ import dev.nookworks.sorter.SorterSettings;
 import net.minecraft.ChatFormatting;
 import dev.nookworks.port.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import dev.nookworks.port.gui.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -39,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<SorterMenu> implements dev.nookworks.client.gui.tab.TabbedScreen {
     /** The tabs on its right edge, as a machine's: Settings, the redstone mode (the user, 2026-11-14). */
     private dev.nookworks.client.gui.tab.ScreenTabs tabs;
+    private final CutTexts cuts = new CutTexts();
     private static final String[] FLAG_KEYS = {"blacklist", "tags", "components"};
 
     private final SteelButton[] flagButtons = new SteelButton[SorterSettings.COUNT];
@@ -101,7 +104,7 @@ public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<Sor
                 SorterScreen.this.drawOutlets(g, this.getX() + 7, this.getY() + 3);
             }
         });
-        swap.setTooltip(Tooltip.create(Component.translatable("gui.nookworks.sorter.swap")));
+        swap.setTooltip(MachineStyle.hover(Component.translatable("gui.nookworks.sorter.swap")));
         this.sortingWidgets.add(swap);
         if (this.menu.tier().configurable) {
             this.addSwitches();
@@ -139,10 +142,10 @@ public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<Sor
                         this.picker.open();
                     }
                 });
-                button.setTooltip(Tooltip.create(Component.translatable("gui.nookworks.sorter.pick_tags.tooltip")));
+                button.setTooltip(MachineStyle.hover(Component.translatable("gui.nookworks.sorter.pick_tags.tooltip")));
             } else {
                 button = new SteelButton(x, y, 52, 18, this.flagLabel(flag), () -> this.press(SorterMenu.BUTTON_FLAG + flag));
-                button.setTooltip(Tooltip.create(Component.translatable("gui.nookworks.sorter." + FLAG_KEYS[flag] + ".tooltip")));
+                button.setTooltip(MachineStyle.hover(Component.translatable("gui.nookworks.sorter." + FLAG_KEYS[flag] + ".tooltip")));
                 this.flagButtons[i] = button;
             }
             this.sortingWidgets.add(this.addRenderableWidget(button));
@@ -228,7 +231,8 @@ public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<Sor
         if (this.picker != null && this.picker.mouseScrolled(x, y, scrollY)) {
             return true;
         }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
+        return super.mouseScrolled(x, y, scrollX, scrollY)
+                || GhostSlots.keepsWheel(this.menu, this.minecraft.player, slot -> this.isHovering(slot.x, slot.y, 16, 16, x, y));
     }
 
     // ---- drawing ----
@@ -359,6 +363,10 @@ public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<Sor
                             .withStyle(ChatFormatting.GRAY)), Optional.empty(), mouseX, mouseY);
             return;
         }
+        if (this.menu.getCarried().isEmpty() && this.hoveredSlot == null
+                && this.cuts.tooltip(graphics, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
+            return;
+        }
         super.extractTooltip(graphics, mouseX, mouseY);
     }
 
@@ -375,7 +383,8 @@ public class SorterScreen extends dev.nookworks.port.gui.PortContainerScreen<Sor
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
+        this.cuts.begin();
+        this.cuts.text(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         List<ItemStack> heldStacks = this.menu.held();
         if (!heldStacks.isEmpty()) {

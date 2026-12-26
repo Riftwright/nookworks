@@ -186,6 +186,13 @@ final class MoveTasks {
         private final double keep;
         private int missing;
         private @Nullable BlockPos heading;
+        /** The height of the floor they stand on (kept over a jump), or null while they climb, swim or fly. */
+        private @Nullable Integer floor;
+        private int aloft;
+        /** Where they stood when there was no better spot by them to come to, how often in a row, and the ticks before it looks again. */
+        private @Nullable BlockPos noneAt;
+        private int none;
+        private int rest;
 
         Follow(String name, double keep) {
             this.name = name;
@@ -210,18 +217,38 @@ final class MoveTasks {
                 return Result.RUNNING;
             }
             this.missing = 0;
+            if (them.onGround()) {
+                this.floor = them.getBlockY();
+                this.aloft = 0;
+            } else if (them.onClimbable() || them.isInWater() || ++this.aloft > 30) {
+                this.floor = null;
+            }
+            if (this.noneAt != null && this.noneAt.distManhattan(them.blockPosition()) > 2) {
+                this.noneAt = null; // gone on: another place, another try
+                this.none = 0;
+                this.rest = 0;
+            }
             double d = me.distanceTo(them);
             BlockPos feet = Walker.feetCell(me);
-            if (d <= this.keep && !idleSpot(mc, them).test(feet.getX(), feet.getY(), feet.getZ())) {
-                // near enough, but in a doorway (or out in the open while they are in a room): a step to a better spot
+            if (this.rest > 0) {
+                this.rest--;
+            } else if (d <= this.keep && !this.idleSpot(mc, them).test(feet.getX(), feet.getY(), feet.getZ())) {
+                // near enough, but in a doorway, half way up a rope or a floor below them (or out in the open while they are in
+                // a room): on to a better spot
                 if (this.heading == null || Bot.walker.state() != Walker.State.MOVING && Bot.walker.state() != Walker.State.PLANNING) {
                     this.heading = them.blockPosition();
-                    Bot.walker.go(Goal.near(this.heading, this.keep, idleSpot(mc, them)));
+                    Bot.walker.go(Goal.near(this.heading, this.keep, this.idleSpot(mc, them)), false, false); // no digging or building for it
                 }
                 Bot.walker.tick(mc, c);
+                if (Bot.walker.state() == Walker.State.PLANNING) {
+                    c.lookAt(me, them.getEyePosition());
+                }
                 if (Bot.walker.state() != Walker.State.FAILED) {
                     return Result.RUNNING;
                 }
+                // none to be come to (they stand on a pillar of their own): it stays by, and looks again ever more seldom
+                this.noneAt = them.blockPosition();
+                this.rest = 60 << Math.min(this.none++, 4);
             }
             if (d <= this.keep) {
                 if (this.heading != null) {
@@ -235,19 +262,20 @@ final class MoveTasks {
             if (this.heading == null || this.heading.distManhattan(at) > 2 || Bot.walker.state() == Walker.State.FAILED
                     || Bot.walker.state() == Walker.State.DONE || Bot.walker.state() == Walker.State.IDLE) {
                 this.heading = at;
-                Bot.walker.go(Goal.near(at, Math.max(1.0, this.keep - 1.0), idleSpot(mc, them)));
+                Bot.walker.go(Goal.near(at, Math.max(1.0, this.keep - 1.0), this.idleSpot(mc, them)));
             }
             Bot.walker.tick(mc, c);
             return Result.RUNNING;
         }
 
-        /** Where to stand beside them: dry, not a doorway, and under a roof when they are under one. */
-        private static Goal.Cells idleSpot(Minecraft mc, Player them) {
+        /** Where to stand beside them ({@link dev.nookworks.dev.bot.BotRules#restSpot}), and under a roof when they are under one. */
+        private Goal.Cells idleSpot(Minecraft mc, Player them) {
             var level = mc.level;
             var top = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             BlockPos at = them.blockPosition();
             boolean inside = at.getY() + 1 < level.getHeight(top, at.getX(), at.getZ());
-            return (x, y, z) -> dev.nookworks.dev.bot.BotRules.dry(level, x, y, z) && !dev.nookworks.dev.bot.BotRules.doorway(level, x, y, z)
+            Integer theirs = this.floor;
+            return (x, y, z) -> dev.nookworks.dev.bot.BotRules.restSpot(level, x, y, z, theirs)
                     && (!inside || y + 1 < level.getHeight(top, x, z));
         }
 

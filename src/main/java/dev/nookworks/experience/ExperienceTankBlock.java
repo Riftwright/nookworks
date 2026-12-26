@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.Clicks;
 import dev.nookworks.machine.SightGlass;
 import dev.nookworks.registry.ModBlockEntities;
@@ -168,7 +169,7 @@ public class ExperienceTankBlock extends BaseEntityBlock implements RemovalHooks
                 : (bucket ? tank.fillBucket() : tank.space() >= amount && tank.fill(amount) == amount);
         if (!done) {
             player.displayClientMessage(Component.translatable(taking ? "message.nookworks.experience_tank.too_little"
-                    : "message.nookworks.experience_tank.no_room", tank.amount(), ExperienceTankBlockEntity.CAPACITY), true);
+                    : "message.nookworks.experience_tank.no_room", Decimals.grouped(tank.amount()), Decimals.grouped(ExperienceTankBlockEntity.CAPACITY)), true);
             return ItemInteractions.of(Clicks.REFUSED); // and the bucket or bottle stays as it was
         }
         ItemStack result = taking
@@ -177,6 +178,7 @@ public class ExperienceTankBlock extends BaseEntityBlock implements RemovalHooks
         player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, result));
         level.playSound(null, pos, taking ? (bucket ? SoundEvents.BUCKET_FILL : SoundEvents.BOTTLE_FILL)
                 : (bucket ? SoundEvents.BUCKET_EMPTY : SoundEvents.BOTTLE_EMPTY), SoundSource.BLOCKS, 1.0F, 1.2F);
+        level.gameEvent(player, taking ? GameEvent.FLUID_PICKUP : GameEvent.FLUID_PLACE, pos);
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -191,7 +193,8 @@ public class ExperienceTankBlock extends BaseEntityBlock implements RemovalHooks
                 return InteractionResult.PASS;
             }
             if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ExperienceTankBlockEntity tank) {
-                player.displayClientMessage(Component.translatable("nookworks.experience.amount", tank.amount(), ExperienceTankBlockEntity.CAPACITY), true);
+                player.displayClientMessage(Component.translatable("nookworks.experience.amount", Decimals.grouped(tank.amount()),
+                        Decimals.grouped(ExperienceTankBlockEntity.CAPACITY)), true);
             }
             return InteractionResult.SUCCESS;
         }

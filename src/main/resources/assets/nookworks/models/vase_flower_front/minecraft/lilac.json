@@ -18,7 +18,6 @@
         16.5,
         8.0
       ],
-      "shade": false,
       "faces": {
         "south": {
           "uv": [
@@ -29,7 +28,8 @@
           ],
           "texture": "#front"
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -42,7 +42,6 @@
         16.5,
         8.0
       ],
-      "shade": false,
       "faces": {
         "north": {
           "uv": [
@@ -53,7 +52,8 @@
           ],
           "texture": "#back"
         }
-      }
+      },
+      "shade": false
     }
   ]
 }

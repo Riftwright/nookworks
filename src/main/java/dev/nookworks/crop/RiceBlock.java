@@ -20,6 +20,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,7 +81,7 @@ public class RiceBlock extends BushBlock implements BonemealableBlock, LiquidBlo
     private static boolean isFloor(BlockState state) {
         // Mud and clay are not #dirt, but they are what a paddy is floored with. Grass, podzol and mycelium are no longer
         // #dirt in 26.3 (they are #grass_blocks), so a flooded field of grass is named apart. PORT: 1.21.1's #dirt has them.
-        return state.is(BlockTags.DIRT) || state.is(Blocks.FARMLAND) || state.is(Blocks.MUD)
+        return state.is(BlockTags.DIRT) || state.getBlock() instanceof FarmBlock || state.is(Blocks.MUD)
                 || state.is(Blocks.CLAY);
     }
 

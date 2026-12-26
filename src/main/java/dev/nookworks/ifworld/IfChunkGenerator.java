@@ -137,10 +137,14 @@ public class IfChunkGenerator extends NoiseBasedChunkGenerator {
         return all;
     }
 
-    /** Vanilla's own definition of {@code biome} (a server biome by vanilla's name; every biome the If has is one). */
+    /**
+     * Vanilla's own definition of {@code biome} (a server biome by vanilla's name). Every biome the If is made with is one;
+     * a mod's or a data pack's, set there by /fillbiome or another mod, is itself (it stopped the server, at every start).
+     */
     private Biome vanilla(Holder<Biome> biome) {
-        ResourceKey<Biome> key = biome.unwrapKey().orElseThrow(() -> new IllegalStateException("an unnamed biome in the If: " + biome));
-        return this.pristine.computeIfAbsent(key, k -> VANILLA.get().lookupOrThrow(Registries.BIOME).getOrThrow(k).value());
+        ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
+        return key == null ? biome.value() : this.pristine.computeIfAbsent(key,
+                k -> VANILLA.get().lookupOrThrow(Registries.BIOME).get(k).map(Holder::value).orElseGet(biome::value));
     }
 
     /** As a noise generator's ({@code minecraft:noise}): the If is never written into the world's dimension list. */

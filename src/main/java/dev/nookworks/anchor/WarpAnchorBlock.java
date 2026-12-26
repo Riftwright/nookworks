@@ -38,8 +38,6 @@ public class WarpAnchorBlock extends BaseEntityBlock implements RemovalHooks {
     public static final BooleanProperty ON = BooleanProperty.create("on");
     /** What a player bumps into and clicks: the ring's square, from just over the floor to over the cube. */
     private static final VoxelShape SHAPE = Block.box(1, 3, 1, 15, 13, 15);
-    /** Its glow while on: faint, as a lantern's is not. */
-    public static final int LIGHT = 7;
 
     public WarpAnchorBlock(Properties properties) {
         super(properties);

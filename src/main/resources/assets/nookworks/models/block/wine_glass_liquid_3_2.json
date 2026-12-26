@@ -41,7 +41,8 @@
           "texture": "#liquid",
           "tintindex": 3
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -79,7 +80,8 @@
           "texture": "#liquid",
           "tintindex": 3
         }
-      }
+      },
+      "shade": false
     },
     {
       "from": [
@@ -117,7 +119,8 @@
           "texture": "#liquid",
           "tintindex": 3
         }
-      }
+      },
+      "shade": false
     }
   ],
   "render_type": "minecraft:translucent"

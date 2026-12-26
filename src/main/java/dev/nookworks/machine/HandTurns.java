@@ -1,9 +1,13 @@
 package dev.nookworks.machine;
 
+import dev.nookworks.Nookworks;
 import dev.nookworks.block.Clicks;
+import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.feature.ModAdvancements;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -16,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,19 +30,45 @@ import org.jspecify.annotations.Nullable;
  * Polisher): a job it finishes on that turn is that player's ({@link MachineJobs#doneBy}), not its owner's - the player
  * did it. A turn by a Motor is the Motor's (its belt, "Round and Round"), and counts no job here. Server thread only.
  */
+@EventBusSubscriber(modid = Nookworks.MODID)
 public final class HandTurns {
     private static @Nullable ServerPlayer turning;
+    /** When each player last turned a handle by hand, by the game's time. */
+    private static final Map<Player, Long> TURNED = new WeakHashMap<>();
+    /** For so long after a turn the player is still at the handle: a second, for clicks made one by one too. */
+    private static final int AT_THE_HANDLE = 20;
 
     private HandTurns() {}
 
     /** Turns the handle as {@code player}'s hand does: {@code turn} is the machine's own turn. */
     public static void byHand(ServerPlayer player, Runnable turn) {
+        TURNED.put(player, player.level().getGameTime());
         ServerPlayer was = turning;
         turning = player;
         try {
             turn.run();
         } finally {
             turning = was;
+        }
+    }
+
+    /**
+     * What a player picks up while turning a handle goes past the hand at it, into another free slot. What these machines make
+     * falls out of their front, at the feet of whoever stands there, and picked up into that hand it stopped the work half way
+     * ("Turn the handle with an empty hand": the seventh malt of twenty, Nook Cask & Cup's session, 2026-12-25). With no other
+     * slot free it is in the hand, as anywhere.
+     */
+    @SubscribeEvent
+    static void onPickedUp(ItemEntityPickupEvent.Post event) {
+        Player player = event.getPlayer();
+        Long turned = TURNED.get(player);
+        if (turned == null || player.level().getGameTime() - turned > AT_THE_HANDLE) {
+            return;
+        }
+        ItemStack held = player.getMainHandItem();
+        ItemStack found = event.getOriginalStack();
+        if (ItemStack.isSameItemSameComponents(held, found) && held.getCount() <= found.getCount() - event.getCurrentStack().getCount()) {
+            TrayBlock.keepHandEmpty(player.getInventory()); // all the hand holds came just now: it was the empty one
         }
     }
 

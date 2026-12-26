@@ -7,6 +7,8 @@ import dev.nookworks.port.transfer.Transaction;
 /**
  * Transfers that happen for real. NeoForge hands every move a transaction so it can be rolled back as part of
  * a larger one; each call here is its own transaction and commits only what actually went through.
+ * PORT: another mod's handler has no transactions here and may move less for real than it had said: the amounts returned are
+ * what did move ({@link Transaction#fellShort}).
  */
 public final class Move {
     public static <T extends Resource> int insert(ResourceHandler<T> handler, T resource, int amount) {
@@ -16,7 +18,7 @@ public final class Move {
         try (Transaction transaction = Transaction.openRoot()) {
             int moved = handler.insert(resource, amount, transaction);
             transaction.commit();
-            return moved;
+            return Math.max(0, moved - transaction.fellShort(resource));
         }
     }
 
@@ -27,7 +29,7 @@ public final class Move {
         try (Transaction transaction = Transaction.openRoot()) {
             int moved = handler.extract(resource, amount, transaction);
             transaction.commit();
-            return moved;
+            return Math.max(0, moved - transaction.fellShort(resource));
         }
     }
 
@@ -71,7 +73,7 @@ public final class Move {
                 int given = to.insert(resource, taken, transaction);
                 if (given == taken) {
                     transaction.commit();
-                    return given;
+                    return Math.max(0, given - transaction.fellShort(resource));
                 }
                 if (given <= 0) {
                     return 0;

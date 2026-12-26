@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -127,7 +128,19 @@ final class CookingTests {
                 helper.getBlockState(other).useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, hitTop(helper, other));
                 check(helper, helper.getBlockState(other).is(ModCooking.GRILL.get()) && player.getMainHandItem().getCount() == 1,
                         "beef on the grate: no pot goes on");
-                helper.succeed();
+
+                // with a hood or a shelf right over it there is no going up: the grill comes off, the pot keeps its water
+                helper.setBlock(pos.above(), Blocks.STONE);
+                helper.destroyBlock(pos.below());
+                helper.runAfterDelay(3, () -> {
+                    BlockState left = helper.getBlockState(pos);
+                    check(helper, left.is(ModCooking.IRON_POT.get()) && !left.getValue(IronPotBlock.ON_GRILL), "with no room above the pot stays: " + left);
+                    var kept = helper.getBlockEntity(pos, IronPotBlockEntity.class);
+                    check(helper, kept.amount() == 500 && kept.count() == 1, "with its water and rice: " + kept.amount() + ", " + kept.count());
+                    List<ItemStack> off = helper.getEntities(EntityType.ITEM).stream().map(ItemEntity::getItem).filter(stack -> !stack.is(Items.CHARCOAL)).toList();
+                    check(helper, off.size() == 1 && off.getFirst().is(ModCooking.GRILL.get().asItem()) && off.getFirst().getCount() == 1, "the grill alone comes off: " + off);
+                    helper.succeed();
+                });
             });
         });
     }

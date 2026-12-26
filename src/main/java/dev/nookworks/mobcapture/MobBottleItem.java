@@ -17,6 +17,7 @@ import dev.nookworks.barter.PiglinShelter;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -301,8 +302,8 @@ public class MobBottleItem extends Item {
      * empty one's components (an add-on's mark, a name), the mob added to them.
      */
     public static InteractionResult tryCapture(Player player, InteractionHand hand, Entity target, boolean anyHealth) {
-        if (player.level().isClientSide()) {
-            return InteractionResult.SUCCESS;
+        if (player.level().isClientSide() || HeldClick.repeats(player)) {
+            return InteractionResult.SUCCESS; // (the button held on from letting it out: not a click to catch it again)
         }
         Refusal refusal = check(target, player, anyHealth);
         ItemStack filled = null;
@@ -360,6 +361,7 @@ public class MobBottleItem extends Item {
                 server.getAdvancements().award(bottled, "bottled");
             }
         }
+        HeldClick.mark(player); // the same press on the block behind would let it out again
         target.discard(); // gone from the world, whole in the bottle: its gear and pack went in with it
         ItemStack held = player.getItemInHand(hand);
         ItemStack kept = held.copyWithCount(1);
@@ -397,8 +399,8 @@ public class MobBottleItem extends Item {
         if (type == null) {
             return InteractionResult.PASS;
         }
-        if (!(context.getLevel() instanceof ServerLevel level)) {
-            return InteractionResult.SUCCESS;
+        if (!(context.getLevel() instanceof ServerLevel level) || context.getPlayer() != null && HeldClick.repeats(context.getPlayer())) {
+            return InteractionResult.SUCCESS; // (the button held on from catching it: not a click to let it out)
         }
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
         CompoundTag data = capturedData(stack);
@@ -435,6 +437,9 @@ public class MobBottleItem extends Item {
         }
         level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1.0F, 0.8F);
         Player player = context.getPlayer();
+        if (player != null) {
+            HeldClick.mark(player); // weak still, the same press on it would catch it again
+        }
         if (player == null || !player.hasInfiniteMaterials()) {
             stack.remove(ModDataComponents.CAPTURED_ENTITY.get());
             stack.remove(ModDataComponents.CAPTURED_DATA.get());

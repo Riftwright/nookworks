@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.feature.StructureTurns;
 import dev.nookworks.registry.ModEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.Packet;
@@ -14,7 +15,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.HangingEntity;
@@ -112,6 +112,12 @@ public class LabelEntity extends HangingEntity {
         }
         ItemStack label = LabelItem.of(this.shows());
         return label.isEmpty() ? new ItemStack(dev.nookworks.registry.ModItems.LABEL.get()) : label;
+    }
+
+    /** Its data out of an item (a spawn egg made in creative) is an operator's alone. PORT: 26.3 says so in its type. */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
     }
 
     @Override
@@ -231,7 +237,7 @@ public class LabelEntity extends HangingEntity {
     public void dropItem(@Nullable Entity causedBy) {
         ServerLevel level = (ServerLevel) this.level();
         if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            this.playSound(SoundEvents.PAINTING_BREAK, 0.6F, 1.6F);
+            this.playSound(ModSounds.LABEL_PEEL.get(), 0.6F, 1.0F);
             if (!(causedBy instanceof Player player && player.hasInfiniteMaterials())) {
                 this.spawnAtLocation(this.asItem());
             }
@@ -240,7 +246,7 @@ public class LabelEntity extends HangingEntity {
 
     @Override
     public void playPlacementSound() {
-        this.playSound(SoundEvents.PAINTING_PLACE, 0.6F, 1.6F);
+        this.playSound(ModSounds.LABEL_STICK.get(), 0.6F, 1.0F);
     }
 
     @Override

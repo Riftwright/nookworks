@@ -24,10 +24,10 @@
       "item": "minecraft:green_carpet"
     },
     {
-      "item": "minecraft:black_dye"
+      "tag": "c:dyes/black"
     },
     {
-      "item": "minecraft:yellow_dye"
+      "tag": "c:dyes/yellow"
     }
   ],
   "result": {

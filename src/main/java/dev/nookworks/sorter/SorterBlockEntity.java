@@ -1,5 +1,8 @@
 package dev.nookworks.sorter;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.SorterBlock;
@@ -62,8 +65,6 @@ public class SorterBlockEntity extends BlockEntity implements PreRemoveSideEffec
     public static final int FILTER_SLOTS = 18;
     /** The Keep Out row: what the sorter never takes in. */
     public static final int DENY_SLOTS = 8;
-    /** How many of an inventory's slots are asked whether they could hold an item, before it is taken to hold none. */
-    private static final int ASKED_SLOTS = 64;
     /** The input's slots: a hopper's five. Saves from before 1.9 hold the first alone. */
     public static final int INPUT_SLOTS = 5;
     private static final int[] INPUT = {0, 1, 2, 3, 4};
@@ -360,12 +361,17 @@ public class SorterBlockEntity extends BlockEntity implements PreRemoveSideEffec
                 return;
             }
         }
+        Set<ItemResource> left = Set.of(); // what is kept out, asked once each a pass: a big store full of one thing asked it a slot
         for (int index = 0; index < handler.size(); index++) {
             ItemResource resource = handler.getResource(index);
-            if (resource.isEmpty() || !held.isEmpty() && !resource.matches(held)) {
+            if (resource.isEmpty() || !held.isEmpty() && !resource.matches(held) || left.contains(resource)) {
                 continue;
             }
             if (held.isEmpty() && this.keepsOut(level, resource.toStack(1))) {
+                if (left.isEmpty()) {
+                    left = new HashSet<>();
+                }
+                left.add(resource);
                 continue; // left where it is
             }
             int room = Math.min(most, resource.getMaxStackSize() - (held.isEmpty() ? 0 : held.getCount()));
@@ -422,18 +428,19 @@ public class SorterBlockEntity extends BlockEntity implements PreRemoveSideEffec
     }
 
     /**
-     * Whether the inventory on {@code side} could never hold {@code stack}: one is there, and none of its slots (of the
-     * first {@link #ASKED_SLOTS}) would take that item - a Storage Barrel and a bundle or a shulker box, a shulker box
-     * and another, a Sorter and what it keeps out. A full one does not refuse (it waits for room), nor does open ground,
+     * Whether the inventory on {@code side} could never hold {@code stack}: one is there, and none of its slots
+     * would take that item - a Storage Barrel and a bundle or a shulker box, a shulker box and another, a Sorter and what
+     * it keeps out. Every slot is asked, however many: the first that would take it ends it, a refused kind is asked about
+     * once a pass, and a long store that kept its answer to itself had a bundle drawn in for it and held for good. A full one does not refuse (it waits for room), nor does open ground,
      * a solid block or a chunk not loaded. {@code handler} is that inventory, as found there (none for nothing there).
      */
-    private static boolean refuses(ServerLevel level, BlockPos pos, Direction side, ItemStack stack, @Nullable ResourceHandler<ItemResource> handler) {
+    public static boolean refuses(ServerLevel level, BlockPos pos, Direction side, ItemStack stack, @Nullable ResourceHandler<ItemResource> handler) {
         BlockPos target = pos.relative(side);
         if (handler == null) {
             return false;
         }
         ItemResource resource = ItemResource.of(stack);
-        int asked = Math.min(handler.size(), ASKED_SLOTS);
+        int asked = handler.size();
         // A sided container's own rule for that face, which the wrapper's isValid does not ask: a shulker box keeps
         // shulker boxes out only there, and a Sorter what it keeps out. Unasked, a sorter feeding one drew such an item
         // in and held it for good, sorting nothing more. A ring of sorters asking each other stops asking at its depth.

@@ -187,6 +187,41 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
         }
 
         @Override
+        int takeBack(S before, Object kind, int amount) {
+            T gave = getResourceFrom(before);
+            if (!gave.equals(kind) || this.index >= size()) {
+                return 0;
+            }
+            S now = StacksResourceHandler.this.stacks.get(this.index);
+            int held = getAmountFrom(now);
+            int back = held > 0 && !matches(now, gave) ? 0 : Math.min(amount, getAmountFrom(before) - held);
+            if (back <= 0) {
+                return 0;
+            }
+            StacksResourceHandler.this.stacks.set(this.index, getStackFrom(gave, held + back));
+            return back;
+        }
+
+        @Override
+        int giveUp(S before, Object kind, int amount) {
+            if (this.index >= size()) {
+                return 0;
+            }
+            S now = StacksResourceHandler.this.stacks.get(this.index);
+            T took = getResourceFrom(now);
+            if (!took.equals(kind)) {
+                return 0;
+            }
+            int held = getAmountFrom(now);
+            int less = Math.min(amount, held - (matches(before, took) ? getAmountFrom(before) : 0));
+            if (less <= 0) {
+                return 0;
+            }
+            StacksResourceHandler.this.stacks.set(this.index, getStackFrom(took, held - less));
+            return less;
+        }
+
+        @Override
         protected void onRootCommit(S originalState) {
             onContentsChanged(this.index, originalState);
         }

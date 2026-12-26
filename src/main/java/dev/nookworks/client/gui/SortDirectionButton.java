@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class SortDirectionButton extends dev.nookworks.port.gui.PortButton {
     public static final int WIDTH = 13;
     /** Two 8x8 glyphs: ascending, descending (tools/textures/gen_gui.py). */
-    private static final ResourceLocation ICONS = Nookworks.id("textures/gui/sort_directions.png");
+    static final ResourceLocation ICONS = Nookworks.id("textures/gui/sort_directions.png");
 
     private final Supplier<SortOrder> order;
     private final BooleanSupplier reversed;

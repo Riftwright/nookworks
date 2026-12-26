@@ -62,6 +62,9 @@ public interface ControlledSpawner {
     /** The mob this spawner makes next, or null for an empty spawner. */
     @Nullable EntityType<?> nookworks$entityType();
 
+    /** Whether the mob it makes next stays for good, by its own data ({@code PersistenceRequired}). */
+    boolean nookworks$staysForGood();
+
     static ControlledSpawner of(BaseSpawner spawner) {
         return (ControlledSpawner) spawner;
     }

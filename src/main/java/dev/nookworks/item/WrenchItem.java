@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.JoinOverrides;
 import dev.nookworks.feature.WrenchRecovery;
@@ -30,7 +31,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -314,7 +314,7 @@ public class WrenchItem extends Item {
                 boolean apart = state.getBlock() instanceof BenchBlock ? BenchBlock.toggleApart(level, pos, state, apartSide)
                         : state.getBlock() instanceof DeskBlock ? DeskBlock.toggleApart(level, pos, state, apartSide)
                         : WallShelfBlock.toggleApart(level, pos, state, apartSide);
-                level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, apart ? 0.8F : 1.2F);
+                level.playSound(null, pos, ModSounds.WRENCH_JOIN.get(), SoundSource.BLOCKS, 0.8F, apart ? 0.9F : 1.1F);
                 if (player != null) {
                     context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
                 }
@@ -337,7 +337,7 @@ public class WrenchItem extends Item {
                 var was = pipe.flush(server);
                 if (player != null) {
                     player.displayClientMessage(Component.translatable("message.nookworks.wrench.flushed",
-                            was.getHoverName(), was.getAmount()), true);
+                            was.getHoverName(), Decimals.grouped(was.getAmount())), true);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -345,6 +345,9 @@ public class WrenchItem extends Item {
 
         if (!ownOrVanilla(state)) {
             if (backwards && player != null) {
+                if (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) {
+                    return InteractionResult.FAIL;
+                }
                 // sneaking, vanilla skips a block's own use and goes to the item: asked here first, as its own wrench would be
                 // (1.21.1: a block's use with an item answers an ItemInteractionResult; its InteractionResult is the same)
                 InteractionResult own = state.useItemOn(stack, level, player, context.getHand(),

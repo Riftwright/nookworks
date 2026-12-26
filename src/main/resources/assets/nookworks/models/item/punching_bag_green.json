@@ -1,0 +1,6 @@
+{
+  "parent": "nookworks:item/punching_bag",
+  "textures": {
+    "bag": "nookworks:item/punching_bag_green"
+  }
+}

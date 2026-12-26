@@ -20,6 +20,7 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
     private static final int ROW_Y = 22;
     private static final int STATUS_Y = ROW_Y + 3 * 30 + 2;
     private boolean statusCut;
+    private final CutTexts cuts = new CutTexts();
     private static final int ROW_H = 30;
     private static final String K = "gui.nookworks.nested_timer.";
 
@@ -38,6 +39,9 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
         this.interval = this.slider(0, NestedTimerBlockEntity.INTERVALS.length, "interval", this.menu::intervalStep);
         this.pulses = this.slider(1, NestedTimerBlockEntity.MAX_PULSES, "pulses", () -> this.menu.pulses() - 1);
         this.gap = this.slider(2, NestedTimerBlockEntity.GAPS.length, "gap", this.menu::gapStep);
+        this.interval.named(step -> time(NestedTimerBlockEntity.INTERVALS[step]));
+        this.pulses.named(step -> Component.translatable(K + "times", step + 1));
+        this.gap.named(step -> this.pulses.shown() < 1 ? Component.translatable(K + "gap.unused") : time(NestedTimerBlockEntity.GAPS[step]));
     }
 
     private StepSlider slider(int row, int steps, String name, IntSupplier current) {
@@ -83,7 +87,8 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
+        this.cuts.begin();
+        this.cuts.text(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         int intervalTicks = NestedTimerBlockEntity.INTERVALS[this.interval.shown()];
         int pulseCount = this.pulses.shown() + 1;
         int gapTicks = NestedTimerBlockEntity.GAPS[this.gap.shown()];
@@ -105,6 +110,10 @@ public class NestedTimerScreen extends dev.nookworks.port.gui.PortContainerScree
         if ((this.statusCut || this.overflow()) && this.isHovering(7, STATUS_Y, this.imageWidth - 14, 12, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(this.font, List.of(this.overflow() ? Component.translatable(K + "status.overflow") : this.status()),
                     Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        if (this.menu.getCarried().isEmpty() && this.hoveredSlot == null
+                && this.cuts.tooltip(graphics, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
             return;
         }
         super.extractTooltip(graphics, mouseX, mouseY);

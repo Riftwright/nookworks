@@ -4,11 +4,11 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.block.Clicks;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -72,7 +73,8 @@ public class NukadokoBlock extends BaseEntityBlock implements RemovalHooks {
                 return ItemInteractions.of(Clicks.REFUSED);
             }
             stack.consume(1, player);
-            level.playSound(null, pos, SoundEvents.MUD_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
+            level.playSound(null, pos, ModSounds.NUKADOKO_BURY.get(), SoundSource.BLOCKS, 0.6F, 1.2F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a Plate
         }
         return ItemInteractionResult.SUCCESS;
     }
@@ -95,7 +97,9 @@ public class NukadokoBlock extends BaseEntityBlock implements RemovalHooks {
                         player.drop(stack, false);
                     }
                 }
-                level.playSound(null, pos, SoundEvents.MUD_BREAK, SoundSource.BLOCKS, 0.6F, 1.2F);
+                TrayBlock.keepHandEmpty(player.getInventory()); // as a Tray gives back: in the hand, the next click ate it
+                level.playSound(null, pos, ModSounds.NUKADOKO_DIG.get(), SoundSource.BLOCKS, 0.6F, 1.2F);
+                level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             }
         }
         return InteractionResult.SUCCESS;

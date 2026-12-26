@@ -3,9 +3,9 @@ package dev.nookworks.compat.recipes;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.compat.recipes.PageLayout.Role;
 import dev.nookworks.feature.Features;
 import dev.nookworks.machine.LootSummaries;
@@ -127,11 +127,11 @@ public final class MercuryPages {
             page.held(Role.OUTPUT, liquid.getFluid());
         }
         if (r.recipe().mercury() > 0) {
-            page.text(Component.translatable("jei.nookworks.mercury_made", r.recipe().mercury()), 1, 28, W - 1);
+            page.text(Component.translatable("jei.nookworks.mercury_made", Decimals.grouped(r.recipe().mercury())), 1, 28, W - 1);
         }
         r.recipe().liquid().ifPresent(liquid -> {
             int at = outputs + (r.recipe().count() > 0 ? 20 : 0);
-            page.text(Component.translatable("jei.nookworks.millibuckets", liquid.getAmount()), at, 26, W - at);
+            page.text(Component.translatable("jei.nookworks.millibuckets", Decimals.grouped(liquid.getAmount())), at, 26, W - at);
         });
     }
 
@@ -153,7 +153,7 @@ public final class MercuryPages {
         page.input(21, 5).item(ModItems.MERCURY_BUCKET.get());
         page.output(83, 5).large().item(r.recipe().output());
         page.arrow(48, 5, 80);
-        page.text(Component.translatable("jei.nookworks.mercury_used", r.recipe().mercury()), 1, 28, W - 1);
+        page.text(Component.translatable("jei.nookworks.mercury_used", Decimals.grouped(r.recipe().mercury())), 1, 28, W - 1);
     }
 
     private static void lay(Mud r, PageLayout page) {
@@ -161,7 +161,7 @@ public final class MercuryPages {
         page.input(21, 5).item(Items.WATER_BUCKET);
         page.output(83, 5).large().item(Items.MUD);
         page.arrow(48, 5, 80);
-        page.text(Component.translatable("jei.nookworks.water_used", StirringTankBlockEntity.WATER_PER_MUD), 1, 28, W - 1);
+        page.text(Component.translatable("jei.nookworks.water_used", Decimals.grouped(StirringTankBlockEntity.WATER_PER_MUD)), 1, 28, W - 1);
     }
 
     private static void lay(Biodiesel r, PageLayout page) {
@@ -216,7 +216,7 @@ public final class MercuryPages {
             for (int i = 0; i < drops.size(); i++) {
                 var drop = drops.get(i);
                 int cell = r.recipe().mercury() > 0 ? i + 1 : i; // the mercury stands first
-                String chance = String.format(Locale.ROOT, "%.2f%%", drop.chance() * 100);
+                Component chance = Component.empty().append(Decimals.fixed(drop.chance() * 100, 2)).append("%");
                 page.output(61 + (cell % 5) * 18, 1 + (cell / 5) * 18).item(drop.stack())
                         .tip(Component.translatable("jei.nookworks.sifting.chance", drop.countText(), chance).withStyle(ChatFormatting.GOLD));
             }
@@ -230,7 +230,7 @@ public final class MercuryPages {
         }
         page.arrow(26, 5, 120);
         if (r.recipe().mercury() > 0) {
-            page.text(Component.translatable("jei.nookworks.mercury_back", r.recipe().mercury()), 1, 46, W + 9);
+            page.text(Component.translatable("jei.nookworks.mercury_back", Decimals.grouped(r.recipe().mercury())), 1, 46, W + 9);
         }
         if (r.recipe().bonusChance() > 0) {
             page.text(Component.translatable("jei.nookworks.bonus", Math.round(r.recipe().bonusChance() * 100), r.recipe().bonus()), 1, 32, W + 9);

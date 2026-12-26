@@ -333,20 +333,8 @@
     "nookworks:precision_sorter": {
       "metal": 12
     },
-    "nookworks:item_warp_sender": {
-      "metal": 5.75
-    },
-    "nookworks:item_warp_receiver": {
-      "metal": 0.75
-    },
-    "nookworks:horizontal_item_warp_sender": {
-      "metal": 6.5
-    },
-    "nookworks:horizontal_item_warp_receiver": {
-      "metal": 1.5
-    },
     "nookworks:spawner_link_sender": {
-      "metal": 1.75
+      "metal": 1
     },
     "nookworks:spawner_link_receiver": {
       "metal": 1

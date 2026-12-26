@@ -14,7 +14,7 @@
       "tag": "c:rods/wooden"
     },
     "X": {
-      "item": "minecraft:copper_ingot"
+      "tag": "c:ingots/copper"
     }
   },
   "pattern": [

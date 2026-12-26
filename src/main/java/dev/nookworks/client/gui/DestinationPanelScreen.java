@@ -39,6 +39,11 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
     /** The window onto each dimension: 16 of the view's columns, every other row of it. */
     private static final int WINDOW = 16;
     private int scroll;
+    private final WheelSteps wheel = new WheelSteps();
+    /** Whether its bar is held, and how far down the thumb. */
+    private boolean draggingBar;
+    private int barGrab;
+    private final CutTexts cuts = new CutTexts();
 
     public DestinationPanelScreen(DaemonPanelMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176, STATUS_Y + STATUS_H + 8);
@@ -70,8 +75,40 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
         return index < this.rows() ? index : -1;
     }
 
+    private int thumbH() {
+        return Math.max(8, ROWS * ROW_H * ROWS / Math.max(ROWS, this.rows()));
+    }
+
+    private int thumbTop() {
+        return this.topPos + LIST_Y + (ROWS * ROW_H - this.thumbH()) * this.scroll / Math.max(1, this.maxScroll());
+    }
+
+    private boolean onBar(double mouseX, double mouseY) {
+        double x = mouseX - this.leftPos - LIST_X - (LIST_W - BAR_W);
+        double y = mouseY - this.topPos - LIST_Y;
+        return this.maxScroll() > 0 && x >= -1 && x < BAR_W + 1 && y >= 0 && y < ROWS * ROW_H;
+    }
+
+    private void dragBar(double mouseY) {
+        int free = ROWS * ROW_H - this.thumbH();
+        double f = free <= 0 ? 0 : (mouseY - this.barGrab - this.topPos - LIST_Y) / free;
+        this.scroll = Math.max(0, Math.min((int) Math.round(f * this.maxScroll()), this.maxScroll()));
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.onBar(event.x(), event.y())) {
+            // the thumb is taken where it is held, so a click on it moves nothing; a click beside it brings it there
+            int top = this.thumbTop();
+            if (event.y() >= top && event.y() < top + this.thumbH()) {
+                this.barGrab = (int) event.y() - top;
+            } else {
+                this.barGrab = this.thumbH() / 2;
+                this.dragBar(event.y());
+            }
+            this.draggingBar = true;
+            return true;
+        }
         int index = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? this.rowAt(event.x(), event.y()) : -1;
         if (index >= 0) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, index);
@@ -82,9 +119,26 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (this.draggingBar) {
+            this.dragBar(event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    /** The bar let go of is no click where the button comes up, outside the screen or over a row. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        boolean bar = this.draggingBar;
+        this.draggingBar = false;
+        return bar || super.mouseReleased(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (this.isHovering(LIST_X, LIST_Y, LIST_W, ROWS * ROW_H, x, y)) {
-            this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.maxScroll()));
+            this.scroll = Math.max(0, Math.min(this.scroll - this.wheel.add(scrollY), this.maxScroll()));
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -100,7 +154,7 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
         MachineStyle.well(g, x - 1, y - 1, LIST_W + 2, ROWS * ROW_H + 2);
         List<ResourceKey<Level>> choices = this.menu.choices();
         if (choices.isEmpty()) {
-            List<FormattedCharSequence> lines = this.font.split(Component.translatable("gui.nookworks.destination_panel.none"), LIST_W - 10);
+            List<FormattedCharSequence> lines = MachineStyle.wrap(this.font, Component.translatable("gui.nookworks.destination_panel.none"), LIST_W - 10);
             for (int i = 0; i < lines.size() && i < ROWS * 2 - 2; i++) {
                 g.text(this.font, lines.get(i), x + 5, y + ROW_H + 6 + i * 10, MachineStyle.DIM, false);
             }
@@ -133,8 +187,8 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
             int barX = x + LIST_W - BAR_W;
             int h = ROWS * ROW_H;
             g.fill(barX, y, barX + BAR_W, y + h, 0xFF23262B);
-            int thumb = Math.max(8, h * ROWS / this.rows());
-            int top = y + (h - thumb) * this.scroll / this.maxScroll();
+            int thumb = this.thumbH();
+            int top = this.thumbTop();
             // raised, as a thumb is: lit along its top and left, shadowed along its bottom and right
             g.fill(barX, top, barX + BAR_W, top + thumb, 0xFF3C4047);
             g.fill(barX, top, barX + BAR_W - 1, top + thumb - 1, 0xFF9DA4AE);
@@ -159,16 +213,19 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
     private void window(GuiGraphicsExtractor g, int x, int y, DaemonDestinations.Look look, float time) {
         g.fill(x - 1, y - 1, x + WINDOW + 1, y + WINDOW + 1, 0xFF6E5424);
         g.fill(x - 1, y - 1, x + WINDOW, y + WINDOW, 0xFFE2C27A);
+        Fills pixels = new Fills();
         for (int py = 0; py < WINDOW; py++) {
             for (int px = 0; px < WINDOW; px++) {
-                g.fill(x + px, y + py, x + px + 1, y + py + 1, DaemonView.pixel(look, px, py * 2, time));
+                pixels.fill(x + px, y + py, x + px + 1, y + py + 1, DaemonView.pixel(look, px, py * 2, time));
             }
         }
+        pixels.draw(g);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
-        MachineStyle.fitText(g, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
+        this.cuts.begin();
+        this.cuts.text(g, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         String k = "gui.nookworks.destination_panel.";
         Optional<ResourceKey<Level>> chosen = this.chosen();
         Component status = chosen.map(key -> Component.translatable(k + "opens_onto", DaemonDestinations.name(key)))
@@ -176,9 +233,9 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
         boolean gap = chosen.isPresent() && this.menu.wallHasGap();
         Component detail = Component.translatable(k + (gap ? "wall_gap" : chosen.isPresent() ? "walk_through" : "pick"));
         int width = this.imageWidth - 28;
-        MachineStyle.fitText(g, this.font, status, 18, STATUS_Y + 3, width,
+        this.cuts.text(g, this.font, status, 18, STATUS_Y + 3, width,
                 MachineStyle.toneColour(gap ? MachineStatus.Tone.WARN : chosen.isPresent() ? MachineStatus.Tone.GOOD : MachineStatus.Tone.QUIET), false);
-        List<FormattedCharSequence> lines = this.font.split(detail, width);
+        List<FormattedCharSequence> lines = MachineStyle.wrap(this.font, detail, width);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             g.text(this.font, lines.get(i), 18, STATUS_Y + 12 + 9 * i, MachineStyle.DIM, false);
         }
@@ -192,6 +249,10 @@ public class DestinationPanelScreen extends dev.nookworks.port.gui.PortContainer
             ResourceKey<Level> key = this.menu.choices().get(index - 1);
             g.setTooltipForNextFrame(this.font, List.of(DaemonDestinations.name(key),
                     Component.literal(key.location().toString()).withStyle(ChatFormatting.DARK_GRAY)), Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        if (this.menu.getCarried().isEmpty() && this.hoveredSlot == null
+                && this.cuts.tooltip(g, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
             return;
         }
         super.extractTooltip(g, mouseX, mouseY);

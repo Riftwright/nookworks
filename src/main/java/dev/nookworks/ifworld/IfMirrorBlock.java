@@ -7,6 +7,7 @@ import dev.nookworks.block.Clicks;
 import dev.nookworks.decor.ChevalMirrorBlock;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import dev.nookworks.travel.DaemonDestinations;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -14,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -76,6 +76,9 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
         super.setPlacedBy(level, pos, state, by, stack);
         if (level instanceof ServerLevel server) {
             IfMirrors.placed(server, pos);
+            if (by instanceof Player player) {
+                HeldClick.mark(player); // out of the other hand as well: the same press would go through it
+            }
             if (by instanceof Player player && !shut(server, player)) {
                 IfWorld world = IfWorld.get(server.getServer());
                 player.displayClientMessage(server.dimension().equals(IfWorld.KEY) ? Component.translatable("message.nookworks.if_mirror.way_home")
@@ -127,7 +130,7 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
                     player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.rolled", world.number()), true);
                     // made between ticks, not inside one (execute would run it here and now, on the server thread)
                     server.getServer().tell(new TickTask(server.getServer().getTickCount(), () -> IfLevel.open(server.getServer())));
-                    server.playSound(null, lower.above(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 0.7F);
+                    server.playSound(null, lower.above(), ModSounds.IF_MIRROR_SET.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
                 } else {
                     player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.thrown", face, world.faces().size(),
                             IfWorld.THROWS), true);
@@ -157,6 +160,9 @@ public class IfMirrorBlock extends ChevalMirrorBlock implements RemovalHooks, En
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server && player instanceof ServerPlayer traveller) {
+            if (HeldClick.emptied(player) || HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the press that set it up, or threw the last die: not one to go through
+            }
             BlockPos lower = lower(state, pos);
             if (!IfWorld.get(server.getServer()).rolled()) {
                 player.displayClientMessage(Component.translatable("message.nookworks.if_mirror.throw"), true);

@@ -256,14 +256,14 @@ def cup_elements(spec, drop):
     inside = {"uv": [2 * w, 0, w, h], "texture": t}
     foot_side = {"uv": [0, 6, fw, 6 + fh], "texture": t}
     walls = [
-        {"from": [lo, y1, lo], "to": [hi, y2, hi], "shade": False,
+        {"from": [lo, y1, lo], "to": [hi, y2, hi], "shade_direction_override": "up",
          "faces": {"north": out, "south": out, "east": out, "west": out,
                    "down": {"uv": [10, 6, 10 + w, 6 + w], "texture": t}}},
-        {"from": [lo, y1, hi], "to": [hi, y2, hi], "shade": False, "faces": {"north": inside}},
-        {"from": [lo, y1, lo], "to": [hi, y2, lo], "shade": False, "faces": {"south": inside}},
-        {"from": [hi, y1, lo], "to": [hi, y2, hi], "shade": False, "faces": {"west": inside}},
-        {"from": [lo, y1, lo], "to": [lo, y2, hi], "shade": False, "faces": {"east": inside}},
-        {"from": [lo, y1, lo], "to": [hi, y1, hi], "shade": False,
+        {"from": [lo, y1, hi], "to": [hi, y2, hi], "shade_direction_override": "up", "faces": {"north": inside}},
+        {"from": [lo, y1, lo], "to": [hi, y2, lo], "shade_direction_override": "up", "faces": {"south": inside}},
+        {"from": [hi, y1, lo], "to": [hi, y2, hi], "shade_direction_override": "up", "faces": {"west": inside}},
+        {"from": [lo, y1, lo], "to": [lo, y2, hi], "shade_direction_override": "up", "faces": {"east": inside}},
+        {"from": [lo, y1, lo], "to": [hi, y1, hi], "shade_direction_override": "up",
          "faces": {"up": {"uv": [2 * w, 0, 3 * w, w], "texture": t}}},
     ]
     # inside them a ring of inner petals, smaller and turned an eighth: seen between the outer petals' tips and from
@@ -275,15 +275,15 @@ def cup_elements(spec, drop):
     ring_in = {"uv": [2 * rw, 11, rw, 11 + rh], "texture": t}
     turn = {"origin": [8, y1, 8], "axis": "y", "angle": 45}
     turned = [
-        {"from": [rlo, y1, rlo], "to": [rhi, ry2, rhi], "shade": False, "rotation": turn,
+        {"from": [rlo, y1, rlo], "to": [rhi, ry2, rhi], "shade_direction_override": "up", "rotation": turn,
          "faces": {"north": ring_out, "south": ring_out, "east": ring_out, "west": ring_out}},
-        {"from": [rlo, y1, rhi], "to": [rhi, ry2, rhi], "shade": False, "rotation": turn, "faces": {"north": ring_in}},
-        {"from": [rlo, y1, rlo], "to": [rhi, ry2, rlo], "shade": False, "rotation": turn, "faces": {"south": ring_in}},
-        {"from": [rhi, y1, rlo], "to": [rhi, ry2, rhi], "shade": False, "rotation": turn, "faces": {"west": ring_in}},
-        {"from": [rlo, y1, rlo], "to": [rlo, ry2, rhi], "shade": False, "rotation": turn, "faces": {"east": ring_in}},
+        {"from": [rlo, y1, rhi], "to": [rhi, ry2, rhi], "shade_direction_override": "up", "rotation": turn, "faces": {"north": ring_in}},
+        {"from": [rlo, y1, rlo], "to": [rhi, ry2, rlo], "shade_direction_override": "up", "rotation": turn, "faces": {"south": ring_in}},
+        {"from": [rhi, y1, rlo], "to": [rhi, ry2, rhi], "shade_direction_override": "up", "rotation": turn, "faces": {"west": ring_in}},
+        {"from": [rlo, y1, rlo], "to": [rlo, ry2, rhi], "shade_direction_override": "up", "rotation": turn, "faces": {"east": ring_in}},
     ]
     return [
-        {"from": [flo, y0, flo], "to": [fhi, y1, fhi], "shade": False,
+        {"from": [flo, y0, flo], "to": [fhi, y1, fhi], "shade_direction_override": "up",
          "faces": {"north": foot_side, "south": foot_side, "east": foot_side, "west": foot_side,
                    "down": {"uv": [fw, 6, 2 * fw, 6 + fw], "texture": t}}},
     ] + walls + turned
@@ -326,19 +326,19 @@ def chorus_elements(spec, drop):
 
     def column(x, z, y0, y1):
         side = {"uv": [0, 0, 0.5, y1 - y0], "texture": t}
-        return {"from": [x, y0, z], "to": [x + 0.5, y1, z + 0.5], "shade": False,
+        return {"from": [x, y0, z], "to": [x + 0.5, y1, z + 0.5], "shade_direction_override": "up",
                 "faces": {"north": side, "south": side, "east": side, "west": side, "up": cap, "down": cap}}
 
     def arm(x0, x1, y0, end):
         a = {"uv": [0, 10, x1 - x0, 10.5], "texture": t}
-        return {"from": [x0, y0, 7.75], "to": [x1, y0 + 0.5, 8.25], "shade": False,
+        return {"from": [x0, y0, 7.75], "to": [x1, y0 + 0.5, 8.25], "shade_direction_override": "up",
                 "faces": {"north": a, "south": a, "up": a, "down": a, end: cap}}
 
     def cube(cx, y0, size, side_uv, top_uv, foot_uv):
         # turned a quarter about its stalk, a corner to the front: from any side it shows two faces and its top, a
         # cube, not a sign held up on a stick
         side = {"uv": side_uv, "texture": t}
-        return {"from": [cx - size / 2, y0, 8 - size / 2], "to": [cx + size / 2, y0 + size, 8 + size / 2], "shade": False,
+        return {"from": [cx - size / 2, y0, 8 - size / 2], "to": [cx + size / 2, y0 + size, 8 + size / 2], "shade_direction_override": "up",
                 "rotation": {"origin": [cx, y0, 8], "axis": "y", "angle": 45},
                 "faces": {"north": side, "south": side, "east": side, "west": side,
                           "up": {"uv": top_uv, "texture": t}, "down": {"uv": foot_uv, "texture": t}}}
@@ -346,7 +346,7 @@ def chorus_elements(spec, drop):
     knot = {"uv": [15, 0, 16, 1], "texture": t}
     return [
         column(7.75, 7.75, 0.5, top),
-        {"from": [7.5, top - 2.25, 7.5], "to": [8.5, top - 1.25, 8.5], "shade": False,
+        {"from": [7.5, top - 2.25, 7.5], "to": [8.5, top - 1.25, 8.5], "shade_direction_override": "up",
          "faces": {"north": knot, "south": knot, "east": knot, "west": knot, "up": knot, "down": knot}},
         arm(4.5, 7.75, top - 2, "west"),
         column(4.5, 7.75, top - 1.5, top - 0.5),
@@ -883,10 +883,10 @@ def front_planes(lift=0.0, back=True):
     far off the plane on its own side: a glow drawn over the flower, not into it. Without {@code back}, no far face (a
     glow has nothing to light there)."""
     y0, y1 = 0.5, 0.5 + H / 2
-    elements = [{"from": [4, y0, 8 + lift], "to": [12, y1, 8 + lift], "shade": False,
+    elements = [{"from": [4, y0, 8 + lift], "to": [12, y1, 8 + lift], "shade_direction_override": "up",
                  "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#front"}}}]
     if back:
-        elements.append({"from": [4, y0, 8 - lift], "to": [12, y1, 8 - lift], "shade": False,
+        elements.append({"from": [4, y0, 8 - lift], "to": [12, y1, 8 - lift], "shade_direction_override": "up",
                          "faces": {"north": {"uv": [16, 0, 0, 16], "texture": "#back"}}})
     return elements
 
@@ -894,9 +894,9 @@ def front_planes(lift=0.0, back=True):
 def side_planes(lift=0.0):
     """The side plane, crossing the front one at the stem, east and west as the front one's south and north."""
     y0, y1 = 0.5, 0.5 + H / 2
-    return [{"from": [8 + lift, y0, 4], "to": [8 + lift, y1, 12], "shade": False,
+    return [{"from": [8 + lift, y0, 4], "to": [8 + lift, y1, 12], "shade_direction_override": "up",
              "faces": {"east": {"uv": [0, 0, 16, 16], "texture": "#side"}}},
-            {"from": [8 - lift, y0, 4], "to": [8 - lift, y1, 12], "shade": False,
+            {"from": [8 - lift, y0, 4], "to": [8 - lift, y1, 12], "shade_direction_override": "up",
              "faces": {"west": {"uv": [16, 0, 0, 16], "texture": "#side"}}}]
 
 

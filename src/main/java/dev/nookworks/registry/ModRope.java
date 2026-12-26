@@ -47,8 +47,12 @@ public final class ModRope {
         SERIALIZERS.register("positions", () -> POSITIONS);
         // a carried block's look, for any mod's entity to sync (dev.nookworks.carry; a Tied Load's)
         SERIALIZERS.register("carried_look", () -> CarriedLook.ENTITY_SERIALIZER);
+        SERIALIZERS.register("blows", () -> dev.nookworks.punchingbag.Blows.ENTITY_SERIALIZER);
     }
 
+    // Nothing in play makes one of these four from an item's data; a spawn egg made in creative could, and a Tied Load of a
+    // command block set down a running one. So that data is an operator's alone, as a falling block's is
+    // (PORT: said by each entity itself on 1.21.1, onlyOpCanSetNbt).
     public static final Supplier<EntityType<RopeKnotEntity>> ROPE_KNOT = ModEntities.ENTITY_TYPES.register("rope_knot",
             () -> EntityType.Builder.<RopeKnotEntity>of(RopeKnotEntity::new, MobCategory.MISC)
                     .sized(0.375F, 0.375F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
