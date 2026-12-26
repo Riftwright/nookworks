@@ -94,7 +94,9 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     private int scroll;
     private boolean draggingBar;
     private int barGrab;
+    private final WheelSteps wheel = new WheelSteps();
     private boolean statusCut;
+    private final CutTexts cuts = new CutTexts();
     /** Ticks before the re-roll button takes another click: one click, not a run of them while the new list comes. */
     private int rerollWait;
 
@@ -164,7 +166,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
                 lines.add(this.getMessage().getVisualOrderText());
                 Component more = why == TradingCounterBlockEntity.Reroll.OK ? why.text().copy().withStyle(ChatFormatting.GRAY)
                         : why.text().copy().withStyle(ChatFormatting.RED);
-                lines.addAll(screen.font.split(more, TIP_W));
+                lines.addAll(MachineStyle.wrap(screen.font, more, TIP_W));
                 g.setTooltipForNextFrame(screen.font, lines, mouseX, mouseY);
             }
         }
@@ -279,7 +281,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (this.isHovering(LIST_X, LIST_Y, LIST_W, ROWS * ROW_H, x, y)) {
-            this.scroll = Clamp.clamp(this.scroll - (int) Math.signum(scrollY), 0, this.maxScroll());
+            this.scroll = Clamp.clamp(this.scroll - this.wheel.add(scrollY), 0, this.maxScroll());
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -376,7 +378,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         if (view.offers().isEmpty()) {
             Component hint = Component.translatable(view.villager().isEmpty() ? "gui.nookworks.trading_counter.hint"
                     : "gui.nookworks.trading_counter.no_offers");
-            List<FormattedCharSequence> lines = this.font.split(hint, ROW_W - 8);
+            List<FormattedCharSequence> lines = MachineStyle.wrap(this.font, hint, ROW_W - 8);
             for (int i = 0; i < lines.size() && i < ROWS * 2; i++) {
                 g.text(this.font, lines.get(i), x + 4, y + 4 + i * 10, 0xFFFFFFFF, true);
             }
@@ -463,7 +465,8 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g) {
-        MachineStyle.fitText(g, this.font, this.title, this.titleLabelX, this.titleLabelY, 111, LABEL, false); // up to the re-roll button
+        this.cuts.begin();
+        this.cuts.text(g, this.font, this.title, this.titleLabelX, this.titleLabelY, 111, LABEL, false); // up to the re-roll button
         g.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, LABEL, false);
         TradingCounterView view = this.view();
         // the villager: its name and level, as its own screen titles it
@@ -480,11 +483,11 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
             Component workstation = view.workstation()
                     ? Component.translatable("gui.nookworks.trading_counter.workstation.yes")
                     : Component.translatable("gui.nookworks.trading_counter.workstation.no").withColor(BAD & 0xFFFFFF);
-            MachineStyle.fitText(g, this.font, workstation, RIGHT_X, y, RIGHT_W, LABEL, false);
+            this.cuts.text(g, this.font, workstation, RIGHT_X, y, RIGHT_W, LABEL, false);
             Component restocks = view.workstation()
                     ? Component.translatable("gui.nookworks.trading_counter.restocks", view.restocksLeft())
                     : Component.translatable("gui.nookworks.trading_counter.restocks.none");
-            MachineStyle.fitText(g, this.font, restocks, RIGHT_X, y + 10, RIGHT_W, LABEL, false);
+            this.cuts.text(g, this.font, restocks, RIGHT_X, y + 10, RIGHT_W, LABEL, false);
         }
         this.statusCut = MachineStyle.fitText(g, this.font, view.statusOf().text(), LIST_X + 11, STATUS_Y, this.imageWidth - LIST_X * 2 - 11,
                 LABEL, false);
@@ -494,7 +497,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
 
     private void fitCentered(GuiGraphicsExtractor g, Component text, int middle, int y, int width) {
         int w = Math.min(width, this.font.width(text));
-        MachineStyle.fitText(g, this.font, text, middle - w / 2, y, width, LABEL, false);
+        this.cuts.text(g, this.font, text, middle - w / 2, y, width, LABEL, false);
     }
 
     /** The screen's own tooltips are set before the slots' (the first one set is the one shown). */
@@ -531,13 +534,17 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         if (this.onPause(mouseX, mouseY) && this.menu.getCarried().isEmpty()) {
             List<FormattedCharSequence> lines = new ArrayList<>();
             lines.add(Component.translatable("gui.nookworks.trading_counter.pause_when_dear").getVisualOrderText());
-            lines.addAll(this.font.split(Component.translatable("gui.nookworks.trading_counter.pause_when_dear.on")
+            lines.addAll(MachineStyle.wrap(this.font, Component.translatable("gui.nookworks.trading_counter.pause_when_dear.on")
                     .withStyle(ChatFormatting.GRAY), TIP_W));
             g.setTooltipForNextFrame(this.font, lines, mouseX, mouseY);
             return;
         }
         if (this.statusCut && this.isHovering(LIST_X, STATUS_Y - 2, this.imageWidth - LIST_X * 2, 12, mouseX, mouseY)) {
             g.setTooltipForNextFrame(this.font, this.view().statusOf().text(), mouseX, mouseY);
+            return;
+        }
+        if (this.menu.getCarried().isEmpty() && this.getRawHoveredSlot() == null
+                && this.cuts.tooltip(g, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
             return;
         }
     }

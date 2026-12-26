@@ -387,7 +387,7 @@ def loot():
 def recipe():
     return {"type": "minecraft:crafting_shaped", "category": "redstone",
             "pattern": [" C ", "CRC", " I "],
-            "key": {"C": "minecraft:copper_ingot", "R": "minecraft:redstone", "I": "minecraft:iron_ingot"},
+            "key": {"C": "#c:ingots/copper", "R": "minecraft:redstone", "I": "minecraft:iron_ingot"},
             "result": {"id": "nookworks:machine_bell", "count": 1}}
 
 

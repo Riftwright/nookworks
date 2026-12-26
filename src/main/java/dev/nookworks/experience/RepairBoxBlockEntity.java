@@ -1,5 +1,6 @@
 package dev.nookworks.experience;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.menu.DataMenuProvider;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,6 @@ import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -269,6 +270,7 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
                 if (Move.insertExactly(box.fluid, FluidResource.of(ExperienceFluids.SOURCE.get()), ExperienceBottling.BOTTLE)) {
                     player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                     player.level().playSound(null, box.worldPosition, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.2F);
+                    player.level().gameEvent(player, GameEvent.FLUID_PLACE, box.worldPosition);
                     return true;
                 }
             } else if (FluidUtil.interactWithFluidHandler(player, hand, box.worldPosition, Tanks.fillOnly(box.fluid), null)) {
@@ -543,7 +545,7 @@ public class RepairBoxBlockEntity extends MachineBlockEntity implements LidBlock
 
     @Override
     public Component status() {
-        return Component.translatable("nookworks.machine.repair_box", this.energyText(), this.experience(), TANK);
+        return Component.translatable("nookworks.machine.repair_box", this.energyText(), Decimals.grouped(this.experience()), Decimals.grouped(TANK));
     }
 
     /** Nothing to Jade: its power and its experience are what Jade shows itself. */

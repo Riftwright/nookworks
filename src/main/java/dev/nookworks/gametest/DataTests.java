@@ -108,7 +108,8 @@ final class DataTests {
 
     /**
      * The parts a pack can switch off ({@code features.json}): each item named is one of ours, in one part only, and
-     * each part has its setting, and what a part or item needs ({@code _needs}) is a part; every recipe that makes an
+     * each part has its setting, and what a part or item needs ({@code _needs}) is a part, and what one does nothing without
+     * ({@code _no_use_without}) an item of ours; every recipe that makes an
      * item of a part (or takes one to make another), and every advancement shown with one, is held by that part's
      * condition, so switching it off leaves no way to have the part's items. A recipe that makes something of no part
      * from a part's item is held by nothing: what a world holds keeps working. A tab passes on only what is let through.
@@ -139,6 +140,14 @@ final class DataTests {
                 problems.add("_needs names neither a part nor an item of ours: " + what);
             }
             needs.stream().filter(need -> !Features.PARTS.containsKey(need)).forEach(need -> problems.add(what + " needs no part: " + need));
+        });
+        Features.NO_USE_WITHOUT.forEach((what, other) -> {
+            for (String id : List.of(what, other)) {
+                Identifier item = Identifier.tryParse(id);
+                if (item == null || !item.getNamespace().equals(Nookworks.MODID) || BuiltInRegistries.ITEM.getOptional(item).isEmpty()) {
+                    problems.add("_no_use_without names no item of ours: " + id);
+                }
+            }
         });
         var resources = helper.getLevel().getServer().getResourceManager();
         for (String folder : List.of("recipe", "advancement")) {

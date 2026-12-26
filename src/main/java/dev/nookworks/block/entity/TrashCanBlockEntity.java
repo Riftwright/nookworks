@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.block.TrashCanBlock;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.registry.ModBlockEntities;
@@ -183,7 +184,7 @@ public class TrashCanBlockEntity extends BlockEntity implements WorldlyContainer
     /** Whether it takes things now, and how many it has done away with: what an empty hand reads off it, and Jade. */
     public Component statusLine() {
         return Component.translatable(this.accepting() ? "nookworks.trash_can.on" : "nookworks.trash_can.off",
-                this.swallowed);
+                Decimals.grouped(this.swallowed));
     }
 
     @Override

@@ -11,8 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -90,9 +88,11 @@ public final class RopeHanging {
             if (!Permission.mayPlace(server, BlockPos.containing(pick.point()), Direction.UP, player)) {
                 return Clicks.REFUSED;
             }
-            server.addFreshEntity(hung);
+            if (!server.addFreshEntity(hung)) {
+                return Clicks.REFUSED; // kept from hanging there by another mod: not used up
+            }
+            HeldClick.mark(player); // the last of them hung, the same press would take it down
             stack.consume(1, player);
-            level.playSound(null, BlockPos.containing(pick.point()), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
             ModAdvancements.award(player, "rope", "hung"); // a span between two posts; a dangling rope's end is not one
         }
         return InteractionResult.SUCCESS;
@@ -135,9 +135,11 @@ public final class RopeHanging {
             if (!Permission.mayPlace(server, ropeEnd.below(), Direction.UP, player)) {
                 return Clicks.REFUSED;
             }
-            server.addFreshEntity(hung);
+            if (!server.addFreshEntity(hung)) {
+                return Clicks.REFUSED;
+            }
+            HeldClick.mark(player);
             stack.consume(1, player);
-            level.playSound(null, ropeEnd, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
         }
         return InteractionResult.SUCCESS;
     }

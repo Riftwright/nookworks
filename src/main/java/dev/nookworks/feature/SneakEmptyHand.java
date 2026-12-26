@@ -43,7 +43,7 @@ public final class SneakEmptyHand {
                 || block instanceof TrayBlock || block instanceof dev.nookworks.cooking.PlateBlock || block instanceof NukadokoBlock
                 || block instanceof HandMachineBlock || block instanceof RicePolisherBlock
                 || block instanceof OilPressBlock || block instanceof TablewareBlock
-                || block instanceof dev.nookworks.decor.SmallThingsBlock;
+                || block instanceof dev.nookworks.decor.SmallThingsBlock || block instanceof dev.nookworks.drive.DriveWheelBlock;
     }
 
     private SneakEmptyHand() {}

@@ -41,6 +41,42 @@ public final class MachineTuning {
         return base * energyUse / workTime;
     }
 
+    /** {@link #workEnergy(int)} for a job {@code ticks} long as made: {@link #workEnergyExact(int, int)}, as a screen shows it. */
+    public static int workEnergy(int base, int ticks) {
+        return overWholeTicks(workEnergy(base), ticks);
+    }
+
+    /** What {@code energy} a tick, as {@link #workEnergy(int)} has it, comes to for a job {@code ticks} long as made ({@link #evened}). */
+    public static int overWholeTicks(int energy, int ticks) {
+        double evened = evened(ticks, factor(NookworksConfig.MACHINE_TIME));
+        return evened == 1.0 ? energy : Math.max(1, (int) Math.round(energy * evened));
+    }
+
+    /**
+     * {@link #workEnergyExact(int)} for a job {@code ticks} long as made: its cost shared among the whole ticks {@link #time}
+     * makes of it, so that it comes to the same however they are rounded.
+     */
+    public static double workEnergyExact(int base, int ticks) {
+        return workEnergyExact(base) * evened(ticks, factor(NookworksConfig.MACHINE_TIME));
+    }
+
+    /**
+     * How much more, or less, a tick of a job {@code ticks} long as made is to cost for the whole ticks it takes: at a quarter
+     * of the time a Motor's turn of 10 ticks is 3 long, not 2.5, and paid for as 2.5 it cost a fifth over its due (a
+     * review, 2026-12-26). Public for tests.
+     */
+    public static double evened(int ticks, double workTime) {
+        return ticks <= 0 || workTime == 1.0 ? 1.0 : ticks * workTime / scale(ticks, workTime);
+    }
+
+    /**
+     * What a tick with no job costs - a Motor turning nothing: by energyUse alone, for it has no length for workTime to change
+     * (the same review: idling it drew four times as much at a quarter of the time).
+     */
+    public static double idleEnergyExact(int base) {
+        return workEnergyExact(base) * factor(NookworksConfig.MACHINE_TIME);
+    }
+
     /**
      * The whole FE due this tick: what is {@code owed} from the ticks before and {@code exact} more, rounded down - the
      * rest carried on, so a job pays its exact cost (r14: each tick rounded on its own, and never under 1 FE, a slow job

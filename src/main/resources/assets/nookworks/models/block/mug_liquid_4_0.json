@@ -41,7 +41,8 @@
           "texture": "#liquid",
           "tintindex": 1
         }
-      }
+      },
+      "shade_direction_override": "up"
     }
   ],
   "render_type": "minecraft:translucent"

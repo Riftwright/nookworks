@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,7 +69,7 @@ public class RiceBlock extends VegetationBlock implements BonemealableBlock, Liq
     protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
         // Mud and clay are not #dirt, but they are what a paddy is floored with. Grass, podzol and mycelium are no longer
         // #dirt in 26.3 (they are #grass_blocks), so a flooded field of grass is named apart.
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.GRASS_BLOCKS) || state.is(Blocks.FARMLAND) || state.is(Blocks.MUD)
+        return state.is(BlockTags.DIRT) || state.is(BlockTags.GRASS_BLOCKS) || state.getBlock() instanceof FarmlandBlock || state.is(Blocks.MUD)
                 || state.is(Blocks.CLAY);
     }
 

@@ -133,6 +133,12 @@ neoForge {
                 // SDL shows a window without activating it, should it be shown (it is hidden as it is first shown)
                 environment 'SDL_WINDOW_ACTIVATE_WHEN_SHOWN', '0'
             }
+            // Nobody hears it (the user, 2026-12-26: the music of the games run for checks was a noise in their ears):
+            // OpenAL is given no output. The game plays its sounds and shows its subtitles as ever, and nothing reaches
+            // the speakers, whatever options.txt says of the volume. -PagentSound lets it be heard.
+            if (!project.hasProperty('agentSound')) {
+                environment 'ALSOFT_DRIVERS', 'null'
+            }
             // Several may run at once (reviewers each from their own worktree) beside the user's game: without a cap
             // each takes up to a quarter of the machine's memory.
             jvmArguments.add '-Xmx' + review.getProperty('heap', '4G')
@@ -178,6 +184,10 @@ neoForge {
             // stopped every game before 2026-10-23: in players' games such a hook is now left out (defaultRequire 0 in
             // nookworks.mixins.json, the user: クラッシュは避けたい), so this is where a Minecraft update or a clash shows.
             systemProperty 'mixin.debug.countInjections', 'true'
+            // Several may run at once, ours and the add-ons': without a cap each takes up to a quarter of the machine's
+            // memory whether it needs it or not (2026-12-26: 8 GB beside Nook Endear, 0.6 left free).
+            // -PtestHeap=8G for a run that needs more.
+            jvmArguments.add '-Xmx' + (project.findProperty('testHeap') ?: '4G')
             // -PcaptureCompat makes this version's save-compatibility fixture (gametest/SaveCompat) instead of checking
             // the ones kept: every block of ours, filled, into data/nookworks/structure/compat/<version>
             if (project.hasProperty('captureCompat')) {
@@ -370,6 +380,7 @@ tasks.named('jar') {
     exclude 'dev/nookworks/dev/**'
     exclude 'dev/nookworks/gametest/**'
     exclude 'data/nookworks/structure/arena.nbt'
+    exclude 'testpacks/**' // the data packs of the GameTests' stand-ins for other mods
     exclude 'data/nookworks/structure/compat/**' // the save-compatibility fixtures, for the GameTests only
     includeEmptyDirs = false // or the arena's folder ships empty, and the test packages' folders with it
 }

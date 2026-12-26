@@ -274,8 +274,8 @@ public class DaemonDoorBlock extends DoorBlock implements EntityBlock {
             return;
         }
         if (random.nextInt(100) == 0) {
-            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5F,
-                    random.nextFloat() * 0.4F + 0.8F, false);
+            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, ModSounds.DAEMON_DOOR_PORTAL.get(), SoundSource.BLOCKS, 0.5F,
+                    random.nextFloat() * 0.2F + 0.9F, false);
         }
         // as a nether portal's: each starts a little off the gate, on either side of it, and is drawn back to the gate -
         // its plane, a pixel back from the wall's face (they were spawned at the doorway's back, behind the gate from the

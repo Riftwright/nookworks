@@ -246,11 +246,21 @@ def dish(textures, elements, translucent=False):
     return m
 
 
+def poured(elements, tint):
+    """
+    A drink's boxes: every face takes the drink's colour by tint index {@code tint}, and none the shade a block's sides
+    have, which made wine and honey a muddy brown behind the glass (the user, 2026-12-24).
+    """
+    for element in elements:
+        element["shade_direction_override"] = "up"  # unshaded: 26.3 has no "shade": false
+        for face in element["faces"].values():
+            face["tintindex"] = tint
+    return elements
+
+
 def water(elements):
     """A model of water in a vessel: vanilla's water, see-through and tinted (tint 0, the water's colour where it is)."""
-    for element in elements:
-        for face in element["faces"].values():
-            face["tintindex"] = 0
+    poured(elements, 0)
     return dish({"water": "minecraft:block/water_still"}, elements, translucent=True)
 
 
@@ -259,9 +269,7 @@ def liquid(elements, place):
     A model of an add-on's liquid in the vessel at place (dev.nookworks.decor.TablewareDrinks): the set-down bottles'
     liquid, tinted by tint index place + 1 with the liquid's colour, as the bottles' are.
     """
-    for element in elements:
-        for face in element["faces"].values():
-            face["tintindex"] = place + 1
+    poured(elements, place + 1)
     return dish({"liquid": "nookworks:block/bottle_liquid"}, elements, translucent=True)
 
 
@@ -437,13 +445,14 @@ def main():
 def poured_item(plain, water, liquid):
     """
     A vessel's item, showing what it holds when it was taken up with something in it (component nookworks:poured,
-    dev.nookworks.decor.TablewareBlock#takeUp): water or a liquid, each tinted by nookworks:poured - in the hand and on
+    dev.nookworks.decor.TablewareBlock#takeUp): water or a liquid, each tinted by nookworks:poured, and drawn by the model
+    type of that name, which is vanilla's plain one without the shade (client/render/PouredItemModel) - in the hand and on
     a Wooden Tray. The plain model comes first, for tools/gen_item_displays.py. For an add-on's vessels too.
     """
     bare = {"type": "minecraft:model", "model": plain}
     tint = {"type": "nookworks:poured"}
     holding = lambda model, tints: {"type": "minecraft:composite", "models": [
-        bare, {"type": "minecraft:model", "model": model, "tints": tints}]}
+        bare, {"type": "nookworks:poured", "model": model, "tints": tints}]}
     return {"model": {
         "type": "minecraft:condition", "property": "minecraft:has_component", "component": "nookworks:poured",
         "on_false": bare,

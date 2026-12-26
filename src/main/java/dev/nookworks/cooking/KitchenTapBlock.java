@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
@@ -212,6 +213,7 @@ public class KitchenTapBlock extends BaseEntityBlock {
             }
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, filled));
             level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.0F);
+            level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
             return InteractionResult.SUCCESS;
         }
         if (FluidUtil.interactWithFluidHandler(player, hand, pos, outlet, null)) {
@@ -242,7 +244,7 @@ public class KitchenTapBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide()) {
             boolean open = !state.getValue(OPEN);
-            turn(level, pos, state.setValue(OPEN, open));
+            turn(level, pos, state.setValue(OPEN, open), player);
         }
         return InteractionResult.SUCCESS;
     }
@@ -256,17 +258,21 @@ public class KitchenTapBlock extends BaseEntityBlock {
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (powered != state.getValue(POWERED)) {
-            turn(level, pos, state.setValue(POWERED, powered).setValue(OPEN, powered));
+            turn(level, pos, state.setValue(POWERED, powered).setValue(OPEN, powered), null);
         }
     }
 
-    /** Its state set, with its own squeak where it is turned (a little brighter opening than shutting). */
-    private static void turn(Level level, BlockPos pos, BlockState state) {
+    /**
+     * Its state set, with its own squeak where it is turned (a little brighter opening than shutting), and what a sculk
+     * sensor hears of a Valve: {@code who} turned it, or null for a signal.
+     */
+    private static void turn(Level level, BlockPos pos, BlockState state, @Nullable Player who) {
         boolean was = level.getBlockState(pos).getValue(OPEN);
         boolean open = state.getValue(OPEN);
         level.setBlock(pos, state.setValue(POURING, open && state.getValue(POURING)), Block.UPDATE_ALL);
         if (was != open) {
             level.playSound(null, pos, ModSounds.KITCHEN_TAP_TURN.get(), SoundSource.BLOCKS, 0.5F, open ? 1.1F : 0.9F);
+            level.gameEvent(who, open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
         }
     }
 

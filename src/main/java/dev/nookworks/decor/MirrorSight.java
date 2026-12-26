@@ -4,12 +4,14 @@ import java.util.function.Predicate;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -24,7 +26,54 @@ public final class MirrorSight {
     private static final double[] ACROSS = {-0.28, 0.0, 0.28};
     private static final double[] UP = {-0.75, -0.375, 0.0, 0.375, 0.75};
 
+    /** How far the pane is taken to reach from its middle, across and up: a little more than the glass does. */
+    private static final double HALF_WIDE = 0.55;
+    private static final double HALF_HIGH = 1.05;
+
     private MirrorSight() {}
+
+    /**
+     * What the glass can show: all that lies on a line from the eye reflected in it through the pane. The rest was drawn
+     * into its picture each frame as well, everything in 24 blocks for a strip of wall (the review of 2026-12-24).
+     */
+    public static final class Window {
+        private final Vec3 eye;
+        private final Vec3[] sides = new Vec3[4];
+
+        private Window(Vec3 eye, Vec3[] corners, Vec3 middle) {
+            this.eye = eye;
+            for (int i = 0; i < 4; i++) {
+                Vec3 side = corners[i].subtract(eye).cross(corners[(i + 1) % 4].subtract(eye));
+                this.sides[i] = side.dot(middle.subtract(eye)) < 0 ? side.reverse() : side;
+            }
+        }
+
+        /** Whether any of {@code box} may be seen in it. (Never says no of one that is; may say yes of one just outside.) */
+        public boolean shows(AABB box) {
+            for (Vec3 side : this.sides) {
+                double x = (side.x > 0 ? box.maxX : box.minX) - this.eye.x;
+                double y = (side.y > 0 ? box.maxY : box.minY) - this.eye.y;
+                double z = (side.z > 0 ? box.maxZ : box.minZ) - this.eye.z;
+                if (side.x * x + side.y * y + side.z * z < 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** {@link Window} of the mirror whose lower half is at {@code lower}, for {@code eye}, reflected: behind the glass; null for one that is not. */
+    public static @Nullable Window window(BlockPos lower, Direction facing, Vec3 eye) {
+        Vec3 centre = glassCentre(lower, facing);
+        Vec3 out = Vec3.atLowerCornerOf(facing.getUnitVec3i());
+        if (!(out.dot(eye.subtract(centre)) < -1.0E-3)) {
+            return null;
+        }
+        Vec3 across = new Vec3(-out.z, 0, out.x).scale(HALF_WIDE);
+        Vec3 up = new Vec3(0, HALF_HIGH, 0);
+        return new Window(eye, new Vec3[] {centre.subtract(across).subtract(up), centre.add(across).subtract(up), centre.add(across).add(up),
+                centre.subtract(across).add(up)}, centre);
+    }
 
     /** Where the glass's face is: the plane it reflects in, through its middle. */
     public static Vec3 glassCentre(BlockPos lower, Direction facing) {

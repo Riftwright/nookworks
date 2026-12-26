@@ -17,6 +17,7 @@ import dev.nookworks.feature.Permission;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModRope;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -144,7 +145,7 @@ public final class TiedLoads {
         if (put.placed()) {
             load.takeCarried();
             load.discard();
-            level.playSound(null, at, SoundEvents.LEAD_UNTIED, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, at, ModSounds.ROPE_UNTIE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(actor, GameEvent.BLOCK_PLACE, at);
         }
         return put;
@@ -215,7 +216,7 @@ public final class TiedLoads {
             BlockPos cell = at.offset(part.offset());
             net.minecraft.world.level.block.entity.BlockEntity entity = null;
             CompoundTag data = part.data();
-            if (data != null) {
+            if (data != null && part.state().hasBlockEntity()) {
                 entity = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(cell, part.state(), data, level.registryAccess());
                 if (entity != null) {
                     entity.setLevel(level);
@@ -341,6 +342,12 @@ public final class TiedLoads {
     static void clickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
+        if (!event.getLevel().isClientSide() && event.getHand() == InteractionHand.MAIN_HAND
+                && (stack.isEmpty() && player.isSecondaryUseActive() || stack.is(Tags.Items.TOOLS_SHEAR)) && HeldClick.repeats(player)) {
+            event.setCanceled(true); // the button held on from untying it ({@link #click})
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
         if (!stack.is(ModItems.ROPE.get()) || !player.isSecondaryUseActive() || !player.mayBuild()) {
             return;
         }
@@ -379,14 +386,18 @@ public final class TiedLoads {
                 return InteractionResult.PASS;
             }
             if (load.level() instanceof ServerLevel level) {
+                if (HeldClick.emptied(player) || HeldClick.repeats(player)) {
+                    return InteractionResult.SUCCESS; // the button held on from tying it, not a click to untie it
+                }
                 Carrying.Put put = untie(load, player);
                 if (!put.placed()) {
                     tell(player, put.reason());
                     return Clicks.REFUSED;
                 }
+                HeldClick.mark(player); // the same press would open the chest set down
                 ItemStack rope = new ItemStack(ModItems.ROPE.get());
                 if (shears) {
-                    level.playSound(null, load.getX(), load.getY() + 0.5, load.getZ(), SoundEvents.SHEARS_SNIP, SoundSource.PLAYERS, 1.0F, 1.0F);
+                    level.playSound(null, load.getX(), load.getY() + 0.5, load.getZ(), ModSounds.ROPE_CUT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
                     load.spawnAtLocation(level, rope, 0.5F); // cut: the rope falls off
                     stack.hurtAndBreak(1, player, hand);
                 } else if (!player.hasInfiniteMaterials()) {

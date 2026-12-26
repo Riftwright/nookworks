@@ -309,7 +309,17 @@ public class SpawnerControllerMenu extends AbstractContainerMenu {
     }
 
     public boolean heldByRedstone() {
-        return this.data.get(10) != 0;
+        return (this.data.get(10) & 1) != 0;
+    }
+
+    /** Whether all its spawners wait, everybody being too far off for their mobs to stay. */
+    public boolean allWait() {
+        return (this.data.get(10) & 2) != 0;
+    }
+
+    /** Within how many blocks of them there is nobody. */
+    public int within() {
+        return (this.data.get(10) & 0xFFFF) >> 2;
     }
 
     @Override

@@ -59,7 +59,6 @@ OURS = {
     "nookworks:block.machine.stop": ("thump", "a machine shutting down with a clack and a clunk"),
     "nookworks:block.machine_bell.ring": ("bell", "a small electric alarm bell ringing"),
     "nookworks:block.sorter.sort": ("click", "a small flap clicking shut"),
-    "nookworks:block.seat.sit": ("thump", "someone sitting down on a wooden chair"),
     "nookworks:block.wind_chime.chime": ("bell", "metal wind chimes tinkling in a breeze"),
     "nookworks:block.iron_pot.done": ("metal_hit", "a ladle knocked twice on the rim of an iron cooking pot"),
     "nookworks:block.iron_pot.add": ("thump", "a piece of food dropped into an empty iron pot"),

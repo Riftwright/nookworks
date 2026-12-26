@@ -316,7 +316,10 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.menu.maxScroll() > 0 && mouseY < this.topPos + StorageMenu.GRID_Y + this.menu.visibleRows() * 18) {
-            this.scrollTo(this.row() - (int) Math.signum(scrollY));
+            int steps = this.wheel.add(scrollY);
+            if (steps != 0) {
+                this.scrollTo(this.row() - steps);
+            }
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -324,6 +327,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
 
     /** The slot clicked last, and whether this press is a shift + double-click on a barrel slot (see mouseReleased). */
     private @Nullable Slot lastClicked;
+    private final WheelSteps wheel = new WheelSteps();
     private boolean gathering;
 
     @Override
@@ -396,7 +400,7 @@ public class StorageScreen extends AbstractContainerScreen<StorageMenu> {
 
     private boolean onBar(double x, double y) {
         return this.menu.maxScroll() > 0 && x >= this.leftPos + BAR_X && x < this.leftPos + BAR_X + BAR_W
-                && y >= this.topPos + StorageMenu.GRID_Y && y < this.topPos + StorageMenu.GRID_Y + this.menu.visibleRows() * 18;
+                && y >= this.trackY() && y < this.trackY() + this.trackH();
     }
 
     /** Puts the thumb's top {@link #grab} above the pointer, as near as a row allows. */

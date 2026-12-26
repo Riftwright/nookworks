@@ -31,7 +31,8 @@ import dev.nookworks.NookworksStartupConfig;
  * answer (the GameTests ask both).
  * <p>
  * A source is live when its conditions hold, every machine it needs can be had, and each of its inputs has an
- * alternative that can be had; then each of its outputs not taken by its own part's switch can be had. An item that can
+ * alternative that can be had; then each of its outputs not taken by its own part's switch can be had - one that does
+ * nothing without another item of ours ({@link Features#NO_USE_WITHOUT}) only once that other can. An item that can
  * be had with every part on but not with those on now is {@link #lost lost}: it goes as a switched-off part's items go.
  * One nothing reaches even with every part on (creative mode's Generator) is never lost: it is had as it always was.
  */
@@ -159,7 +160,8 @@ public final class PartGraph {
                     continue;
                 }
                 for (String out : source.out()) {
-                    if (!had.contains(out) && Features.enabledByPart(out, partOn)) {
+                    String with = Features.NO_USE_WITHOUT.get(out);
+                    if (!had.contains(out) && Features.enabledByPart(out, partOn) && (with == null || had.contains(with))) {
                         had.add(out);
                         changed = true;
                     }
@@ -187,8 +189,9 @@ public final class PartGraph {
     }
 
     /**
-     * The items, each still on by its own part, that nothing reaches with the parts {@code partOn} says are on but that
-     * can be had with every part on: those the parts switched off take with them. Sorted.
+     * The items, each still on by its own part, that nothing reaches with the parts {@code partOn} says are on, or that
+     * do nothing without one that nothing does, but that can be had with every part on: those the parts switched off take
+     * with them. Sorted.
      */
     public static Set<String> lost(Predicate<String> partOn, Collection<String> kept) {
         Set<String> everything = reachable(part -> true, kept);

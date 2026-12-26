@@ -15,7 +15,7 @@
     "NNN"
   ],
   "key": {
-    "S": "minecraft:string",
+    "S": "#c:strings",
     "W": "#minecraft:wooden_slabs",
     "N": "minecraft:iron_nugget"
   },

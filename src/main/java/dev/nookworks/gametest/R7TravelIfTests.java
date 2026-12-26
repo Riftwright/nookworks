@@ -249,7 +249,10 @@ final class R7TravelIfTests {
         var rules = server.overworld().getGameRules();
         int percentWas = rules.get(GameRules.PLAYERS_SLEEPING_PERCENTAGE);
         AfterTest.undo(helper, () -> rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, percentWas, server));
-        rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 100, server);
+        // as many as these two, whoever else is on the server: beside an add-on there may be players its tests left behind,
+        // awake for good (Nook Endear's, 2026-12-26)
+        int others = level.getPlayers(player -> !player.isSpectator()).size() + ifLevel.getPlayers(player -> !player.isSpectator()).size();
+        rules.set(GameRules.PLAYERS_SLEEPING_PERCENTAGE, 200 / (others + 2), server);
         level.dimensionTypeRegistration().value().defaultClock().ifPresent(clock -> {
             long was = server.clockManager().getInstance(clock).totalTicks();
             AfterTest.undo(helper, () -> server.clockManager().setTotalTicks(clock, was));
@@ -567,7 +570,7 @@ final class R7TravelIfTests {
     // ---- helpers ----
 
     /** Rolls the If if it is not, with the faces the If tests use. */
-    private static ServerLevel rolled(MinecraftServer server) {
+    static ServerLevel rolled(MinecraftServer server) {
         IfWorld world = IfWorld.get(server);
         for (int face : new int[] {3, 5, 2, 6, 1, 4}) {
             world.addThrow(face);

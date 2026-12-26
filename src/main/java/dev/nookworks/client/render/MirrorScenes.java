@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Predicate;
 
 import org.joml.Matrix4fc;
 import org.joml.Vector3d;
@@ -164,9 +165,10 @@ public final class MirrorScenes {
     /**
      * The sections {@code wanted}, as many as are compiled, ready to draw from a camera at {@code camera} (relative to which
      * the terrain's shader places them): those not compiled, or changed, are sent to be, nearest {@code eye} first, and
-     * shown as they were meanwhile.
+     * shown as they were meanwhile. Drawn, only those {@code shown} says the glass shows now; the others are kept ready.
      */
-    static ChunkSectionsToRender prepare(ClientLevel world, Collection<SectionPos> wanted, Vector3dc eye, Matrix4fc modelView) {
+    static ChunkSectionsToRender prepare(ClientLevel world, Collection<SectionPos> wanted, Predicate<SectionPos> shown, Vector3dc eye,
+            Matrix4fc modelView) {
         Minecraft mc = Minecraft.getInstance();
         Object looks = List.of(mc.getModelManager().getBlockStateModelSet(), mc.options.ambientOcclusion().get(), mc.options.cutoutLeaves().get());
         if (world != level || !looks.equals(MirrorScenes.looks)) {
@@ -184,7 +186,7 @@ public final class MirrorScenes {
             if (section.dirty && !section.pending) {
                 toCompile.add(pos);
             }
-            if (section.compiled) {
+            if (section.compiled && shown.test(pos)) {
                 drawn.add(section);
             }
         }

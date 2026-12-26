@@ -4,9 +4,7 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 import dev.nookworks.inventory.GhostSlots;
 import dev.nookworks.registry.ModBlocks;
@@ -329,22 +327,21 @@ final class TagPickerTests {
         helper.succeed();
     }
 
-    /** Oak planks are in two tags of the same fourteen: both lines read "Oak Planks and 13 more"; no two lines may read alike. */
+    /**
+     * Two tags of the same sixteen dyes and no name read the same, "White Dye and 15 more" each: such lines have their ids
+     * before them, and a line that reads as no other has none. (Oak planks were in two such tags, played, 2026-12-22; of two
+     * that hold the same only one is listed now, but another mod's may read as a name of ours does.)
+     */
     private static void toldApart(GameTestHelper helper) {
-        int twice = 0;
-        for (Item item : List.of(Items.OAK_PLANKS, Items.STICK, Items.IRON_INGOT, Items.OAK_LOG, Items.STONE, Items.DIAMOND_SWORD)) {
-            List<TagKey<Item>> tags = SorterTags.choices(new ItemStack(item));
-            List<String> plain = tags.stream().map(tag -> SorterTags.name(tag).getString()).toList();
-            List<String> told = SorterTags.names(tags).stream().map(Component::getString).toList();
-            check(helper, told.size() == tags.size() && Set.copyOf(told).size() == told.size(), item + ": no two lines alike: " + told);
-            for (int i = 0; i < tags.size(); i++) {
-                boolean alone = Collections.frequency(plain, plain.get(i)) == 1;
-                check(helper, alone ? told.get(i).equals(plain.get(i)) : told.get(i).startsWith("#") && told.get(i).endsWith(plain.get(i)),
-                        item + ": the id only before one that reads as another does: " + told.get(i));
-                twice += alone ? 0 : 1;
-            }
+        List<TagKey<Item>> tags = new ArrayList<>();
+        for (String id : List.of("loom_dyes", "planks", "wolf_collar_dyes")) {
+            tags.add(TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.withDefaultNamespace(id)));
         }
-        check(helper, twice >= 2, "there are such lines: " + twice);
+        List<String> plain = tags.stream().map(tag -> SorterTags.name(tag).getString()).toList();
+        List<String> told = SorterTags.names(tags).stream().map(Component::getString).toList();
+        check(helper, plain.get(0).equals(plain.get(2)) && !plain.get(1).equals(plain.get(0)), "the two of dyes read the same: " + plain);
+        check(helper, told.equals(List.of("#loom_dyes " + plain.get(0), plain.get(1), "#wolf_collar_dyes " + plain.get(2))),
+                "their ids before those two alone: " + told);
         helper.succeed();
     }
 }

@@ -15,8 +15,8 @@
     "minecraft:white_carpet",
     "minecraft:white_carpet",
     "minecraft:white_carpet",
-    "minecraft:green_dye",
-    "minecraft:white_dye"
+    "#c:dyes/green",
+    "#c:dyes/white"
   ],
   "result": {
     "count": 4,

@@ -229,6 +229,9 @@ final class SettingsScreenTests {
                 check(helper, SettingsGroups.featureOff(opt, id -> true) == null, opt.key() + " with everything on");
                 check(helper, features.isEmpty() == (SettingsGroups.featureOff(opt, id -> false) == null), opt.key() + " with everything off");
                 of += features.isEmpty() ? 0 : 1;
+                if (opt.value() == dev.nookworks.client.NookworksClientConfig.PUNCHING_BAG_NUMBERS) { // it said nothing of the bag switched off
+                    check(helper, features.equals(List.of("punching_bag")), "the bag's numbers are of the bag: " + features);
+                }
             }
         }
         check(helper, of >= 28, "the settings of features: " + of);

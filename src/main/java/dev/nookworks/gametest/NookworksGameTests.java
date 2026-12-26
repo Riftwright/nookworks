@@ -197,6 +197,7 @@ public final class NookworksGameTests {
         ChestVehicleTests.register();
         OtherModCableTests.register();
         TagPickerTests.register();
+        SortingTagTests.register();
         AdvancementTests.register();
         QuestSupportTests.register();
         CopperTankColumnTests.register();
@@ -214,6 +215,10 @@ public final class NookworksGameTests {
         B7ClientTests.register();
         CarpetUnderlayTests.register();
         ForeignOutletTests.register();
+        TotalReviewTests.register();
+        TotalReviewAfterTests.register();
+        PunchingBagTests.register();
+        RefusedTests.register();
         if (dev.nookworks.gametest.fuzz.FuzzTests.wanted()) {
             dev.nookworks.gametest.fuzz.FuzzTests.register(NookworksGameTests::test); // -Pfuzz only (docs/fuzz.md)
         }
@@ -227,6 +232,7 @@ public final class NookworksGameTests {
         R15LateAuditTests.listen(modEventBus);
         FUNCTIONS.register(modEventBus);
         ForeignBlockTests.listen(modEventBus); // stand-ins for another mod's blocks, in GameTest runs only
+        TotalReviewTests.listen(modEventBus); // a stand-in for another mod's liquid experience
         CarryTests.listen(modEventBus); // a stand-in block entity that wants a word in being carried
         OtherModCableTests.listen(modEventBus); // stand-ins for another mod's cables and stores
         PerfTests.listen(modEventBus); // the benchmarks' timers, in a run that names them only
@@ -402,9 +408,10 @@ public final class NookworksGameTests {
                 return;
             }
             // Where the Dock-a-Daemon Doors stand, and the If, are the whole server's, as are the recipes the recipe choice's
-            // test adds for a while: each of their tests runs alone, in a batch of its own.
+            // test adds for a while: each of their tests runs alone, in a batch of its own. So do those of what another mod
+            // refuses: for a moment theirs lets no block of the world be changed.
             Holder<TestEnvironmentDefinition<?>> own = name.startsWith("daemon_door_") || name.startsWith("if_")
-                    || name.startsWith("recipe_choice_") || name.startsWith(PerfTests.PREFIX) || name.startsWith("fuzz_")
+                    || name.startsWith("recipe_choice_") || name.startsWith("refused_") || name.startsWith(PerfTests.PREFIX) || name.startsWith("fuzz_")
                     ? event.registerEnvironment(Nookworks.id(name)) : null;
             Holder<TestEnvironmentDefinition<?>> batch = own != null ? own
                     : name.startsWith("spawner_") || name.equals(QuestSupportTests.SPAWNS) ? spawners

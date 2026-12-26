@@ -79,7 +79,9 @@ public enum MachineStatus {
     /** A Laser with a grown pumpkin or melon in its beam, storing the surge to cut it (since 1.5). */
     CHARGING_CUT(Tone.QUIET),
     /** A Motor turning with nothing its shaft can turn set on it: a wheel on its back, say (it said no more than "idling"). */
-    NOTHING_ON_SHAFT(Tone.QUIET);
+    NOTHING_ON_SHAFT(Tone.QUIET),
+    /** A Vacuum Distiller with less wood vinegar in its tank than a run takes, and nothing else to work on (it said "idle"). */
+    LOW_WOOD_VINEGAR(Tone.QUIET);
 
     public enum Tone {
         GOOD, QUIET, WARN, BAD

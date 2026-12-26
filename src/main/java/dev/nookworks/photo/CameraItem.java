@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import dev.nookworks.registry.ModDataComponents;
-import dev.nookworks.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -35,17 +34,10 @@ public class CameraItem extends Item {
         return camera.getOrDefault(ModDataComponents.CAMERA_PHOTOS.get(), List.of());
     }
 
-    /** Raised to the eye, heard as a spyglass is (by the player here at once, and by others from the server). */
+    /** Raised to the eye, without a sound (the user, 2026-12-26: 「そもそも構える音必要かな？」); the shutter's is heard. */
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        player.playSound(ModSounds.CAMERA_RAISE.get(), 1.0F, 1.0F);
         return ItemUtils.startUsingInstantly(level, player, hand);
-    }
-
-    @Override
-    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
-        entity.playSound(ModSounds.CAMERA_LOWER.get(), 1.0F, 1.0F);
-        return true;
     }
 
     @Override

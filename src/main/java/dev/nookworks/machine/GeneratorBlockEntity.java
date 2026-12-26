@@ -15,7 +15,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.CookingFuel;
@@ -102,7 +101,9 @@ public class GeneratorBlockEntity extends MachineBlockEntity implements MachineI
             gen.lastBurned = level.getGameTime();
         }
         PowerNetworks.tell(server, pos, gen.owner);
-        boolean lit = allowed && gen.burnTime > 0 && level.getGameTime() - gen.lastBurned <= EMBERS;
+        // One fire from one piece of fuel to the next: at the last tick of one it went out, and its light with it, until
+        // the next was lit - every twelve seconds on oil (found by the 1.21.1 port's session, 12-27).
+        boolean lit = allowed && level.getGameTime() - gen.lastBurned <= EMBERS && (gen.burnTime > 0 || gen.fuelWaits(server));
         // Running while the fire shows, as the flame says: on a light load it burns every other tick, its store full in
         // between, and the screen said Running and Full by turns.
         gen.status = !allowed ? MachineStatus.REDSTONE : lit ? MachineStatus.RUNNING
@@ -127,6 +128,20 @@ public class GeneratorBlockEntity extends MachineBlockEntity implements MachineI
     private int ticksPerMb() {
         var fluid = this.fuelTank.getResource(0).getFluid();
         return this.fuelStored() <= 0 ? 0 : fluid == OilFluids.BIODIESEL.get() ? BIODIESEL_TICKS_PER_MB : OIL_TICKS_PER_MB;
+    }
+
+    /**
+     * Whether there is something to light next: in its slot, or in a tank a pipe reaches at it - an add-on's beside its
+     * own too, burned from {@link #startBurning} as its own is.
+     */
+    private boolean fuelWaits(ServerLevel level) {
+        ResourceHandler<FluidResource> tanks = this.fluidHandler();
+        for (int tank = 0; tank < tanks.size(); tank++) {
+            if (tanks.getAmountAsLong(tank) > 0) {
+                return true;
+            }
+        }
+        return this.burnTime(level, this.items.get(0)) > 0;
     }
 
     private void startBurning(ServerLevel level) {
@@ -156,15 +171,17 @@ public class GeneratorBlockEntity extends MachineBlockEntity implements MachineI
         this.setChanged();
     }
 
-    /** Into whatever takes items under the generator, or else onto its top. */
+    /**
+     * Into whatever takes items under it, or else out where there is room: set down on top whatever stood there, the
+     * empties went inside the hopper that feeds it, and filled it (12-24).
+     */
     private void putAside(ServerLevel level, ItemStack stack) {
         var below = MachineIO.itemsAt(level, this.worldPosition.below(), Direction.UP);
         if (below != null) {
             stack.shrink(Move.insert(below, ItemResource.of(stack), stack.getCount()));
         }
         if (!stack.isEmpty()) {
-            Containers.dropItemStack(level, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.0,
-                    this.worldPosition.getZ() + 0.5, stack);
+            MachineIO.popOut(level, this.worldPosition, stack);
         }
     }
 
@@ -248,7 +265,7 @@ public class GeneratorBlockEntity extends MachineBlockEntity implements MachineI
 
     @Override
     public Component status() {
-        return this.burnTime > 0
+        return this.burnTime > 0 || this.getBlockState().getValue(GeneratorBlock.LIT)
                 ? Component.translatable("nookworks.machine.generator.burning", this.energyText(), this.burnTime / 20)
                 : Component.translatable("nookworks.machine.idle", this.energyText());
     }

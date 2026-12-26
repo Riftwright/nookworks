@@ -5,9 +5,12 @@ import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import dev.nookworks.fluid.Tanks;
 import dev.nookworks.machine.CrusherBlockEntity;
 import dev.nookworks.machine.ElectricFurnaceBlockEntity;
+import dev.nookworks.machine.GeneratorBlockEntity;
 import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.MachineInfo;
 import dev.nookworks.machine.MachineLayout;
@@ -42,6 +45,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 
 /**
@@ -56,6 +60,7 @@ final class MachineTabTests {
     static void register() {
         test("liquid_tab_fills_and_empties_a_tank_over_a_second", MachineTabTests::fillsAndEmpties);
         test("stirring_tank_has_room_for_an_add_ons_tanks", MachineTabTests::roomForAddOnTanks);
+        test("generator_has_room_for_an_add_ons_tank", MachineTabTests::roomOnTheGenerator);
         test("liquid_tab_refuses_a_liquid_the_machine_does_not_take", MachineTabTests::refuses);
         test("liquid_tab_draws_the_liquid_chosen", MachineTabTests::chooses);
         test("liquid_tab_is_out_of_a_hoppers_reach", 100, MachineTabTests::outOfHoppersReach);
@@ -472,30 +477,7 @@ final class MachineTabTests {
         for (int i = 0; i < 5; i++) {
             check(helper, crowded.tanks().get(i).flow() == MachineLayout.STIRRING_TANK.tanks().get(i).flow(), "tank " + i + " flows as before");
         }
-        int iconY = MachineLayout.BAY_TOP + 3;
-        int gaugeBottom = MachineLayout.BAY_BOTTOM - 3;
-        List<int[]> parts = new java.util.ArrayList<>(); // x, y, w, h
-        parts.add(new int[] {8, iconY, 10, gaugeBottom - iconY});
-        crowded.spots().forEach(spot -> parts.add(new int[] {spot.x() - 1, spot.y() - 1, 18, 18}));
-        parts.add(new int[] {crowded.gaugeX(), crowded.gaugeY(), 16, 18});
-        parts.add(new int[] {crowded.belowX(), crowded.belowY(), 7, 4});
-        java.util.stream.Stream.concat(crowded.tanks().stream(), crowded.addOnTanks().stream())
-                .forEach(tank -> parts.add(new int[] {tank.x(), iconY, 14, gaugeBottom - iconY}));
-        // each tank's flow mark, beside its icon, inside the bay too (the last one ran over its edge)
-        java.util.stream.Stream.concat(crowded.tanks().stream(), crowded.addOnTanks().stream()).forEach(tank ->
-                check(helper, tank.x() + 10 + 7 <= MachineLayout.WIDTH - 5, "the flow mark of the tank at " + tank.x() + " inside the bay"));
-        for (int a = 0; a < parts.size(); a++) {
-            int[] p = parts.get(a);
-            check(helper, p[0] >= 5 && p[0] + p[2] <= MachineLayout.WIDTH - 5 && p[1] >= MachineLayout.BAY_TOP
-                    && p[1] + p[3] <= MachineLayout.BAY_BOTTOM, "part " + a + " inside the bay");
-            for (int b = a + 1; b < parts.size(); b++) {
-                int[] q = parts.get(b);
-                // slot frames share their edge, as vanilla's grid does
-                int give = a >= 1 && a <= 3 && b >= 1 && b <= 3 ? 1 : 0;
-                boolean apart = p[0] + p[2] - give <= q[0] || q[0] + q[2] - give <= p[0] || p[1] + p[3] - give <= q[1] || q[1] + q[3] - give <= p[1];
-                check(helper, apart, "parts " + a + " and " + b + " overlap");
-            }
-        }
+        check(helper, overlap(crowded, 18) == null, overlap(crowded, 18));
         // as it was with no add-on; crowded just so with one that gave it tanks (nookTechnology, run beside us)
         var stirring = MachineLayout.STIRRING_TANK;
         if (stirring.addOnTanks().isEmpty()) {
@@ -505,6 +487,116 @@ final class MachineTabTests {
             check(helper, stirring.arrowDown() && stirring.spots().equals(MachineLayout.crowdedStirringTank(flows).spots()),
                     "an add-on's tanks crowd the screen as crowdedStirringTank lays it out");
         }
+        helper.succeed();
+    }
+
+    /**
+     * Whether what {@code bay} holds - the energy gauge, the slots, the gauge of its work (16 wide, {@code gaugeH} high), the
+     * mark under the output if it has one, the tanks with the mark of their flow - is inside the machine bay, and none of it
+     * over another part: null when so, else which is not.
+     */
+    private static @Nullable String overlap(MachineLayout.Crowded bay, int gaugeH) {
+        int iconY = MachineLayout.BAY_TOP + 3;
+        int gaugeBottom = MachineLayout.BAY_BOTTOM - 3;
+        List<int[]> parts = new java.util.ArrayList<>(); // x, y, w, h
+        parts.add(new int[] {8, iconY, 10, gaugeBottom - iconY});
+        bay.spots().forEach(spot -> parts.add(new int[] {spot.x() - 1, spot.y() - 1, 18, 18}));
+        parts.add(new int[] {bay.gaugeX(), bay.gaugeY(), 16, gaugeH});
+        if (bay.belowX() >= 0) {
+            parts.add(new int[] {bay.belowX(), bay.belowY(), 7, 4});
+        }
+        java.util.stream.Stream.concat(bay.tanks().stream(), bay.addOnTanks().stream())
+                .forEach(tank -> parts.add(new int[] {tank.x(), iconY, 14, gaugeBottom - iconY}));
+        for (var tank : java.util.stream.Stream.concat(bay.tanks().stream(), bay.addOnTanks().stream()).toList()) {
+            // each tank's flow mark, beside its icon, inside the bay too (the last one ran over its edge)
+            if (tank.x() + 10 + 7 > MachineLayout.WIDTH - 5) {
+                return "the flow mark of the tank at " + tank.x() + " is over the bay's edge";
+            }
+        }
+        int slots = bay.spots().size();
+        for (int a = 0; a < parts.size(); a++) {
+            int[] p = parts.get(a);
+            if (p[0] < 5 || p[0] + p[2] > MachineLayout.WIDTH - 5 || p[1] < MachineLayout.BAY_TOP || p[1] + p[3] > MachineLayout.BAY_BOTTOM) {
+                return "part " + a + " is over the bay's edge";
+            }
+            for (int b = a + 1; b < parts.size(); b++) {
+                int[] q = parts.get(b);
+                // slot frames share their edge, as vanilla's grid does
+                int give = a >= 1 && a <= slots && b >= 1 && b <= slots ? 1 : 0;
+                boolean apart = p[0] + p[2] - give <= q[0] || q[0] + q[2] - give <= p[0] || p[1] + p[3] - give <= q[1] || q[1] + q[3] - give <= p[1];
+                if (!apart) {
+                    return "parts " + a + " and " + b + " overlap";
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void refusesTanks(GameTestHelper helper, MachineLayout layout, List<MachineLayout.Flow> flows) {
+        try {
+            MachineLayout.addTanks(layout, flows);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        check(helper, false, layout + " took " + flows.size() + " more tanks");
+    }
+
+    /**
+     * The Generator's row has room for one tank of an add-on's (nookTechnology's lava: the user, 2026-12-26, 「Ntec入った時だけ
+     * 出るようにできる?」): beside its own, with the flame, the fuel slot and its own tank where they were, and the Liquid tab
+     * still pouring into that one. There is none for a second, nor for any on a machine that has not said it has room; and
+     * with no add-on the Generator's screen has one tank and takes no lava into it, as ever.
+     */
+    private static void roomOnTheGenerator(GameTestHelper helper) {
+        var in = MachineLayout.Flow.IN;
+        var generator = MachineLayout.GENERATOR;
+        var bay = MachineLayout.generatorWithTank(in);
+        check(helper, overlap(bay, 16) == null, overlap(bay, 16));
+        for (int x : new int[] {148, 155}) { // the check itself: closer it would lie over the Generator's own, further out over the edge
+            check(helper, overlap(new MachineLayout.Crowded(bay.gaugeX(), bay.gaugeY(), false, bay.belowX(), bay.belowY(), bay.spots(), bay.tanks(),
+                    List.of(new MachineLayout.TankSpot(x, in))), 16) != null, "a tank at " + x + " would not fit");
+        }
+        for (MachineLayout layout : MachineLayout.values()) {
+            if (layout != generator && layout != MachineLayout.STIRRING_TANK) {
+                refusesTanks(helper, layout, List.of(in));
+            }
+        }
+        refusesTanks(helper, generator, List.of());
+        refusesTanks(helper, generator, List.of(in, in));
+
+        BlockPos at = new BlockPos(1, 2, 1);
+        helper.setBlock(at, ModBlocks.GENERATOR.get());
+        GeneratorBlockEntity machine = helper.getBlockEntity(at, GeneratorBlockEntity.class);
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        boolean alone = generator.addOnTanks().isEmpty(); // no add-on run beside us has given it one
+        var spots = generator.spots();
+        var tanks = generator.tanks();
+        if (alone) {
+            check(helper, tanks.size() == 1 && machine.guiTanks().size() == 1, "one tank of its own");
+            check(helper, !menu(player, machine).tabs().liquid().slot(LiquidTab.POUR).mayPlace(new ItemStack(Items.LAVA_BUCKET))
+                    && !Tanks.wouldTake(machine.fluidHandler(), FluidResource.of(Fluids.LAVA), 1000), "which takes no lava");
+            MachineLayout.addTanks(generator, List.of(in));
+        }
+        try {
+            check(helper, generator.addOnTanks().size() == 1 && generator.addOnTanks().equals(MachineLayout.generatorWithTank(
+                    generator.addOnTanks().getFirst().flow()).addOnTanks()), "the add-on's stands beside it: " + generator.addOnTanks());
+            check(helper, generator.spots().equals(spots) && generator.tanks().equals(tanks) && generator.gaugeX() == 80 && generator.gaugeY() == 26
+                    && generator.belowX() < 0 && !generator.arrowDown(), "and nothing else has moved");
+            refusesTanks(helper, generator, List.of(in));
+            check(helper, generator.addOnTanks().size() == 1, "a second is turned down, the first stays");
+            MachineMenu menu = menu(player, machine);
+            check(helper, menu.getSlot(0).x == 80 && menu.getSlot(0).y == 48, "the fuel slot where it was");
+            menu.tabs().liquid().slot(LiquidTab.POUR).set(new ItemStack(ModOil.VEGETABLE_OIL_BUCKET.get()));
+            ticks(menu, player, LiquidTab.TICKS);
+            check(helper, machine.fuelStored() == 1000 && menu.tankAmount(0) == 1000, "oil goes into its own tank by the Liquid tab: " + machine.fuelStored());
+            menu.removed(player);
+        } finally {
+            if (alone) {
+                MachineLayout.removeAddOnTanks(generator);
+            }
+        }
+        check(helper, !alone || generator.addOnTanks().isEmpty() && generator.spots().equals(spots) && generator.tanks().equals(tanks),
+                "with no add-on the screen is as it was");
         helper.succeed();
     }
 }

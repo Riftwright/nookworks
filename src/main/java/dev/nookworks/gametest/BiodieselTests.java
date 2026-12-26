@@ -4,19 +4,34 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
+import dev.nookworks.NookworksConfig;
+import dev.nookworks.block.MotorBlock;
 import dev.nookworks.block.entity.SifterBlockEntity;
+import dev.nookworks.drive.DriveNetwork;
+import dev.nookworks.machine.CrusherBlockEntity;
+import dev.nookworks.machine.ElectricFurnaceBlockEntity;
+import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.machine.MachineMenu;
+import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.machine.MachineTuning;
+import dev.nookworks.machine.MotorBlockEntity;
+import dev.nookworks.machine.RedstoneMode;
+import dev.nookworks.machine.StoneMakerBlockEntity;
 import dev.nookworks.mercury.RetortBlockEntity;
 import dev.nookworks.mercury.StirringTankBlockEntity;
 import dev.nookworks.oil.OilFluids;
 import dev.nookworks.oil.OilPressBlockEntity;
 import dev.nookworks.oil.PressingRecipe;
 import dev.nookworks.oil.SunflowerCropBlock;
+import dev.nookworks.recycling.CompressorBlockEntity;
+import dev.nookworks.recycling.RecyclerBlockEntity;
+import dev.nookworks.recycling.RecyclingRecipe;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
+import dev.nookworks.registry.ModRecycling;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -39,6 +54,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -61,6 +78,9 @@ final class BiodieselTests {
         test("one_caustic_soda_serves_four_batches_of_biodiesel", 600, BiodieselTests::sodaServesFour);
         test("sunflower_seeds_sift_sow_shell_and_press", BiodieselTests::sunflowerSeeds);
         test("a_slower_job_costs_no_more_power", BiodieselTests::slowerJobCostsNoMore);
+        test("a_job_rounded_to_whole_ticks_costs_its_due", BiodieselTests::roundedJobCostsItsDue);
+        test("a_motor_turning_nothing_draws_the_same_at_any_work_time", BiodieselTests::idleMotorDrawsTheSame);
+        test("a_motor_takes_in_enough_for_eight_at_any_work_time", BiodieselTests::motorTakesInEnough);
         test("a_worlds_old_settings_move_to_syncedconfig", BiodieselTests::worldSettingsMoveToSyncedConfig);
     }
 
@@ -242,6 +262,121 @@ final class BiodieselTests {
                 check(helper, Math.abs(paid - fair) < 1.0, machine[0] + " FE/t x " + machine[1] + " at energyUse " + setting[0]
                         + ", workTime " + setting[1] + " pays " + paid + ", not " + fair);
             }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A job costs what it does at any workTime, the whole ticks it takes counted: a Motor's turn of 10 at a quarter of the time is
+     * 3, not 2.5, and cost a fifth more. Machines are run through a job at a time that comes out even for none of them, each to
+     * name the length it works by (a review, 2026-12-26).
+     */
+    private static void roundedJobCostsItsDue(GameTestHelper helper) {
+        for (int[] machine : new int[][] {{20, 10}, {20, 20}, {10, 20}, {60, 120}, {15, 200}, {25, 100}}) {
+            for (double time : new double[] {0.1, 0.12, 0.25, 0.33, 0.5, 1.0, 1.5, 3.3, 10.0}) {
+                double paid = MachineTuning.workEnergyExact(machine[0], 1.0, time) * MachineTuning.evened(machine[1], time)
+                        * MachineTuning.scale(machine[1], time);
+                check(helper, Math.abs(paid - machine[0] * machine[1]) < 0.001, machine[0] + " FE/t x " + machine[1] + " at workTime " + time
+                        + " comes to " + paid);
+            }
+        }
+        double was = NookworksConfig.MACHINE_TIME.get();
+        NookworksConfig.MACHINE_TIME.set(0.113);
+        try {
+            StoneMakerBlockEntity maker = StoneMakerTests.filled(
+                    set(helper, new BlockPos(1, 1, 1), ModBlocks.STONE_MAKER.get().defaultBlockState(), StoneMakerBlockEntity.class));
+            oneJob(helper, maker, StoneMakerBlockEntity::serverTick, StoneMakerBlockEntity.FE_PER_TICK, StoneMakerBlockEntity.TICKS_PER_ITEM,
+                    () -> maker.getItem(StoneMakerBlockEntity.OUTPUT).is(Items.COBBLESTONE));
+            CrusherBlockEntity crusher = set(helper, new BlockPos(3, 1, 1), ModBlocks.CRUSHER.get().defaultBlockState(), CrusherBlockEntity.class);
+            crusher.setItem(CrusherBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE));
+            oneJob(helper, crusher, CrusherBlockEntity::serverTick, CrusherBlockEntity.FE_PER_TICK, CrusherBlockEntity.TICKS_PER_ITEM,
+                    () -> crusher.getItem(CrusherBlockEntity.INPUT).isEmpty());
+            CompressorBlockEntity compressor = set(helper, new BlockPos(5, 1, 1), ModRecycling.COMPRESSOR.get().defaultBlockState(), CompressorBlockEntity.class);
+            compressor.setItem(CompressorBlockEntity.INPUT, new ItemStack(Items.IRON_INGOT, 9));
+            oneJob(helper, compressor, CompressorBlockEntity::serverTick, CompressorBlockEntity.FE_PER_TICK, CompressorBlockEntity.TICKS_PER_PRESS,
+                    () -> compressor.getItem(CompressorBlockEntity.INPUT).isEmpty());
+            ElectricFurnaceBlockEntity furnace = set(helper, new BlockPos(1, 1, 3), ModBlocks.ELECTRIC_FURNACE.get().defaultBlockState(),
+                    ElectricFurnaceBlockEntity.class);
+            furnace.setItem(ElectricFurnaceBlockEntity.INPUT, new ItemStack(Items.RAW_IRON));
+            oneJob(helper, furnace, ElectricFurnaceBlockEntity::serverTick, ElectricFurnaceBlockEntity.FE_PER_TICK, 100, // half a furnace's 200
+                    () -> furnace.getItem(ElectricFurnaceBlockEntity.INPUT).isEmpty());
+            RecyclerBlockEntity recycler = set(helper, new BlockPos(3, 1, 3), ModRecycling.RECYCLER.get().defaultBlockState(), RecyclerBlockEntity.class);
+            ItemStack plate = new ItemStack(Items.IRON_CHESTPLATE);
+            recycler.setItem(RecyclerBlockEntity.INPUT, plate.copy());
+            oneJob(helper, recycler, RecyclerBlockEntity::serverTick, RecyclerBlockEntity.FE_PER_TICK, RecyclingRecipe.of(plate).ticks(),
+                    () -> recycler.getItem(RecyclerBlockEntity.INPUT).isEmpty());
+            OilPressBlockEntity press = set(helper, new BlockPos(5, 1, 5), ModOil.OIL_PRESS.get().defaultBlockState(), OilPressBlockEntity.class);
+            press.setItem(OilPressBlockEntity.INPUT, new ItemStack(Items.PUMPKIN_SEEDS));
+            MotorBlockEntity motor = set(helper, new BlockPos(4, 1, 5), ModOil.MOTOR.get().defaultBlockState().setValue(MotorBlock.FACING, Direction.EAST),
+                    MotorBlockEntity.class);
+            oneJob(helper, motor, MotorBlockEntity::serverTick, MotorBlockEntity.FE_PER_TICK, MotorBlockEntity.TICKS_PER_TURN, () -> press.turns() == 1);
+        } finally {
+            NookworksConfig.MACHINE_TIME.set(was);
+        }
+        helper.succeed();
+    }
+
+    private static <T extends BlockEntity> T set(GameTestHelper helper, BlockPos at, BlockState state, Class<T> type) {
+        helper.setBlock(at, state);
+        return helper.getBlockEntity(at, type);
+    }
+
+    /**
+     * {@code machine}, loaded for one job, run until that is done: in as many ticks as {@link MachineTuning#time} makes of {@code
+     * ticks}, for what {@code energy} a tick of them comes to as made.
+     */
+    private static <T extends MachineBlockEntity> void oneJob(GameTestHelper helper, T machine, BlockEntityTicker<T> ticker, int energy, int ticks,
+            BooleanSupplier done) {
+        machine.setRedstoneMode(RedstoneMode.ALWAYS);
+        machine.energy().set(9_000);
+        int run = 0;
+        while (!done.getAsBoolean() && run < ticks) {
+            ticker.tick(helper.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+            run++;
+        }
+        int drawn = 9_000 - machine.energyStored();
+        check(helper, run == MachineTuning.time(ticks) && Math.abs(drawn - energy * ticks) <= 1, machine.getBlockState().getBlock().getName().getString()
+                + ": a job of " + ticks + " ticks done in " + run + ", for " + drawn + " FE, not " + energy * ticks + "; " + machine.guiStatus());
+    }
+
+    /** A Motor's intake keeps up with eight machines at any workTime: its turn is so short that rounded to one tick it draws up to half as much again. */
+    private static void motorTakesInEnough(GameTestHelper helper) {
+        MotorBlockEntity motor = set(helper, new BlockPos(2, 1, 2), ModOil.MOTOR.get().defaultBlockState(), MotorBlockEntity.class);
+        double was = NookworksConfig.MACHINE_TIME.get();
+        try {
+            for (double time : new double[] {0.1, 0.126, 0.14, 0.149, 0.25, 1.0, 4.0}) {
+                NookworksConfig.MACHINE_TIME.set(time);
+                motor.energy().set(0);
+                int taken;
+                try (Transaction tx = Transaction.openRoot()) {
+                    taken = motor.energy().insert(10_000, tx);
+                    tx.commit();
+                }
+                double due = DriveNetwork.MOST_MACHINES * MachineTuning.workEnergyExact(MotorBlockEntity.FE_PER_TICK, MotorBlockEntity.TICKS_PER_TURN);
+                check(helper, taken >= due - 1e-6, "at workTime " + time + " it takes in " + taken + " FE a tick, and eight machines cost " + due);
+            }
+        } finally {
+            NookworksConfig.MACHINE_TIME.set(was);
+        }
+        helper.succeed();
+    }
+
+    /** A Motor turning nothing has no job to be quicker at: it draws what it does however fast machines are set to go (the same review). */
+    private static void idleMotorDrawsTheSame(GameTestHelper helper) {
+        BlockPos alone = new BlockPos(2, 1, 2);
+        helper.setBlock(alone, ModOil.MOTOR.get());
+        MotorBlockEntity motor = helper.getBlockEntity(alone, MotorBlockEntity.class);
+        motor.energy().set(1_000);
+        double was = NookworksConfig.MACHINE_TIME.get();
+        NookworksConfig.MACHINE_TIME.set(0.12);
+        try {
+            for (int i = 0; i < 20; i++) {
+                MotorBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(alone), helper.getBlockState(alone), motor);
+            }
+            check(helper, motor.guiStatus() != MachineStatus.NO_POWER && motor.energyStored() == 1_000 - 20 * MotorBlockEntity.IDLE_FE_PER_TICK,
+                    "a Motor turning nothing for twenty ticks: " + motor.energyStored() + " left, " + motor.guiStatus());
+        } finally {
+            NookworksConfig.MACHINE_TIME.set(was);
         }
         helper.succeed();
     }

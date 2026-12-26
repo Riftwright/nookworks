@@ -6,13 +6,14 @@ import dev.nookworks.machine.MachineIO;
 import dev.nookworks.machine.MachineInfo;
 import dev.nookworks.machine.MachineMenu;
 import dev.nookworks.mercury.MercuryNetwork;
+import dev.nookworks.registry.ModSounds;
+import dev.nookworks.rope.HeldClick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
@@ -182,7 +184,8 @@ public abstract class MachineBlock extends BaseEntityBlock {
                 machine.setChanged();
             }
             // set in with a soft sound, as on the Grill or a Plate (r21: the hand machines took it in silence)
-            level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.0F);
+            level.playSound(null, pos, ModSounds.MACHINE_PUT.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos); // a sculk sensor hears it, as at a Plate
         }
         return InteractionResult.SUCCESS;
     }
@@ -204,6 +207,9 @@ public abstract class MachineBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (entity instanceof MachineInfo) {
+            if (HeldClick.repeats(player)) {
+                return InteractionResult.SUCCESS; // the button held on from pouring the last bottle in, not a click for the screen
+            }
             openScreen(player, entity);
         } else if (entity instanceof MachineBlockEntity machine) {
             player.sendOverlayMessage(machine.status());

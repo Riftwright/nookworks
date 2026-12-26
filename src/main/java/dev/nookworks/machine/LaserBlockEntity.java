@@ -17,6 +17,7 @@ import dev.nookworks.feature.Fireproofing;
 import dev.nookworks.feature.Permission;
 import dev.nookworks.feature.PlacedLogs;
 import dev.nookworks.registry.ModBlockEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -26,7 +27,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -211,8 +211,8 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
     /**
      * What the beam would hurt: the living things along it, but a creative or spectating player - up to the near face of
      * the block that stops it, as it is drawn: not whoever stands behind a pane, bars or a fence in the same block. Not
-     * what the beam cannot hurt either - an armour stand, a mob made invulnerable: one in the beam kept it firing at full
-     * draw, and on a generator's power the surge to fell a tree never built (r7 review).
+     * what the beam cannot hurt either - an armour stand, a Punching Bag, a mob made invulnerable: one in the beam kept it
+     * firing at full draw, and on a generator's power the surge to fell a tree never built (r7 review).
      */
     private List<LivingEntity> targets(ServerLevel level, BlockPos pos, Direction facing, int length, @Nullable BlockPos hit) {
         if (length <= 0) {
@@ -232,6 +232,7 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
                 axis == Direction.Axis.Z ? 0 : 0.4);
         DamageSource source = source(level);
         return level.getEntitiesOfClass(LivingEntity.class, beam, target -> target.isAlive() && !(target instanceof ArmorStand)
+                && !(target instanceof dev.nookworks.punchingbag.PunchingBagEntity)
                 && !target.isInvulnerableTo(level, source)
                 && !(target instanceof Player player && (player.isCreative() || player.isSpectator())));
     }
@@ -350,7 +351,7 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
         }
         this.energy.set((int) (this.energy.getAmountAsLong() - MachineTuning.energy(FE_PER_CUT)));
         level.destroyBlock(hit, true); // its own loot, as broken by an empty hand: a pumpkin, three to seven slices of melon
-        level.playSound(null, hit, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.4F, 1.9F);
+        level.playSound(null, hit, ModSounds.LASER_CUT.get(), SoundSource.BLOCKS, 0.4F, 1.1F);
         // what it cut drops into the world, as by hand: nothing it made as items of its own
         MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(), List.of(), true);
     }
@@ -393,7 +394,7 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
                 level.destroyBlock(log, true);
             }
         });
-        level.playSound(null, hit, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.6F);
+        level.playSound(null, hit, ModSounds.LASER_CUT.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         MachineJobs.done(level, this.getBlockPos(), this.getBlockState(), this.owner, null, List.of(), List.of(), true);
         dev.nookworks.feature.OwnerCredits.custom(level, this.owner, dev.nookworks.registry.ModStats.TREES_FELLED_BY_LASER, 1);
         return Fell.FELLED;
@@ -441,7 +442,8 @@ public class LaserBlockEntity extends BlockEntity implements MachineInfo, DrawRi
     /** What it draws now: the beam's full cost while it fires, a trickle standing by. */
     @Override
     public int guiEnergyRate() {
-        return this.status == MachineStatus.STANDBY || this.status == MachineStatus.CHARGING ? MachineTuning.energy(FE_STANDBY)
+        return this.status == MachineStatus.STANDBY || this.status == MachineStatus.CHARGING || this.status == MachineStatus.CHARGING_CUT
+                ? MachineTuning.energy(FE_STANDBY)
                 : MachineTuning.energy(FE_PER_TICK);
     }
 

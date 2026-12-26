@@ -2,8 +2,11 @@ package dev.nookworks.client.gui;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import dev.nookworks.barter.BarterTerminalBlockEntity;
 import dev.nookworks.block.entity.SifterBlockEntity;
@@ -27,7 +30,6 @@ import dev.nookworks.recycling.RecyclerBlockEntity;
 import dev.nookworks.recycling.RecyclingRecipe;
 import dev.nookworks.registry.ModItems;
 import dev.nookworks.registry.ModOil;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
@@ -62,11 +64,11 @@ public final class MachineHints {
         return switch (layout) {
             case SIFTER -> slot == SifterBlockEntity.MESH ? new ItemStack(ModItems.BRASS_MESH.get())
                     : slot == SifterBlockEntity.INPUT ? turn(tagged(SifterBlockEntity.SIFTABLE)) : ItemStack.EMPTY;
-            case CRUSHER -> slot == 0 ? turn(taken(keys(CrushingRecipe.DATA_MAP), s -> CrushingRecipe.of(s) != null)) : ItemStack.EMPTY;
+            case CRUSHER -> slot == 0 ? turn(taken(CrushingRecipe.DATA_MAP, s -> CrushingRecipe.of(s) != null)) : ItemStack.EMPTY;
             case RECYCLER -> slot == RecyclerBlockEntity.INPUT
-                    ? turn(taken(keys(RecyclingRecipe.DATA_MAP), s -> RecyclingRecipe.of(s) != null)) : ItemStack.EMPTY;
+                    ? turn(taken(RecyclingRecipe.DATA_MAP, s -> RecyclingRecipe.of(s) != null)) : ItemStack.EMPTY;
             case COMPRESSOR -> slot == CompressorBlockEntity.INPUT ? turn(tagged(Compressing.COMPRESSIBLE)) : ItemStack.EMPTY;
-            case ELECTROLYTIC_CELL -> slot == 0 ? turn(taken(keys(Electrolysis.DATA_MAP), s -> Electrolysis.of(s) != null)) : ItemStack.EMPTY;
+            case ELECTROLYTIC_CELL -> slot == 0 ? turn(taken(Electrolysis.DATA_MAP, s -> Electrolysis.of(s) != null)) : ItemStack.EMPTY;
             case GENERATOR -> slot == 0 ? turn(FUELS) : ItemStack.EMPTY;
             case PLANTER -> slot == 0 ? turn(PLANTED) : ItemStack.EMPTY;
             case STONE_MAKER -> slot == StoneMakerBlockEntity.COOLER ? turn(List.of(Items.WATER_BUCKET, Items.BLUE_ICE))
@@ -115,19 +117,43 @@ public final class MachineHints {
 
     /** What the Stirring Tank stirs: every amalgam charge, methanol, and what it makes mud of. */
     private static List<Item> charges() {
-        List<Item> items = keys(MercuryRecipes.AMALGAMATION);
+        List<Item> items = new ArrayList<>(keys(MercuryRecipes.AMALGAMATION));
         items.add(ModOil.METHANOL.get());
         items.addAll(StirringTankBlockEntity.muddied());
         return items;
     }
 
-    /** What of {@code items} the machine takes ({@code takes}): no hint of a recipe a switched-off part leaves out. */
-    private static List<Item> taken(List<Item> items, Predicate<ItemStack> takes) {
-        return items.stream().filter(item -> takes.test(new ItemStack(item))).toList();
+    /**
+     * The lists made this second, by what they are of. A hint turns once a second and is drawn every frame: gathered and
+     * sorted anew for each, the Crusher's took half a millisecond of every frame its screen was open.
+     */
+    private static final Map<Object, List<Item>> LISTS = new HashMap<>();
+    private static long listedAt;
+
+    private static List<Item> listed(Object of, Supplier<List<Item>> made) {
+        if (listedAt != tick()) {
+            LISTS.clear();
+            listedAt = tick();
+        }
+        List<Item> list = LISTS.get(of);
+        if (list == null) {
+            list = made.get();
+            LISTS.put(of, list);
+        }
+        return list;
+    }
+
+    /** What of the data map's items the machine takes ({@code takes}): no hint of a recipe a switched-off part leaves out. */
+    private static List<Item> taken(DataMapType<Item, ?> map, Predicate<ItemStack> takes) {
+        return listed(List.of(map, "taken"), () -> keys(map).stream().filter(item -> takes.test(new ItemStack(item))).toList());
     }
 
     /** The data map's items, those a switched-off part takes left out (the fix re-check of r21). */
-    private static <T> List<Item> keys(DataMapType<Item, T> map) {
+    private static List<Item> keys(DataMapType<Item, ?> map) {
+        return listed(map, () -> gathered(map));
+    }
+
+    private static List<Item> gathered(DataMapType<Item, ?> map) {
         List<Item> items = new ArrayList<>();
         BuiltInRegistries.ITEM.getDataMap(map).keySet().forEach(key -> BuiltInRegistries.ITEM.getOptional(key)
                 .filter(Features::enabled).ifPresent(items::add));
@@ -137,6 +163,10 @@ public final class MachineHints {
 
     /** The items of a tag the client has, in a steady order. */
     private static List<Item> tagged(TagKey<Item> tag) {
+        return listed(tag, () -> gathered(tag));
+    }
+
+    private static List<Item> gathered(TagKey<Item> tag) {
         List<Item> items = new ArrayList<>();
         BuiltInRegistries.ITEM.getTagOrEmpty(tag).forEach(holder -> {
             if (Features.enabled(holder.value())) {

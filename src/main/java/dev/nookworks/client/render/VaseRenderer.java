@@ -224,6 +224,7 @@ public abstract class VaseRenderer<B extends BlockEntity> implements BlockEntity
             if (!Block.isShapeFullBlock(plant.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))) {
                 this.random.setSeed(42L);
                 Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(plant).collectParts(this.random, vase.plant);
+                vase.plant.replaceAll(BoxLight::kept); // as light as it is planted
                 List<BlockTintSource> sources = Minecraft.getInstance().getBlockColors().getTintSources(plant);
                 vase.tints = new int[sources.size()];
                 for (int layer = 0; layer < sources.size(); layer++) {

@@ -150,6 +150,10 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<dev.nookworks.item.WrenchMode>> WRENCH_MODE = COMPONENTS.registerComponentType("wrench_mode",
             b -> b.persistent(dev.nookworks.item.WrenchMode.CODEC).networkSynchronized(dev.nookworks.item.WrenchMode.STREAM_CODEC));
 
+    /** A Punching Bag's leather, by name; one freshly made is black. */
+    public static final Supplier<DataComponentType<dev.nookworks.punchingbag.BagLeather>> PUNCHING_BAG_LEATHER = COMPONENTS.registerComponentType(
+            "punching_bag_leather", b -> b.persistent(dev.nookworks.punchingbag.BagLeather.CODEC).networkSynchronized(dev.nookworks.punchingbag.BagLeather.STREAM_CODEC));
+
     /** The mob inside a filled Mob Bottle. */
     public static final Supplier<DataComponentType<EntityType<?>>> CAPTURED_ENTITY = COMPONENTS.registerComponentType("captured_entity",
             b -> b.persistent(EntityType.CODEC).networkSynchronized(ByteBufCodecs.registry(Registries.ENTITY_TYPE)));

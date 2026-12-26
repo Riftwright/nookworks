@@ -15,8 +15,8 @@
     "minecraft:white_cushion",
     "minecraft:white_cushion",
     "minecraft:white_cushion",
-    "minecraft:pink_dye",
-    "minecraft:gray_dye"
+    "#c:dyes/pink",
+    "#c:dyes/gray"
   ],
   "result": {
     "count": 4,

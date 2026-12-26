@@ -21,6 +21,12 @@ import texkit
 CLEAR = (0, 0, 0, 0)
 
 
+def tones(text):
+    """A palette from "letter hex letter hex ...", as {@code tones("a c0bb86 b b5b07b")}."""
+    words = text.split()
+    return {k: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for k, h in zip(words[::2], words[1::2], strict=True)}
+
+
 def paint(rows, palette, origin=(0, 0), img=None):
     """{@code rows} painted onto {@code img} (a new clear 16x16 if none) at {@code origin}; unknown characters are clear."""
     img = img if img is not None else Image.new("RGBA", (16, 16), CLEAR)

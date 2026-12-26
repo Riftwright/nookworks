@@ -8,9 +8,9 @@ import com.mojang.serialization.MapCodec;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.item.WoolShearsItem;
+import dev.nookworks.registry.ModSounds;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -85,7 +85,7 @@ public final class TrimmedVines {
         if (!MARKS.set(level, pos, true)) {
             return; // cut already
         }
-        level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.PLANT_SNIP.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(event.getEntity(), GameEvent.SHEAR, pos);
         held.hurtAndBreak(1, event.getEntity(), event.getHand());
         event.setCanceled(true);

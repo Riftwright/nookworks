@@ -2,6 +2,7 @@ package dev.nookworks.fluid;
 
 import java.util.function.Consumer;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.SightGlass;
 import dev.nookworks.registry.ModBlockEntities;
@@ -130,11 +131,6 @@ public class SightGlassBlockEntity extends CopperPipeBlockEntity implements Read
         return this.windowFluid;
     }
 
-    /** The reading a comparator gets: the same half-second peak the glass shows. */
-    public int reading() {
-        return SightGlass.level(Math.max(this.peak, this.stored()), BUFFER);
-    }
-
     @Override
     public void jade(Consumer<Component> lines) {
         // nothing: what flows through it, and how much, Jade shows itself (r15 fix check)
@@ -146,7 +142,7 @@ public class SightGlassBlockEntity extends CopperPipeBlockEntity implements Read
             lines.accept(Component.translatable("nookworks.sight_glass.empty"));
         } else {
             lines.accept(Component.translatable("nookworks.sight_glass.holds", new FluidStack(this.shownFluid, 1).getHoverName(),
-                    this.shownAmount, BUFFER));
+                    Decimals.grouped(this.shownAmount), Decimals.grouped(BUFFER)));
         }
     }
 }

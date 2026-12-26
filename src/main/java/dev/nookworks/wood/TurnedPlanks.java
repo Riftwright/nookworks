@@ -12,16 +12,23 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.mixin.FireBlockAccessor;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModWoods;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.event.entity.player.UseItemOnBlockEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 /**
@@ -109,6 +116,27 @@ public final class TurnedPlanks {
 
     /** Loads this class, so its blocks are registered with the rest. */
     public static void init() {}
+
+    /**
+     * A slab clicked onto the block beside a turned half of its kind goes into that half, as into a plain one: the slab's
+     * own placing asks the block there whether the slab is its item, and a turned slab has none of its own.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void besideAHalf(UseItemOnBlockEvent event) {
+        Player player = event.getPlayer();
+        if (event.getUsePhase() != UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK || player == null || !player.mayBuild()) {
+            return;
+        }
+        ItemStack stack = event.getItemStack();
+        BlockPos at = event.getPos().relative(event.getFace() == null ? Direction.UP : event.getFace());
+        BlockState there = event.getLevel().getBlockState(at);
+        if (event.getFace() == null || !(there.getBlock() instanceof TurnedSlabBlock half) || !half.takes(stack, there)
+                || new BlockPlaceContext(event.getUseOnContext()).replacingClickedOnBlock() // (grass clicked: it goes there)
+                || !player.mayUseItemAt(at, event.getFace(), stack)) {
+            return;
+        }
+        event.cancelWithResult(half.fill(stack, there, event.getLevel(), at, player, event.getFace()));
+    }
 
     /** Fire takes them as it takes the planks and slabs: the Nether's woods do not burn. */
     @SubscribeEvent

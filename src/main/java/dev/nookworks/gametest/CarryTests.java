@@ -15,18 +15,24 @@ import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.block.MotorBlock;
 import dev.nookworks.carry.CarriedBlock;
 import dev.nookworks.carry.CarryAware;
 import dev.nookworks.carry.CarryEvent;
 import dev.nookworks.carry.Carrying;
 import dev.nookworks.cooking.IronPotBlockEntity;
 import dev.nookworks.experience.ExperienceTankBlockEntity;
+import dev.nookworks.fluid.PipePorts;
+import dev.nookworks.machine.Drive;
 import dev.nookworks.machine.MachineBlockEntity;
 import dev.nookworks.mercury.MercuryFluids;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModCooking;
+import dev.nookworks.registry.ModCrops;
 import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModKitchen;
+import dev.nookworks.registry.ModOil;
 import dev.nookworks.registry.ModWoods;
 import dev.nookworks.wood.TurnedPlanks;
 import dev.nookworks.registry.ModRope;
@@ -51,6 +57,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -62,6 +69,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
@@ -74,9 +83,12 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
@@ -123,12 +135,18 @@ final class CarryTests {
         test("carry_refuses_what_is_not_a_whole_block_and_says_why", CarryTests::refusals);
         test("carry_asks_claims_where_it_takes_and_where_it_puts", CarryTests::claims);
         test("carry_puts_back_turned", CarryTests::rotation);
+        test("carry_shows_a_machine_the_motor_beside_it_now", CarryTests::newMotor);
+        test("carry_shows_a_tank_the_pipes_beside_it_now", CarryTests::newPipes);
+        test("carry_shows_a_plain_block_what_is_beside_it_now", CarryTests::newNeighbours);
         test("carry_put_into_a_blocked_cell_changes_nothing", CarryTests::atomic);
         test("carry_gather_adds_blocks_and_refuses", CarryTests::gather);
         test("carry_takes_a_set_whole_before_its_neighbours_hear", CarryTests::wholeSet);
         test("carry_relocation_tag_gives_way_to_carriable_never_to_not_carriable", CarryTests::relocationTag);
         test("carry_check_event_vetoes", CarryTests::veto);
         test("carry_aware_block_entities_are_told", CarryTests::aware);
+        test("carry_kept_there_by_another_mod_makes_no_second", CarryTests::keptThere);
+        test("carry_put_kept_out_by_another_mod_changes_nothing", CarryTests::keptOut);
+        test("carry_put_with_data_that_cannot_be_read_changes_nothing", CarryTests::unreadable);
         test("carry_every_block_entity_block_of_ours_is_decided", CarryTests::everyBlockDecided);
         test("tied_load_ties_and_unties_by_hand_and_shears", CarryTests::tieByHand);
         test("tied_load_takes_a_chest_full_of_full_shulker_boxes", CarryTests::tieAnySize);
@@ -156,6 +174,12 @@ final class CarryTests {
     static int before;
     static int after;
     static @Nullable Rotation turned;
+    /** Where another mod keeps one that is taken away, setting it back at once, for the length of a test. */
+    static @Nullable BlockPos kept;
+    /** Where another mod lets none stand, taking one away as soon as it is set down. */
+    static @Nullable BlockPos barred;
+    /** Whether its data cannot be read now, as a fault of its own mod's would have it. */
+    static boolean unread;
 
     static final class AwareBlock extends HorizontalDirectionalBlock implements EntityBlock {
         AwareBlock(BlockBehaviour.Properties properties) {
@@ -172,11 +196,22 @@ final class CarryTests {
         public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
             return new Aware(pos, state);
         }
+
+        /** Asked for as its block entity goes in, however quietly it is set down. */
+        @Override
+        public <T extends BlockEntity> @Nullable GameEventListener getListener(ServerLevel level, T entity) {
+            if (entity.getBlockPos().equals(barred)) {
+                level.setBlock(entity.getBlockPos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            return null;
+        }
     }
 
     /** Keeps a side of its own in its data, as a machine's side configuration. */
     static final class Aware extends BlockEntity implements CarryAware {
         Direction side = Direction.NORTH;
+        /** At work from the tick it is taken in (a Chunk Loader put on its owner's list) until it is told that it is carried off. */
+        boolean started;
 
         Aware(BlockPos pos, BlockState state) {
             super(AWARE_ENTITY.get(), pos, state);
@@ -189,15 +224,33 @@ final class CarryTests {
         }
 
         @Override
+        public void setRemoved() {
+            super.setRemoved();
+            if (this.worldPosition.equals(kept) && this.level instanceof ServerLevel level && level.getBlockState(this.worldPosition).isAir()) {
+                level.setBlock(this.worldPosition, this.getBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ON_PLACE);
+            }
+        }
+
+        @Override
         protected void loadAdditional(ValueInput input) {
             super.loadAdditional(input);
+            if (unread) {
+                throw new IllegalStateException("cannot be read");
+            }
             Direction read = Direction.byName(input.getStringOr("side", "north"));
             this.side = read == null ? Direction.NORTH : read;
         }
 
         @Override
+        public void onLoad() {
+            super.onLoad();
+            this.started = true;
+        }
+
+        @Override
         public void beforeCarried(ServerLevel level) {
             before++;
+            this.started = false;
         }
 
         @Override
@@ -498,6 +551,78 @@ final class CarryTests {
         check(helper, first.is(Blocks.CHEST) && first.getValue(ChestBlock.FACING) == Direction.EAST && first.getValue(ChestBlock.TYPE) == ChestType.LEFT
                 && second.is(Blocks.CHEST) && second.getValue(ChestBlock.TYPE) == ChestType.RIGHT
                 && ChestBlock.getConnectedDirection(first) == Direction.SOUTH, "a double chest facing east, its halves side by side: " + first + " " + second);
+        helper.succeed();
+    }
+
+    /**
+     * Where it is set down, a hand-worked machine shows its axle to the motor beside it there, not to the one it was taken
+     * from (Nook Cask & Cup's session, 2026-12-25).
+     */
+    private static void newMotor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<Block> machines = List.of(ModOil.OIL_PRESS.get(), ModCrops.RICE_POLISHER.get(), ModKitchen.NOODLE_MAKER.get(), ModKitchen.HAND_QUERN.get());
+        for (int i = 0; i < machines.size(); i++) {
+            Block machine = machines.get(i);
+            // a motor turns the quern from above, the rest from a side
+            Direction side = machine == ModKitchen.HAND_QUERN.get() ? Direction.UP : Direction.WEST;
+            BlockPos driven = new BlockPos(2, 1, 1 + i);
+            BlockPos free = new BlockPos(5, 1, 1 + i);
+            helper.setBlock(driven, machine);
+            helper.setBlock(driven.relative(side), ModOil.MOTOR.get().defaultBlockState().setValue(MotorBlock.FACING, side.getOpposite()));
+            Drive with = helper.getBlockState(driven).getValue(Drive.PROPERTY);
+            check(helper, with.side() == side, machine + " meets the motor beside it: " + with);
+            check(helper, Carrying.put(level, helper.absolutePos(free), Rotation.CLOCKWISE_90, take(helper, driven), null).placed()
+                    && helper.getBlockState(free).getValue(Drive.PROPERTY) == Drive.NONE, "carried away from it, none: " + helper.getBlockState(free));
+            check(helper, Carrying.put(level, helper.absolutePos(driven), Rotation.NONE, take(helper, free), null).placed()
+                    && helper.getBlockState(driven).getValue(Drive.PROPERTY) == with, "carried back, met again: " + helper.getBlockState(driven));
+        }
+        helper.succeed();
+    }
+
+    /** A tank carried away from a pipe has no port left open to it, and one set down beside a pipe has. */
+    private static void newPipes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos tank = new BlockPos(1, 1, 3);
+        BlockPos far = new BlockPos(5, 1, 3);
+        helper.setBlock(tank, ModBlocks.COPPER_TANK.get());
+        helper.setBlock(tank.east(), ModBlocks.COPPER_PIPE.get().defaultBlockState().setValue(PipeBlock.WEST, true));
+        BlockState joined = helper.getBlockState(tank);
+        check(helper, joined.getValue(PipePorts.PORTS.get(Direction.EAST)), "the tank has a port to the pipe: " + joined);
+        check(helper, Carrying.put(level, helper.absolutePos(far), Rotation.NONE, take(helper, tank), null).placed()
+                && helper.getBlockState(far) == PipePorts.none(joined), "carried away from it, none: " + helper.getBlockState(far));
+        helper.setBlock(tank.east(), ModBlocks.COPPER_PIPE.get().defaultBlockState().setValue(PipeBlock.WEST, true));
+        check(helper, Carrying.put(level, helper.absolutePos(tank), Rotation.NONE, take(helper, far), null).placed()
+                && helper.getBlockState(tank) == joined, "carried back to it, a port again: " + helper.getBlockState(tank));
+        helper.succeed();
+    }
+
+    /** The game's own blocks too, as when put down by hand: a note block sounds what it stands on, powder by water sets. */
+    private static void newNeighbours(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos onGold = new BlockPos(1, 2, 1);
+        BlockPos onStone = new BlockPos(5, 2, 1);
+        helper.setBlock(onGold.below(), Blocks.GOLD_BLOCK);
+        helper.setBlock(onGold, Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.INSTRUMENT, NoteBlockInstrument.BELL));
+        helper.setBlock(onStone.below(), Blocks.STONE);
+        check(helper, Carrying.put(level, helper.absolutePos(onStone), Rotation.NONE, take(helper, onGold), null).placed()
+                && helper.getBlockState(onStone).getValue(NoteBlock.INSTRUMENT) == NoteBlockInstrument.BASEDRUM,
+                "a note block off gold, set down on stone, is a drum: " + helper.getBlockState(onStone));
+
+        BlockPos powder = new BlockPos(1, 1, 4);
+        BlockPos byWater = new BlockPos(5, 1, 4);
+        helper.setBlock(powder, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE));
+        helper.setBlock(byWater.east(), Blocks.OAK_FENCE.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+        check(helper, Carrying.put(level, helper.absolutePos(byWater), Rotation.NONE, take(helper, powder), null).placed(), "powder set down by water");
+        helper.setBlock(byWater.east(), Blocks.AIR); // before its water runs
+        check(helper, helper.getBlockState(byWater).is(Blocks.CONCRETE.pick(DyeColor.WHITE)), "is concrete: " + helper.getBlockState(byWater));
+
+        BlockPos watching = new BlockPos(1, 1, 6);
+        BlockPos there = new BlockPos(5, 1, 6);
+        helper.setBlock(watching, Blocks.OBSERVER);
+        CarriedBlock observer = take(helper, watching);
+        level.getBlockTicks().clearArea(net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(helper.absolutePos(there), helper.absolutePos(there)));
+        check(helper, Carrying.put(level, helper.absolutePos(there), Rotation.NONE, observer, null).placed()
+                && !level.getBlockTicks().hasScheduledTick(helper.absolutePos(there), Blocks.OBSERVER), "an observer does not blink as it is set down");
         helper.succeed();
     }
 
@@ -1155,6 +1280,115 @@ final class CarryTests {
         int diamonds = drops.stream().filter(i -> i.getItem().is(Items.DIAMOND)).mapToInt(i -> i.getItem().getCount()).sum();
         check(helper, diamonds == 5 && drops.stream().anyMatch(i -> i.getItem().is(Items.CHEST)),
                 "what it held broken open where it would have stood: " + drops);
+        helper.succeed();
+    }
+
+    /**
+     * Three blocks carried as one, the second kept where it is by another mod: nothing is carried, and all stand there with
+     * what they held, told that they are down again and at work a tick later. The value was had and the block stayed: two of it
+     * (a review, 2026-12-26).
+     */
+    private static void keptThere(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos first = new BlockPos(2, 1, 2);
+        BlockPos second = new BlockPos(3, 1, 2);
+        BlockPos from = helper.absolutePos(first);
+        BlockPos third = new BlockPos(4, 1, 2); // not come to: it is told that it goes, and stays
+        chestWith(helper, first, Blocks.CHEST.defaultBlockState(), 5);
+        helper.setBlock(second, AWARE.get().defaultBlockState());
+        helper.getBlockEntity(second, Aware.class).side = Direction.EAST;
+        helper.setBlock(third, AWARE.get().defaultBlockState());
+        helper.getBlockEntity(third, Aware.class).side = Direction.WEST;
+        helper.runAfterDelay(2, () -> {
+            check(helper, helper.getBlockEntity(second, Aware.class).started && helper.getBlockEntity(third, Aware.class).started, "both are at work");
+            CompoundTag held = saved(helper, first);
+            CompoundTag side = saved(helper, second);
+            Consumer<CarryEvent.Gather> both = event -> {
+                if (event.getPos().equals(from)) {
+                    event.set().add(helper.absolutePos(second));
+                    event.set().add(helper.absolutePos(third));
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(CarryEvent.Gather.class, both);
+            int put = after;
+            kept = helper.absolutePos(second);
+            try {
+                check(helper, Carrying.check(level, from, null).set().size() == 3, "the three go together");
+                check(helper, Carrying.take(level, from, null).isEmpty(), "kept there, nothing is carried");
+            } finally {
+                kept = null;
+                NeoForge.EVENT_BUS.unregister(both);
+            }
+            check(helper, helper.getBlockState(first).is(Blocks.CHEST) && saved(helper, first).equals(held), "the chest as it was: "
+                    + helper.getBlockState(first) + " " + saved(helper, first));
+            check(helper, helper.getBlockState(second).is(AWARE.get()) && saved(helper, second).equals(side), "and the other: "
+                    + helper.getBlockState(second) + " " + saved(helper, second));
+            check(helper, helper.getBlockState(third).is(AWARE.get()) && helper.getBlockEntity(third, Aware.class).side == Direction.WEST,
+                    "and the third: " + helper.getBlockState(third) + " " + saved(helper, third));
+            check(helper, dropped(helper) == 0 && after == put + 2, "nothing dropped, and both are told: " + dropped(helper) + ", " + (after - put));
+        });
+        helper.runAfterDelay(5, () -> {
+            check(helper, helper.getBlockEntity(second, Aware.class).started && helper.getBlockEntity(third, Aware.class).started,
+                    "and both are at work again: " + helper.getBlockEntity(second, Aware.class).started + ", " + helper.getBlockEntity(third, Aware.class).started);
+            roundTrip(helper, second, "let go, the other");
+            helper.succeed();
+        });
+    }
+
+    /** Set down where another mod lets no part of it stand, all of it stays with whoever carries it, and the world is as it was. */
+    private static void keptOut(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos first = new BlockPos(2, 1, 2);
+        BlockPos second = new BlockPos(3, 1, 2);
+        BlockPos from = helper.absolutePos(first);
+        chestWith(helper, first, Blocks.CHEST.defaultBlockState(), 5);
+        CompoundTag held = saved(helper, first);
+        helper.setBlock(second, AWARE.get().defaultBlockState());
+        Consumer<CarryEvent.Gather> both = event -> {
+            if (event.getPos().equals(from)) {
+                event.set().add(helper.absolutePos(second));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(CarryEvent.Gather.class, both);
+        CarriedBlock carried;
+        try {
+            carried = take(helper, first);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(both);
+        }
+        helper.setBlock(first.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(first, Blocks.SHORT_GRASS); // what gave way to it comes back
+        barred = helper.absolutePos(second);
+        Carrying.Put put;
+        try {
+            put = Carrying.put(level, from, Rotation.NONE, carried, null);
+        } finally {
+            barred = null;
+        }
+        check(helper, !put.placed() && helper.getBlockState(first).is(Blocks.SHORT_GRASS) && helper.getBlockState(second).isAir()
+                && dropped(helper) == 0, "not set down, and nothing left there: " + put + ", " + helper.getBlockState(first) + ", " + helper.getBlockState(second));
+        check(helper, Carrying.put(level, from, Rotation.NONE, carried, null).placed() && saved(helper, first).equals(held)
+                && helper.getBlockState(second).is(AWARE.get()), "let be, it goes down with all it held: " + saved(helper, first));
+        helper.succeed();
+    }
+
+    /** One whose data its own mod cannot read now is not set down empty: it stays carried. */
+    private static void unreadable(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = new BlockPos(2, 1, 2);
+        helper.setBlock(rel, AWARE.get().defaultBlockState());
+        helper.getBlockEntity(rel, Aware.class).side = Direction.WEST;
+        CarriedBlock carried = take(helper, rel);
+        unread = true;
+        Carrying.Put put;
+        try {
+            put = Carrying.put(level, helper.absolutePos(rel), Rotation.NONE, carried, null);
+        } finally {
+            unread = false;
+        }
+        check(helper, !put.placed() && helper.getBlockState(rel).isAir(), "not set down: " + put + ", " + helper.getBlockState(rel));
+        check(helper, Carrying.put(level, helper.absolutePos(rel), Rotation.NONE, carried, null).placed()
+                && helper.getBlockEntity(rel, Aware.class).side == Direction.WEST, "read again, it goes down with its side");
         helper.succeed();
     }
 

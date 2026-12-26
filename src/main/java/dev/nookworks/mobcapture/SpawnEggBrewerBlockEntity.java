@@ -5,17 +5,20 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.nookworks.machine.MachineIO;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.machine.Readout;
 import dev.nookworks.machine.RedstoneMode;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
@@ -29,7 +32,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -164,8 +167,9 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         return stack.is(ItemTags.EGGS);
     }
 
+    /** Whatever a Brewing Stand burns: Blaze Powder, and what a data pack or a mod marks as brewing fuel. */
     public static boolean isFuel(ItemStack stack) {
-        return stack.is(Items.BLAZE_POWDER);
+        return stack.has(DataComponents.BREWING_FUEL);
     }
 
     /** The spawn egg the current inputs make, or empty. */
@@ -243,7 +247,14 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
             return;
         }
         if (canBrew && brewer.fuel <= 0 && isFuel(brewer.items.get(FUEL))) {
-            brewer.items.get(FUEL).shrink(1);
+            ItemStack fuel = brewer.items.get(FUEL);
+            ItemStackTemplate left = fuel.getItem().getCraftingRemainder(); // another mod's fuel may leave its bucket, as in a Brewing Stand
+            fuel.shrink(1);
+            if (left != null && fuel.isEmpty()) {
+                brewer.items.set(FUEL, left.create());
+            } else if (left != null) {
+                MachineIO.popOut((ServerLevel) level, pos, left.create());
+            }
             brewer.fuel = BREWS_PER_FUEL;
             brewer.setChanged();
         }
@@ -278,7 +289,7 @@ public class SpawnEggBrewerBlockEntity extends BlockEntity implements WorldlyCon
         } else {
             out.grow(1);
         }
-        level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.SPAWN_EGG_BREWER_DONE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         brewer.setChanged();
     }
 

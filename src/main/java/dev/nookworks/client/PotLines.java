@@ -2,6 +2,7 @@ package dev.nookworks.client;
 
 import java.util.List;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.NookworksNetwork;
 import dev.nookworks.cooking.PotLine;
 import net.minecraft.client.Minecraft;
@@ -43,13 +44,13 @@ public final class PotLines {
             case 2 -> "oil";
             default -> "empty";
         };
-        Component whole = noted(line(Component.translatable("nookworks.iron_pot." + liquid, pot.amount(), pot.capacity()), pot.items(),
+        Component whole = noted(line(Component.translatable("nookworks.iron_pot." + liquid, Decimals.grouped(pot.amount()), Decimals.grouped(pot.capacity())), pot.items(),
                 pot.items().size(), false), pot);
         if (font.width(whole) <= room) {
             return whole;
         }
         Component head = pot.liquid() == 0 ? Component.translatable("nookworks.iron_pot.empty")
-                : Component.translatable("nookworks.iron_pot." + liquid + ".short", pot.amount());
+                : Component.translatable("nookworks.iron_pot." + liquid + ".short", Decimals.grouped(pot.amount()));
         for (int shown = pot.items().size(); shown > 0; shown--) {
             Component line = noted(line(head, pot.items(), shown, true), pot);
             if (font.width(line) <= room) {

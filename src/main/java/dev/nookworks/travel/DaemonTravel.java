@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +19,7 @@ import dev.nookworks.ifworld.IfGates;
 import dev.nookworks.ifworld.IfMirrorBlock;
 import dev.nookworks.ifworld.IfTravel;
 import dev.nookworks.ifworld.IfWorld;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.registry.ModTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +31,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -49,8 +50,12 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.EndPlatformFeature;
+import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -223,7 +228,7 @@ public final class DaemonTravel {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.far_unframed", DaemonDestinations.name(to)));
             return null;
         }
-        TeleportTransition arrival = arriveAt(target, there);
+        TeleportTransition arrival = arriveAt(target, there, player);
         if (arrival == null) {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.blocked"));
         }
@@ -374,7 +379,7 @@ public final class DaemonTravel {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.no_home"));
             return IfTravel.respawn(player);
         }
-        TeleportTransition arrival = arriveAt(target, there);
+        TeleportTransition arrival = arriveAt(target, there, player);
         if (arrival == null) {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.blocked_home"));
             return IfTravel.respawn(player);
@@ -404,13 +409,16 @@ public final class DaemonTravel {
 
     /**
      * In front of the door at {@code door}, facing away from it, the door opened behind - or behind it, or the nearest room
-     * near it when something has been built round it since; null with none.
+     * near it when something has been built round it since, or on a {@link #foothold} laid there; null with none.
      */
-    private static @Nullable TeleportTransition arriveAt(ServerLevel level, BlockPos door) {
+    private static @Nullable TeleportTransition arriveAt(ServerLevel level, BlockPos door, Player traveller) {
         BlockState state = level.getBlockState(door);
         Direction facing = state.getValue(DoorBlock.FACING);
         Direction out = facing.getOpposite(); // the leaf's side: where whoever set it down stood
         BlockPos stand = standingRoom(level, door, out);
+        if (stand == null) {
+            stand = foothold(level, door, out, traveller);
+        }
         if (stand == null) {
             return null;
         }
@@ -428,7 +436,7 @@ public final class DaemonTravel {
      * something safe to land on is no more than {@link #SAFE_DROP} blocks under it (it is where its owner set the door,
      * a step off a pillar or onto a slab included); else behind it, the same; else the nearest standing room within two
      * blocks - something has been built round it, or taken away from in front of it (a ghast's blast through a Nether
-     * door's floor, over the lava sea), since; else in front or behind with room to stand at all; null with none.
+     * door's floor, over the lava sea), since; null with none.
      */
     public static @Nullable BlockPos standingRoom(ServerLevel level, BlockPos at, Direction out) {
         BlockPos front = at.relative(out);
@@ -448,10 +456,32 @@ public final class DaemonTravel {
                 bestDistance = distance;
             }
         }
-        if (best != null) {
-            return best;
+        return best;
+    }
+
+    /**
+     * Where to come out at the door or mirror at {@code at} with nothing to stand on round it ({@link #standingRoom} is null:
+     * the lava sea, the void or a long fall under it, all its floor gone): in front of it, or behind, on a block of stone
+     * bricks laid there for the trip - as a frame it has lost is set round it again ({@link #frameIfBare}) - if
+     * {@code traveller} may build there. If not, in front or behind over what can be lived through: water, however far down, or
+     * a floor that burns the feet, to be stepped off. Null with none of these: a trip that goes nowhere is better than one into
+     * the lava (a review, 2026-12-26: with room to stand, one was let out over anything).
+     */
+    public static @Nullable BlockPos foothold(ServerLevel level, BlockPos at, Direction out, @Nullable Player traveller) {
+        List<BlockPos> sides = Stream.of(at.relative(out), at.relative(out.getOpposite())).filter(side -> open(level, side)).toList();
+        for (BlockPos side : sides) {
+            BlockPos floor = gap(level, side);
+            if (floor != null && mayChange(level, List.of(floor), traveller) && level.setBlockAndUpdate(floor, MASONRY.defaultBlockState())
+                    && landing(level, side) == Landing.SAFE) { // taken away again by another mod, it is none
+                return side;
+            }
         }
-        return open(level, front) ? front : open(level, back) ? back : null;
+        for (BlockPos side : sides) {
+            if (landing(level, side) == Landing.HOT || overWater(level, side)) {
+                return side;
+            }
+        }
+        return null;
     }
 
     /**
@@ -476,10 +506,10 @@ public final class DaemonTravel {
             player.sendOverlayMessage(Component.translatable("message.nookworks.daemon_door.refused"));
             return false;
         }
-        from.playSound(null, door, SoundEvents.PLAYER_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
+        from.playSound(null, door, ModSounds.DAEMON_DOOR_TRAVEL.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
         ServerLevel to = transition.newLevel();
         BlockPos at = BlockPos.containing(transition.position());
-        to.playSound(null, at, SoundEvents.PLAYER_TELEPORT, SoundSource.BLOCKS, 0.5F, 1.4F);
+        to.playSound(null, at, ModSounds.DAEMON_DOOR_TRAVEL.get(), SoundSource.BLOCKS, 0.5F, 1.0F);
         to.sendParticles(ParticleTypes.REVERSE_PORTAL, at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5, 20, 0.3, 0.6, 0.3, 0.02);
         LAST.put(player, to.getServer().getTickCount());
         return true;
@@ -840,20 +870,81 @@ public final class DaemonTravel {
     /** How far one may come out above what one lands on: a step off a pillar, not a fall. */
     private static final int SAFE_DROP = 3;
 
-    /** Room to stand at {@code pos}, and under it within {@link #SAFE_DROP} blocks something to land on that is not lava. */
+    /** The column one comes down, out in the middle of a square: an open trapdoor or a door at its side stops nobody there. */
+    private static final VoxelShape COLUMN = Block.box(3.2, 0, 3.2, 12.8, 16, 12.8);
+
+    /** What one comes down on: a floor or water; a floor that burns the feet; nothing near enough, or lava or fire. */
+    private enum Landing { SAFE, HOT, NONE }
+
+    /** Room to stand at {@code pos}, and under it within {@link #SAFE_DROP} blocks something to land on that does not burn. */
     private static boolean safeLanding(ServerLevel level, BlockPos pos) {
-        if (!open(level, pos)) {
-            return false;
-        }
-        for (int down = 1; down <= SAFE_DROP; down++) {
-            BlockPos below = pos.below(down);
+        return open(level, pos) && landing(level, pos) == Landing.SAFE;
+    }
+
+    /**
+     * What one comes down on from {@code pos}, no more than {@link #SAFE_DROP} blocks under it - or under the foot of a ladder
+     * or a rope there, which is slid down, however long. What stops nobody is fallen past, and what is under it looked at: a
+     * torch on the wall, a flower or a sign over the lava was taken for a floor (a review, 2026-12-26).
+     */
+    private static Landing landing(ServerLevel level, BlockPos pos) {
+        int left = SAFE_DROP;
+        for (BlockPos below = pos.below(); left > 0 && below.getY() >= level.getMinY(); below = below.below()) {
             BlockState state = level.getBlockState(below);
-            if (!state.isAir()) {
-                return !state.getFluidState().is(FluidTags.LAVA) && !state.is(Blocks.MAGMA_BLOCK) && !state.is(Blocks.FIRE)
-                        && !state.is(Blocks.SOUL_FIRE);
+            boolean burns = burns(state);
+            if (holds(level, below, state)) {
+                return burns ? Landing.HOT : Landing.SAFE;
+            }
+            if (burns) {
+                return Landing.NONE;
+            }
+            if (state.getFluidState().is(FluidTags.WATER)) {
+                return Landing.SAFE;
+            }
+            left = state.is(BlockTags.CLIMBABLE) ? SAFE_DROP : left - 1;
+        }
+        return Landing.NONE;
+    }
+
+    /** Whether the first thing under {@code pos} that stops a fall is water, however far down: open water, not a block with some in it. */
+    private static boolean overWater(ServerLevel level, BlockPos pos) {
+        for (BlockPos below = pos.below(); below.getY() >= level.getMinY(); below = below.below()) {
+            BlockState state = level.getBlockState(below);
+            if (burns(state) || holds(level, below, state)) {
+                return false;
+            }
+            if (state.getFluidState().is(FluidTags.WATER)) {
+                return true;
             }
         }
         return false;
+    }
+
+    /**
+     * The first square under {@code pos} that a floor could be laid in, as far down as {@link #landing} looks; null with a floor
+     * of some kind before it.
+     */
+    private static @Nullable BlockPos gap(ServerLevel level, BlockPos pos) {
+        int left = SAFE_DROP;
+        for (BlockPos below = pos.below(); left > 0 && below.getY() >= level.getMinY(); below = below.below()) {
+            BlockState state = level.getBlockState(below);
+            if (buildable(level, below)) {
+                return below;
+            }
+            if (holds(level, below, state)) {
+                return null;
+            }
+            left = state.is(BlockTags.CLIMBABLE) ? SAFE_DROP : left - 1;
+        }
+        return null;
+    }
+
+    private static boolean burns(BlockState state) {
+        return NodeEvaluator.isBurningBlock(state) || state.getFluidState().is(FluidTags.LAVA);
+    }
+
+    /** Whether {@code state} stops one coming down the middle of its square. */
+    private static boolean holds(ServerLevel level, BlockPos pos, BlockState state) {
+        return Shapes.joinIsNotEmpty(state.getCollisionShape(level, pos), COLUMN, BooleanOp.AND);
     }
 
     /** A door or mirror within two blocks of {@code pos}, at its height or the one above. */

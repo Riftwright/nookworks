@@ -20,6 +20,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -88,6 +90,29 @@ public class FertileSoilBlock extends Block {
         builder.add(RICHNESS, TILLED, MOISTURE);
     }
 
+    /** Whether {@code state} is it and not tilled. */
+    public static boolean loose(BlockState state) {
+        return state.getBlock() instanceof FertileSoilBlock && !state.getValue(TILLED);
+    }
+
+    /** What is sown in a tilled bed: crops, and another mod's built on some other plant. */
+    private static boolean crop(BlockState plant) {
+        return plant.getBlock() instanceof CropBlock || plant.getBlock() instanceof StemBlock
+                || plant.getBlock() instanceof PitcherCropBlock || plant.getBlock() instanceof CornBlock || plant.is(BlockTags.CROPS);
+    }
+
+    /**
+     * A crop set on it turns it over: whoever sows by #neoforge:villager_farmlands asks the block alone, tilled or not, and
+     * on loose soil what they sowed popped off. (By hand a crop does not go on loose soil.) One that grows on dirt as it is
+     * leaves it as it is.
+     */
+    @Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+            BlockPos neighbour, BlockState neighbourState, RandomSource random) {
+        return direction == Direction.UP && !state.getValue(TILLED) && crop(neighbourState) && !neighbourState.canSurvive(level, neighbour)
+                ? state.setValue(TILLED, true) : super.updateShape(state, level, ticks, pos, direction, neighbour, neighbourState, random);
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(TILLED) ? TILLED_SHAPE : super.getShape(state, level, pos, context);
@@ -142,12 +167,7 @@ public class FertileSoilBlock extends Block {
         // is also a seed bed for crops. 26.4's CropBlock asks with the crop when it works out how fast to
         // grow (26.3 asked with the soil itself, so untilled soil round a crop counted there; here, as dirt, it does not:
         // only a tilled bed counts, as farmland). Anything else - nether wart, say - is left to its own rule.
-        boolean crop = plant.getBlock() instanceof CropBlock
-                || plant.getBlock() instanceof StemBlock
-                || plant.getBlock() instanceof PitcherCropBlock
-                || plant.getBlock() instanceof CornBlock
-                || plant.is(BlockTags.CROPS); // another mod's crop, built on some other plant
-        return plant.is(this) || (state.getValue(TILLED) && crop) ? TriState.TRUE : TriState.DEFAULT;
+        return plant.is(this) || (state.getValue(TILLED) && crop(plant)) ? TriState.TRUE : TriState.DEFAULT;
     }
 
     /** Wet beds only. Bone meal in the earth is no substitute for water. */

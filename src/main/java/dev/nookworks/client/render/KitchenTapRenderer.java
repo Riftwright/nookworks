@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +42,7 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
         int fell;
         @Nullable TextureAtlasSprite sprite;
         int tint = -1;
+        int glow;
         double ticks;
     }
 
@@ -67,6 +69,7 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
                 // the liquid's own flowing picture and colour, as the game draws it running
                 FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
                 state.sprite = model.flowingMaterial().sprite();
+                state.glow = fluid.getLightEmission(); // lava runs bright in a dark room
                 state.tint = model.fluidTintSource() != null ? model.fluidTintSource().color(fluid.defaultFluidState()) : -1;
             } catch (RuntimeException unreadable) {
                 state.pouring = false; // another mod's liquid drawn some way not looked for: no stream rather than a wrong one
@@ -87,7 +90,7 @@ public class KitchenTapRenderer implements BlockEntityRenderer<KitchenTapBlockEn
         int colour = state.tint | 0xFF000000;
         // the picture runs down the stream as a pour does
         float scroll = (float) ((state.ticks * 0.08) % 1.0);
-        int light = state.lightCoords;
+        int light = LightCoordsUtil.withBlock(state.lightCoords, Math.max(LightCoordsUtil.block(state.lightCoords), state.glow));
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucent(sprite.atlasLocation()), (p, buffer) -> {
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 face(p, buffer, sprite, side, x, z, top, FOOT - state.fell, scroll, colour, light);

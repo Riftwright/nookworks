@@ -1,6 +1,7 @@
 package dev.nookworks.client;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.client.render.Outlines;
 import dev.nookworks.travel.DaemonDoorBlock;
 import dev.nookworks.travel.DaemonLeaf;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ public final class DaemonLeafOutline {
             if (contrast) {
                 collector.submitShapeOutline(pose, leaf, RenderTypes.lines(), 0xFF000000, 7.0F, translucent);
             }
-            collector.submitShapeOutline(pose, leaf, contrast ? RenderTypes.linesDepthBias() : RenderTypes.linesTranslucent(),
+            collector.submitShapeOutline(pose, leaf, Outlines.lines(contrast),
                     contrast ? 0xFF57FFE1 : ARGB.black(102), width, translucent);
             pose.popPose();
             return true; // not the wall's

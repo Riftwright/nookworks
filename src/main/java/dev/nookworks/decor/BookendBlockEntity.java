@@ -99,6 +99,13 @@ public class BookendBlockEntity extends BlockEntity {
                 this.books.set(i, this.books.get(i).copyWithCount(1)); // one book to a place, whatever a command wrote
             }
         }
+        SetPlaces.closeUp(this.books, (from, to) -> {}); // over a book whose mod is gone
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        SetPlaces.matchCount(this, BookendBlock.BOOKS, this::count);
     }
 
     @Override

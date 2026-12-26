@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import dev.nookworks.Decimals;
 import dev.nookworks.sorter.SorterTags;
 import dev.nookworks.sorter.TagPicker;
 import net.minecraft.ChatFormatting;
@@ -94,7 +95,11 @@ public final class TagPickerView {
     private final Runnable changed;
     private final List<SteelButton> registers = new ArrayList<>();
     private @Nullable SteelButton back;
+    private @Nullable List<TagKey<Item>> listed;
+    private @Nullable Item listedOf;
+    private long listedAt;
     private int scroll;
+    private final WheelSteps wheel = new WheelSteps();
     /** The tags last listed, and what their lines say (worked out once for a sample, not each frame). */
     private List<TagKey<Item>> named = List.of();
     private List<Component> names = List.of();
@@ -244,9 +249,21 @@ public final class TagPickerView {
 
     // ---- the list ----
 
+    /** The sample's tags as listed, asked again each second (a reload may change them): each frame asked several times over. */
+    private List<TagKey<Item>> choices() {
+        Item of = this.picker.sample().getItem();
+        long now = System.currentTimeMillis() / 1_000;
+        if (this.listed == null || of != this.listedOf || now != this.listedAt) {
+            this.listed = this.picker.choices();
+            this.listedOf = of;
+            this.listedAt = now;
+        }
+        return this.listed;
+    }
+
     /** The list's lines: the sample's mod, then its tags; none without a sample. */
     private int lines() {
-        return this.picker.sample().isEmpty() ? 0 : 1 + this.picker.choices().size();
+        return this.picker.sample().isEmpty() ? 0 : 1 + this.choices().size();
     }
 
     private int maxScroll() {
@@ -314,6 +331,15 @@ public final class TagPickerView {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2F, 0.25F));
             return true;
         }
+        // Pressed here and no further: since Minecraft 26.4 a press goes on to the slot under the pointer after a widget took
+        // it, and these buttons shut the list - the entry back under Back was cleared by the same press (2026-12-26).
+        for (int i = 0; i <= this.registers.size(); i++) {
+            SteelButton button = i < this.registers.size() ? this.registers.get(i) : this.back;
+            if (button != null && button.mouseClicked(event, false)) {
+                this.pressTaken = true;
+                return true;
+            }
+        }
         // a widget's, not a slot's: since 26.4 the screen's slots are among its children too, in groups
         this.pressTaken = this.screen.children().stream().anyMatch(child -> !(child instanceof SlotGroup) && child.isMouseOver(event.x(), event.y()));
         return false;
@@ -350,7 +376,7 @@ public final class TagPickerView {
         double lx = x - this.left() - LIST_X;
         double ly = y - this.top() - LIST_Y;
         if (this.picker.open() && lx >= 0 && lx < LIST_W && ly >= 0 && ly < ROWS * ROW_H) {
-            this.scroll = Math.max(0, Math.min(this.scroll - (int) Math.signum(scrollY), this.maxScroll()));
+            this.scroll = Math.max(0, Math.min(this.scroll - this.wheel.add(scrollY), this.maxScroll()));
             return true;
         }
         return false;
@@ -380,7 +406,7 @@ public final class TagPickerView {
             this.hint(g, Component.translatable("gui.nookworks.sorter.picker.hint"), x, y + 4);
             return;
         }
-        List<TagKey<Item>> choices = this.picker.choices();
+        List<TagKey<Item>> choices = this.choices();
         if (!choices.equals(this.named)) {
             this.named = List.copyOf(choices);
             this.names = SorterTags.names(this.named);
@@ -404,7 +430,7 @@ public final class TagPickerView {
             if (ticked || taken) {
                 g.fill(x + 4, ry + 4, x + 7, ry + 7, ticked ? 0xFF7EDC7E : 0xFF5A616B);
             }
-            String count = String.valueOf(tag == null ? SorterTags.modSize(mod) : SorterTags.size(tag));
+            String count = Decimals.grouped(tag == null ? SorterTags.modSize(mod) : SorterTags.size(tag)).getString();
             int countX = textRight - font.width(count);
             g.text(font, count, countX, ry + 2, MachineStyle.DIM, false);
             // the mod's line short ("Mod: Minecraft"), for the room beside its count; its tooltip says what it catches
@@ -469,7 +495,7 @@ public final class TagPickerView {
         int row = this.rowAt(mouseX, mouseY);
         String mod = this.picker.sampleMod();
         if (row >= 0 && mod != null) {
-            TagKey<Item> tag = row == 0 ? null : this.picker.choices().get(row - 1);
+            TagKey<Item> tag = row == 0 ? null : this.choices().get(row - 1);
             String members = "gui.nookworks.sorter.picker.members";
             lines.addAll(tag == null ? modTooltip(mod, members) : tagTooltip(tag, members));
             for (int i = 0; i < this.destinations.size(); i++) {
@@ -542,7 +568,7 @@ public final class TagPickerView {
 
     private static List<Component> modTooltip(String mod, String sizeKey) {
         return groupTooltip(Component.translatable("gui.nookworks.sorter.mod.all", SorterTags.modName(mod)), "@" + mod,
-                SorterTags.modSize(mod), SorterTags.modMembers(mod, 8), sizeKey);
+                SorterTags.modSize(mod), SorterTags.modMembers(mod, SorterTags.MEMBERS), sizeKey);
     }
 
     /** A tag's or a mod's lines: its name, its id, how many items it holds, and the first of them. */
@@ -550,12 +576,12 @@ public final class TagPickerView {
         List<Component> lines = new ArrayList<>();
         lines.add(name.copy().withStyle(ChatFormatting.WHITE));
         lines.add(Component.literal(id).withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.translatable(sizeKey, size).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(sizeKey, Decimals.grouped(size)).withStyle(ChatFormatting.GRAY));
         for (ItemStack member : first) {
             lines.add(Component.literal("  ").append(member.getHoverName()).withStyle(ChatFormatting.GRAY));
         }
         if (size > first.size()) {
-            lines.add(Component.translatable("gui.nookworks.sorter.picker.more", size - first.size()).withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(Component.translatable("gui.nookworks.sorter.picker.more", Decimals.grouped(size - first.size())).withStyle(ChatFormatting.DARK_GRAY));
         }
         return lines;
     }

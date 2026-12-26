@@ -186,12 +186,24 @@ public final class NookworksNetwork {
         }
     }
 
-    /** Lodestones' names ({@link LodestoneNames}): every one, replacing what the client had, or a few changed (none: gone). */
-    public record LodestoneNamesPayload(Map<GlobalPos, Optional<Component>> names, boolean all) implements CustomPacketPayload {
+    /** A client met lodestones it has no names for, on a pearl or a compass or in the world: see {@link LodestoneNames}. */
+    public record AskLodestoneNames(List<GlobalPos> places) implements CustomPacketPayload {
+        public static final Type<AskLodestoneNames> TYPE = new Type<>(Nookworks.id("ask_lodestone_names"));
+        public static final StreamCodec<ByteBuf, AskLodestoneNames> STREAM_CODEC = StreamCodec.composite(
+                GlobalPos.STREAM_CODEC.apply(ByteBufCodecs.list(LodestoneNames.ASK_AT_ONCE)), AskLodestoneNames::places, AskLodestoneNames::new);
+
+        @Override
+        public Type<AskLodestoneNames> type() {
+            return TYPE;
+        }
+    }
+
+    /** Lodestones' names ({@link LodestoneNames}) the client asked for, or that changed since (none: no name, or gone). */
+    public record LodestoneNamesPayload(Map<GlobalPos, Optional<Component>> names) implements CustomPacketPayload {
         public static final Type<LodestoneNamesPayload> TYPE = new Type<>(Nookworks.id("lodestone_names"));
         public static final StreamCodec<RegistryFriendlyByteBuf, LodestoneNamesPayload> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.map(HashMap::new, GlobalPos.STREAM_CODEC, ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, 65536),
-                LodestoneNamesPayload::names, ByteBufCodecs.BOOL, LodestoneNamesPayload::all, LodestoneNamesPayload::new);
+                ByteBufCodecs.map(HashMap::new, GlobalPos.STREAM_CODEC, ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, LodestoneNames.ASK_AT_ONCE),
+                LodestoneNamesPayload::names, LodestoneNamesPayload::new);
 
         @Override
         public Type<LodestoneNamesPayload> type() {
@@ -473,7 +485,10 @@ public final class NookworksNetwork {
         // properties), so block-state ids differ from 1.13.0's. "13" after 1.14.0: a world's view of its parts says whether
         // it is locked and may be, LockWorld is new and carries the parts, and the parts maps hold up to PARTS_AT_MOST.
         // "14" since 1.16.0: small things of different kinds on one block (a new block, so block-state ids differ).
-        var registrar = event.registrar("14");
+        // "15" after 1.16.2: a client asks for the lodestones' names it needs (AskLodestoneNames) and is sent no others, and a
+        // Sealed Retort's recipes are sent with their reagents as items, not tags; and both sides list a sample's tags in the
+        // Precision Sorter by their names (a line is ticked by its place in the list).
+        var registrar = event.registrar("15");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {
@@ -524,7 +539,12 @@ public final class NookworksNetwork {
         registrar.playToClient(DaemonDoorHere.TYPE, DaemonDoorHere.STREAM_CODEC,
                 (payload, context) -> dev.nookworks.travel.DaemonDoors.heard(payload.dimension(), payload.door().orElse(null)));
         registrar.playToClient(LodestoneNamesPayload.TYPE, LodestoneNamesPayload.STREAM_CODEC,
-                (payload, context) -> LodestoneNames.received(payload.names(), payload.all()));
+                (payload, context) -> LodestoneNames.received(payload.names()));
+        registrar.playToServer(AskLodestoneNames.TYPE, AskLodestoneNames.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                LodestoneNames.asked(player, payload.places());
+            }
+        });
         registrar.playToClient(OpenLodestoneName.TYPE, OpenLodestoneName.STREAM_CODEC, (payload, context) -> LodestoneNames.openEditor(payload.pos()));
         registrar.playToClient(TradingCounterViewPayload.TYPE, TradingCounterViewPayload.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof TradingCounterMenu menu && menu.containerId == payload.containerId()) {

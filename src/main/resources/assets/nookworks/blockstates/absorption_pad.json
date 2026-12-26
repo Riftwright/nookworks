@@ -29,7 +29,7 @@
         "east": "true"
       },
       "apply": {
-        "model": "nookworks:block/absorption_pad_riser",
+        "model": "nookworks:block/absorption_pad_riser_across",
         "y": 90
       }
     },
@@ -47,7 +47,7 @@
         "west": "true"
       },
       "apply": {
-        "model": "nookworks:block/absorption_pad_riser",
+        "model": "nookworks:block/absorption_pad_riser_across",
         "y": 270
       }
     },

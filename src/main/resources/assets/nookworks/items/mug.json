@@ -22,7 +22,7 @@
                 "model": "nookworks:block/mug_1"
               },
               {
-                "type": "minecraft:model",
+                "type": "nookworks:poured",
                 "model": "nookworks:block/mug_water_1_0",
                 "tints": [
                   {
@@ -42,7 +42,7 @@
             "model": "nookworks:block/mug_1"
           },
           {
-            "type": "minecraft:model",
+            "type": "nookworks:poured",
             "model": "nookworks:block/mug_liquid_1_0",
             "tints": [
               {

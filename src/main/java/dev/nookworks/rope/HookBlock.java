@@ -12,13 +12,13 @@ import com.google.common.base.Suppliers;
 import dev.nookworks.Nookworks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.decor.Lanterns;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
@@ -98,9 +98,9 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
      * items' ids, so a lantern and the same one gone out ("unlit_" before it) are two values.
      */
     public enum Sprig implements StringRepresentable {
-        NONE("none", () -> Items.AIR, 0, SoundEvents.SWEET_BERRY_BUSH.placeSound().orElseThrow().value(), SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        SWEET_BERRIES("sweet_berries", () -> Items.SWEET_BERRIES, 0, SoundEvents.SWEET_BERRY_BUSH.placeSound().orElseThrow().value(), SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES),
-        GLOW_BERRIES("glow_berries", () -> Items.GLOW_BERRIES, GLOW_LIGHT, SoundEvents.CAVE_VINES.placeSound().orElseThrow().value(), SoundEvents.CAVE_VINES_PICK_BERRIES),
+        NONE("none", () -> Items.AIR, 0, ModSounds.HOOK_HANG_PLANT, ModSounds.HOOK_PICK_PLANT),
+        SWEET_BERRIES("sweet_berries", () -> Items.SWEET_BERRIES, 0, ModSounds.HOOK_HANG_PLANT, ModSounds.HOOK_PICK_PLANT),
+        GLOW_BERRIES("glow_berries", () -> Items.GLOW_BERRIES, GLOW_LIGHT, ModSounds.HOOK_HANG_PLANT, ModSounds.HOOK_PICK_PLANT),
         LANTERN("lantern", 15),
         SOUL_LANTERN("soul_lantern", 10),
         COPPER_LANTERN("copper_lantern", 15),
@@ -134,10 +134,10 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
         private final Supplier<Item> item;
         private final int light;
         private final boolean lantern;
-        private final SoundEvent hung;
-        private final SoundEvent taken;
+        private final Supplier<SoundEvent> hung;
+        private final Supplier<SoundEvent> taken;
 
-        Sprig(String name, Supplier<Item> item, int light, SoundEvent hung, SoundEvent taken) {
+        Sprig(String name, Supplier<Item> item, int light, Supplier<SoundEvent> hung, Supplier<SoundEvent> taken) {
             this.name = name;
             this.item = item;
             this.light = light;
@@ -153,8 +153,8 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
                     light > 0 ? Identifier.withDefaultNamespace(name) : Identifier.fromNamespaceAndPath(Nookworks.MODID, name)));
             this.light = light;
             this.lantern = true;
-            this.hung = SoundEvents.LANTERN.placeSound().orElseThrow().value();
-            this.taken = SoundEvents.LANTERN.breakSound().orElseThrow().value();
+            this.hung = ModSounds.HOOK_HANG_LANTERN;
+            this.taken = ModSounds.HOOK_TAKE_LANTERN;
         }
 
         /** What {@code stack} hangs on a hook as, or NONE when it is nothing that does. */
@@ -339,7 +339,7 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(SPRIG, sprig), Block.UPDATE_ALL);
             stack.consume(1, player);
-            level.playSound(null, pos, sprig.hung, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, sprig.hung.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.SUCCESS;
@@ -374,7 +374,7 @@ public class HookBlock extends FaceAttachedHorizontalDirectionalBlock implements
                 // off the hand, as a Tray gives back: in it, the next click hung them on the hook again (seen on a server)
                 TrayBlock.keepHandEmpty(player.getInventory());
             }
-            level.playSound(null, pos, sprig.taken, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, sprig.taken.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         }
         return InteractionResult.SUCCESS;

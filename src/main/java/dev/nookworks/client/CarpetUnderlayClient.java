@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
 import dev.nookworks.feature.CarpetUnderlay;
+import dev.nookworks.feature.SyncedMarks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -258,6 +259,19 @@ public final class CarpetUnderlayClient {
     static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             CHUNKS.remove(event.getChunk().getPos().pack());
+        }
+    }
+
+    /**
+     * A chunk come again: what was known of it goes, and the server's list, if there is one, comes right behind. A client
+     * is not told of a chunk leaving when its player jumped away (a pearl, a respawn), so a carpet taken up meanwhile lay
+     * on for them; an emptied list is not sent. The other marks a chunk carries go with it for the same reason.
+     */
+    @SubscribeEvent
+    static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel().isClientSide()) {
+            CHUNKS.remove(event.getChunk().getPos().pack());
+            SyncedMarks.forget(event.getChunk());
         }
     }
 

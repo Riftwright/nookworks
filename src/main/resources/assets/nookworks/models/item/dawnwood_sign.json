@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "nookworks:item/dawnwood_sign"
+    "layer0": "minecraft:item/birch_sign",
+    "layer1": "nookworks:item/dawnwood_sign_post"
   }
 }

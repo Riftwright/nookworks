@@ -42,7 +42,9 @@ import net.minecraft.world.level.material.Fluid;
  * <p>
  * And an item that nothing reaches any more with the parts that are off - caustic soda with the Electrolytic Cell off,
  * and the paper made with it - goes too ({@link PartGraph}, the user, 2026-11-01): every part can be switched off, and
- * what it takes with it is worked out, not listed. The parts list shows it before it is saved.
+ * what it takes with it is worked out, not listed. The parts list shows it before it is saved. So does one that could
+ * still be made but does nothing without another that went (the file's {@code _no_use_without}, the user, 2026-12-25): a
+ * Drive Wheel with no Motor to turn it.
  */
 public final class Features {
     private static final JsonObject FILE = file();
@@ -50,6 +52,8 @@ public final class Features {
     public static final Map<String, List<Identifier>> PARTS = parts();
     /** What a part (by name) or an item (by id) needs on besides its own part. */
     public static final Map<String, List<String>> NEEDS = needs();
+    /** What an item does nothing without, by id: had only where that is had too ({@link PartGraph}). */
+    public static final Map<String, String> NO_USE_WITHOUT = strings("_no_use_without");
     /** The part each item of a part is of, by id. */
     private static final Map<String, String> PART_OF = partOf();
     /** A switch of the features list that is a world setting: its path in {@code NookworksConfig}, and the item drawn by it. */
@@ -199,17 +203,6 @@ public final class Features {
     /** Whether part {@code name}'s own switch is on now (its needs not asked). */
     public static boolean switchedOn(String name) {
         return WorldFeatures.switchedOn(name); // the start-up config's switch, and the world's choice under it
-    }
-
-    /** The part {@code item} is of, or null for an item of no part (always there). */
-    public static String partOf(Item item) {
-        Identifier id = BuiltInRegistries.ITEM.getKey(item);
-        for (Map.Entry<String, List<Identifier>> part : PARTS.entrySet()) {
-            if (part.getValue().contains(id)) {
-                return part.getKey();
-            }
-        }
-        return null;
     }
 
     /**

@@ -344,6 +344,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> NESTED_TIMER = ITEMS.registerSimpleBlockItem(ModBlocks.NESTED_TIMER);
     public static final DeferredItem<DiceItem> DICE = ITEMS.registerItem("dice",
             p -> new DiceItem(ModBlocks.DICE.get(), p), p -> p.useBlockDescriptionPrefix().stacksTo(16).dispensed(ModDispensing.DICE));
+    /** Set up as an entity ({@link dev.nookworks.punchingbag.PunchingBagEntity}), in the leather it carries. */
+    public static final DeferredItem<dev.nookworks.punchingbag.PunchingBagItem> PUNCHING_BAG = ITEMS.registerItem("punching_bag",
+            dev.nookworks.punchingbag.PunchingBagItem::new,
+            p -> p.stacksTo(16).component(ModDataComponents.PUNCHING_BAG_LEATHER.get(), dev.nookworks.punchingbag.BagLeather.BLACK));
 
 
     private static DeferredItem<Item> hammer(String name, ToolMaterial material) {

@@ -121,7 +121,7 @@ final class LiquidCauldronTests {
     }
 
     /** A pipe set down as a player sets it, joined to what it may join around it. */
-    private static void pipe(GameTestHelper helper, BlockPos at, Block block) {
+    static void pipe(GameTestHelper helper, BlockPos at, Block block) {
         helper.setBlock(at, block.getStateForPlacement(new BlockPlaceContext(helper.getLevel(), null, InteractionHand.MAIN_HAND,
                 new ItemStack(block.asItem()), new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(at)), Direction.UP,
                         helper.absolutePos(at), false))));

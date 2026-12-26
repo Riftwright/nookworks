@@ -5,6 +5,7 @@ import java.util.stream.Stream;
 
 import dev.nookworks.client.gui.MachineScreen;
 import dev.nookworks.client.gui.SorterScreen;
+import dev.nookworks.client.gui.SpawnEggBrewerScreen;
 import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.compat.recipes.InfoPages;
 import dev.nookworks.compat.recipes.RecipePage;
@@ -109,6 +110,14 @@ public class NookworksReiPlugin implements REIClientPlugin {
             RecipePages.Area gauge = RecipePages.gauge(layout);
             Point mouse = context.getMousePosition();
             boolean on = !pages.isEmpty() && new Rectangle(screen.left() + gauge.x(), screen.top() + gauge.y(), gauge.width(), gauge.height()).contains(mouse);
+            return on ? ClickArea.Result.success().categories(pages.stream().map(NookworksReiPlugin::id).toList()) : ClickArea.Result.fail();
+        });
+        registry.registerClickArea(SpawnEggBrewerScreen.class, context -> {
+            SpawnEggBrewerScreen screen = context.getScreen();
+            List<RecipePages.Opens> pages = RecipePages.openedByBrewer();
+            RecipePages.Area arrow = RecipePages.brewerArrow();
+            boolean on = !pages.isEmpty() && new Rectangle(screen.getLeftPos() + arrow.x(), screen.getTopPos() + arrow.y(), arrow.width(),
+                    arrow.height()).contains(context.getMousePosition());
             return on ? ClickArea.Result.success().categories(pages.stream().map(NookworksReiPlugin::id).toList()) : ClickArea.Result.fail();
         });
         registry.registerDraggableStackVisitor(new Sorters());

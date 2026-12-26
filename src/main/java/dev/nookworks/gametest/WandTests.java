@@ -14,6 +14,7 @@ import dev.nookworks.registry.ModDataComponents;
 import dev.nookworks.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,8 +24,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * The Building Wands (the user, 2026-11-07): either taking its last use back, and stopping short of breaking; the plain
@@ -44,6 +51,11 @@ final class WandTests {
         test("wand_stops_short_of_breaking", WandTests::stopsShort);
         test("wand_takes_back_no_block_changed_since", WandTests::changedSince);
         test("wand_mends_only_the_wear_it_took", WandTests::mendsWhatItTook);
+        test("wand_gives_each_stack_back_as_it_was", WandTests::givesBackEachStack);
+        test("wand_keeps_what_cannot_go_back_yet", WandTests::keepsWhatCannotGoBackYet);
+        test("wand_keeps_a_square_it_may_not_touch_now", WandTests::keepsAShutSquare);
+        test("wand_gives_nothing_back_for_a_block_kept_there", WandTests::keepsABlockKeptThere);
+        test("wand_takes_what_it_dug_from_the_other_hand", WandTests::dugIntoTheOtherHand);
         test("wand_replace_digs_the_same_again", WandTests::digsTheSame);
         test("plain_wand_has_no_modes", WandTests::plainHasNoModes);
         test("reinforced_wand_steps_its_modes", WandTests::reinforcedSteps);
@@ -62,7 +74,7 @@ final class WandTests {
     }
 
     /** A survival player holding the Reinforced Building Wand, the one with modes. */
-    private static ServerPlayer reinforced(GameTestHelper helper, List<Component> said) {
+    static ServerPlayer reinforced(GameTestHelper helper, List<Component> said) {
         ServerPlayer player = MockPlayers.hearing(helper, GameType.SURVIVAL, said);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.REINFORCED_BUILDING_WAND.get()));
         return player;
@@ -72,13 +84,13 @@ final class WandTests {
         return !said.isEmpty() && said.getLast().getString().equals(Component.translatable("message.nookworks.wand." + key).getString());
     }
 
-    private static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face) {
+    static void click(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face) {
         BlockPos at = helper.absolutePos(pos);
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(at), face, at, false)));
     }
 
-    private static void air(ServerPlayer player, boolean sneaking) {
+    static void air(ServerPlayer player, boolean sneaking) {
         player.setShiftKeyDown(sneaking);
         player.getMainHandItem().getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
         player.setShiftKeyDown(false);
@@ -119,6 +131,159 @@ final class WandTests {
         air(player, true);
         check(helper, said.getLast().getString().equals(Component.translatable("message.nookworks.wand.nothing_to_undo").getString()),
                 "only the last use is taken back");
+        helper.succeed();
+    }
+
+    /**
+     * A double slab made of two slabs out of two stacks, each with a name of its own: taken back, each has its own again. Two of
+     * the first came back, and the second was gone for good (a review, 2026-12-26).
+     */
+    private static void givesBackEachStack(GameTestHelper helper) {
+        ServerPlayer player = player(helper, new ArrayList<>());
+        BlockPos pattern = new BlockPos(3, 1, 3);
+        helper.setBlock(pattern, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+        for (int slot = 1; slot <= 2; slot++) {
+            ItemStack slab = new ItemStack(Items.OAK_SLAB);
+            slab.set(DataComponents.CUSTOM_NAME, Component.literal("slab " + slot));
+            player.getInventory().setItem(slot, slab);
+        }
+        click(helper, player, pattern, Direction.UP);
+        BlockState on = helper.getBlockState(pattern.above());
+        check(helper, on.is(Blocks.OAK_SLAB) && on.getValue(SlabBlock.TYPE) == SlabType.DOUBLE && count(player, Items.OAK_SLAB) == 0,
+                "one double slab of the two: " + on + ", " + count(player, Items.OAK_SLAB) + " left");
+        air(player, true);
+        List<String> back = player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.is(Items.OAK_SLAB))
+                .flatMap(stack -> java.util.Collections.nCopies(stack.getCount(), stack.getHoverName().getString()).stream()).sorted().toList();
+        check(helper, helper.getBlockState(pattern.above()).isAir() && back.equals(List.of("slab 1", "slab 2")), "each back with its own name: " + back);
+        helper.succeed();
+    }
+
+    /** Nine squares of stone made planks by Replace, the player's Reinforced Building Wand in hand and nine cobblestone given. */
+    private static ServerPlayer replacedNine(GameTestHelper helper, List<Component> said) {
+        ServerPlayer player = reinforced(helper, said);
+        player.getMainHandItem().set(ModDataComponents.WAND_MODE.get(), WandMode.REPLACE);
+        for (BlockPos cell : BlockPos.betweenClosed(2, 1, 2, 4, 1, 4)) {
+            helper.setBlock(cell, Blocks.STONE);
+        }
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.OAK_PLANKS, 16));
+        player.getInventory().setItem(5, new ItemStack(Items.IRON_PICKAXE));
+        click(helper, player, new BlockPos(3, 1, 3), Direction.UP);
+        check(helper, squares(helper, Blocks.OAK_PLANKS) == 9 && count(player, Items.COBBLESTONE) == 9 && player.getMainHandItem().getDamageValue() == 9,
+                "nine replaced: " + squares(helper, Blocks.OAK_PLANKS) + ", " + count(player, Items.COBBLESTONE));
+        return player;
+    }
+
+    /**
+     * Stone replaced by cobblestone: what each stone gives goes onto the cobblestone in the other hand, and is taken from there
+     * as the use is taken back. The wand looked for it in the bag alone, and asked for what the player was holding.
+     */
+    private static void dugIntoTheOtherHand(GameTestHelper helper) {
+        List<Component> said = new ArrayList<>();
+        ServerPlayer player = reinforced(helper, said);
+        player.getMainHandItem().set(ModDataComponents.WAND_MODE.get(), WandMode.REPLACE);
+        for (BlockPos cell : BlockPos.betweenClosed(2, 1, 2, 4, 1, 4)) {
+            helper.setBlock(cell, Blocks.STONE);
+        }
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COBBLESTONE, 16));
+        player.getInventory().setItem(5, new ItemStack(Items.IRON_PICKAXE));
+        click(helper, player, new BlockPos(3, 1, 3), Direction.UP);
+        check(helper, squares(helper, Blocks.COBBLESTONE) == 9 && player.getOffhandItem().getCount() == 16,
+                "nine replaced, and nine dug into the other hand: " + squares(helper, Blocks.COBBLESTONE) + ", " + player.getOffhandItem());
+        air(player, true);
+        check(helper, squares(helper, Blocks.STONE) == 9 && count(player, Items.COBBLESTONE) == 16 && count(player, Items.STONE) == 0
+                && player.getMainHandItem().getDamageValue() == 0, "taken back: " + squares(helper, Blocks.STONE) + ", "
+                + count(player, Items.COBBLESTONE) + " cobblestone, " + said);
+        helper.succeed();
+    }
+
+    private static int squares(GameTestHelper helper, net.minecraft.world.level.block.Block block) {
+        return (int) BlockPos.betweenClosedStream(2, 1, 2, 4, 1, 4).filter(cell -> helper.getBlockState(cell).is(block)).count();
+    }
+
+    /**
+     * What Replace gave put away in a chest, but for four of it: those four squares go back, the rest is kept and the player told
+     * what it wants; with the cobblestone in hand again the rest goes back too. Tried once without it, the whole use was
+     * forgotten.
+     */
+    private static void keepsWhatCannotGoBackYet(GameTestHelper helper) {
+        List<Component> said = new ArrayList<>();
+        ServerPlayer player = replacedNine(helper, said);
+        int away = 5;
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            if (stack.is(Items.COBBLESTONE)) {
+                int put = Math.min(away, stack.getCount());
+                stack.shrink(put);
+                away -= put;
+            }
+        }
+        air(player, true);
+        check(helper, squares(helper, Blocks.STONE) == 4 && count(player, Items.COBBLESTONE) == 0 && count(player, Items.OAK_PLANKS) == 11
+                && player.getMainHandItem().getDamageValue() == 5, "four go back: " + squares(helper, Blocks.STONE) + ", "
+                + count(player, Items.OAK_PLANKS) + " planks, worn " + player.getMainHandItem().getDamageValue());
+        check(helper, saidLast(said, "undo_needs"), "and it says what the rest wants: " + said);
+        air(player, true);
+        check(helper, squares(helper, Blocks.STONE) == 4 && saidLast(said, "undo_needs"), "tried again without it, the same: " + said);
+        player.getInventory().add(new ItemStack(Items.COBBLESTONE, 5));
+        air(player, true);
+        check(helper, squares(helper, Blocks.STONE) == 9 && count(player, Items.COBBLESTONE) == 0 && count(player, Items.OAK_PLANKS) == 16
+                && player.getMainHandItem().getDamageValue() == 0, "with it in hand, the rest: " + squares(helper, Blocks.STONE) + ", "
+                + count(player, Items.OAK_PLANKS) + " planks, worn " + player.getMainHandItem().getDamageValue());
+        air(player, true);
+        check(helper, saidLast(said, "nothing_to_undo"), "and then nothing is left of it: " + said);
+        helper.succeed();
+    }
+
+    /**
+     * A block another mod keeps where it is as the use is taken back is not paid back for: the planks stand there, the cobblestone
+     * stays with the player, and both go back once it is let be. They had the planks, and the planks stood there too.
+     */
+    private static void keepsABlockKeptThere(GameTestHelper helper) {
+        ServerPlayer player = replacedNine(helper, new ArrayList<>());
+        BlockPos shut = helper.absolutePos(new BlockPos(2, 1, 2));
+        java.util.function.Consumer<BlockEvent.NeighborNotifyEvent> keep = event -> {
+            if (event.getLevel() == helper.getLevel() && event.getPos().equals(shut) && event.getState().is(Blocks.STONE)) {
+                helper.getLevel().setBlock(shut, Blocks.OAK_PLANKS.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(BlockEvent.NeighborNotifyEvent.class, keep);
+        try {
+            air(player, true);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(keep);
+        }
+        check(helper, squares(helper, Blocks.STONE) == 8 && squares(helper, Blocks.OAK_PLANKS) == 1 && count(player, Items.OAK_PLANKS) == 15
+                && count(player, Items.COBBLESTONE) == 1 && player.getMainHandItem().getDamageValue() == 1, "eight go back, and the ninth stands: "
+                + count(player, Items.OAK_PLANKS) + " planks, " + count(player, Items.COBBLESTONE) + " cobblestone, worn " + player.getMainHandItem().getDamageValue());
+        air(player, true);
+        check(helper, squares(helper, Blocks.STONE) == 9 && count(player, Items.OAK_PLANKS) == 16 && count(player, Items.COBBLESTONE) == 0
+                && player.getMainHandItem().getDamageValue() == 0, "let be, it goes back too: " + count(player, Items.OAK_PLANKS) + " planks, "
+                + count(player, Items.COBBLESTONE) + " cobblestone, worn " + player.getMainHandItem().getDamageValue());
+        helper.succeed();
+    }
+
+    /** A square a claim shuts to the player goes back once it is open again; the rest goes at the first try. */
+    private static void keepsAShutSquare(GameTestHelper helper) {
+        ServerPlayer player = player(helper, new ArrayList<>());
+        floor(helper);
+        player.getInventory().setItem(1, new ItemStack(Items.OAK_PLANKS, 9));
+        click(helper, player, new BlockPos(3, 1, 3), Direction.UP);
+        BlockPos shut = helper.absolutePos(new BlockPos(2, 2, 2));
+        java.util.function.Consumer<BreakBlockEvent> claim = event -> {
+            if (event.getPos().equals(shut) && event.getPlayer() == player) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, claim);
+        try {
+            air(player, true);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(claim);
+        }
+        check(helper, helper.getLevel().getBlockState(shut).is(Blocks.OAK_PLANKS) && count(player, Items.OAK_PLANKS) == 8,
+                "eight back, the shut one left: " + count(player, Items.OAK_PLANKS));
+        air(player, true);
+        check(helper, helper.getLevel().getBlockState(shut).isAir() && count(player, Items.OAK_PLANKS) == 9 && player.getMainHandItem().getDamageValue() == 0,
+                "open again, it goes back as well: " + count(player, Items.OAK_PLANKS) + ", worn " + player.getMainHandItem().getDamageValue());
         helper.succeed();
     }
 
@@ -230,7 +395,7 @@ final class WandTests {
         click(helper, player, new BlockPos(0, 0, 0), Direction.UP);
         click(helper, player, new BlockPos(40, 0, 0), Direction.UP);
         check(helper, wand.get(ModDataComponents.WAND_BOX.get()).second().isEmpty(), "the far corner turned down");
-        check(helper, said.getLast().getString().startsWith(Component.translatable("message.nookworks.wand.too_big", 32, 4096).getString()),
+        check(helper, said.getLast().getString().startsWith(Component.translatable("message.nookworks.wand.too_big", 32, "4,096").getString()),
                 "and it says so: " + said.getLast().getString());
         air(player, true);
         check(helper, wand.get(ModDataComponents.WAND_BOX.get()) == null, "a sneaking click at the air lets the box go");
@@ -243,7 +408,7 @@ final class WandTests {
         air(player, false);
         check(helper, wand.get(ModDataComponents.WAND_BOX.get()) == null && !WandWork.busy(player)
                 && helper.getBlockState(new BlockPos(0, 1, 0)).isAir(), "a box 33 long handed over fills nothing");
-        check(helper, said.getLast().getString().startsWith(Component.translatable("message.nookworks.wand.too_big", 32, 4096).getString()),
+        check(helper, said.getLast().getString().startsWith(Component.translatable("message.nookworks.wand.too_big", 32, "4,096").getString()),
                 "and it says it is too big: " + said.getLast().getString());
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         wand.set(ModDataComponents.WAND_BOX.get(), new WandBox(net.minecraft.core.GlobalPos.of(dimension, a),

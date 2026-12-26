@@ -283,6 +283,10 @@ final class EarlyReviewTests {
         copy.loadWithComponents(TagValueInput.create(
                 ProblemReporter.DISCARDING, registries, can.saveWithoutMetadata(registries)));
         check(helper, copy.swallowed() == 40, "the count is saved, got " + copy.swallowed());
+        for (int i = 0; i < 300; i++) {
+            can.swallow(new ItemStack(Items.DIRT, 40));
+        }
+        check(helper, can.statusLine().getString().contains("12,040"), "and told as the language writes numbers: " + can.statusLine().getString());
         helper.succeed();
     }
 

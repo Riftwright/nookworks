@@ -1,11 +1,11 @@
 package dev.nookworks.rope;
 
 import dev.nookworks.block.RopeBlock;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -89,9 +89,9 @@ public class FilamentBulbBlock extends Block {
         return state.getValue(LIT) ? LIGHT_LEVEL : 0;
     }
 
-    /** The click a bulb switched on or off makes: the copper bulb's. */
+    /** The click a bulb switched on or off makes. */
     public static SoundEvent click(boolean on) {
-        return on ? SoundEvents.COPPER_BULB_TURN_ON : SoundEvents.COPPER_BULB_TURN_OFF;
+        return (on ? ModSounds.FILAMENT_BULB_ON : ModSounds.FILAMENT_BULB_OFF).get();
     }
 
     /**

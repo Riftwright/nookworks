@@ -7,6 +7,7 @@ import java.util.function.IntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import dev.nookworks.client.gui.Fills;
 import dev.nookworks.compat.jei.CjkLines;
 import dev.nookworks.Nookworks;
 import dev.nookworks.client.gui.MachineStyle;
@@ -112,13 +113,15 @@ public final class SettingsLook {
         }
         float sag = Math.min(9.0F, w / 14.0F);
         if (!glow) {
+            Fills rope = new Fills(); // a column at a time, all of it one thing to the game
             for (int x = Math.max(0, x0); x < x1; x++) {
                 int y = ropeY(x, x0, y0, w, y1, sag);
-                g.fill(x, y + 1, x + 1, y + 3, 0x50000000); // its shadow on the boards
+                rope.fill(x, y + 1, x + 1, y + 3, 0x50000000); // its shadow on the boards
                 int twist = Math.floorMod(x, 3);
-                g.fill(x, y, x + 1, y + 1, twist == 0 ? 0xFF968060 : twist == 1 ? 0xFFE0D0B0 : 0xFFC4B08C);
-                g.fill(x, y + 1, x + 1, y + 2, twist == 0 ? 0xFF6A5840 : 0xFF968060);
+                rope.fill(x, y, x + 1, y + 1, twist == 0 ? 0xFF968060 : twist == 1 ? 0xFFE0D0B0 : 0xFFC4B08C);
+                rope.fill(x, y + 1, x + 1, y + 2, twist == 0 ? 0xFF6A5840 : 0xFF968060);
             }
+            rope.draw(g);
         }
         for (int i = 0; i < n; i++) {
             int x = x0 + w * (2 * i + 1) / (2 * n);

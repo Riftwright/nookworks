@@ -212,9 +212,10 @@ final class R25FixTests {
         for (String id : List.of("rice_polisher", "nukadoko", "trading_counter")) {
             check(helper, table.equals(fuel(item(id))), id + " burns as a crafting table: " + fuel(item(id)));
         }
-        check(helper, fuel(Items.OAK_SLAB).equals(fuel(item("wooden_tray"))), "the Wooden Tray burns as a wooden slab");
         check(helper, fuel(Items.BAMBOO).equals(fuel(item("wood_chips"))), "a wood chip burns as bamboo");
-        check(helper, !new ItemStack(item("crate")).has(DataComponents.COOKING_FUEL), "the Crate, with its contents kept, still does not");
+        for (String id : List.of("crate", "wooden_tray")) {
+            check(helper, !new ItemStack(item(id)).has(DataComponents.COOKING_FUEL), id + ", with its contents kept, is no fuel");
+        }
         for (String id : List.of("donut_dough", "french_fries", "salt_onigiri", "carrot_nukazuke", "beetroot_nukazuke", "flour", "breadcrumbs")) {
             check(helper, new ItemStack(item(id)).has(DataComponents.COMPOSTABLE), id + " goes into a composter");
         }

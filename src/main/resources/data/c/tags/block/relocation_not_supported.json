@@ -8,6 +8,7 @@
     "nookworks:spawner_link_sender",
     "nookworks:spawner_link_receiver",
     "nookworks:spawner_controller",
-    "nookworks:daemon_door"
+    "nookworks:daemon_door",
+    "nookworks:if_mirror"
   ]
 }

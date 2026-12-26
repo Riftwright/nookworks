@@ -6,7 +6,6 @@ import dev.nookworks.item.WoolShearsItem;
 import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.util.Prediction;
@@ -92,7 +91,7 @@ public interface VaseHolder {
         } else {
             vases.cutBack(place);
             held.hurtAndBreak(1, player, hand);
-            level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 0.8F, 1.3F);
+            level.playSound(null, pos, ModSounds.PLANT_SNIP.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         }
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         return InteractionResult.SUCCESS;

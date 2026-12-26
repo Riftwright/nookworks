@@ -3,15 +3,14 @@ package dev.nookworks.drive;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import dev.nookworks.block.BlockSounds;
 
 /**
  * What a drive belt is made of: Rope, for a wooden workshop, or Thin Chain, longer, for an iron one (the user,
@@ -42,26 +41,17 @@ public enum BeltKind implements StringRepresentable {
         return null;
     }
 
-    /** The longest any kind of belt reaches, in blocks. */
-    public static int longest() {
-        int most = 0;
-        for (BeltKind kind : values()) {
-            most = Math.max(most, kind.maxLength);
-        }
-        return most;
-    }
-
     /** How many a belt over {@code length} blocks takes: it goes there and back, one a block each way. */
     public static int itemsFor(double length) {
         return 2 * Math.max(1, Mth.ceil(length));
     }
 
     public SoundEvent sound() {
-        return this == CHAIN ? BlockSounds.event(SoundEvents.CHAIN.placeSound()) : BlockSounds.event(SoundEvents.WOOL.placeSound());
+        return (this == CHAIN ? ModSounds.DRIVE_BELT_FIT_CHAIN : ModSounds.DRIVE_BELT_FIT_ROPE).get();
     }
 
     public SoundEvent snapSound() {
-        return this == CHAIN ? BlockSounds.event(SoundEvents.CHAIN.breakSound()) : BlockSounds.event(SoundEvents.WOOL.breakSound());
+        return (this == CHAIN ? ModSounds.DRIVE_BELT_SNAP_CHAIN : ModSounds.DRIVE_BELT_SNAP_ROPE).get();
     }
 
     @Override

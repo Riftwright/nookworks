@@ -1,6 +1,5 @@
 package dev.nookworks.travel;
 
-import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 
 import com.mojang.logging.LogUtils;
@@ -48,16 +47,6 @@ public class DaemonDoorBlockEntity extends BlockEntity {
 
     public DaemonDoorBlockEntity(BlockPos pos, BlockState state) {
         super(ModTravel.DAEMON_DOOR_ENTITY.get(), pos, state);
-    }
-
-    /** Whether this is the home door (on the client, as last sent). */
-    public boolean isHome() {
-        return this.home;
-    }
-
-    /** Where a return door leads: the home door's dimension. Empty for the home door, or with no home door. */
-    public Optional<ResourceKey<Level>> leadsTo() {
-        return this.leadsTo;
     }
 
     /**

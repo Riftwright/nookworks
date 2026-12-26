@@ -30,7 +30,6 @@ import dev.nookworks.feature.WorldSettingsFile;
 import dev.nookworks.ifworld.NookOfTheDeadWarning;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LockIconButton;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
@@ -226,7 +225,7 @@ public final class WorldSettingsScreen extends SettingsScreen {
         }
         this.padlock.setLocked(this.locked);
         this.padlock.active = !this.frozen();
-        this.padlock.setTooltip(Tooltip.create(Component.translatable(this.creating
+        this.padlock.setTooltip(MachineStyle.hover(Component.translatable(this.creating
                 ? this.locked ? "nookworks.world_settings.lock.create_on" : "nookworks.world_settings.lock.create"
                 : this.locked ? "nookworks.world_settings.locked" : "nookworks.world_settings.lock")));
     }

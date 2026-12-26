@@ -4,9 +4,9 @@ import dev.nookworks.Nookworks;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.compat.FeatureGate;
 import dev.nookworks.registry.ModDataComponents;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -22,7 +22,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import dev.nookworks.block.BlockSounds;
 
 /**
  * Leaf gathering, a Silk Touch axe's switch: on (the default), a tree it fells drops its leaves as leaves
@@ -78,8 +77,8 @@ public final class LeafGathering {
             } else {
                 axe.set(ModDataComponents.GATHERS_LEAVES.get(), false);
             }
-            BlockSounds.play(event.getLevel(), null, player.blockPosition(), SoundEvents.AZALEA_LEAVES.hitSound(), SoundSource.PLAYERS, 0.8F,
-                    on ? 1.2F : 0.8F);
+            event.getLevel().playSound(null, player.blockPosition(), ModSounds.LEAF_GATHERING_SWITCH.get(), SoundSource.PLAYERS, 0.8F,
+                    on ? 1.1F : 0.9F);
             player.sendOverlayMessage(Component.translatable(on ? "message.nookworks.leaf_gathering.on" : "message.nookworks.leaf_gathering.off"));
             player.getCooldowns().addCooldown(axe, COOLDOWN);
         }

@@ -1,5 +1,7 @@
 package dev.nookworks.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +28,6 @@ import dev.nookworks.client.gui.tab.TabbedScreen;
 import dev.nookworks.menu.tab.TabSlot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -102,6 +103,8 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     private static final int SIZE_H = 11;
     private static final int PAPER = 0xFFEDE9DD;
     private boolean statusCut;
+    private final CutTexts cuts = new CutTexts();
+    private final WheelSteps wheel = new WheelSteps();
 
     /** The pages, in the order of their tabs. */
     private enum Page {
@@ -162,7 +165,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         // which letters there are, where nothing has been typed yet, and in words under the pointer: Japanese typed in left the box
         // empty without a word (played from nothing, 2026-12-14)
         this.letters.setHint(Component.literal("A-Z 0-9"));
-        this.letters.setTooltip(Tooltip.create(Component.translatable("gui.nookworks.printing_press.letters.tooltip", LabelText.MAX)));
+        this.letters.setTooltip(MachineStyle.hover(Component.translatable("gui.nookworks.printing_press.letters.tooltip", LabelText.MAX)));
         this.letters.setResponder(this::typed);
         this.syncing = true;
         this.letters.setValue(this.menu.labelText());
@@ -319,6 +322,9 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         if (this.tabs.mouseClicked(event)) {
             return true;
         }
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+            return super.mouseClicked(event, doubleClick); // the designs, the pages and the bar are the left button's
+        }
         if (this.onBar(event.x(), event.y())) {
             this.dragging = true;
             // the thumb is taken where it is held, so a click on it moves nothing; a click beside it brings it there
@@ -385,11 +391,11 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (this.page == Page.PHOTOS && this.maxPhotoScroll() > 0 && this.isHovering(GRID_X, GRID_Y, THUMB_COLUMNS * THUMB_PITCH_X,
                 PREVIEW_H, mouseX, mouseY)) {
-            this.photoScroll = Math.max(0, Math.min(this.maxPhotoScroll(), this.photoScroll - (int) Math.signum(scrollY)));
+            this.photoScroll = Math.max(0, Math.min(this.maxPhotoScroll(), this.photoScroll - this.wheel.add(scrollY)));
             return true;
         }
         if (this.maxScroll() > 0 && this.overDesigns(mouseX, mouseY)) {
-            this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll - (int) Math.signum(scrollY)));
+            this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll - this.wheel.add(scrollY)));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -450,7 +456,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             graphics.item(new ItemStack(missing), dx + 11, dy + 1);
         }
         int energy = this.menu.energy();
-        MachineStatus.Tone tone = energy < MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK) ? MachineStatus.Tone.BAD
+        MachineStatus.Tone tone = energy < perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)) ? MachineStatus.Tone.BAD
                 : energy < PrintingPressBlockEntity.CAPACITY / 5 ? MachineStatus.Tone.WARN : MachineStatus.Tone.GOOD;
         MachineStyle.icon(graphics, MachineStyle.Icon.ENERGY, this.leftPos + this.energyX() + 1, this.topPos + this.energyY() - 10, energy <= 0);
         MachineStyle.energy(graphics, this.leftPos + this.energyX(), this.topPos + this.energyY(), ENERGY_H, energy,
@@ -703,10 +709,18 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         return !copy.isEmpty() && !PrintingPressBlockEntity.roomFor(this.menu.container(), copy);
     }
 
+    /**
+     * A tick's power as the press pays it, the whole ticks of a copy counted ({@link MachineTuning#overWholeTicks}). Of what
+     * {@link MachineTuning#workEnergy(int)} says where it is asked: nookTechnology puts its speed gear's part in at those calls.
+     */
+    private static int perTick(int energy) {
+        return MachineTuning.overWholeTicks(energy, PrintingPressBlockEntity.TICKS);
+    }
+
     private MachineStatus.Tone tone() {
         if (this.menu.running()) {
             return this.menu.heldByRedstone() ? MachineStatus.Tone.QUIET
-                    : this.menu.energy() < MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK) ? MachineStatus.Tone.BAD : MachineStatus.Tone.GOOD;
+                    : this.menu.energy() < perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)) ? MachineStatus.Tone.BAD : MachineStatus.Tone.GOOD;
         }
         Identifier selected = this.menu.selected();
         if (selected == null) {
@@ -716,7 +730,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 || isLabels(selected) && this.copyOf(selected).isEmpty() || this.photoGone() || this.photoHidden() || this.photosOff()
                 || this.outputBlocked(selected)
                 ? MachineStatus.Tone.WARN
-                : this.menu.energy() < MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK) ? MachineStatus.Tone.BAD : MachineStatus.Tone.GOOD;
+                : this.menu.energy() < perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)) ? MachineStatus.Tone.BAD : MachineStatus.Tone.GOOD;
     }
 
     private void drawScrollBar(GuiGraphicsExtractor graphics) {
@@ -814,7 +828,8 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics) {
-        MachineStyle.fitText(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
+        this.cuts.begin();
+        this.cuts.text(graphics, this.font, this.title, this.titleLabelX, this.titleLabelY, this.imageWidth - 16, MachineStyle.TITLE, true);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, MachineStyle.DIM, false);
         int textX = DISPLAY_X + (this.missingNow() != null ? 29 : 11);
         Component status = this.statusLine();
@@ -868,7 +883,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         if (this.menu.running() && this.menu.heldByRedstone()) {
             return Component.translatable(MachineStatus.REDSTONE.translationKey());
         }
-        if (this.menu.running() && this.menu.energy() < MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)) {
+        if (this.menu.running() && this.menu.energy() < perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK))) {
             return Component.translatable("gui.nookworks.printing_press.no_energy"); // started, and stalled for power
         }
         if (this.menu.running()) {
@@ -892,7 +907,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
         if (this.outputBlocked(selected)) {
             return Component.translatable("gui.nookworks.printing_press.output_full");
         }
-        if (this.menu.energy() < MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)) {
+        if (this.menu.energy() < perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK))) {
             return Component.translatable("gui.nookworks.printing_press.no_energy");
         }
         return Component.translatable("gui.nookworks.printing_press.ready");
@@ -927,7 +942,7 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
             graphics.setTooltipForNextFrame(this.font, List.of(
                     Component.translatable("gui.nookworks.machine.energy", Decimals.grouped(this.menu.energy()),
                             Decimals.grouped(PrintingPressBlockEntity.CAPACITY)),
-                    Component.translatable("gui.nookworks.machine.uses", MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK)).withStyle(ChatFormatting.GRAY)),
+                    Component.translatable("gui.nookworks.machine.uses", perTick(MachineTuning.workEnergy(PrintingPressBlockEntity.FE_PER_TICK))).withStyle(ChatFormatting.GRAY)),
                     Optional.empty(), mouseX, mouseY);
             return;
         }
@@ -974,6 +989,10 @@ public class PrintingPressScreen extends AbstractContainerScreen<PrintingPressMe
                 graphics.setTooltipForNextFrame(List.of(ghost.getHoverName().getVisualOrderText()), mouseX, mouseY);
                 return;
             }
+        }
+        if (this.menu.getCarried().isEmpty() && this.getRawHoveredSlot() == null
+                && this.cuts.tooltip(graphics, this.font, this.leftPos, this.topPos, mouseX, mouseY)) {
+            return;
         }
     }
 

@@ -1,6 +1,7 @@
 {
   "values": [
     "#c:storage_blocks/velarium",
-    "#c:storage_blocks/rice"
+    "#c:storage_blocks/rice",
+    "#c:storage_blocks/scrap"
   ]
 }

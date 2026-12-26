@@ -152,6 +152,11 @@ abstract class BaseSpawnerMixin implements ControlledSpawner {
                         .orElse(null);
     }
 
+    @Override
+    public boolean nookworks$staysForGood() {
+        return this.nextSpawnData != null && this.nextSpawnData.getEntityToSpawn().getBooleanOr("PersistenceRequired", false);
+    }
+
     @Inject(method = "serverTick", at = @At("HEAD"), cancellable = true)
     private void nookworks$controlledTick(ServerLevel level, BlockPos pos, CallbackInfo ci) {
         SpawnerSettings s = this.nookworks$activeControl(level);

@@ -13,14 +13,15 @@ import dev.nookworks.Decimals;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.client.gui.tab.ScreenTabs;
 import dev.nookworks.client.gui.tab.TabbedScreen;
-import dev.nookworks.machine.Electrolysis;
-import dev.nookworks.machine.ElectrolyticCellBlockEntity;
+import dev.nookworks.machine.DieselGeneratorBlockEntity;
 import dev.nookworks.machine.GuiTank;
 import dev.nookworks.machine.MachineLayout;
 import dev.nookworks.machine.MachineMenu;
 import dev.nookworks.machine.MachineStatus;
+import dev.nookworks.machine.MachineStatusText;
 import dev.nookworks.machine.MachineTuning;
 import dev.nookworks.menu.tab.TabSlot;
+import dev.nookworks.mercury.DistillerBlockEntity;
 import dev.nookworks.mercury.RetortBlockEntity;
 import dev.nookworks.mercury.StirringTankBlockEntity;
 import dev.nookworks.registry.ModItems;
@@ -298,6 +299,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
             case LOW_WATER -> this.markTank(g, x, y, layout, GuiTank.Kind.WATER);
             case LOW_OIL -> this.markTank(g, x, y, layout, GuiTank.Kind.VEGETABLE_OIL);
             case LOW_METHANOL -> this.markTank(g, x, y, layout, GuiTank.Kind.METHANOL);
+            case LOW_WOOD_VINEGAR -> this.markTank(g, x, y, layout, GuiTank.Kind.WOOD_VINEGAR);
             case NO_MERCURY, MERCURY_FULL -> this.markTank(g, x, y, layout, GuiTank.Kind.MERCURY);
             case TANK_FULL -> {
                 // what it makes has nowhere to go: the fullest of the tanks that empty into the pipes
@@ -352,13 +354,20 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
     }
 
     /** Empty slots that take one thing show that thing, faded: the Sifter's mesh, the Stirring Tank's caustic soda. */
+    /** What goes in a slot of the machine's own that stands in a tab: the Stone Maker's soul soil, in its Extra Slots tab. */
+    private ItemStack ownTabHint(Slot slot) {
+        return slot instanceof TabSlot && this.layout() == MachineLayout.STONE_MAKER
+                && slot.getContainerSlot() == dev.nookworks.machine.StoneMakerBlockEntity.SOUL_SOIL
+                && slot.container != this.minecraft.player.getInventory()
+                ? new ItemStack(net.minecraft.world.item.Items.SOUL_SOIL) : ItemStack.EMPTY;
+    }
+
     private void drawSlot(GuiGraphicsExtractor g, DrawnSlot drawn) {
         Slot slot = drawn.slot();
         if (slot instanceof TabSlot && !slot.hasItem()) {
             ItemStack hint = this.tabs.hint(slot);
-            if (hint.isEmpty() && this.layout() == MachineLayout.STONE_MAKER && slot.getContainerSlot() == dev.nookworks.machine.StoneMakerBlockEntity.SOUL_SOIL
-                    && slot.container != this.minecraft.player.getInventory()) {
-                hint = new ItemStack(net.minecraft.world.item.Items.SOUL_SOIL); // the Stone Maker's own slot in its Extra Slots tab
+            if (hint.isEmpty()) {
+                hint = this.ownTabHint(slot);
             }
             if (!hint.isEmpty()) {
                 MachineStyle.ghost(g, hint, slot.x, slot.y);
@@ -396,30 +405,13 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
     }
 
     private Component statusLine() {
-        MachineStatus status = this.menu.status();
-        if (this.layout() == MachineLayout.BARTER_TERMINAL && (status == MachineStatus.RUNNING || status == MachineStatus.IDLE
-                || status == MachineStatus.CROWDED)) {
-            // how many piglins the room holds, of how many it takes
-            int piglins = this.menu.extra() & 0xFFFF;
-            int room = this.menu.extra() >>> 16;
-            return Component.translatable("gui.nookworks.machine.status.barter_terminal." + status.name().toLowerCase(Locale.ROOT),
-                    piglins, room);
-        }
-        if (status == MachineStatus.RUNNING && this.layout().gauge() == MachineLayout.Gauge.ARROW && this.menu.progressMax() > 0) {
-            return Component.translatable("gui.nookworks.machine.running_percent", MachineTuning.percent(this.menu.progress(), this.menu.progressMax()));
-        }
-        if (status == MachineStatus.NO_MERCURY && this.layout() == MachineLayout.ELECTROLYTIC_CELL) {
-            // How much it wants standing in it; that a run loses only a little of that is told on hovering (statusDetail).
-            return Component.translatable("gui.nookworks.machine.status.no_mercury.cell",
-                    Math.max(ElectrolyticCellBlockEntity.MERCURY_NEEDED, this.mercuryARun()));
-        }
-        return Component.translatable(status.translationKey());
+        return MachineStatusText.line(this.layout(), this.menu.status(), this.menu.progress(), this.menu.progressMax(), this.menu.extra(),
+                () -> this.menu.slots.get(0).getItem());
     }
 
     /** On an Electrolytic Cell: what a run of what lies in it uses up of the mercury. */
     private int mercuryARun() {
-        var recipe = Electrolysis.of(this.menu.slots.get(0).getItem());
-        return recipe == null ? 0 : recipe.mercury();
+        return MachineStatusText.mercuryARun(this.menu.slots.get(0).getItem());
     }
 
     /** More about the status than its line has room for, shown when the pointer is on it; null for most. */
@@ -443,7 +435,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         if (this.menu.status() == MachineStatus.NO_POWER && this.menu.energyRate() > 0) {
             // a broken cable or too few Generators: both read "Not enough power" (one Generator under a mercury line, the
             // play-test of 2026-10-19, looked like a broken cable)
-            return Component.translatable("gui.nookworks.machine.status.no_power.detail", this.menu.energyRate());
+            return Component.translatable("gui.nookworks.machine.status.no_power.detail", Decimals.grouped(this.menu.energyRate()));
         }
         if (this.menu.status() == MachineStatus.NO_POWER) {
             return null; // its detail needs the rate, which this machine does not show
@@ -462,6 +454,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         }
         if (this.menu.status() == MachineStatus.LOW_METHANOL) {
             return Component.translatable("gui.nookworks.machine.status.low_methanol.detail", StirringTankBlockEntity.METHANOL_PER_BATCH);
+        }
+        if (this.menu.status() == MachineStatus.LOW_WOOD_VINEGAR) {
+            return Component.translatable("gui.nookworks.machine.status.low_wood_vinegar.detail", number(DistillerBlockEntity.WOOD_VINEGAR_RUN));
         }
         // what more a status has to say: the Barter Terminal's own lines first (its crowded room), then the status's
         String key = this.menu.status().translationKey() + ".detail";
@@ -556,7 +551,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
                 flowUp(lines, spot);
                 String hint = "gui.nookworks.machine.hint." + layout.name().toLowerCase(Locale.ROOT) + "." + i;
                 if (Language.getInstance().has(hint)) {
-                    lines.add(Component.translatable(hint).withStyle(ChatFormatting.GRAY));
+                    // (the Diesel Generator's says what a mB gives, which the settings tune; the others name no figure)
+                    lines.add(Component.translatable(hint, number(MachineTuning.generated(DieselGeneratorBlockEntity.FE_PER_MB))).withStyle(ChatFormatting.GRAY));
                 }
                 return lines;
             }
@@ -596,8 +592,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
             return lines;
         }
         Slot hovered = this.getRawHoveredSlot();
-        if (hovered != null && hovered.index < layout.slotCount() && !hovered.hasItem()) {
-            ItemStack hint = MachineHints.hint(layout, hovered.index, this.menu);
+        if (hovered != null && !hovered.hasItem()) {
+            ItemStack hint = hovered.index < layout.slotCount() ? MachineHints.hint(layout, hovered.index, this.menu)
+                    : this.ownTabHint(hovered);
             if (!hint.isEmpty()) {
                 lines.add(Component.translatable(k + "slot_takes", hint.getHoverName()).withStyle(ChatFormatting.GRAY));
             }

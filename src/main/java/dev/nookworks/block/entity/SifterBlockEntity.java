@@ -19,6 +19,7 @@ import dev.nookworks.machine.RedstoneMode;
 import dev.nookworks.registry.ModBlockEntities;
 import dev.nookworks.registry.ModCrops;
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -28,7 +29,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
@@ -212,10 +212,12 @@ public class SifterBlockEntity extends BlockEntity implements WorldlyContainer, 
         // heard now and then as it works, as by hand: what it sifts giving way, softer (a block a second, every one of
         // them, ran into a patter)
         if (serverLevel.getRandom().nextInt(3) == 0) {
-            BlockState heard = one.getItem() instanceof BlockItem block
-                    ? block.getBlock().defaultBlockState() : net.minecraft.world.level.block.Blocks.SAND.defaultBlockState();
-            BlockSounds.play(level, null, pos, heard.getSounds(level).breakSound(), SoundSource.BLOCKS, 0.35F,
-                    1.1F + serverLevel.getRandom().nextFloat() * 0.15F);
+            float pitch = 1.1F + serverLevel.getRandom().nextFloat() * 0.15F;
+            if (one.getItem() instanceof BlockItem block) {
+                BlockSounds.play(level, null, pos, block.getBlock().defaultBlockState().getSounds(level).breakSound(), SoundSource.BLOCKS, 0.35F, pitch);
+            } else {
+                level.playSound(null, pos, ModSounds.SIFTER_SIFT.get(), SoundSource.BLOCKS, 0.35F, pitch);
+            }
         }
         sifter.placePending();
         sifter.flushOutputs(serverLevel, pos);

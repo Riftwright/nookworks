@@ -5,13 +5,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import dev.nookworks.registry.ModItems;
+import dev.nookworks.registry.ModSounds;
 import dev.nookworks.travel.DaemonDestinations;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -61,8 +61,8 @@ public class LodePearlItem extends Item {
             }
             return InteractionResult.FAIL;
         }
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.NEUTRAL,
-                0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.LODE_PEARL_THROW.get(), SoundSource.NEUTRAL,
+                0.5F, level.getRandom().nextFloat() * 0.1F + 0.95F);
         if (level instanceof ServerLevel server) {
             Projectile.spawnProjectileFromRotation(ThrownLodePearl::new, server, stack, player, 0.0F, 1.5F, 1.0F);
         }

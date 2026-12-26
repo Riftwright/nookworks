@@ -14,10 +14,12 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import dev.nookworks.Nookworks;
+import dev.nookworks.NookworksConfig;
 import dev.nookworks.dev.bot.BotRules;
 import dev.nookworks.dev.bot.HandsWatch;
 import dev.nookworks.dev.bot.path.Abilities;
 import dev.nookworks.dev.bot.path.Goal;
+import dev.nookworks.feature.Elevators;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -322,6 +324,9 @@ public final class Bot {
         if (mlg != 0) {
             mlgTick(mc);
         }
+        if (active && !paused) {
+            keepOffElevator(player);
+        }
         controls.apply(mc, active && !paused);
         // crouches begun, counted (bot_state "crouches"): a check that the walk does not flicker into a crouch a cell at a
         // time, as it did from a third person (2026-11-22)
@@ -332,6 +337,26 @@ public final class Bot {
         wasCrouching = crouching;
         if (tick % 10 == 0) {
             writeState(mc);
+        }
+    }
+
+    /** No jump, and no crouch begun, on an elevator (Nookworks') but to ride it: a fight's hop, a crouch by an edge or a nudge out
+     *  of a corner there took the body to another floor. */
+    private static void keepOffElevator(LocalPlayer player) {
+        boolean crouch = controls.sneak && !player.isShiftKeyDown();
+        if (controls.riding || !controls.jump && !crouch) {
+            return;
+        }
+        BlockPos on = Elevators.standingOn(player);
+        if (on == null) {
+            return;
+        }
+        int range = NookworksConfig.ELEVATOR_RANGE.getAsInt();
+        if (controls.jump && Elevators.findDestination(player.level(), on, true, range) != null) {
+            controls.jump = false;
+        }
+        if (crouch && Elevators.findDestination(player.level(), on, false, range) != null) {
+            controls.sneak = false;
         }
     }
 
@@ -1837,6 +1862,7 @@ public final class Bot {
             ab.maxUnderwater = 32; // swimming for air: the nearest air, however far under (no worse than staying)
         }
         ab.canSprint = settings.sprint && (creative || player.getFoodData().getFoodLevel() > 6);
+        ab.elevatorRange = NookworksConfig.ELEVATOR_RANGE.getAsInt();
         if (player.getAbilities().invulnerable) {
             ab.safeFall = 256;
             ab.maxFall = 256;

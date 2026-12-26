@@ -875,7 +875,7 @@ final class BlockTests {
     }
 
     /** How many chimes of a Wind Chime {@code player} has been sent since last asked. */
-    private static int chimesHeard(ServerPlayer player) {
+    static int chimesHeard(ServerPlayer player) {
         var channel = (io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel();
         channel.runPendingTasks();
         channel.flushOutbound();

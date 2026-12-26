@@ -15,8 +15,8 @@
     "minecraft:orange_carpet",
     "minecraft:orange_carpet",
     "minecraft:orange_carpet",
-    "minecraft:black_dye",
-    "minecraft:yellow_dye"
+    "#c:dyes/black",
+    "#c:dyes/yellow"
   ],
   "result": {
     "count": 4,

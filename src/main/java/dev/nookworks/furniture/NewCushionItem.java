@@ -1,10 +1,11 @@
 package dev.nookworks.furniture;
 
+import dev.nookworks.block.Clicks;
 import dev.nookworks.registry.ModEntities;
+import dev.nookworks.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
@@ -67,9 +68,11 @@ public class NewCushionItem extends Item {
             }
             ours.setShade(shade);
             ours.snapTo(at, Direction.fromYRot(place.getRotation()).toYRot(), 0.0F);
-            server.addFreshEntity(ours);
+            if (!server.addFreshEntity(ours)) {
+                return Clicks.notSetDown(context.getPlayer());
+            }
             ours.destroyIfInFire(server);
-            level.playSound(null, ours.getX(), ours.getY(), ours.getZ(), SoundEvents.CUSHION_PLACE, SoundSource.BLOCKS, 0.75F, 0.8F);
+            level.playSound(null, ours.getX(), ours.getY(), ours.getZ(), ModSounds.CUSHION_PLACE.get(), SoundSource.BLOCKS, 0.75F, 1.0F);
             ours.gameEvent(GameEvent.ENTITY_PLACE, context.getPlayer());
             stack.consume(1, place.getPlayer());
         }

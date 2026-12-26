@@ -45,7 +45,10 @@ public record CarriedBlock(List<Part> parts) {
     /** The most parts one value holds (what {@link Carrying} ever gathers, with room to spare). */
     public static final int MAX_PARTS = 64;
 
-    /** One block of the set: where it stands from the first, its state, and its block entity's saved data (or none). */
+    /**
+     * One block of the set: where it stands from the first, its state, and its block entity's saved data (or none) - for a
+     * lodestone a player named, that name ({@link Carrying#LODESTONE_NAME}).
+     */
     public record Part(BlockPos offset, BlockState state, @Nullable CompoundTag data) {
         public static final Codec<Part> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("offset").forGetter(Part::offset),
@@ -156,8 +159,8 @@ public record CarriedBlock(List<Part> parts) {
     /** The part's block entity made out of the world from its data (no level), or null. */
     static @Nullable BlockEntity blockEntity(Part part, HolderLookup.Provider registries) {
         CompoundTag data = part.dataView();
-        if (data == null) {
-            return null;
+        if (data == null || !part.state().hasBlockEntity()) {
+            return null; // (a lodestone's is its name)
         }
         try {
             return BlockEntity.loadStatic(BlockPos.ZERO, part.state(), data, registries);
