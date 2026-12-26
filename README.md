@@ -18,7 +18,7 @@ packs that ship with your pack. No scripting mod is needed.
 
 ### Switching parts off
 
-`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 58 parts:
+`config/nookworks-startup.toml` has a `[features]` section with one switch for each of the mod's 60 parts:
 
 ```toml
 [features]
