@@ -43,15 +43,13 @@ The textures, sounds and much of the generated data are made by the scripts unde
 
 ## How it is made
 
-Nookworks is made with AI (Claude, by Anthropic) under the author's direction: the author decides what goes in, plays
-it and judges it; the AI writes the code and most of the textures, drawn by the scripts kept here. The poster pictures
-are AI-made too.
+Nookworks is made with the help of AI, under the author's direction. The poster pictures are AI-made.
 
 ## Licence
 
 MIT - see [LICENSE](LICENSE). All of the mod's textures are its own; no vanilla images are included, and no file of
-another mod's. The mod's own sounds are computed (`tools/sounds/gen_sounds.py`), but for two cut from Kenney's sound
-packs (kenney.nl, CC0): see `tools/sounds/make_sounds.py`.
+another mod's. Most of the mod's own sounds were made with an AI sound model from a written list and picked by ear
+(`tools/sounds/picked.py`); eleven are computed by a script (`tools/sounds/gen_sounds.py`).
 
 ---
 

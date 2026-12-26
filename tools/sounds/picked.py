@@ -1,4 +1,4 @@
-"""The sounds the user picked by ear on 2026-12-26: made with OpenAI's sound model (through Codex) from a written list, one
+"""The sounds the user picked by ear on 2026-12-26: made with an AI sound model from a written list, one
 prompt a take, in three rounds, and heard one by one on a page beside what played there until then (DECISIONS.md, docs/decisions/sounds.md,
 "Every sound heard and picked").
 
