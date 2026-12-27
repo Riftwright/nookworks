@@ -54,6 +54,7 @@ final class SifterTests {
         test("sifter_takes_the_ticks_the_setting_says", 200, SifterTests::sifterTakesTheTicksTheSettingSays);
         test("sifter_takes_podzol_and_soul_soil", SifterTests::podzolAndSoulSoil);
         test("sifter_gives_more_kinds_at_the_old_odds", SifterTests::moreKindsAtTheOldOdds);
+        test("sifter_gives_dried_kelp_from_sand_alone", SifterTests::driedKelpFromSand);
     }
 
     /** The chance a sift of {@code input} gives {@code item}, as the Sifter's page has it. */
@@ -436,6 +437,35 @@ final class SifterTests {
             helper.useBlock(SIFTER, player);
             check(helper, player.getMainHandItem().getCount() == 3, "a click sifts one " + soil + " by hand");
         }
+        helper.succeed();
+    }
+
+    /**
+     * Dried kelp out of sand (the user, 2026-12-27), as it lies washed up on a beach: about one block in twenty, the
+     * same through the mesh (a leaf is not small), so cables can be made far from the sea. None from red sand, which is
+     * the badlands', nor from any other ground; and never fresh kelp, which could be planted. The roll of nothing gave
+     * the room for it, so sand's other things keep their chances.
+     */
+    static void driedKelpFromSand(GameTestHelper helper) {
+        for (boolean fine : new boolean[] {false, true}) {
+            check(helper, near(chance("minecraft:sand", fine, Items.DRIED_KELP), 48 / 970.0),
+                    "sand gives dried kelp, mesh " + fine + ": " + chance("minecraft:sand", fine, Items.DRIED_KELP));
+            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(SifterBlockEntity.SIFTABLE)) {
+                String id = holder.unwrapKey().orElseThrow().identifier().toString();
+                check(helper, chance(id, fine, Items.KELP) == 0, id + " gives no fresh kelp");
+                check(helper, id.equals("minecraft:sand") || chance(id, fine, Items.DRIED_KELP) == 0, id + " gives no dried kelp");
+            }
+        }
+        check(helper, near(chance("minecraft:sand", false, Items.CLAY_BALL), 150 / 970.0)
+                && near(chance("minecraft:sand", false, Items.IRON_NUGGET), 80 / 970.0)
+                && near(chance("minecraft:sand", false, Items.REDSTONE), 50 / 970.0)
+                && near(chance("minecraft:sand", false, Items.DIAMOND), 1 / 970.0), "sand's other things keep their chances");
+        int found = 0;
+        for (int i = 0; i < 10_000; i++) {
+            found += SifterBlockEntity.sift(helper.getLevel(), helper.absolutePos(SIFTER), new ItemStack(Items.SAND)).stream()
+                    .filter(stack -> stack.is(Items.DRIED_KELP)).mapToInt(ItemStack::getCount).sum();
+        }
+        check(helper, found >= 350 && found <= 650, "10,000 blocks of sand should give about 495 dried kelp, gave " + found);
         helper.succeed();
     }
 

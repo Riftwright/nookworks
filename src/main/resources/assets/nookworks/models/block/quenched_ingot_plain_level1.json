@@ -1,0 +1,153 @@
+{
+  "textures": {
+    "ingot": "nookworks:block/quenched_ingot_plain",
+    "particle": "nookworks:block/quenched_ingot_plain"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        8,
+        6
+      ],
+      "to": [
+        12,
+        10,
+        10
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            3,
+            8,
+            7
+          ],
+          "texture": "#ingot"
+        },
+        "north": {
+          "uv": [
+            0,
+            8,
+            8,
+            10
+          ],
+          "texture": "#ingot"
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            8,
+            10
+          ],
+          "texture": "#ingot"
+        },
+        "east": {
+          "uv": [
+            9,
+            8,
+            13,
+            10
+          ],
+          "texture": "#ingot"
+        },
+        "west": {
+          "uv": [
+            9,
+            8,
+            13,
+            10
+          ],
+          "texture": "#ingot"
+        },
+        "down": {
+          "uv": [
+            0,
+            3,
+            8,
+            7
+          ],
+          "texture": "#ingot"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        10,
+        6.5
+      ],
+      "to": [
+        11.5,
+        11,
+        9.5
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            7,
+            3
+          ],
+          "texture": "#ingot"
+        },
+        "north": {
+          "uv": [
+            0,
+            7,
+            7,
+            8
+          ],
+          "texture": "#ingot"
+        },
+        "south": {
+          "uv": [
+            0,
+            7,
+            7,
+            8
+          ],
+          "texture": "#ingot"
+        },
+        "east": {
+          "uv": [
+            8,
+            7,
+            11,
+            8
+          ],
+          "texture": "#ingot"
+        },
+        "west": {
+          "uv": [
+            8,
+            7,
+            11,
+            8
+          ],
+          "texture": "#ingot"
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0 (2026-12-27)
+- 1.18.0: a quenched ingot waits in the oil cauldron until it is drawn out, sand sifts into dried kelp, and the Punching Bag wears no armor. 1.18.0 clients and servers join only each other (the network version is 16)
+- Added: sand sifts into dried kelp, about one block in twenty, so Energy Cables can be made far from the sea. Red sand has none.
+- Changed: a quenched ingot stays in the Vegetable Oil Cauldron, in sight, until a hopper underneath draws it out or a hand takes it; the next one waits. The cauldron no longer puts it into a container below or onto its rim by itself. **If a chest stands right under your cauldron, put a hopper between the two**, or the line stops at the first ingot (nothing is lost). With a hopper there already, nothing changes. An ingot that came too late and cooled comes out the same way.
+- Changed: the Punching Bag wears no armor any more, so it always shows the full damage of a hit. **A helmet or a chestplate already on one lies on the ground beside it** when you come back (in the air beside it, where it hangs over lava or a long drop), and stays there until you pick it up.
+
 ## 1.17.0 (2026-12-27)
 - 1.17.0: a Punching Bag, new sounds for nearly everything, building blocks and Sorters drawn anew, tags to sort by, and a long list of fixes, for the whole mod was read through again. 1.17.0 clients and servers join only each other (the network version is 15)
 - Added: the Punching Bag (six leather, an Iron Chain, sand and a Smooth Stone Slab), to try weapons on. Stand it on a block or hang it from one. It takes every hit as a mob would and never breaks, and the damage of each rises beside it: in red for a critical hit, in colors of their own for fire, explosions and magic. A helmet and a chestplate put on it count, and do not wear out. Mobs pay it no heed. Black, brown, white or green dye changes its leather. To take it down, sneak and click it with an empty hand. A setting (Sound and Looks, "Punching Bag: Damage Numbers") hides the numbers.
