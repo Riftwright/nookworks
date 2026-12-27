@@ -1,13 +1,99 @@
 {
-  "variants": {
-    "level=1": {
-      "model": "nookworks:block/vegetable_oil_cauldron_level1"
+  "multipart": [
+    {
+      "when": {
+        "level": "1",
+        "ingot": "none|tempered|plain"
+      },
+      "apply": {
+        "model": "nookworks:block/vegetable_oil_cauldron_level1"
+      }
     },
-    "level=2": {
-      "model": "nookworks:block/vegetable_oil_cauldron_level2"
+    {
+      "when": {
+        "level": "2"
+      },
+      "apply": {
+        "model": "nookworks:block/vegetable_oil_cauldron_level2"
+      }
     },
-    "level=3": {
-      "model": "nookworks:block/vegetable_oil_cauldron_full"
+    {
+      "when": {
+        "level": "3"
+      },
+      "apply": {
+        "model": "nookworks:block/vegetable_oil_cauldron_full"
+      }
+    },
+    {
+      "when": {
+        "ingot": "tempered_dry"
+      },
+      "apply": {
+        "model": "minecraft:block/cauldron"
+      }
+    },
+    {
+      "when": {
+        "level": "1",
+        "ingot": "tempered"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_tempered_level1"
+      }
+    },
+    {
+      "when": {
+        "level": "2",
+        "ingot": "tempered"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_tempered_level2"
+      }
+    },
+    {
+      "when": {
+        "level": "3",
+        "ingot": "tempered"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_tempered_full"
+      }
+    },
+    {
+      "when": {
+        "level": "1",
+        "ingot": "plain"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_plain_level1"
+      }
+    },
+    {
+      "when": {
+        "level": "2",
+        "ingot": "plain"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_plain_level2"
+      }
+    },
+    {
+      "when": {
+        "level": "3",
+        "ingot": "plain"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_plain_full"
+      }
+    },
+    {
+      "when": {
+        "ingot": "tempered_dry"
+      },
+      "apply": {
+        "model": "nookworks:block/quenched_ingot_tempered_dry"
+      }
     }
-  }
+  ]
 }

@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:empty",
-          "weight": 182
+          "weight": 148
         },
         {
           "type": "minecraft:item",
@@ -22,7 +22,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:gold_nugget",
-          "weight": 200,
+          "weight": 193,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -35,7 +35,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_nugget",
-          "weight": 160,
+          "weight": 154,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -65,13 +65,18 @@
         },
         {
           "type": "minecraft:item",
+          "name": "minecraft:dried_kelp",
+          "weight": 48
+        },
+        {
+          "type": "minecraft:item",
           "name": "minecraft:raw_gold",
           "weight": 15
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:emerald",
-          "weight": 10
+          "weight": 9
         },
         {
           "type": "minecraft:item",

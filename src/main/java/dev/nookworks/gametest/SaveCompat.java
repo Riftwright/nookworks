@@ -118,7 +118,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
  * player's head hung on it, a Thin Chain with a head and glow berries, a bottle under a Thin Rope let down from a
  * ceiling, a poster and two printed photos (two by two, two by one) on walls, a picture label and a letter label on a
  * filled crate and a banner's label on a chest, each off the middle of its face, a seat left on a chair, a Dawnwood boat
- * and a filled chest boat, two Punching Bags (one standing, dressed, one hanging), and a Motor's wheel belted on to two
+ * and a filled chest boat, two Punching Bags (one standing, one hanging), and a Motor's wheel belted on to two
  * more (one belt of rope, one of chain). Each entity of
  * ours is kept as it was found ({@link #entity}: its kind, where it is, and what its save holds that matters - a knot's
  * spans, a hung thing's item with its components (a banner's patterns, a head's owner) and its span, a poster's design
@@ -147,7 +147,7 @@ final class SaveCompat {
      * is 1.0's as the Minecraft 26.2 build kept it (on that branch, as {@code 1_0_0}), read here through the game's data
      * fixers: a world from 26.2 opened in 26.3.
      */
-    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0", "1_14_0", "1_15_0", "1_16_0", "1_16_1", "1_16_2", "1_17_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
+    static final List<String> FIXTURES = List.of("0_4_0", "0_5_0", "0_5_1", "0_6_0", "0_6_1", "0_6_2", "0_7_0", "0_8_0", "0_9_0", "1_0_0", "1_0_0_mc26_2", "1_1_0", "1_2_0", "1_2_1", "1_2_2", "1_3_0", "1_3_1", "1_3_2", "1_4_0", "1_5_0", "1_6_0", "1_7_0", "1_7_1", "1_8_0", "1_9_0", "1_9_1", "1_10_0", "1_11_0", "1_11_1", "1_12_0", "1_12_1", "1_13_0", "1_14_0", "1_15_0", "1_16_0", "1_16_1", "1_16_2", "1_17_0", "1_18_0"); // 1_9_1 was never uploaded (folded into 1.10.0): kept for worlds played on its dev build // 0_4_0 made from 5e0cb8f, the jar uploaded as 0.4.0
     /** Where a fixture is set down: far from the tests' own plots, high over the test level's floor. */
     private static final BlockPos AT = new BlockPos(48000, 140, 48000);
     private static final int PER_ROW = 24;
@@ -275,7 +275,9 @@ final class SaveCompat {
         }
         helper.runAfterDelay(LATER, () -> {
             // all but a seat with no one in it, which goes on its first tick (furniture/SeatEntity)
-            List<JsonObject> lasting = entities.stream().filter(e -> !e.get("type").getAsString().equals(Nookworks.MODID + ":seat")).toList();
+            List<String> laidDown = new ArrayList<>();
+            List<JsonObject> lasting = entities.stream().filter(e -> !e.get("type").getAsString().equals(Nookworks.MODID + ":seat"))
+                    .map(e -> undressed(e, laidDown)).toList();
             compareEntities(level, name + " two seconds on", size, lasting, problems);
             for (Map.Entry<String, JsonElement> entry : places.entrySet()) {
                 JsonElement belts = entry.getValue().getAsJsonObject().get("belts");
@@ -284,9 +286,9 @@ final class SaveCompat {
                             + place(level, at(entry.getKey())).get("belts"));
                 }
             }
-            List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, box(size));
-            if (!dropped.isEmpty()) {
-                problems.add(name + " two seconds on: dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+            List<String> dropped = level.getEntitiesOfClass(ItemEntity.class, box(size)).stream().map(lying -> item(lying, lying.getItem())).sorted().toList();
+            if (!dropped.equals(laidDown.stream().sorted().toList())) {
+                problems.add(name + " two seconds on: dropped " + dropped + ", and meant to " + laidDown);
             }
             clearAll(level, AT, size);
             step(helper, index + 1, problems, checked);
@@ -378,6 +380,21 @@ final class SaveCompat {
             }
             level.addLegacyChunkEntities(loaded.stream());
         }
+    }
+
+    /**
+     * {@code entity} as it is meant to be once it has ticked. After 1.17.0 (the user, 2026-12-27) a Punching Bag wears
+     * nothing: what one from 1.17.0 wore ({@code laidDown}) lies by it (punchingbag/PunchingBagEntity.undress).
+     */
+    private static JsonObject undressed(JsonObject entity, List<String> laidDown) {
+        JsonObject now = entity.deepCopy();
+        for (String on : List.of("on_its_head", "on_its_chest")) {
+            if (now.has(on) && !now.get(on).getAsString().equals("minecraft:air")) {
+                laidDown.add(now.get(on).getAsString());
+                now.addProperty(on, "minecraft:air");
+            }
+        }
+        return now;
     }
 
     /** The entities of ours in the fixture's place against {@code expected}, as two lists of descriptions. */
@@ -505,6 +522,11 @@ final class SaveCompat {
             // 1.3: an Oil Press shows a copper port where a Copper Pipe joins its side (oil/OilPressBlock, port_*); one
             // from before loads with none, and is set right as its chunk loads, by the pipes beside it (none here)
             now.addProperty("state", state.substring(0, state.length() - 1) + ",port_east=false,port_north=false,port_south=false,port_west=false]");
+        }
+        if (state.startsWith(Nookworks.MODID + ":vegetable_oil_cauldron[level=")) {
+            // after 1.17.0 (the user, 2026-12-27): what it quenched lies in the cauldron until it is drawn out (quench/
+            // OilCauldronBlock, ingot); one from before put it out at once, and loads with none
+            now.addProperty("state", state.replace("[level=", "[ingot=none,level="));
         }
         String motor = now.get("state").getAsString();
         if (motor.startsWith(Nookworks.MODID + ":motor[") && !motor.contains("socket_")) {
@@ -1215,8 +1237,8 @@ final class SaveCompat {
         cushion.setShade(navy);
         cushion.snapTo(s.getX() + 23.5, s.getY() + 1, s.getZ() + 3.5, 0.0F, 0.0F);
         level.addFreshEntity(cushion);
-        // two Punching Bags (from the version after 1.16.2): a brown one with a name, standing, in a worn helmet and a
-        // chestplate; a green one hanging from a ceiling
+        // two Punching Bags (from the version after 1.16.2): a brown one with a name, standing; a green one hanging from a
+        // ceiling (1.17.0's stood in a worn helmet and a chestplate)
         BlockPos stoodOn = s.offset(28, 0, 6);
         BlockPos hungFrom = s.offset(33, 6, 5);
         level.setBlockAndUpdate(stoodOn, Blocks.STONE.defaultBlockState());
@@ -1226,10 +1248,6 @@ final class SaveCompat {
         var standing = PunchingBagTests.setUp(player, slugger, stoodOn, Direction.UP);
         var hung = PunchingBagTests.setUp(player, dev.nookworks.punchingbag.PunchingBagItem.of(dev.nookworks.punchingbag.BagLeather.GREEN), hungFrom, Direction.DOWN);
         check(helper, standing != null && hung != null && hung.hanging(), "the punching bags are set up: " + standing + ", " + hung);
-        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
-        helmet.setDamageValue(12);
-        standing.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
-        standing.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.GOLDEN_CHESTPLATE));
 
         // from 1.14: a lit copper lantern on a hook under a ceiling, one gone out on a hook on a wall; three wine glasses,
         // one of water, one of an add-on's drink and one empty; a machine named at an anvil

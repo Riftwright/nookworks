@@ -6,34 +6,31 @@ import java.util.List;
 
 import dev.nookworks.punchingbag.BagLeather;
 import dev.nookworks.punchingbag.BagNumbers;
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.Direction;
-import org.jspecify.annotations.Nullable;
 
 /**
  * An eight-sided punching bag, on a sprung stand or on a chain. The same shape is in tools/textures/gen_punching_bag.py,
- * where its pictures and its item's model come from: change both. A helmet and a chestplate on it are drawn with a second
- * one of these, of the armour's own parts, stretched to go round it.
+ * where its pictures and its item's model come from: change both.
  */
-public class PunchingBagModel extends HumanoidModel<PunchingBagModel.State> {
+public class PunchingBagModel extends EntityModel<PunchingBagModel.State> {
     private static final float EIGHTH = (float) (Math.PI / 4);
     /** From the axis to a side: of the bag (sides 4 wide) and of the plate it stands on (6 wide). */
     private static final float HALF = (float) (2.0 / Math.tan(Math.PI / 8));
     private static final float BASE_HALF = (float) (3.0 / Math.tan(Math.PI / 8));
 
-    /** What one of the two ways of setting it up shows and the other does not. Null in the model armour is drawn with. */
-    private final @Nullable ModelPart standing;
-    private final @Nullable ModelPart straps;
+    /** What one of the two ways of setting it up shows and the other does not. */
+    private final ModelPart standing;
+    private final ModelPart straps;
 
-    public static class State extends HumanoidRenderState {
+    public static class State extends LivingEntityRenderState {
         public BagLeather leather = BagLeather.BLACK;
         public boolean hanging;
         /** From the top of its box to the ceiling, in blocks. */
@@ -53,18 +50,13 @@ public class PunchingBagModel extends HumanoidModel<PunchingBagModel.State> {
 
     public PunchingBagModel(ModelPart root) {
         super(root);
-        this.standing = root.hasChild("standing") ? root.getChild("standing") : null;
-        this.straps = root.hasChild("straps") ? root.getChild("straps") : null;
+        this.standing = root.getChild("standing");
+        this.straps = root.getChild("straps");
     }
 
     public static LayerDefinition bag() {
-        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
+        MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        for (String part : List.of("head", "body", "right_arm", "left_arm", "right_leg", "left_leg")) {
-            root.addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO); // no body of its own: only where armour goes
-        }
-        root.getChild("head").addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-
         for (int i = 0; i < 8; i++) {
             root.addOrReplaceChild("side" + i, CubeListBuilder.create().texOffs(4 * i - 1, -1)
                     .addBox(-2.0F, -7.0F, -HALF, 4.0F, 24.0F, 1.0F, EnumSet.of(Direction.NORTH)), PartPose.rotation(0.0F, -EIGHTH * i, 0.0F));
@@ -129,16 +121,7 @@ public class PunchingBagModel extends HumanoidModel<PunchingBagModel.State> {
     @Override
     public void setupAnim(State state) {
         super.setupAnim(state);
-        // it looks nowhere and walks nowhere; what it wears goes round it
-        this.head.resetPose();
-        this.body.resetPose();
-        this.head.xScale = this.head.zScale = 1.14F;
-        this.body.xScale = 1.14F;
-        this.body.zScale = 1.9F;
-        this.rightArm.visible = this.leftArm.visible = this.rightLeg.visible = this.leftLeg.visible = false;
-        if (this.standing != null && this.straps != null) {
-            this.standing.visible = !state.hanging;
-            this.straps.visible = state.hanging;
-        }
+        this.standing.visible = !state.hanging;
+        this.straps.visible = state.hanging;
     }
 }

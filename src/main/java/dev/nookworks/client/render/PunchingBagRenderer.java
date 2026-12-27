@@ -11,15 +11,9 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -34,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaternionf;
 
-/** A Punching Bag set up: leaning as it was struck, with what it wears, and the damage in the air beside it. */
+/** A Punching Bag set up: leaning as it was struck, and the damage in the air beside it. */
 public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity, PunchingBagModel.State, PunchingBagModel> {
     public static final ModelLayerLocation BAG = new ModelLayerLocation(Nookworks.id("punching_bag"), "main");
     public static final ModelLayerLocation FOOT = new ModelLayerLocation(Nookworks.id("punching_bag"), "foot");
@@ -43,9 +37,7 @@ public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity,
     /** Where the straps meet over the bag, and how high over the ground its stand bends, in blocks. */
     private static final float RING = 35.0F / 16.0F;
     private static final float BEND = 3.0F / 16.0F;
-    /** How much farther back its back is than a player's: an elytra hangs behind it. */
-    private static final float BACK = 3.0F / 16.0F;
-    /** From its middle to where a number beside it begins, past what it wears, and the widest number and more, in blocks. */
+    /** From its middle to where a number beside it begins, clear of it, and the widest number and more, in blocks. */
     private static final float BESIDE = 0.62F;
     private static final float WIDEST = 2.6F;
     /** A pixel of a number, in blocks. */
@@ -62,18 +54,6 @@ public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity,
         this.chain = new Model.Simple(context.bakeLayer(CHAIN), RenderTypes::entityCutout);
         this.mount = new Model.Simple(context.bakeLayer(MOUNT), RenderTypes::entityCutout);
         this.font = context.getFont();
-        this.addLayer(new HumanoidArmorLayer<>(this,
-                ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), PunchingBagModel::new), context.getEquipmentRenderer()));
-        this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), context.getPlayerSkinRenderCache()));
-        this.addLayer(new WingsLayer<PunchingBagModel.State, PunchingBagModel>(this, context.getModelSet(), context.getEquipmentRenderer()) {
-            @Override
-            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, PunchingBagModel.State state, float yRot, float xRot) {
-                poseStack.pushPose();
-                poseStack.translate(0.0F, 0.0F, BACK);
-                super.submit(poseStack, collector, light, state, yRot, xRot);
-                poseStack.popPose();
-            }
-        });
     }
 
     @Override
@@ -102,7 +82,6 @@ public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity,
     @Override
     public void extractRenderState(PunchingBagEntity bag, PunchingBagModel.State state, float partialTicks) {
         super.extractRenderState(bag, state, partialTicks);
-        HumanoidMobRenderer.extractHumanoidRenderState(bag, state, partialTicks, this.itemModelResolver);
         state.hasRedOverlay = false; // it is struck all day
         state.isUpsideDown = false; // whatever it is called: its foot and its chain would not turn over with it
         state.walkAnimationPos = 0.0F;
