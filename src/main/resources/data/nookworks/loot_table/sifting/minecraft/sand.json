@@ -7,7 +7,7 @@
       "entries": [
         {
           "type": "minecraft:empty",
-          "weight": 369
+          "weight": 321
         },
         {
           "type": "minecraft:item",
@@ -68,6 +68,11 @@
           "type": "minecraft:item",
           "name": "minecraft:dead_bush",
           "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:dried_kelp",
+          "weight": 48
         },
         {
           "type": "minecraft:item",

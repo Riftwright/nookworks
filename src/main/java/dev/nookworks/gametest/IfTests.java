@@ -206,7 +206,7 @@ final class IfTests {
     /**
      * An operator's reset is booked before anyone is sent home, so that a mod that keeps players in the If can see it is to go;
      * whom it keeps is named to the operator, not counted as sent - by the home command too. While the reset waits nobody is
-     * taken in by any mod's trip, but by an operator's own command (Codex's review, 2026-12-26: Nook of the Dead kept those stranded
+     * taken in by any mod's trip, but by an operator's own command (a review, 2026-12-26: Nook of the Dead kept those stranded
      * in it there, and brought back the ones sent home).
      */
     private static void resetNamesWhoStays(GameTestHelper helper) {

@@ -359,7 +359,7 @@ public final class Carrying {
      * another go: a two-high block's other half would break as a door's does, dropping a copy of what is carried
      * (nookTechnology's Large Battery, 2026-11-10). Empty, with the world untouched, when it may not go or anything fails
      * before the removal; empty too, with whatever had gone set back as it was, when another mod keeps a part of it there: the
-     * value and the block were both had (Codex's review, 2026-12-26).
+     * value and the block were both had (a review, 2026-12-26).
      */
     public static Optional<CarriedBlock> take(ServerLevel level, BlockPos pos, @Nullable Player actor) {
         return take(level, pos, actor, CarriedBlock.MAX_BYTES);

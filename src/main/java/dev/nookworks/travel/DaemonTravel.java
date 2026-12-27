@@ -474,7 +474,7 @@ public final class DaemonTravel {
      * bricks laid there for the trip - as a frame it has lost is set round it again ({@link #frameIfBare}) - if
      * {@code traveller} may build there. If not, in front or behind over what can be lived through: water, however far down, or
      * a floor that burns the feet, to be stepped off. Null with none of these: a trip that goes nowhere is better than one into
-     * the lava (Codex's review, 2026-12-26: with room to stand, one was let out over anything).
+     * the lava (a review, 2026-12-26: with room to stand, one was let out over anything).
      */
     public static @Nullable BlockPos foothold(ServerLevel level, BlockPos at, Direction out, @Nullable Player traveller) {
         List<BlockPos> sides = Stream.of(at.relative(out), at.relative(out.getOpposite())).filter(side -> open(level, side)).toList();
@@ -901,7 +901,7 @@ public final class DaemonTravel {
     /**
      * What one comes down on from {@code pos}, no more than {@link #SAFE_DROP} blocks under it - or under the foot of a ladder
      * or a rope there, which is slid down, however long. What stops nobody is fallen past, and what is under it looked at: a
-     * torch on the wall, a flower or a sign over the lava was taken for a floor (Codex's review, 2026-12-26).
+     * torch on the wall, a flower or a sign over the lava was taken for a floor (a review, 2026-12-26).
      */
     private static Landing landing(ServerLevel level, BlockPos pos) {
         int left = SAFE_DROP;

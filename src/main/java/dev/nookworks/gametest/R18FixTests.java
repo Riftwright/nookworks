@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 
-/** The r18 review's findings (Codex code and play, and the night's own look), each kept fixed. */
+/** The r18 review's findings (code and play, and the night's own look), each kept fixed. */
 final class R18FixTests {
     private R18FixTests() {}
 

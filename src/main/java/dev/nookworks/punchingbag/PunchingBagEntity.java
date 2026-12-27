@@ -3,11 +3,13 @@ package dev.nookworks.punchingbag;
 import dev.nookworks.port.core.EntityClicks;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import dev.nookworks.block.Clicks;
 import dev.nookworks.cooking.TrayBlock;
 import dev.nookworks.registry.ModSounds;
 import dev.nookworks.rope.HeldClick;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -17,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -33,12 +36,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.material.PushReaction;
@@ -57,26 +61,32 @@ import dev.nookworks.port.storage.ValueIO;
 
 /**
  * A punching bag to try weapons on (the user, 2026-12-25: 「サンドバッグも入れていい」), standing on its foot or hung on a
- * chain. It takes every blow as a mob would - what it wears on its head and chest counts, and does not wear out - and
- * never breaks: it rocks, and the damage is written in the air beside it ({@link Blows}). Mobs pass it by, nothing but a
- * piston moves it, and no potion stays on it. A sneaking empty hand takes it down, by either button, with what it wears.
+ * chain. It takes every blow as a mob would and never breaks: it rocks, and the damage is written in the air beside it
+ * ({@link Blows}). It is a bag and wears nothing. Mobs pass it by, nothing but a piston moves it, and no potion stays on
+ * it. A sneaking empty hand takes it down, by either button.
  */
 public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAPoint {
     private static final EntityDataAccessor<Integer> LEATHER = SynchedEntityData.defineId(PunchingBagEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> HANGING = SynchedEntityData.defineId(PunchingBagEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Blows> BLOWS = SynchedEntityData.defineId(PunchingBagEntity.class, Blows.ENTITY_SERIALIZER);
 
-    /** What it can wear. */
-    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST};
-    /** Its head begins here, in blocks from its foot: a click above it is on what it wears there, and so its eyes are. */
+    /** Its head begins here, in blocks from its foot, and so its eyes are: a shot above them is one to the head. */
     public static final float NECK = 1.45F;
+    /** How far from its middle what it lays down lies: clear of its foot. */
+    private static final double BESIDE = 0.75;
+    /** How far down, in blocks, what it lays down may fall - and how far over its top it may stay, where the bag hangs in lava. */
+    private static final double FALL = 4.0;
     /** How far up a ceiling is looked for, from its top: past the longest chain it is hung on. */
     private static final double REACH = 4.0;
     /** A client's: after this many ticks not ticked (hidden, with a mod that culls), what it was told meanwhile is let be. */
     private static final long AWAY = 10;
 
-    /** What it wears, by {@link EquipmentSlot#getIndex}. PORT: 1.21.1 leaves that to each kind of entity (26.3 keeps it for all). */
+    /**
+     * What it was put into, until it is laid down ({@link #undress}): armour by {@link EquipmentSlot#getIndex}, then its two
+     * hands and an animal's armour. PORT: 1.21.1 leaves that to each kind of entity (26.3 keeps it for all).
+     */
     private final NonNullList<ItemStack> armour = NonNullList.withSize(4, ItemStack.EMPTY);
+    private final NonNullList<ItemStack> other = NonNullList.withSize(3, ItemStack.EMPTY);
 
     // the server's
     private long weakPointAt = -1;
@@ -86,9 +96,6 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
     private float dealt;
     /** When the telling now under way was begun. */
     private long tellingAt;
-    /** What it was last seen to wear, and that as it was put on: {@link #keepWorn}. */
-    private final ItemStack[] worn = {ItemStack.EMPTY, ItemStack.EMPTY};
-    private final ItemStack[] whole = {ItemStack.EMPTY, ItemStack.EMPTY};
     /**
      * Nothing is written down of what struck it: nobody asks how it died. The game forgets a mob's blows once it has been
      * let be for five seconds, which one before a dispenser never is, and kept every arrow with them.
@@ -130,7 +137,7 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
         output.store("leather", BagLeather.CODEC, this.leather());
         output.putBoolean("hanging", this.hanging());
         CompoundTag equipment = new CompoundTag(); // under the name and laid out as 26.3 keeps every mob's
-        for (EquipmentSlot slot : WORN) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = this.getItemBySlot(slot);
             if (!stack.isEmpty()) {
                 equipment.put(slot.getName(), stack.save(this.registryAccess()));
@@ -148,8 +155,8 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
         this.setLeather(input.read("leather", BagLeather.CODEC).orElse(BagLeather.BLACK));
         this.setHanging(input.getBooleanOr("hanging", false));
         CompoundTag equipment = portTag.getCompound("equipment");
-        for (EquipmentSlot slot : WORN) {
-            this.armour.set(slot.getIndex(), ItemStack.parseOptional(this.registryAccess(), equipment.getCompound(slot.getName())));
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            this.putOn(slot, ItemStack.parseOptional(this.registryAccess(), equipment.getCompound(slot.getName())));
         }
         this.setHealth(this.getMaxHealth());
     }
@@ -176,7 +183,7 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
         return this.entityData.get(BLOWS);
     }
 
-    /** The item it is taken down as: its leather, and its name if it has one. What it wears is not in it. */
+    /** The item it is taken down as: its leather, and its name if it has one. */
     public ItemStack asItem() {
         ItemStack stack = PunchingBagItem.of(this.leather());
         stack.set(DataComponents.CUSTOM_NAME, this.getCustomName());
@@ -463,7 +470,7 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
 
     // ---- set up, worked and taken down by hand
 
-    /** Whether {@code player} may work it, as they might a block there: taken down, dyed, dressed. Anyone may strike it. */
+    /** Whether {@code player} may work it, as they might a block there: taken down, dyed. Anyone may strike it. */
     private boolean mayWork(Player player) {
         return player.mayBuild() && this.level().mayInteract(player, this.blockPosition());
     }
@@ -484,7 +491,7 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
     public InteractionResult interactAt(Player player, Vec3 location, InteractionHand hand) {
         boolean heldOn = HeldClick.repeats(player); // asked whatever is in hand: the press that set it up goes on over it
         ItemStack held = player.getItemInHand(hand);
-        Runnable work = this.workOf(player, hand, held, location);
+        Runnable work = this.workOf(player, hand, held);
         if (work == null) {
             return InteractionResult.PASS; // what is in hand is used as if nothing were there: a name tag on it, a bow drawn at it
         }
@@ -492,7 +499,6 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
             return InteractionResult.FAIL;
         }
         if (!this.level().isClientSide()) {
-            this.keepWorn(); // as it was put on, should Thorns have worn it out this very tick
             if (heldOn || held.isEmpty() && HeldClick.emptied(player)) {
                 return Clicks.REFUSED; // the button held on: from hanging it up, or from the last thing done to it
             }
@@ -503,70 +509,119 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
     }
 
     /** What a click with {@code held} does to it, or null for nothing. */
-    private @Nullable Runnable workOf(Player player, InteractionHand hand, ItemStack held, Vec3 location) {
+    private @Nullable Runnable workOf(Player player, InteractionHand hand, ItemStack held) {
         if (held.isEmpty()) {
-            if (hand != InteractionHand.MAIN_HAND) {
-                return null;
-            }
-            if (player.isSecondaryUseActive()) {
-                return () -> this.takeDown(player);
-            }
-            EquipmentSlot slot = this.wornAt(location.y);
-            ItemStack worn = this.getItemBySlot(slot);
-            return worn.isEmpty() ? null : () -> {
-                this.setItemSlot(slot, ItemStack.EMPTY);
-                player.setItemInHand(hand, worn);
-            };
+            return hand == InteractionHand.MAIN_HAND && player.isSecondaryUseActive() ? () -> this.takeDown(player) : null;
         }
         BagLeather dyed = BagLeather.dyedBy(held);
-        if (dyed != null) {
-            return dyed == this.leather() ? null : () -> {
-                this.setLeather(dyed);
-                this.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
-                held.consume(1, player);
-            };
-        }
-        EquipmentSlot slot = this.getEquipmentSlotForItem(held);
-        return !this.canUseSlot(slot) || !held.canEquip(slot, this) ? null : () -> {
-            ItemStack worn = this.getItemBySlot(slot);
-            this.setItemSlot(slot, held.consumeAndReturn(1, player));
-            if (worn.isEmpty()) {
-                return;
-            }
-            if (player.getItemInHand(hand).isEmpty()) {
-                player.setItemInHand(hand, worn);
-            } else {
-                give(player, worn);
-            }
+        return dyed == null || dyed == this.leather() ? null : () -> {
+            this.setLeather(dyed);
+            this.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
+            held.consume(1, player);
         };
     }
 
-    /** What a click {@code y} blocks up is on: its head or its chest - the other one where nothing is worn there. */
-    private EquipmentSlot wornAt(double y) {
-        EquipmentSlot at = y >= NECK ? EquipmentSlot.HEAD : EquipmentSlot.CHEST;
-        return !this.getItemBySlot(at).isEmpty() ? at : at == EquipmentSlot.HEAD ? EquipmentSlot.CHEST : EquipmentSlot.HEAD;
-    }
-
+    /** Nothing goes on it, out of a dispenser either. */
     @Override
     public boolean canUseSlot(EquipmentSlot slot) {
-        return slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST;
+        return false;
     }
 
-    /** With what it wears into {@code player}'s inventory: off the hand, so that the next click does not set it up again. */
+    /**
+     * It wears nothing (the user, 2026-12-27: 「サンドバッグだよね、これ？」). In 1.17.0 it could be put into a helmet and a chestplate:
+     * what one from then comes with, or a command or another mod puts on it, lies beside it until somebody picks it up - who
+     * dressed it may be far off when its chunk loads, so nothing harms it there. What another mod keeps out of the world stays
+     * on it, and is tried again.
+     */
+    private void undress(ServerLevel level) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = this.getItemBySlot(slot);
+            if (worn.isEmpty()) {
+                continue;
+            }
+            Spot spot = this.beside(level);
+            ItemEntity lying = new ItemEntity(level, spot.at().x, spot.at().y, spot.at().z, worn, 0.0, 0.0, 0.0);
+            lying.setDefaultPickUpDelay();
+            lying.setUnlimitedLifetime();
+            lying.setInvulnerable(true);
+            lying.setNoGravity(spot.inTheAir());
+            if (level.addFreshEntity(lying)) {
+                this.putOn(slot, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    /** Where it lays what it wore, and whether that stays in the air there: over a chasm, lava or water it would fall, and be gone. */
+    private record Spot(Vec3 at, boolean inTheAir) {}
+
+    /**
+     * Where what it lays down is seen - within its foot a helmet was hidden, and looked lost: before it, else at a side or
+     * behind it, wherever there is room and ground; else at its foot, or wherever ground is not far below, as under one that
+     * hangs. Hung over nothing, or over lava, it leaves it in the air beside it, clear of what is below.
+     */
+    private Spot beside(ServerLevel level) {
+        List<Vec3> round = Stream.of(0.0F, 90.0F, -90.0F, 180.0F)
+                .map(turn -> this.position().add(Vec3.directionFromRotation(0.0F, this.getYRot() + turn).scale(BESIDE))).toList();
+        for (Vec3 at : round) {
+            if (isClear(level, at) && !level.noCollision(EntityType.ITEM.getDimensions().makeBoundingBox(at).expandTowards(0.0, -0.5, 0.0))) {
+                return new Spot(at, false);
+            }
+        }
+        if (groundBelow(level, this.position())) {
+            return new Spot(this.position(), false);
+        }
+        for (Vec3 at : round) {
+            if (isClear(level, at) && groundBelow(level, at)) {
+                return new Spot(at, false);
+            }
+        }
+        for (double up = 0.0; up <= this.getBbHeight() + FALL; up += 0.5) { // hung in lava, over it
+            for (Vec3 at : round) {
+                if (isClear(level, at.add(0.0, up, 0.0))) {
+                    return new Spot(at.add(0.0, up, 0.0), true);
+                }
+            }
+        }
+        return new Spot(this.position(), true);
+    }
+
+    /** Whether an item has room at {@code at}, in no fluid and no fire; not where the chunk is not loaded. */
+    private static boolean isClear(ServerLevel level, Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        return level.isLoaded(pos) && level.noCollision(EntityType.ITEM.getDimensions().makeBoundingBox(at)) && level.getFluidState(pos).isEmpty()
+                && !level.getBlockState(pos).is(BlockTags.FIRE);
+    }
+
+    /** Whether what falls from {@code at} comes to lie on something within a few blocks, and is not burnt, pricked or washed away there. */
+    private static boolean groundBelow(ServerLevel level, Vec3 at) {
+        BlockHitResult hit = level.clip(new ClipContext(at.add(0.0, 0.01, 0.0), at.add(0.0, -FALL, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
+                CollisionContext.empty()));
+        if (hit.getType() == HitResult.Type.MISS) {
+            return false;
+        }
+        BlockPos on = hit.getBlockPos();
+        BlockPos over = BlockPos.containing(hit.getLocation().add(0.0, 0.01, 0.0));
+        return level.getFluidState(on).isEmpty() && level.getFluidState(over).isEmpty() && !level.getBlockState(on).is(Blocks.CACTUS)
+                && !level.getBlockState(over).is(BlockTags.FIRE);
+    }
+
+    /** Into {@code player}'s inventory: off the hand, so that the next click does not set it up again. */
     private void takeDown(Player player) {
         if (this.isRemoved()) {
             return;
         }
-        this.keepWorn();
+        if (this.level() instanceof ServerLevel level) {
+            this.undress(level); // one that has not ticked since it was loaded (/tick freeze)
+            for (EquipmentSlot slot : EquipmentSlot.values()) { // what another mod keeps out of the world does not go with the bag
+                ItemStack worn = this.getItemBySlot(slot);
+                if (!worn.isEmpty()) {
+                    this.putOn(slot, ItemStack.EMPTY);
+                    give(player, worn);
+                }
+            }
+        }
         if (!player.hasInfiniteMaterials()) {
             give(player, this.asItem());
-        }
-        for (EquipmentSlot slot : WORN) {
-            ItemStack worn = this.getItemBySlot(slot);
-            if (!worn.isEmpty()) {
-                this.putOn(slot, ItemStack.EMPTY);
-                give(player, worn);
-            }
         }
         TrayBlock.keepHandEmpty(player.getInventory());
         this.playSound(ModSounds.PUNCHING_BAG_TAKE_DOWN.get(), 1.0F, 1.0F);
@@ -582,15 +637,14 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
         }
     }
 
-    /** What it hung from is gone: it falls as an item, with what it wears - or, with entity drops off, is gone. */
+    /** What it hung from is gone: it falls as an item - or, with entity drops off, is gone. Not while it could not lay down what it wore. */
     private void comeOff(ServerLevel level) {
+        if (Stream.of(EquipmentSlot.values()).anyMatch(slot -> !this.getItemBySlot(slot).isEmpty())) {
+            return;
+        }
         this.playSound(ModSounds.PUNCHING_BAG_TAKE_DOWN.get(), 1.0F, 0.9F);
         if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            this.keepWorn();
             this.spawnAtLocation(this.asItem());
-            for (EquipmentSlot slot : WORN) {
-                this.spawnAtLocation(this.getItemBySlot(slot).copyAndClear());
-            }
         }
         this.discard();
     }
@@ -608,7 +662,9 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
 
     @Override
     public void tick() {
-        this.keepWorn(); // before the game looks at what it wears, to which nothing has happened
+        if (this.level() instanceof ServerLevel level) {
+            this.undress(level); // before the game looks at what it wears, so that it never counts
+        }
         super.tick();
         if (this.isRemoved()) {
             return;
@@ -620,53 +676,27 @@ public class PunchingBagEntity extends LivingEntity implements EntityClicks.AtAP
         }
     }
 
-    /**
-     * What it wears does not wear out. The game wears a mob's armour by Thorns alone, and in the end that breaks it: here it
-     * is as it was put on again, at the latest by the next tick, and at once where it broke.
-     */
-    private void keepWorn() {
-        if (this.level().isClientSide()) {
-            return;
-        }
-        for (int i = 0; i < WORN.length; i++) {
-            ItemStack now = this.getItemBySlot(WORN[i]);
-            if (now != this.worn[i] || now.getDamageValue() < this.whole[i].getDamageValue() && !now.isEmpty()) {
-                this.worn[i] = now;
-                this.whole[i] = now.copy();
-            } else if (now.isEmpty() && !this.whole[i].isEmpty()) {
-                this.worn[i] = this.whole[i].copy();
-                this.putOn(WORN[i], this.worn[i]);
-            } else if (now.getDamageValue() > this.whole[i].getDamageValue()) {
-                now.setDamageValue(this.whole[i].getDamageValue());
-            }
-        }
-    }
-
-    /** Not heard to break, nor its points taken off: it is back before the next blow. */
-    @Override
-    public void onEquippedItemBroken(Item broken, EquipmentSlot slot) {
-        this.keepWorn();
-    }
-
-    /** Nothing but its head and its chest: what is put elsewhere, by a command, is not kept. */
+    /** Nothing stays there ({@link #undress}); kept, whatever slot it is put in, until it is laid down. */
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         this.verifyEquippedItem(stack);
-        if (this.canUseSlot(slot)) {
-            this.onEquipItem(slot, this.getItemBySlot(slot), stack);
-            this.putOn(slot, stack);
-        }
+        this.onEquipItem(slot, this.getItemBySlot(slot), stack);
+        this.putOn(slot, stack);
     }
 
     /** As {@link #setItemSlot}, unheard. */
     private void putOn(EquipmentSlot slot, ItemStack stack) {
-        this.armour.set(slot.getIndex(), stack);
-        this.keepWorn(); // seen as it is put on, whoever does: Thorns might break it this very tick
+        if (slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            this.armour.set(slot.getIndex(), stack);
+        } else {
+            this.other.set(slot == EquipmentSlot.BODY ? 2 : slot.getIndex(), stack);
+        }
     }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot) {
-        return this.canUseSlot(slot) ? this.armour.get(slot.getIndex()) : ItemStack.EMPTY;
+        return slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR ? this.armour.get(slot.getIndex())
+                : this.other.get(slot == EquipmentSlot.BODY ? 2 : slot.getIndex());
     }
 
     @Override

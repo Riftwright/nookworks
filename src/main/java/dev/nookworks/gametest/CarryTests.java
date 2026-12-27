@@ -1315,7 +1315,7 @@ final class CarryTests {
     /**
      * Three blocks carried as one, the second kept where it is by another mod: nothing is carried, and all stand there with
      * what they held, told that they are down again and at work a tick later. The value was had and the block stayed: two of it
-     * (Codex's review, 2026-12-26).
+     * (a review, 2026-12-26).
      */
     private static void keptThere(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

@@ -195,9 +195,11 @@ final class MiningTests {
                     net.minecraft.world.phys.AABB.encapsulatingFullBlocks(helper.absolutePos(new BlockPos(-1, 0, -1)),
                             helper.absolutePos(new BlockPos(7, 8, 7))));
             int leafItems = drops.stream().filter(e -> e.getItem().is(Items.OAK_LEAVES)).mapToInt(e -> e.getItem().getCount()).sum();
-            boolean saplings = drops.stream().anyMatch(e -> e.getItem().is(Items.OAK_SAPLING));
-            // (the mock player at the corner may pick a few up: what matters is leaves, not saplings)
-            check(helper, leafItems >= 40 && !saplings, "the leaves dropped as leaves, no saplings: " + leafItems + ", " + saplings);
+            int saplings = drops.stream().filter(e -> e.getItem().is(Items.OAK_SAPLING)).mapToInt(e -> e.getItem().getCount()).sum();
+            // (the mock player at the corner may pick a few up: what matters is leaves, not saplings. A leaf that goes by a
+            // random tick of its own before it is taken may leave a sapling, one in twenty: 49 and one, 2026-12-27)
+            check(helper, leafItems >= 40 && saplings <= 50 - leafItems,
+                    "the leaves dropped as leaves, no saplings: " + leafItems + ", " + saplings);
             // four logs a point each, as by hand; the fifty leaves a point for the first and each fourth after: 13
             // (a leaf or a few may go by a random tick of their own before they are taken: 16 once in some hundred runs, 2026-12-14)
             check(helper, axe.getDamageValue() >= 4 + 11 && axe.getDamageValue() <= 4 + 13,

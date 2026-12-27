@@ -118,7 +118,7 @@ public class StorageUpgradeItem extends Item {
      * <p>
      * Kept from being set there by another mod, the new barrel leaves the old one as it was, with all it held - the one that
      * mod sets back in its place too; were none there, its contents come out on the floor, as from one broken. False then
-     * too: the upgrade is not used up (Codex's review, 2026-12-26: emptied first, the old barrel stayed empty).
+     * too: the upgrade is not used up (a review, 2026-12-26: emptied first, the old barrel stayed empty).
      */
     public static boolean upgrade(ServerLevel level, BlockPos pos, StorageBlock into, Player player) {
         BlockState old = level.getBlockState(pos);

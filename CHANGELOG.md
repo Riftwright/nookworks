@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0 for Minecraft 1.21.1 (2026-12-27)
+- 1.18.0, as the 26.3 line's (below): dried kelp out of sand, a quenched ingot that stays in the Vegetable Oil Cauldron until it is drawn out, and a Punching Bag that wears nothing.
+- Changed (before you update): clients and servers of this version join only each other. Update both; worlds carry over as they are, back up yours first.
+
 ## 1.17.0 for Minecraft 1.21.1 (2026-12-27)
 - 1.17.0, as the 26.3 line's (below), with 1.16.1's setting for the chests' Christmas presents: the Punching Bag to try weapons on, new sounds for nearly everything, tags to sort by with names, building blocks and Sorters drawn anew, drinks and flowers in their own colours, and what a reading of the whole mod found, mended.
 - Fixed: another mod's machine that our cables touched at two of its faces, or its battery with two ports on one network of ours, could cost double: nearly full, it said at each place that it had room, twice the power left our generators and batteries, and half of it was lost. What it does not take stays with us now. Seen with Refined Storage's Controller and EnderIO's Capacitor Bank.
@@ -78,6 +82,12 @@
 - Changed: an axe, pickaxe or hammer carrying Cyclic's Excavate breaks its vein or trunk Cyclic's way: our felling, vein mining and 3x3 stand aside for that tool. Vein mining stands down beside Ore Harvester too.
 - Changed: the recipe choice looks through the recipes only when what is in the grid changes, not at every round of a shift-click craft.
 
+## 1.18.0 (2026-12-27)
+- 1.18.0: a quenched ingot waits in the oil cauldron until it is drawn out, sand sifts into dried kelp, and the Punching Bag wears no armor. 1.18.0 clients and servers join only each other (the network version is 16)
+- Added: sand sifts into dried kelp, about one block in twenty, so Energy Cables can be made far from the sea. Red sand has none.
+- Changed: a quenched ingot stays in the Vegetable Oil Cauldron, in sight, until a hopper underneath draws it out or a hand takes it; the next one waits. The cauldron no longer puts it into a container below or onto its rim by itself. **If a chest stands right under your cauldron, put a hopper between the two**, or the line stops at the first ingot (nothing is lost). With a hopper there already, nothing changes. An ingot that came too late and cooled comes out the same way.
+- Changed: the Punching Bag wears no armor any more, so it always shows the full damage of a hit. **A helmet or a chestplate already on one lies on the ground beside it** when you come back (in the air beside it, where it hangs over lava or a long drop), and stays there until you pick it up.
+
 ## 1.17.0 (2026-12-27)
 - 1.17.0: a Punching Bag, new sounds for nearly everything, building blocks and Sorters drawn anew, tags to sort by, and a long list of fixes, for the whole mod was read through again. 1.17.0 clients and servers join only each other (the network version is 15)
 - Added: the Punching Bag (six leather, an Iron Chain, sand and a Smooth Stone Slab), to try weapons on. Stand it on a block or hang it from one. It takes every hit as a mob would and never breaks, and the damage of each rises beside it: in red for a critical hit, in colors of their own for fire, explosions and magic. A helmet and a chestplate put on it count, and do not wear out. Mobs pay it no heed. Black, brown, white or green dye changes its leather. To take it down, sneak and click it with an empty hand. A setting (Sound and Looks, "Punching Bag: Damage Numbers") hides the numbers.
@@ -144,7 +154,7 @@
 - Added (for add-ons): `Rootbound.replant` (package `feature`) lets an add-on that fells its own trees have them planted again by an axe with Rootbound, under the same rules.
 - Changed: building blocks drawn anew. Dawnwood's planks, logs, door and shelf (with its signs and boats) have straighter boards and a softer grain, and a cut log is amber at its heart; rust on Corrugated Sheets runs down from the screws; Patched Sheet Metal is plates laid one over the other; the Rice Bale has round lids of woven straw and no rope along it; Stony Dirt has stones of several sizes; the painted sheets lost two pale dots.
 - Changed: the Sorters drawn anew. Two chevrons on the front point to the outlet that registered items leave by, the leading one in the metal of the Sorter Gear fitted; that outlet has a brass hood, on whichever side it is, and the top is a funnel.
-- Changed: nearly all the mod's sounds are new. They were made with an AI sound model and picked by ear, one by one: the machines, the kitchen, the tools, doors, lamps, ropes and chains. 44 things that borrowed one of the game's own sounds have one of theirs, with subtitles: a Crate and a storage barrel opened and shut, a lamp snuffed and lit, a flower cut, a belt of rope and a belt of chain put on and taken off, an Elevator, an If Mirror, a Lode Pearl, a Label, a sale at the Trading Counter.
+- Changed: nearly all the mod's sounds are new: the machines, the kitchen, the tools, doors, lamps, ropes and chains. 44 things that borrowed one of the game's own sounds have one of theirs, with subtitles: a Crate and a storage barrel opened and shut, a lamp snuffed and lit, a flower cut, a belt of rope and a belt of chain put on and taken off, an Elevator, an If Mirror, a Lode Pearl, a Label, a sale at the Trading Counter.
 - Changed: sitting down, hanging a thing on a rope and taking it down, raising a Camera, a warp stopped by a Warp Anchor and shaping a Support with an axe make no sound.
 - Changed: the icons of Dawnwood's sign and hanging sign are the birch ones in Dawnwood's color, as its boats' are.
 - Fixed: what is in a glass, a mug or a set-down bottle shows in its own color. Its sides were darkened as a block's are, and honey looked brown.

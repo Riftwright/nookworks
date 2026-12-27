@@ -30,7 +30,7 @@ public final class Clicks {
     /**
      * A thing used on a block that another mod keeps from being set down after all (its entity refused the world): not used up,
      * and nothing played or counted for it. The client, which cannot know, has set it down and used it up already: its
-     * inventory is sent again, or the thing left its hand until something else moved it (Codex's review, 2026-12-26: a photo or
+     * inventory is sent again, or the thing left its hand until something else moved it (a review, 2026-12-26: a photo or
      * a written label was gone with the entity).
      */
     public static InteractionResult notSetDown(@Nullable Player player) {

@@ -477,7 +477,7 @@ public final class WandWork {
      * <p>
      * A square that cannot go back now and may later - what it gave not carried, the land shut to the player, its block kept
      * there by another mod, its chunk not loaded - is kept to be tried again, as a use tried in another world is: tried once
-     * with the cobblestone in a chest, the whole use was forgotten (Codex's review, 2026-12-26). One changed since is the
+     * with the cobblestone in a chest, the whole use was forgotten (a review, 2026-12-26). One changed since is the
      * player's, and is let go.
      */
     static void undo(ServerLevel level, Player player, ItemStack wand) {

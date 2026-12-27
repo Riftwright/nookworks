@@ -47,9 +47,9 @@ Nookworks is made with the help of AI, under the author's direction. The poster 
 
 ## Licence
 
-MIT - see [LICENSE](LICENSE). All of the mod's textures are its own; no vanilla images are included, and no file of
-another mod's. Most of the mod's own sounds were made with an AI sound model from a written list and picked by ear
-(`tools/sounds/picked.py`); eleven are computed by a script (`tools/sounds/gen_sounds.py`).
+MIT - see [LICENSE](LICENSE). All of the mod's textures and sounds are its own; no vanilla images are included, and no
+file of another mod's. Most sounds are put in by `tools/sounds/picked.py`; eleven are computed by
+`tools/sounds/gen_sounds.py`.
 
 ---
 

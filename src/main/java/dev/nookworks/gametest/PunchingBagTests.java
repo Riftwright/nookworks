@@ -9,6 +9,7 @@ import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -58,7 +59,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -80,7 +80,7 @@ import dev.nookworks.port.storage.Nbt;
 
 /**
  * The Punching Bag (the user, 2026-12-25: 「サンドバッグも入れていい。 直していい、色は4色でいい。」): stood up, hung, struck by
- * everything, dressed, dyed and taken down - and let be by mobs, water, rods and time.
+ * everything, dyed and taken down, bare of armour - and let be by mobs, water, rods and time.
  */
 final class PunchingBagTests {
     private static final Vec3 AT_ITS_HEAD = new Vec3(0.0, 1.7, 0.3);
@@ -93,16 +93,17 @@ final class PunchingBagTests {
         test("a_punching_bag_goes_only_where_there_is_room", PunchingBagTests::room);
         test("a_punching_bag_takes_every_blow_and_never_breaks", PunchingBagTests::everyBlow);
         test("a_punching_bag_tells_what_struck_it_and_which_way", PunchingBagTests::kinds);
-        test("a_punching_bags_armor_counts_and_does_not_wear_out", PunchingBagTests::armor);
-        test("a_punching_bag_is_dressed_by_hand", PunchingBagTests::dressed);
-        test("a_punching_bag_comes_down_by_either_button_with_all_it_wears", PunchingBagTests::takenDown);
+        test("a_punching_bag_wears_nothing", PunchingBagTests::wearsNothing);
+        test("a_punching_bag_dressed_before_lays_it_beside_it", PunchingBagTests::dressedBefore);
+        test("a_punching_bag_dressed_before_loses_nothing_over_lava_or_a_chasm", 320, PunchingBagTests::dressedOverNothing);
+        test("a_punching_bag_dressed_before_keeps_what_may_not_lie_there", 100, PunchingBagTests::dressedAndRefused);
+        test("a_punching_bag_comes_down_by_either_button", PunchingBagTests::takenDown);
         test("a_punching_bag_taken_down_loses_nothing_with_a_full_inventory", PunchingBagTests::fullInventory);
         test("a_punching_bag_held_on_is_one_click", 100, PunchingBagTests::heldOn);
         test("a_punching_bag_is_dyed_by_hand_and_on_the_table", PunchingBagTests::dyed);
         test("mobs_pay_a_punching_bag_no_heed", PunchingBagTests::mobs);
         test("a_punching_bag_stays_where_it_was_put", 100, PunchingBagTests::staysPut);
         test("a_hanging_punching_bag_comes_down_with_its_ceiling", 100, PunchingBagTests::ceilingGone);
-        test("a_punching_bag_is_saved_with_all_it_wears", PunchingBagTests::saved);
         test("a_punching_bag_is_worked_only_by_those_who_may_build", PunchingBagTests::mayWork);
         test("no_potion_stays_on_a_punching_bag", PunchingBagTests::potions);
         test("the_laser_stands_by_for_a_punching_bag", 100, PunchingBagTests::laser);
@@ -300,67 +301,6 @@ final class PunchingBagTests {
         return bag.blows().blows().getLast();
     }
 
-    private static void armor(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        PunchingBagEntity bag = stood(helper, BagLeather.BLACK);
-        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        DamageSource fist = level.damageSources().playerAttack(player);
-        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
-        helmet.setDamageValue(7);
-        ItemStack mail = new ItemStack(Items.IRON_CHESTPLATE);
-        mail.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.THORNS), 3);
-        mail.setDamageValue(mail.getMaxDamage() - 1); // one more and it is in pieces
-        bag.setItemSlot(EquipmentSlot.HEAD, helmet);
-        ItemStack spare = mail.copy();
-        bag.setItemSlot(EquipmentSlot.CHEST, spare);
-        Mob zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 2, 6));
-        zombie.setItemSlot(EquipmentSlot.CHEST, mail.copy());
-        for (int i = 0; i < 100; i++) { // Thorns wears it out, two at a time
-            EnchantmentHelper.doPostAttackEffects(level, bag, fist);
-            EnchantmentHelper.doPostAttackEffects(level, zombie, fist);
-        }
-        check(helper, zombie.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && spare.isEmpty(), "Thorns broke a zombie's, and this one (the control): " + spare);
-        check(helper, wholeAgain(bag), "the bag's is back at once, in the tick it was put on: " + bag.getItemBySlot(EquipmentSlot.CHEST));
-        bag.setItemSlot(EquipmentSlot.CHEST, mail);
-        // its armour's points come into its attributes as it ticks
-        helper.runAfterDelay(2, () -> {
-            for (int i = 0; i < 20; i++) {
-                bag.hurt(fist, 10.0F);
-            }
-            check(helper, last(bag).damage() < 9.0F && last(bag).damage() > 0.0F, "iron on its head and chest lessens the blow: " + last(bag));
-            check(helper, helmet.getDamageValue() == 7 && mail.getDamageValue() == mail.getMaxDamage() - 1 && !mail.isEmpty(), "and does not wear: " + helmet + mail);
-            float lessened = last(bag).damage();
-            double points = bag.getAttributeValue(Attributes.ARMOR);
-            for (int i = 0; i < 100; i++) {
-                EnchantmentHelper.doPostAttackEffects(level, bag, fist);
-            }
-            bag.hurt(fist, 10.0F);
-            check(helper, mail.isEmpty() && wholeAgain(bag) && last(bag).damage() == lessened && bag.getAttributeValue(Attributes.ARMOR) == points,
-                    "broken by Thorns it is back at once, and lessens the next blow as before: " + bag.getItemBySlot(EquipmentSlot.CHEST) + last(bag));
-            helper.runAfterDelay(2, () -> {
-                ItemStack back = bag.getItemBySlot(EquipmentSlot.CHEST);
-                bag.hurt(fist, 10.0F);
-                check(helper, wholeAgain(bag) && last(bag).damage() == lessened && bag.getAttributeValue(Attributes.ARMOR) == points,
-                        "and ticks on, it still counts: " + back + last(bag) + bag.getAttributeValue(Attributes.ARMOR) + " of " + points);
-                check(helper, bag.getItemBySlot(EquipmentSlot.HEAD).getDamageValue() == 7, "the helmet too: " + bag.getItemBySlot(EquipmentSlot.HEAD));
-                back.setDamageValue(3); // worn a little less now (a mod that mends): that is how it was put on
-                helper.runAfterDelay(2, () -> {
-                    back.setDamageValue(5);
-                    helper.runAfterDelay(2, () -> {
-                        check(helper, bag.getItemBySlot(EquipmentSlot.CHEST).getDamageValue() == 3, "mended it stays mended: " + bag.getItemBySlot(EquipmentSlot.CHEST));
-                        helper.succeed();
-                    });
-                });
-            });
-        });
-    }
-
-    /** Whether the bag has the thorny chestplate on, as worn as it was put on. */
-    private static boolean wholeAgain(PunchingBagEntity bag) {
-        ItemStack mail = bag.getItemBySlot(EquipmentSlot.CHEST);
-        return mail.is(Items.IRON_CHESTPLATE) && mail.getDamageValue() == mail.getMaxDamage() - 1 && !mail.getEnchantments().isEmpty();
-    }
-
     /**
      * As a client counts them, which is told of them in parts: each blow once, over however many tellings - and with
      * arrows sticking in it by the dozen, whose number changes every tick, and is sent along.
@@ -419,39 +359,179 @@ final class PunchingBagTests {
         return EntityClicks.interactOn(player, bag, InteractionHand.MAIN_HAND, where);
     }
 
-    private static void dressed(GameTestHelper helper) {
+    /** It is a bag (the user, 2026-12-27): nothing goes on it, by hand or out of a dispenser, and a blow is told as it was dealt. */
+    private static void wearsNothing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
         PunchingBagEntity bag = stood(helper, BagLeather.BLACK);
-        // a new player for each click: one's second click so soon would be a button held on
-        ServerPlayer one = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        check(helper, use(one, bag, new ItemStack(Items.DIAMOND_HELMET), AT_ITS_CHEST).consumesAction() && one.getMainHandItem().isEmpty()
-                && bag.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET), "a helmet goes on its head, wherever it is clicked: " + one.getMainHandItem());
-        ServerPlayer two = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        use(two, bag, new ItemStack(Items.CARVED_PUMPKIN, 3), AT_ITS_HEAD);
-        check(helper, bag.getItemBySlot(EquipmentSlot.HEAD).is(Items.CARVED_PUMPKIN) && two.getMainHandItem().getCount() == 2 && held(two, Items.DIAMOND_HELMET) == 1,
-                "a pumpkin takes the helmet's place, which goes to them: " + two.getMainHandItem() + held(two, Items.DIAMOND_HELMET));
-        ServerPlayer creative = MockPlayers.inLevel(helper);
-        use(creative, bag, new ItemStack(Items.ELYTRA), AT_ITS_CHEST);
-        check(helper, bag.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA) && creative.getMainHandItem().is(Items.ELYTRA), "an elytra, in creative not used up");
-        ServerPlayer three = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        for (Item item : List.of(Items.IRON_BOOTS, Items.DIAMOND_LEGGINGS, Items.SHIELD, Items.IRON_SWORD, Items.STICK, ModItems.PUNCHING_BAG.get())) {
-            ItemStack held = new ItemStack(item);
-            check(helper, !use(three, bag, held, AT_ITS_CHEST).consumesAction() && held.getCount() == 1, "nothing is done with " + item);
+        LivingEntity stand = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(1, 2, 5));
+        for (Item item : List.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.CARVED_PUMPKIN, Items.PLAYER_HEAD, Items.ELYTRA, Items.DIAMOND_LEGGINGS,
+                Items.IRON_BOOTS, Items.SHIELD, Items.IRON_SWORD, Items.STICK, ModItems.PUNCHING_BAG.get())) {
+            for (Vec3 where : List.of(AT_ITS_HEAD, AT_ITS_CHEST)) {
+                // a new player for each click: one's second click so soon would be a button held on
+                ItemStack held = new ItemStack(item);
+                check(helper, !use(MockPlayers.inLevel(helper, GameType.SURVIVAL), bag, held, where).consumesAction() && held.getCount() == 1, "nothing is done with " + item);
+            }
+            check(helper, !bag.canTakeItem(new ItemStack(item)), "nor out of a dispenser: " + item);
         }
-        ServerPlayer four = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        use(four, bag, ItemStack.EMPTY, AT_ITS_CHEST);
-        check(helper, four.getMainHandItem().is(Items.ELYTRA) && bag.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && !bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),
-                "an empty hand on its chest takes that off: " + four.getMainHandItem());
-        ServerPlayer five = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        use(five, bag, ItemStack.EMPTY, AT_ITS_CHEST);
-        check(helper, five.getMainHandItem().is(Items.CARVED_PUMPKIN), "nothing on its chest: what is on its head: " + five.getMainHandItem());
-        ServerPlayer six = MockPlayers.inLevel(helper, GameType.SURVIVAL);
-        check(helper, !use(six, bag, ItemStack.EMPTY, AT_ITS_HEAD).consumesAction() && bag.isAlive(), "bare: an empty hand does nothing, not sneaking");
+        check(helper, stand.canTakeItem(new ItemStack(Items.DIAMOND_HELMET)), "which dresses an armour stand (the control)");
+        check(helper, bare(bag), "it wears nothing");
+        ServerPlayer empty = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        check(helper, !use(empty, bag, ItemStack.EMPTY, AT_ITS_HEAD).consumesAction() && bag.isAlive(), "an empty hand does nothing, not sneaking");
         // a name tag names it, through the item's own use
         ItemStack tag = new ItemStack(Items.NAME_TAG);
         tag.set(DataComponents.CUSTOM_NAME, Component.literal("Bob"));
-        use(six, bag, tag, AT_ITS_CHEST);
+        use(empty, bag, tag, AT_ITS_CHEST);
         check(helper, bag.getCustomName() != null && bag.getCustomName().getString().equals("Bob") && tag.isEmpty(), "a name tag names it: " + bag.getCustomName());
-        helper.succeed();
+        // a command puts a helmet on it all the same, and another mod may: it comes off, and never counts
+        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        bag.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK, 3));
+        stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        helper.runAfterDelay(2, () -> {
+            List<ItemStack> lying = lying(helper, bag);
+            check(helper, bare(bag) && lying.size() == 2 && lying.stream().anyMatch(stack -> stack.is(Items.DIAMOND_HELMET))
+                    && lying.stream().anyMatch(stack -> stack.is(Items.STICK) && stack.getCount() == 3), "what is put on it lies at its foot: " + lying);
+            bag.hurt(level.damageSources().playerAttack(empty), 10.0F);
+            check(helper, last(bag).damage() == 10.0F && bag.getAttributeValue(Attributes.ARMOR) == 0.0 && stand.getAttributeValue(Attributes.ARMOR) > 0.0,
+                    "a blow is told as it was dealt: " + last(bag));
+            helper.succeed();
+        });
+    }
+
+    private static boolean bare(PunchingBagEntity bag) {
+        return Stream.of(EquipmentSlot.values()).allMatch(slot -> bag.getItemBySlot(slot).isEmpty());
+    }
+
+    /**
+     * One from 1.17.0, which could be put into a helmet and a chestplate (its own save is in {@link SaveCompat}'s fixture): as
+     * its chunk loads they lie before it, clear of its foot, which would hide them - or beside it, where something is in the way -
+     * as worn as they were, until somebody picks them up. Taken down before it has ticked, it loses nothing either.
+     */
+    private static void dressedBefore(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        PunchingBagEntity bag = stood(helper, BagLeather.GREEN);
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.setDamageValue(12);
+        helmet.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.THORNS), 3);
+        bag.setItemSlot(EquipmentSlot.HEAD, helmet.copy());
+        bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        ValueIO.saveWithoutId(bag, out);
+        var tag = out.buildResult();
+        check(helper, Nbt.getStringOr(tag, "leather", "?").equals("green") && !Nbt.getBooleanOr(tag, "hanging", true) && tag.contains("equipment"), "saved by name, and dressed: " + tag);
+        bag.discard();
+        for (BlockPos at : BlockPos.betweenClosed(new BlockPos(2, 1, 2), new BlockPos(4, 1, 4))) {
+            helper.setBlock(at, Blocks.STONE);
+        }
+        BiConsumer<PunchingBagEntity, Boolean> laidDown = (back, before) -> {
+            List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, back.getBoundingBox().inflate(0.8));
+            Vec3 front = back.position().add(back.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(0.75));
+            check(helper, lying.stream().allMatch(item -> item.position().distanceTo(back.position()) > 0.65 && item.position().distanceTo(front) < 0.1 == before),
+                    (before ? "before it" : "beside it, a block being before it") + ": " + lying.stream().map(item -> item.position().subtract(back.position())).toList());
+            check(helper, bare(back) && lying.size() == 2 && lying.stream().anyMatch(item -> ItemStack.matches(item.getItem(), helmet))
+                    && lying.stream().anyMatch(item -> item.getItem().is(Items.ELYTRA)), "what it wore lies there, as worn as it was: " + lying.stream().map(ItemEntity::getItem).toList());
+            check(helper, lying.stream().allMatch(item -> item.getAge() == -32768), "and stays: " + lying.stream().map(ItemEntity::getAge).toList());
+            lying.forEach(Entity::discard);
+        };
+        PunchingBagEntity frozen = again(level, tag);
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        player.attack(frozen);
+        check(helper, frozen.isRemoved() && held(player, ModItems.PUNCHING_BAG.get()) == 1, "taken down before it has ticked");
+        laidDown.accept(frozen, true);
+        PunchingBagEntity back = again(level, tag);
+        level.setBlockAndUpdate(BlockPos.containing(back.position().add(back.getLookAngle().multiply(1.0, 0.0, 1.0).normalize())), Blocks.STONE.defaultBlockState());
+        check(helper, back.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "loaded, in its helmet (the control)");
+        helper.runAfterDelay(20, () -> {
+            check(helper, back.isAlive() && back.leather() == BagLeather.GREEN && !back.hanging(), "it is the green one that stood there: " + back.leather());
+            laidDown.accept(back, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Hung with lava under it, in lava, or over a chasm, what it wore stays in the air by it; over a floor it lies under it.
+     * PORT: one after another in the middle of the plot - 26.3 has the four side by side, and the ones past this version's
+     * plot stood now and then in a chunk where nothing ticks (2026-12-27: dressed still, a minute after).
+     */
+    private static void dressedOverNothing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int n = 0; n < 4; n++) {
+            int i = n;
+            helper.runAfterDelay(1 + 65L * i, () -> {
+                String where = List.of("over lava", "in lava", "over a chasm", "over a floor").get(i);
+                BlockPos ceiling = new BlockPos(3, i == 2 ? 20 : 6, 3);
+                helper.setBlock(ceiling, Blocks.STONE);
+                for (BlockPos at : BlockPos.betweenClosed(ceiling.offset(-2, 0, -2), ceiling.offset(2, 0, 2))) {
+                    BlockPos floor = at.atY(1);
+                    boolean edge = Math.abs(at.getX() - ceiling.getX()) == 2 || Math.abs(at.getZ() - ceiling.getZ()) == 2;
+                    if (i < 2) { // a pool, one deep, or up to over the bag's middle
+                        helper.setBlock(floor, Blocks.STONE);
+                        for (int y = 2; y <= (i == 0 ? 2 : 4); y++) {
+                            helper.setBlock(floor.atY(y), edge ? Blocks.STONE : Blocks.LAVA);
+                        }
+                    } else if (i == 3) {
+                        helper.setBlock(floor, Blocks.STONE);
+                    }
+                }
+                PunchingBagEntity bag = setUp(MockPlayers.inLevel(helper), PunchingBagItem.of(BagLeather.BLACK), helper.absolutePos(ceiling), Direction.DOWN);
+                check(helper, bag != null && bag.hanging(), "it hangs there: " + where);
+                bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                helper.runAfterDelay(60, () -> {
+                    boolean inTheAir = i < 3;
+                    List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, bag.getBoundingBox().inflate(1.5));
+                    check(helper, bare(bag) && lying.size() == 2 && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_HELMET))
+                            && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_CHESTPLATE)), where + " both are there still: " + lying + ", bare " + bare(bag));
+                    check(helper, lying.stream().allMatch(item -> item.isNoGravity() == inTheAir && item.onGround() != inTheAir && !item.isInLava()
+                            && item.position().distanceTo(bag.position()) < (i == 1 ? 4.0 : 1.6)), where + ": " + lying.stream().map(item -> item.position().subtract(bag.position())).toList());
+                    bag.discard();
+                    lying.forEach(Entity::discard);
+                    for (BlockPos at : BlockPos.betweenClosed(1, 1, 1, 5, 6, 5)) {
+                        helper.setBlock(at, Blocks.AIR);
+                    }
+                    helper.setBlock(ceiling, Blocks.AIR);
+                    if (i == 3) {
+                        helper.succeed();
+                    }
+                });
+            });
+        }
+    }
+
+    /** Where another mod keeps things from lying about, it keeps them on, with its ceiling gone too, and whoever takes it down has them. */
+    private static void dressedAndRefused(GameTestHelper helper) {
+        BlockPos ceiling = new BlockPos(3, 6, 3);
+        helper.setBlock(ceiling, Blocks.STONE);
+        PunchingBagEntity bag = setUp(MockPlayers.inLevel(helper), PunchingBagItem.of(BagLeather.WHITE), helper.absolutePos(ceiling), Direction.DOWN);
+        AABB here = bag.getBoundingBox().inflate(4.0);
+        Consumer<net.neoforged.neoforge.event.entity.EntityJoinLevelEvent> refuse = event -> {
+            if (event.getEntity() instanceof ItemEntity && here.contains(event.getEntity().position())) {
+                event.setCanceled(true);
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, refuse);
+        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        helper.setBlock(ceiling, Blocks.AIR);
+        helper.runAfterDelay(25, () -> {
+            boolean kept = bag.isAlive() && bag.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET);
+            ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+            player.moveTo(bag.getX() - 1.0, bag.getY(), bag.getZ());
+            player.setShiftKeyDown(true);
+            player.attack(bag);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(refuse);
+            check(helper, kept, "its helmet may not lie there: it hangs on, and wears it");
+            check(helper, bag.isRemoved() && held(player, ModItems.PUNCHING_BAG.get()) == 1 && held(player, Items.DIAMOND_HELMET) == 1, "taken down, both are the player's");
+            helper.succeed();
+        });
+    }
+
+    /** The bag saved as {@code tag}, as a chunk read from disk brings it in. */
+    private static PunchingBagEntity again(ServerLevel level, net.minecraft.nbt.CompoundTag tag) {
+        PunchingBagEntity back = ModEntities.PUNCHING_BAG.get().create(level);
+        ValueIO.load(back, TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        back.setUUID(java.util.UUID.randomUUID());
+        level.addFreshEntity(back);
+        return back;
     }
 
     private static void takenDown(GameTestHelper helper) {
@@ -459,10 +539,6 @@ final class PunchingBagTests {
         for (boolean left : List.of(true, false)) {
             PunchingBagEntity bag = stood(helper, BagLeather.BROWN);
             bag.setCustomName(Component.literal("Slugger"));
-            ItemStack helmet = new ItemStack(Items.GOLDEN_HELMET);
-            helmet.setDamageValue(5);
-            bag.setItemSlot(EquipmentSlot.HEAD, helmet);
-            bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
             ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
             player.moveTo(bag.getX() - 1.5, bag.getY(), bag.getZ());
             Runnable click = left ? () -> player.attack(bag) : () -> EntityClicks.interactOn(player, bag, InteractionHand.MAIN_HAND, AT_ITS_CHEST);
@@ -480,21 +556,16 @@ final class PunchingBagTests {
             ItemStack back = player.getInventory().items.stream().filter(stack -> stack.is(ModItems.PUNCHING_BAG.get())).findFirst().orElse(ItemStack.EMPTY);
             check(helper, bag.isRemoved() && back.getCount() == 1 && PunchingBagItem.leather(back) == BagLeather.BROWN && back.has(DataComponents.CUSTOM_NAME)
                     && back.getHoverName().getString().equals("Slugger"), (left ? "left" : "right") + ": sneaking, an empty hand takes it down, brown, named: " + back);
-            check(helper, held(player, Items.GOLDEN_HELMET) == 1 && held(player, Items.LEATHER_CHESTPLATE) == 1 && player.getMainHandItem().isEmpty(),
-                    "with what it wore, and the hand stays empty: " + player.getInventory().items.stream().filter(stack -> !stack.isEmpty()).toList());
-            check(helper, player.getInventory().items.stream().filter(stack -> stack.is(Items.GOLDEN_HELMET)).allMatch(stack -> stack.getDamageValue() == 5),
-                    "as worn as it was put on");
+            check(helper, player.getMainHandItem().isEmpty(), "and the hand stays empty: " + player.getMainHandItem());
             check(helper, lying(helper, bag).isEmpty(), "nothing on the ground: " + lying(helper, bag));
         }
         // stood up again it is the same bag, and in creative none is given for it
         PunchingBagEntity bag = stood(helper, BagLeather.GREEN);
-        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
         check(helper, PunchingBagItem.leather(bag.getPickResult()) == BagLeather.GREEN, "picked, it is a green one");
         ServerPlayer creative = MockPlayers.inLevel(helper);
         creative.setShiftKeyDown(true);
         creative.attack(bag);
-        check(helper, bag.isRemoved() && held(creative, ModItems.PUNCHING_BAG.get()) == 0 && held(creative, Items.GOLDEN_HELMET) == 1,
-                "in creative: gone, and what it wore is theirs: " + held(creative, Items.GOLDEN_HELMET));
+        check(helper, bag.isRemoved() && held(creative, ModItems.PUNCHING_BAG.get()) == 0, "in creative: gone, and none given: " + held(creative, ModItems.PUNCHING_BAG.get()));
         check(helper, level.getEntitiesOfClass(PunchingBagEntity.class, bag.getBoundingBox()).isEmpty(), "nothing of it left");
         helper.succeed();
     }
@@ -502,7 +573,6 @@ final class PunchingBagTests {
     private static void fullInventory(GameTestHelper helper) {
         for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
             PunchingBagEntity bag = stood(helper, BagLeather.WHITE);
-            bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
             ServerPlayer player = MockPlayers.inLevel(helper, mode);
             player.moveTo(bag.getX() - 1.0, bag.getY(), bag.getZ());
             for (int slot = 1; slot < player.getInventory().items.size(); slot++) {
@@ -513,9 +583,7 @@ final class PunchingBagTests {
             check(helper, bag.isRemoved(), "taken down in " + mode);
             List<ItemStack> lying = lying(helper, bag);
             long bags = held(player, ModItems.PUNCHING_BAG.get()) + lying.stream().filter(stack -> stack.is(ModItems.PUNCHING_BAG.get())).count();
-            long mail = held(player, Items.DIAMOND_CHESTPLATE) + lying.stream().filter(stack -> stack.is(Items.DIAMOND_CHESTPLATE)).count();
-            check(helper, bags == (mode == GameType.CREATIVE ? 0 : 1) && mail == 1, "with nowhere to put it, nothing is lost in " + mode + ": " + bags + " bags, "
-                    + mail + " chestplates, lying " + lying);
+            check(helper, bags == (mode == GameType.CREATIVE ? 0 : 1), "with nowhere to put it, nothing is lost in " + mode + ": " + bags + " bags, lying " + lying);
             helper.getLevel().getEntitiesOfClass(ItemEntity.class, bag.getBoundingBox().inflate(3.0)).forEach(Entity::discard);
         }
         helper.succeed();
@@ -533,14 +601,14 @@ final class PunchingBagTests {
             check(helper, bag.isAlive(), "the button still held: it hangs on");
             helper.runAfterDelay(20, () -> {
                 player.setShiftKeyDown(false);
-                use(player, bag, new ItemStack(Items.IRON_HELMET), AT_ITS_HEAD);
-                check(helper, !bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "a helmet put on");
+                use(player, bag, new ItemStack(ColorItems.DYE.brown()), AT_ITS_HEAD);
+                check(helper, bag.leather() == BagLeather.BROWN, "dyed brown: " + bag.leather());
                 helper.runAfterDelay(4, () -> {
-                    EntityClicks.interactOn(player, bag, InteractionHand.MAIN_HAND, AT_ITS_HEAD);
-                    check(helper, !bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "the button still held: it stays on");
+                    use(player, bag, new ItemStack(ColorItems.DYE.white()), AT_ITS_HEAD);
+                    check(helper, bag.leather() == BagLeather.BROWN && player.getMainHandItem().getCount() == 1, "the button still held: it stays brown");
                     helper.runAfterDelay(20, () -> {
                         EntityClicks.interactOn(player, bag, InteractionHand.MAIN_HAND, AT_ITS_HEAD);
-                        check(helper, bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && player.getMainHandItem().is(Items.IRON_HELMET), "clicked anew, it comes off");
+                        check(helper, bag.leather() == BagLeather.WHITE && player.getMainHandItem().isEmpty(), "clicked anew, it is dyed: " + bag.leather());
                         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                         player.setShiftKeyDown(true);
                         helper.runAfterDelay(20, () -> {
@@ -576,7 +644,7 @@ final class PunchingBagTests {
         });
     }
 
-    /** The button held on from setting one up, over the bag and then the sky, is still that press at the floor beside: no second one, and nothing put on the first. */
+    /** The button held on from setting one up, over the bag and then the sky, is still that press at the floor beside: no second one, and the first not dyed. */
     private static void heldOnOver(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<BlockPos> floors = Stream.of(new BlockPos(1, 1, 1), new BlockPos(4, 1, 1)).peek(at -> helper.setBlock(at, Blocks.STONE)).map(helper::absolutePos).toList();
@@ -585,7 +653,7 @@ final class PunchingBagTests {
         three.setCount(3);
         PunchingBagEntity bag = setUp(player, three, floors.get(0), Direction.UP);
         check(helper, bag != null, "one set up");
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_HELMET));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ColorItems.DYE.white()));
         for (int beat = 1; beat <= 6; beat++) { // as the game clicks: what is under the crosshair, then what is in hand, then the other hand
             boolean over = beat <= 3;
             helper.runAfterDelay(4 * beat, () -> {
@@ -599,7 +667,7 @@ final class PunchingBagTests {
             });
         }
         helper.runAfterDelay(28, () -> {
-            check(helper, bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && player.getOffhandItem().is(Items.IRON_HELMET), "the other hand's helmet is not put on it by the same press");
+            check(helper, bag.leather() == BagLeather.BLACK && player.getOffhandItem().is(ColorItems.DYE.white()), "the other hand's dye is not used on it by the same press: " + bag.leather());
             check(helper, setUp(player, three, floors.get(1), Direction.UP) == null && three.getCount() == 2, "no second one: " + three);
             helper.runAfterDelay(20, () -> {
                 check(helper, setUp(player, three, floors.get(1), Direction.UP) != null && three.getCount() == 1, "clicked anew, one is: " + three);
@@ -740,7 +808,6 @@ final class PunchingBagTests {
         BlockPos ceiling = new BlockPos(3, 6, 3);
         helper.setBlock(ceiling, Blocks.STONE);
         PunchingBagEntity bag = setUp(MockPlayers.inLevel(helper), PunchingBagItem.of(BagLeather.BROWN), helper.absolutePos(ceiling), Direction.DOWN);
-        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         helper.runAfterDelay(25, () -> {
             check(helper, bag.isAlive(), "it hangs on while its ceiling is there (the control)");
             helper.setBlock(ceiling, Blocks.OAK_PLANKS);
@@ -749,9 +816,8 @@ final class PunchingBagTests {
                 helper.setBlock(ceiling, Blocks.AIR);
                 helper.runAfterDelay(12, () -> {
                     List<ItemStack> lying = lying(helper, bag);
-                    check(helper, bag.isRemoved() && lying.size() == 2 && lying.stream().anyMatch(stack -> stack.is(Items.IRON_HELMET))
-                            && lying.stream().anyMatch(stack -> stack.is(ModItems.PUNCHING_BAG.get()) && PunchingBagItem.leather(stack) == BagLeather.BROWN),
-                            "with its ceiling gone it falls, with what it wore: " + lying);
+                    check(helper, bag.isRemoved() && lying.size() == 1 && lying.getFirst().is(ModItems.PUNCHING_BAG.get())
+                            && PunchingBagItem.leather(lying.getFirst()) == BagLeather.BROWN, "with its ceiling gone it falls: " + lying);
                     helper.succeed();
                 });
             });
@@ -776,38 +842,17 @@ final class PunchingBagTests {
         });
     }
 
-    private static void saved(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        PunchingBagEntity bag = stood(helper, BagLeather.GREEN);
-        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
-        helmet.setDamageValue(12);
-        bag.setItemSlot(EquipmentSlot.HEAD, helmet);
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        ValueIO.saveWithoutId(bag, out);
-        var tag = out.buildResult();
-        check(helper, Nbt.getStringOr(tag, "leather", "?").equals("green") && !Nbt.getBooleanOr(tag, "hanging", true), "saved by name: " + tag);
-        bag.discard();
-        PunchingBagEntity back = ModEntities.PUNCHING_BAG.get().create(level);
-        ValueIO.load(back, TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
-        level.addFreshEntity(back);
-        helper.runAfterDelay(3, () -> {
-            ItemStack worn = back.getItemBySlot(EquipmentSlot.HEAD);
-            check(helper, back.leather() == BagLeather.GREEN && !back.hanging() && worn.is(Items.IRON_HELMET) && worn.getDamageValue() == 12,
-                    "loaded, green, in a helmet as worn as it was - not mended by the way: " + back.leather() + worn + worn.getDamageValue());
-            helper.succeed();
-        });
-    }
-
     private static void mayWork(GameTestHelper helper) {
         PunchingBagEntity bag = stood(helper, BagLeather.BLACK);
-        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
         ServerPlayer guest = MockPlayers.inLevel(helper, GameType.ADVENTURE);
-        EntityClicks.interactOn(guest, bag, InteractionHand.MAIN_HAND, AT_ITS_HEAD);
+        use(guest, bag, new ItemStack(ColorItems.DYE.white()), AT_ITS_HEAD);
+        check(helper, bag.leather() == BagLeather.BLACK && guest.getMainHandItem().getCount() == 1, "in adventure mode it is not dyed: " + bag.leather());
+        guest.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         guest.setShiftKeyDown(true);
         EntityClicks.interactOn(guest, bag, InteractionHand.MAIN_HAND, AT_ITS_HEAD);
         int told = bag.blows().number();
         guest.attack(bag);
-        check(helper, bag.isAlive() && !bag.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && guest.getMainHandItem().isEmpty(), "in adventure mode it is neither undressed nor taken down");
+        check(helper, bag.isAlive() && guest.getMainHandItem().isEmpty(), "nor taken down");
         check(helper, bag.blows().number() == told + 1, "but struck: " + bag.blows());
         ServerPlayer stranger = MockPlayers.inLevel(helper, GameType.SURVIVAL);
         stranger.setShiftKeyDown(true);

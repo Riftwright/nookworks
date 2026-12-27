@@ -271,7 +271,7 @@ final class BiodieselTests {
     /**
      * A job costs what it does at any workTime, the whole ticks it takes counted: a Motor's turn of 10 at a quarter of the time is
      * 3, not 2.5, and cost a fifth more. Machines are run through a job at a time that comes out even for none of them, each to
-     * name the length it works by (Codex's review, 2026-12-26).
+     * name the length it works by (a review, 2026-12-26).
      */
     private static void roundedJobCostsItsDue(GameTestHelper helper) {
         for (int[] machine : new int[][] {{20, 10}, {20, 20}, {10, 20}, {60, 120}, {15, 200}, {25, 100}}) {

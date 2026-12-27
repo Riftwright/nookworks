@@ -52,7 +52,7 @@ import dev.nookworks.port.transfer.ItemUtil;
 /**
  * What another mod keeps out of the world is not used up for nothing: a poster, a label, a frame, a Punching Bag or a thing on a
  * rope that it refuses stays in hand, and a Storage Upgrade whose barrel it will not have leaves all that the old one held
- * (Codex's review, 2026-12-26). Each runs alone, in a batch of its own ({@code refused_}). (PORT: 26.3 asks it of a cushion too.)
+ * (a review, 2026-12-26). Each runs alone, in a batch of its own ({@code refused_}). (PORT: 26.3 asks it of a cushion too.)
  */
 final class RefusedTests {
     private RefusedTests() {}

@@ -623,7 +623,7 @@ final class TravelTests {
 
     /**
      * What stops nobody is no floor to come out on: a torch, a flower, an open trapdoor over lava, a ladder that ends over it, nor
-     * a lit campfire; a shut trapdoor, one put out and water are, and a ladder is slid down to whatever is at its foot (Codex's
+     * a lit campfire; a shut trapdoor, one put out and water are, and a ladder is slid down to whatever is at its foot (a
      * review, 2026-12-26: whatever stood there was taken for one).
      */
     private static void whatIsNoFloor(GameTestHelper helper) {

@@ -86,7 +86,7 @@ public final class IfCommands {
         return sent.size();
     }
 
-    /** Tells the operator who of {@code inside} did not go home with {@code sent}: they were counted as gone (Codex's review, 2026-12-26). */
+    /** Tells the operator who of {@code inside} did not go home with {@code sent}: they were counted as gone (a review, 2026-12-26). */
     private static void sayWhoStays(CommandSourceStack source, List<ServerPlayer> inside, List<ServerPlayer> sent) {
         List<ServerPlayer> stay = inside.stream().filter(player -> !sent.contains(player)).toList();
         if (!stay.isEmpty()) {

@@ -81,7 +81,7 @@ public final class IfGates {
                 && IfWorld.get(level.getServer()).resetPending()) {
             // it goes at the next start: no trip of ours or an add-on's takes anyone in to be left there. The mirror, the door and
             // the pearl have said so before they came this far; Nook of the Dead brought its stranded players back in each second,
-            // as fast as the operator's reset had sent them home (Codex's review, 2026-12-26). An operator goes where they like
+            // as fast as the operator's reset had sent them home (a review, 2026-12-26). An operator goes where they like
             event.setCanceled(true);
             return;
         }

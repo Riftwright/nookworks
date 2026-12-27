@@ -1,16 +1,11 @@
 package dev.nookworks.client.render;
 
 import java.util.EnumSet;
-import java.util.List;
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import dev.nookworks.punchingbag.PunchingBagEntity;
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -19,10 +14,9 @@ import net.minecraft.core.Direction;
 
 /**
  * An eight-sided punching bag, on a sprung stand or on a chain. The same shape is in tools/textures/gen_punching_bag.py,
- * where its pictures and its item's model come from: change both. A helmet and a chestplate on it are drawn with the
- * armour's own models, placed and stretched as its (empty) head and body are, to go round it.
+ * where its pictures and its item's model come from: change both.
  */
-public class PunchingBagModel extends HumanoidModel<PunchingBagEntity> {
+public class PunchingBagModel extends HierarchicalModel<PunchingBagEntity> {
     private static final float EIGHTH = (float) (Math.PI / 4);
     /** From the axis to a side: of the bag (sides 4 wide) and of the plate it stands on (6 wide). */
     private static final float HALF = (float) (2.0 / Math.tan(Math.PI / 8));
@@ -34,19 +28,14 @@ public class PunchingBagModel extends HumanoidModel<PunchingBagEntity> {
     private final ModelPart straps;
 
     public PunchingBagModel(ModelPart root) {
-        super(root);
         this.whole = root;
         this.standing = root.getChild("standing");
         this.straps = root.getChild("straps");
     }
 
     public static LayerDefinition bag() {
-        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
+        MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        for (String part : List.of("head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg")) {
-            root.addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO); // no body of its own: only where armour goes
-        }
-
         for (int i = 0; i < 8; i++) {
             root.addOrReplaceChild("side" + i, CubeListBuilder.create().texOffs(4 * i - 1, -1)
                     .addBox(-2.0F, -7.0F, -HALF, 4.0F, 24.0F, 1.0F, EnumSet.of(Direction.NORTH)), PartPose.rotation(0.0F, -EIGHTH * i, 0.0F));
@@ -108,21 +97,15 @@ public class PunchingBagModel extends HumanoidModel<PunchingBagEntity> {
         }
     }
 
-    /** It looks nowhere and walks nowhere; what it wears goes round it. */
+    /** It looks nowhere and walks nowhere. */
     @Override
     public void setupAnim(PunchingBagEntity bag, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        this.head.resetPose();
-        this.body.resetPose();
-        this.head.xScale = this.head.zScale = 1.14F;
-        this.body.xScale = 1.14F;
-        this.body.zScale = 1.9F;
-        this.hat.copyFrom(this.head);
         this.standing.visible = !bag.hanging();
         this.straps.visible = bag.hanging();
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color) {
-        this.whole.render(poseStack, buffer, light, overlay, color);
+    public ModelPart root() {
+        return this.whole;
     }
 }

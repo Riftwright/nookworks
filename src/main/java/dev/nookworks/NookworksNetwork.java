@@ -474,7 +474,9 @@ public final class NookworksNetwork {
         // "15" after 1.16.2: a client asks for the lodestones' names it needs (AskLodestoneNames) and is sent no others, and a
         // Sealed Retort's recipes are sent with their reagents as items, not tags; and both sides list a sample's tags in the
         // Precision Sorter by their names (a line is ticked by its place in the list).
-        var registrar = event.registrar("15");
+        // "16" after 1.17.0: a Vegetable Oil Cauldron keeps what it quenched (a new block-state property, so block-state ids
+        // differ).
+        var registrar = event.registrar("16");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {

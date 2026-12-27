@@ -4,9 +4,11 @@ import static dev.nookworks.gametest.NookworksGameTests.check;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 import dev.nookworks.mercury.MercuryRecipes;
 import dev.nookworks.oil.OilFluids;
+import dev.nookworks.quench.OilCauldronBlock;
 import dev.nookworks.quench.Quenching;
 import dev.nookworks.registry.ModBlocks;
 import dev.nookworks.registry.ModDataComponents;
@@ -16,9 +18,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import dev.nookworks.port.test.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -26,12 +31,14 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -51,8 +58,15 @@ final class QuenchingTests {
         test("velarium_heats_red_hot_one_at_a_time", QuenchingTests::heatsRedHot);
         test("a_red_hot_ingot_cannot_be_held_and_cools", QuenchingTests::cannotBeHeld);
         test("a_red_hot_ingot_in_a_bare_hand_burns_and_is_dropped", QuenchingTests::burnsABareHand);
-        test("oil_cauldron_quenches_what_a_hopper_feeds_it", 60, QuenchingTests::quenchesFromAHopper);
-        test("a_dispenser_dips_a_red_hot_ingot", 40, QuenchingTests::dispenserDips);
+        test("oil_cauldron_quenches_what_a_hopper_feeds_it", 120, QuenchingTests::quenchesFromAHopper);
+        test("a_quenched_ingot_stays_in_the_cauldron_over_a_chest", 80, QuenchingTests::staysOverAChest);
+        test("a_hand_takes_the_quenched_ingot_out_of_the_cauldron", QuenchingTests::handTakes);
+        test("a_press_that_took_the_ingot_does_no_more_held_on", 120, QuenchingTests::heldOnTaking);
+        test("a_full_creative_inventory_loses_no_quenched_ingot", QuenchingTests::fullCreative);
+        test("an_oil_cauldron_that_goes_leaves_its_ingot_once", QuenchingTests::leavesItsIngot);
+        test("a_piston_moves_an_oil_cauldron_with_its_ingot", 40, QuenchingTests::pistonMovesIt);
+        test("a_red_hot_ingot_falling_into_the_oil_is_quenched_over_a_hopper", 100, QuenchingTests::fallsInOverAHopper);
+        test("a_dispenser_dips_a_red_hot_ingot", 80, QuenchingTests::dispenserDips);
         test("velarium_gear_takes_tempered_ingots_and_reinforced_rods", QuenchingTests::gearTakesTempered);
         test("a_cached_bath_sees_the_cauldron_filled", QuenchingTests::cachedBathSeesItFilled);
         test("a_cached_bath_spends_the_oil_there_is", QuenchingTests::cachedBathSpendsTheOilThereIs);
@@ -168,78 +182,334 @@ final class QuenchingTests {
         helper.succeed();
     }
 
+    private static BlockState oil(int level, OilCauldronBlock.Ingot ingot) {
+        return ModBlocks.VEGETABLE_OIL_CAULDRON.get().defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, level)
+                .setValue(OilCauldronBlock.INGOT, ingot);
+    }
+
+    /** What lies loose round {@code pos}: how many of {@code item}. */
+    private static int loose(GameTestHelper helper, BlockPos pos, Item item) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(pos)).inflate(1.5),
+                e -> e.getItem().is(item)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
     /**
-     * A bucket of oil fills a cauldron (three levels); a hopper feeds it a red-hot ingot, which comes out tempered into
-     * the chest below and spends a level; a cooled one comes out a plain ingot and spends none; the last level spent, it
-     * is an empty cauldron. A simulated insert changes nothing; a pipe fills an empty cauldron with oil too.
+     * A bucket of oil fills a cauldron (three levels); a hopper feeds it a red-hot ingot, which lies there tempered, a
+     * level spent, until the hopper below draws it out into the chest; a cooled one comes out a plain ingot and spends
+     * none; the last level spent and the ingot out, it is an empty cauldron. A simulated insert or draw changes nothing; a
+     * pipe fills an empty cauldron with oil too.
      */
     private static void quenchesFromAHopper(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos cauldron = new BlockPos(1, 2, 1);
-        helper.setBlock(cauldron.below(), Blocks.CHEST);
+        BlockPos cauldron = new BlockPos(1, 3, 1);
+        helper.setBlock(cauldron.below(2), Blocks.CHEST);
         helper.setBlock(cauldron, Blocks.CAULDRON);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack bucket = new ItemStack(ModOil.VEGETABLE_OIL_BUCKET.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
-        helper.getBlockState(cauldron).useItemOn(bucket, level, player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(cauldron)), Direction.UP, helper.absolutePos(cauldron), false));
-        check(helper, helper.getBlockState(cauldron).is(ModBlocks.VEGETABLE_OIL_CAULDRON.get())
-                && helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 3
+        click(helper, cauldron, player);
+        check(helper, helper.getBlockState(cauldron) == oil(3, OilCauldronBlock.Ingot.NONE)
                 && player.getMainHandItem().is(Items.BUCKET), "a bucket of oil fills the cauldron: " + helper.getBlockState(cauldron));
 
         var bath = Quenching.handler(level, helper.absolutePos(cauldron));
+        ItemResource tempered = ItemResource.of(ModItems.TEMPERED_VELARIUM_INGOT.get());
         try (Transaction tx = Transaction.openRoot()) {
             check(helper, bath.insert(ItemResource.of(redHot(level, 0)), 1, tx) == 1, "it would take a red-hot ingot");
+            check(helper, bath.insert(ItemResource.of(redHot(level, 0)), 1, tx) == 0, "and no second on top of it");
+            check(helper, bath.getResource(0).equals(tempered) && bath.extract(0, tempered, 1, tx) == 1, "which could be drawn out");
         } // not committed
-        check(helper, helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 3
-                && helper.getBlockEntity(cauldron.below(), ChestBlockEntity.class).isEmpty(), "a simulated insert changes nothing");
+        check(helper, helper.getBlockState(cauldron) == oil(3, OilCauldronBlock.Ingot.NONE) && bath.getResource(0).isEmpty(),
+                "a simulated quench changes nothing");
         check(helper, !bath.isValid(0, ItemResource.of(new ItemStack(ModItems.VELARIUM_INGOT.get()))), "a cold ingot is not taken");
 
         helper.setBlock(cauldron.above(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        helper.setBlock(cauldron.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
         var hopper = helper.getBlockEntity(cauldron.above(), HopperBlockEntity.class);
         hopper.setItem(0, redHot(level, 0));
-        helper.runAfterDelay(12, () -> {
-            var chest = helper.getBlockEntity(cauldron.below(), ChestBlockEntity.class);
-            check(helper, chest.countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 1, "it comes out tempered, into the chest below");
-            check(helper, helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 2, "a level of oil spent");
+        helper.runAfterDelay(30, () -> {
+            var chest = helper.getBlockEntity(cauldron.below(2), ChestBlockEntity.class);
+            check(helper, chest.countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 1, "drawn out tempered, down into the chest");
+            check(helper, helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.NONE), "a level of oil spent, nothing left in it: "
+                    + helper.getBlockState(cauldron));
             hopper.setItem(0, redHot(level, Quenching.HOT_TICKS + 5));
-            helper.runAfterDelay(12, () -> {
-                check(helper, chest.countItem(ModItems.VELARIUM_INGOT.get()) == 1
-                        && helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 2,
+            helper.runAfterDelay(30, () -> {
+                check(helper, chest.countItem(ModItems.VELARIUM_INGOT.get()) == 1 && helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.NONE),
                         "a cooled one comes out a plain ingot, and spends no oil");
-                helper.setBlock(cauldron, ModBlocks.VEGETABLE_OIL_CAULDRON.get().defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 1));
+                helper.setBlock(cauldron, oil(1, OilCauldronBlock.Ingot.NONE));
                 hopper.setItem(0, redHot(level, 0));
-                helper.runAfterDelay(12, () -> {
+                helper.runAfterDelay(30, () -> {
                     check(helper, helper.getBlockState(cauldron).is(Blocks.CAULDRON) && chest.countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 2,
-                            "the last level spent, an empty cauldron: " + helper.getBlockState(cauldron));
+                            "the last level spent and the ingot out, an empty cauldron: " + helper.getBlockState(cauldron));
+                    check(helper, loose(helper, cauldron, ModItems.TEMPERED_VELARIUM_INGOT.get()) == 0, "and none beside it");
                     var pipe = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(cauldron), Direction.UP);
                     try (Transaction tx = Transaction.openRoot()) {
                         check(helper, pipe != null && pipe.insert(FluidResource.of(OilFluids.SOURCE.get()), 1000, tx) == 1000, "a pipe pours oil in");
                         tx.commit();
                     }
-                    check(helper, helper.getBlockState(cauldron).is(ModBlocks.VEGETABLE_OIL_CAULDRON.get()), "and it is a cauldron of oil");
+                    check(helper, helper.getBlockState(cauldron) == oil(3, OilCauldronBlock.Ingot.NONE), "and it is a cauldron of oil");
                     helper.succeed();
                 });
             });
         });
     }
 
-    /** A dispenser facing a cauldron of oil with nothing under it dips the ingot; it comes out tempered onto the rim. */
+    private static void click(GameTestHelper helper, BlockPos pos, Player player) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP, helper.absolutePos(pos), false);
+        // as the game does it: the item first, then the hand
+        if (helper.getBlockState(pos).useItemOn(player.getMainHandItem(), helper.getLevel(), player, InteractionHand.MAIN_HAND, hit)
+                == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            helper.getBlockState(pos).useWithoutItem(helper.getLevel(), player, hit);
+        }
+    }
+
+    /**
+     * A cauldron is no machine (the user, 2026-12-27): over a chest it puts nothing into it. The ingot lies in the oil, and
+     * the next waits in the hopper above, no oil spent on it, until the first is out.
+     */
+    private static void staysOverAChest(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos cauldron = new BlockPos(2, 2, 2);
+        helper.setBlock(cauldron.below(), Blocks.CHEST);
+        helper.setBlock(cauldron, oil(3, OilCauldronBlock.Ingot.NONE));
+        helper.setBlock(cauldron.above(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        var hopper = helper.getBlockEntity(cauldron.above(), HopperBlockEntity.class);
+        hopper.setItem(0, redHot(level, 0));
+        hopper.setItem(1, redHot(level, 0));
+        helper.runAfterDelay(40, () -> {
+            check(helper, helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.TEMPERED), "one quenched, lying in the oil: "
+                    + helper.getBlockState(cauldron));
+            check(helper, helper.getBlockEntity(cauldron.below(), ChestBlockEntity.class).isEmpty(), "nothing in the chest below");
+            check(helper, hopper.countItem(ModItems.RED_HOT_VELARIUM_INGOT.get()) == 1, "the second waits in the hopper");
+            check(helper, loose(helper, cauldron, ModItems.TEMPERED_VELARIUM_INGOT.get()) == 0, "nothing on the rim");
+            check(helper, Quenching.take(level, helper.absolutePos(cauldron)).is(ModItems.TEMPERED_VELARIUM_INGOT.get()), "it is taken out");
+            helper.runAfterDelay(12, () -> {
+                check(helper, helper.getBlockState(cauldron) == oil(1, OilCauldronBlock.Ingot.TEMPERED) && hopper.isEmpty(), "and the second goes in: "
+                        + helper.getBlockState(cauldron));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A click takes the ingot, whatever is in hand, and does nothing else: the bucket of oil pours at the next. It is cool,
+     * and burns nobody. Out of the last of the oil it leaves an empty cauldron, whose comparator read no oil already.
+     */
+    private static void handTakes(GameTestHelper helper) {
+        BlockPos cauldron = new BlockPos(2, 2, 2);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        float health = player.getHealth();
+        helper.setBlock(cauldron, oil(2, OilCauldronBlock.Ingot.TEMPERED));
+        click(helper, cauldron, player);
+        check(helper, player.getInventory().countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 1
+                && helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.NONE), "an empty hand takes it: " + helper.getBlockState(cauldron));
+        check(helper, player.getMainHandItem().isEmpty() && player.getHealth() == health, "the hand free after, and not burnt");
+        click(helper, cauldron, player);
+        check(helper, player.getInventory().countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 1, "and there is no second");
+
+        helper.setBlock(cauldron, oil(2, OilCauldronBlock.Ingot.PLAIN));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModOil.VEGETABLE_OIL_BUCKET.get()));
+        click(helper, cauldron, player);
+        check(helper, player.getInventory().countItem(ModItems.VELARIUM_INGOT.get()) == 1 && player.getMainHandItem().is(ModOil.VEGETABLE_OIL_BUCKET.get())
+                && helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.NONE), "a bucket in hand waits its turn: " + helper.getBlockState(cauldron));
+        click(helper, cauldron, player);
+        check(helper, player.getMainHandItem().is(Items.BUCKET) && helper.getBlockState(cauldron) == oil(3, OilCauldronBlock.Ingot.NONE), "and pours then");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        helper.setBlock(cauldron, oil(1, OilCauldronBlock.Ingot.TEMPERED));
+        var pipe = BlockCapabilityCache.create(Capabilities.Fluid.BLOCK, helper.getLevel(), helper.absolutePos(cauldron), Direction.UP);
+        check(helper, signal(helper, cauldron) == 1 && pipe.getCapability().getAmountAsLong(0) == 333, "a level of oil left reads one");
+        helper.setBlock(cauldron, oil(1, OilCauldronBlock.Ingot.TEMPERED_DRY));
+        try (Transaction tx = Transaction.openRoot()) {
+            check(helper, signal(helper, cauldron) == 0 && pipe.getCapability().getAmountAsLong(0) == 0
+                    && pipe.getCapability().insert(FluidResource.of(OilFluids.SOURCE.get()), 1000, tx) == 0, "the last of the oil spent reads none, and takes none");
+        }
+        // PORT: and to another mod's pipe, which asks NeoForge 21.1's own capability
+        var theirs = net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK;
+        check(helper, helper.getLevel().getCapability(theirs, helper.absolutePos(cauldron), Direction.UP).getFluidInTank(0).isEmpty(),
+                "another mod's pipe reads none either");
+        helper.setBlock(cauldron, oil(1, OilCauldronBlock.Ingot.TEMPERED));
+        check(helper, helper.getLevel().getCapability(theirs, helper.absolutePos(cauldron), Direction.UP).getFluidInTank(0).getAmount() == 333,
+                "and the oil there is, where there is any");
+        helper.setBlock(cauldron, oil(1, OilCauldronBlock.Ingot.TEMPERED_DRY));
+        click(helper, cauldron, player);
+        check(helper, helper.getBlockState(cauldron).is(Blocks.CAULDRON) && player.getInventory().countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 2
+                && loose(helper, cauldron, ModItems.TEMPERED_VELARIUM_INGOT.get()) == 0, "taken out of it, an empty cauldron and the one ingot");
+        helper.succeed();
+    }
+
+    private static int signal(GameTestHelper helper, BlockPos pos) {
+        return helper.getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), helper.absolutePos(pos));
+    }
+
+    /**
+     * The press that took the ingot, held on (the game clicks again every four ticks), pours no water over the oil and sets no
+     * block down, on the bare cauldron its last level left either; a click made anew does. A new ingot is taken still.
+     */
+    private static void heldOnTaking(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
+        BlockPos some = new BlockPos(1, 2, 1);
+        BlockPos last = new BlockPos(4, 2, 1);
+        BlockPos again = new BlockPos(1, 2, 4);
+        BlockPos stone = new BlockPos(4, 2, 4);
+        helper.setBlock(some, oil(2, OilCauldronBlock.Ingot.TEMPERED));
+        helper.setBlock(last, oil(1, OilCauldronBlock.Ingot.TEMPERED_DRY));
+        helper.setBlock(again, oil(3, OilCauldronBlock.Ingot.TEMPERED));
+        helper.setBlock(stone, oil(2, OilCauldronBlock.Ingot.PLAIN));
+        BiConsumer<BlockPos, ItemStack> press = (at, held) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            pressOn(helper, player, at);
+        };
+        ItemStack water = new ItemStack(Items.WATER_BUCKET);
+        ItemStack blocks = new ItemStack(Items.STONE, 5);
+        press.accept(some, water);
+        helper.runAfterDelay(4, () -> pressOn(helper, player, some));
+        helper.runAfterDelay(8, () -> {
+            pressOn(helper, player, some);
+            check(helper, helper.getBlockState(some) == oil(2, OilCauldronBlock.Ingot.NONE) && player.getMainHandItem().is(Items.WATER_BUCKET), "held on: the oil stays: " + helper.getBlockState(some));
+        });
+        helper.runAfterDelay(20, () -> press.accept(last, water));
+        helper.runAfterDelay(24, () -> {
+            pressOn(helper, player, last);
+            check(helper, helper.getBlockState(last).is(Blocks.CAULDRON) && player.getMainHandItem().is(Items.WATER_BUCKET), "nor into the cauldron its last oil left: " + helper.getBlockState(last));
+        });
+        helper.runAfterDelay(36, () -> {
+            pressOn(helper, player, last);
+            check(helper, helper.getBlockState(last).is(Blocks.WATER_CAULDRON), "clicked anew, it fills it (the control): " + helper.getBlockState(last));
+        });
+        helper.runAfterDelay(48, () -> {
+            press.accept(again, ItemStack.EMPTY);
+            helper.setBlock(again, oil(2, OilCauldronBlock.Ingot.TEMPERED));
+        });
+        helper.runAfterDelay(52, () -> {
+            pressOn(helper, player, again);
+            check(helper, helper.getBlockState(again) == oil(2, OilCauldronBlock.Ingot.NONE), "the next ingot is taken with the button held: " + helper.getBlockState(again));
+        });
+        helper.runAfterDelay(64, () -> press.accept(stone, blocks));
+        helper.runAfterDelay(68, () -> {
+            pressOn(helper, player, stone);
+            check(helper, blocks.getCount() == 5 && helper.getBlockState(stone.above()).isAir(), "nor a block on it: " + blocks);
+        });
+        helper.runAfterDelay(80, () -> {
+            pressOn(helper, player, stone);
+            check(helper, blocks.getCount() == 4 && helper.getBlockState(stone.above()).is(Blocks.STONE), "clicked anew, it is (the control): " + blocks);
+            helper.succeed();
+        });
+    }
+
+    /** In creative the game has what finds no room in the inventory vanish: the ingot lies at the player's feet instead. */
+    private static void fullCreative(GameTestHelper helper) {
+        BlockPos cauldron = new BlockPos(2, 2, 2);
+        ServerPlayer player = MockPlayers.inLevel(helper, GameType.CREATIVE);
+        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(cauldron.west())));
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        helper.setBlock(cauldron, oil(2, OilCauldronBlock.Ingot.TEMPERED));
+        pressOn(helper, player, cauldron);
+        int there = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3.0), e -> e.getItem().is(ModItems.TEMPERED_VELARIUM_INGOT.get())).size();
+        check(helper, helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.NONE) && there == 1, "taken, and dropped: " + there);
+        helper.succeed();
+    }
+
+    /** A click as the server gets it, what listens to clicks asked first. */
+    private static void pressOn(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+        BlockPos at = helper.absolutePos(pos);
+        player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at).add(0.0, 0.5, 0.0), Direction.UP, at, false));
+    }
+
+    /** Broken, or drained by a pipe, with an ingot in it: the ingot is left there, one of it. A drain only tried leaves none. */
+    private static void leavesItsIngot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int x = 1;
+        for (OilCauldronBlock.Ingot ingot : OilCauldronBlock.Ingot.values()) {
+            BlockPos cauldron = new BlockPos(1, 2, x);
+            helper.setBlock(cauldron, oil(1, ingot));
+            Item item = Quenching.lyingIn(helper.getBlockState(cauldron)).getItem();
+            level.destroyBlock(helper.absolutePos(cauldron), false);
+            var out = level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(cauldron)).inflate(0.5));
+            check(helper, out.size() == (ingot == OilCauldronBlock.Ingot.NONE ? 0 : 1) && out.stream().allMatch(e -> e.getItem().is(item)
+                    && e.getItem().getCount() == 1), ingot + " broken leaves " + out);
+            out.forEach(ItemEntity::discard);
+            x += 2;
+        }
+        BlockPos full = new BlockPos(5, 2, 3);
+        helper.setBlock(full, oil(3, OilCauldronBlock.Ingot.PLAIN));
+        var pipe = level.getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(full), Direction.UP);
+        FluidResource oil = FluidResource.of(OilFluids.SOURCE.get());
+        try (Transaction tx = Transaction.openRoot()) {
+            check(helper, pipe.extract(oil, 1000, tx) == 1000, "a full one can be drained");
+        }
+        check(helper, helper.getBlockState(full) == oil(3, OilCauldronBlock.Ingot.PLAIN) && loose(helper, full, ModItems.VELARIUM_INGOT.get()) == 0,
+                "a drain only tried changes nothing");
+        try (Transaction tx = Transaction.openRoot()) {
+            pipe.extract(oil, 1000, tx);
+            tx.commit();
+        }
+        check(helper, helper.getBlockState(full).is(Blocks.CAULDRON) && loose(helper, full, ModItems.VELARIUM_INGOT.get()) == 1,
+                "drained, it leaves the ingot on its rim");
+        helper.succeed();
+    }
+
+    /** Pushed by a piston, the cauldron keeps its ingot, and none is left where it stood. */
+    private static void pistonMovesIt(GameTestHelper helper) {
+        BlockPos piston = new BlockPos(1, 2, 2);
+        helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST));
+        helper.setBlock(piston.east(), oil(2, OilCauldronBlock.Ingot.TEMPERED));
+        helper.setBlock(piston.west(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(20, () -> {
+            check(helper, helper.getBlockState(piston.east(2)) == oil(2, OilCauldronBlock.Ingot.TEMPERED), "moved with its ingot: "
+                    + helper.getBlockState(piston.east(2)));
+            check(helper, loose(helper, piston.east(), ModItems.TEMPERED_VELARIUM_INGOT.get()) == 0, "and none left behind");
+            helper.succeed();
+        });
+    }
+
+    /** Dropped into the oil over a hopper, an ingot is quenched there: the hopper draws the tempered one, not the hot one. */
+    private static void fallsInOverAHopper(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos cauldron = new BlockPos(2, 3, 2);
+        helper.setBlock(cauldron.below(2), Blocks.CHEST);
+        helper.setBlock(cauldron.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        helper.setBlock(cauldron, oil(3, OilCauldronBlock.Ingot.NONE));
+        for (int i = 0; i < 3; i++) {
+            Vec3 at = Vec3.atCenterOf(helper.absolutePos(cauldron.above()));
+            level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.3 * i, at.z, redHot(level, 0), 0, 0, 0));
+        }
+        helper.runAfterDelay(70, () -> {
+            var chest = helper.getBlockEntity(cauldron.below(2), ChestBlockEntity.class);
+            check(helper, chest.countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()) == 3 && chest.countItem(ModItems.RED_HOT_VELARIUM_INGOT.get()) == 0,
+                    "three dropped in, three tempered in the chest: " + chest.countItem(ModItems.TEMPERED_VELARIUM_INGOT.get()));
+            check(helper, helper.getBlockState(cauldron).is(Blocks.CAULDRON), "the oil spent: " + helper.getBlockState(cauldron));
+            helper.succeed();
+        });
+    }
+
+    /** A dispenser facing a cauldron of oil dips the ingot, which lies in it; the next it keeps while one lies there. */
     private static void dispenserDips(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos cauldron = new BlockPos(3, 2, 3);
         BlockPos dispenser = cauldron.west();
-        helper.setBlock(cauldron, ModBlocks.VEGETABLE_OIL_CAULDRON.get().defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        helper.setBlock(cauldron, oil(3, OilCauldronBlock.Ingot.NONE));
         helper.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
-        helper.getBlockEntity(dispenser, DispenserBlockEntity.class).setItem(0, redHot(level, 0));
+        var held = helper.getBlockEntity(dispenser, DispenserBlockEntity.class);
+        held.setItem(0, redHot(level, 0));
         helper.setBlock(dispenser.west(), Blocks.REDSTONE_BLOCK);
         helper.runAfterDelay(10, () -> {
-            check(helper, helper.getBlockEntity(dispenser, DispenserBlockEntity.class).isEmpty(), "the dispenser let it go");
-            check(helper, helper.getBlockState(cauldron).getValue(LayeredCauldronBlock.LEVEL) == 2, "into the oil");
-            var out = level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(cauldron)).inflate(1.5),
-                    e -> e.getItem().is(ModItems.TEMPERED_VELARIUM_INGOT.get()));
-            check(helper, out.size() == 1, "tempered, on the rim: " + out.size());
-            helper.succeed();
+            check(helper, held.isEmpty(), "the dispenser let it go");
+            check(helper, helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.TEMPERED), "into the oil, where it lies: " + helper.getBlockState(cauldron));
+            held.setItem(0, redHot(level, 0));
+            helper.setBlock(dispenser.west(), Blocks.AIR);
+            helper.runAfterDelay(6, () -> {
+                helper.setBlock(dispenser.west(), Blocks.REDSTONE_BLOCK);
+                helper.runAfterDelay(10, () -> {
+                    check(helper, held.countItem(ModItems.RED_HOT_VELARIUM_INGOT.get()) == 1
+                            && helper.getBlockState(cauldron) == oil(2, OilCauldronBlock.Ingot.TEMPERED), "the next waits in the dispenser");
+                    check(helper, loose(helper, cauldron, ModItems.RED_HOT_VELARIUM_INGOT.get()) == 0
+                            && loose(helper, cauldron, ModItems.TEMPERED_VELARIUM_INGOT.get()) == 0, "nothing thrown out");
+                    helper.succeed();
+                });
+            });
         });
     }
 
@@ -306,14 +576,22 @@ final class QuenchingTests {
         level.setBlockAndUpdate(pos, ModBlocks.VEGETABLE_OIL_CAULDRON.get().defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
         var cache = BlockCapabilityCache.create(Capabilities.Item.BLOCK, level, pos, Direction.UP);
         check(helper, cache.getCapability() != null, "a bath takes items");
-        Quenching.dip(level, pos, redHot(level, 0));
-        Quenching.dip(level, pos, redHot(level, 0));
+        for (int i = 0; i < 2; i++) {
+            Quenching.dip(level, pos, redHot(level, 0));
+            check(helper, !Quenching.take(level, pos).isEmpty(), "quenched and taken out");
+        }
         check(helper, level.getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL) == 1, "one level left");
         try (Transaction tx = Transaction.openRoot()) {
             check(helper, cache.getCapability().insert(ItemResource.of(redHot(level, 0)), 1, tx) == 1, "the cached one takes the third");
             tx.commit();
         }
-        check(helper, level.getBlockState(pos).is(Blocks.CAULDRON), "three quenches spend three levels: " + level.getBlockState(pos));
+        check(helper, level.getBlockState(pos) == oil(1, OilCauldronBlock.Ingot.TEMPERED_DRY), "three quenches spend three levels: "
+                + level.getBlockState(pos));
+        try (Transaction tx = Transaction.openRoot()) {
+            check(helper, cache.getCapability().extract(ItemResource.of(ModItems.TEMPERED_VELARIUM_INGOT.get()), 1, tx) == 1, "the cached one draws it out");
+            tx.commit();
+        }
+        check(helper, level.getBlockState(pos).is(Blocks.CAULDRON), "and the cauldron is empty: " + level.getBlockState(pos));
         try (Transaction tx = Transaction.openRoot()) {
             check(helper, cache.getCapability() == null || cache.getCapability().insert(ItemResource.of(redHot(level, 0)), 1, tx) == 0,
                     "and with no oil it takes nothing more");

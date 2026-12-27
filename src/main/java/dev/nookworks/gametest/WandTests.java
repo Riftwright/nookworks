@@ -136,7 +136,7 @@ final class WandTests {
 
     /**
      * A double slab made of two slabs out of two stacks, each with a name of its own: taken back, each has its own again. Two of
-     * the first came back, and the second was gone for good (Codex's review, 2026-12-26).
+     * the first came back, and the second was gone for good (a review, 2026-12-26).
      */
     private static void givesBackEachStack(GameTestHelper helper) {
         ServerPlayer player = player(helper, new ArrayList<>());

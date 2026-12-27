@@ -62,7 +62,7 @@ public final class MachineTuning {
 
     /**
      * How much more, or less, a tick of a job {@code ticks} long as made is to cost for the whole ticks it takes: at a quarter
-     * of the time a Motor's turn of 10 ticks is 3 long, not 2.5, and paid for as 2.5 it cost a fifth over its due (Codex's
+     * of the time a Motor's turn of 10 ticks is 3 long, not 2.5, and paid for as 2.5 it cost a fifth over its due (a
      * review, 2026-12-26). Public for tests.
      */
     public static double evened(int ticks, double workTime) {

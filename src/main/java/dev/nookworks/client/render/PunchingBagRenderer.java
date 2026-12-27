@@ -12,29 +12,23 @@ import dev.nookworks.punchingbag.BagNumbers;
 import dev.nookworks.punchingbag.PunchingBagEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
-import net.minecraft.client.renderer.entity.layers.ElytraLayer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * A Punching Bag set up: leaning as it was struck, with what it wears, and the damage in the air beside it. PORT: written
+ * A Punching Bag set up: leaning as it was struck, and the damage in the air beside it. PORT: written
  * for 1.21.1's mobs' renderer, which draws the mob itself and not a picture taken of it.
  */
 public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity, PunchingBagModel> {
@@ -45,9 +39,7 @@ public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity,
     /** Where the straps meet over the bag, and how high over the ground its stand bends, in blocks. */
     private static final float RING = 35.0F / 16.0F;
     private static final float BEND = 3.0F / 16.0F;
-    /** How much farther back its back is than a player's: an elytra hangs behind it. */
-    private static final float BACK = 3.0F / 16.0F;
-    /** From its middle to where a number beside it begins, past what it wears, and the widest number and more, in blocks. */
+    /** From its middle to where a number beside it begins, clear of it, and the widest number and more, in blocks. */
     private static final float BESIDE = 0.62F;
     private static final float WIDEST = 2.6F;
     /** A pixel of a number, in blocks. */
@@ -62,26 +54,6 @@ public class PunchingBagRenderer extends LivingEntityRenderer<PunchingBagEntity,
         this.foot = context.bakeLayer(FOOT);
         this.chain = context.bakeLayer(CHAIN);
         this.mount = context.bakeLayer(MOUNT);
-        this.addLayer(new HumanoidArmorLayer<PunchingBagEntity, PunchingBagModel, HumanoidModel<PunchingBagEntity>>(this,
-                new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
-                new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)), context.getModelManager()) {
-            @Override
-            protected void setPartVisibility(HumanoidModel<PunchingBagEntity> model, EquipmentSlot slot) {
-                super.setPartVisibility(model, slot);
-                model.rightArm.visible = model.leftArm.visible = false; // no sleeves: it has no arms
-            }
-        });
-        this.addLayer(new CustomHeadLayer<>(this, context.getModelSet(), context.getItemInHandRenderer()));
-        this.addLayer(new ElytraLayer<PunchingBagEntity, PunchingBagModel>(this, context.getModelSet()) {
-            @Override
-            public void render(PoseStack poseStack, MultiBufferSource buffers, int light, PunchingBagEntity bag, float limbSwing, float limbSwingAmount,
-                    float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-                poseStack.pushPose();
-                poseStack.translate(0.0F, 0.0F, BACK);
-                super.render(poseStack, buffers, light, bag, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch);
-                poseStack.popPose();
-            }
-        });
     }
 
     @Override
