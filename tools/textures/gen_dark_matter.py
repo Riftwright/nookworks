@@ -24,6 +24,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import hand_finished
 import texkit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -188,7 +189,8 @@ def main():
     write_json(TEX / "block/dark_matter_glow.png.mcmeta", {"animation": {"frametime": 2, "interpolate": True}})
     texkit.shade(body(dull=True), 92, **finish).save(TEX / "block/dark_matter_beaten.png")
     glow_dim().save(TEX / "block/dark_matter_glow_dim.png")
-    charred_lump().save(TEX / "item/charred_lump.png")
+    if not hand_finished.kept(TEX / "item/charred_lump.png"):  # the author's own drawing stands for it
+        charred_lump().save(TEX / "item/charred_lump.png")
     write_json(ASSETS / "models/block/dark_matter.json",
                model("nookworks:block/dark_matter", "nookworks:block/dark_matter_glow", True))
     write_json(ASSETS / "models/block/dark_matter_beaten.json",

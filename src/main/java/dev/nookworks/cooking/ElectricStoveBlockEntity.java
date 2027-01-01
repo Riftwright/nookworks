@@ -1,5 +1,8 @@
 package dev.nookworks.cooking;
 
+import java.util.function.BooleanSupplier;
+
+import dev.nookworks.Nookworks;
 import dev.nookworks.machine.MachineAlerts;
 import dev.nookworks.machine.MachineStatus;
 import dev.nookworks.machine.MachineTuning;
@@ -14,13 +17,15 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 
 /**
  * The Electric Stove's power, and when its ring is hot ({@link ElectricStoveBlock}). It heats only while the pot or pan
  * on it has something to cook, and only that costs power ({@link #FE_PER_TICK}): a pot left on it with a dish waiting,
  * or with nothing in it, costs nothing. Out of power the ring goes dark and the cooking stops where it is, to go on
- * when the power is back - not until there is a second's worth, so a trickle does not flicker the ring.
+ * when the power is back - not until there is a second's worth, so a trickle does not flicker the ring. Another mod's
+ * machine on it is heated the same way, if it answers {@link #WANTS_HEAT}.
  */
 public class ElectricStoveBlockEntity extends BlockEntity implements MachineAlerts.Alerting, dev.nookworks.feature.DrawRights.Owned {
     public static final int CAPACITY = 8_000;
@@ -31,6 +36,13 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
     public static final int FE_PER_TICK = 10;
     /** After running dry, the ring stays off until there is this many ticks' power. */
     private static final int RELIGHT_TICKS = 20;
+    /**
+     * Asked each tick of whatever stands on the stove and is no pot or pan of ours: whether it has something to heat now
+     * (Nook Cask & Cup's kettles, stills and teapots; the user, 2026-12-29). By name, and of Java's own type, so that an
+     * add-on answers it without needing a Nookworks that asks: neither may change (docs/compat.md).
+     */
+    public static final BlockCapability<BooleanSupplier, @org.jspecify.annotations.Nullable Void> WANTS_HEAT =
+            BlockCapability.createVoid(Nookworks.id("wants_heat"), BooleanSupplier.class);
 
     private final SimpleEnergyHandler energy = new SimpleEnergyHandler(CAPACITY, 500, 0) {
         @Override
@@ -141,10 +153,18 @@ public class ElectricStoveBlockEntity extends BlockEntity implements MachineAler
         return this.energy.getAmountAsLong() >= (this.ranDry ? (long) cost * RELIGHT_TICKS : cost);
     }
 
-    /** Whether a pot or pan stands on it (or on a hopper on it: the heat goes up through one) with something to cook. */
+    /**
+     * Whether a pot or pan stands on it (or on a hopper on it: the heat goes up through one) with something to cook, or
+     * another mod's machine that {@link #WANTS_HEAT wants heat}.
+     */
     private boolean wanted(Level level, BlockPos pos) {
         BlockPos above = level.getBlockState(pos.above()).is(IronPotBlock.CONDUCTS_HEAT) ? pos.above(2) : pos.above();
-        return level.getBlockEntity(above) instanceof IronPotBlockEntity pot && pot.wantsHeat();
+        BlockEntity on = level.getBlockEntity(above);
+        if (on instanceof IronPotBlockEntity pot) {
+            return pot.wantsHeat();
+        }
+        BooleanSupplier other = level.getCapability(WANTS_HEAT, above, null, on, null);
+        return other != null && other.getAsBoolean();
     }
 
     @Override

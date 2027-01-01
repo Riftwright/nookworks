@@ -30,7 +30,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
  * Our hooks in the client's code. The test run is a server: it never loads the classes they are in, so its count of the
  * hooks (CompatSweepTests) says nothing of them, and a player's game leaves one out without a word when a Minecraft
  * update moved its place. The chests' look at Christmas would be missed on three days of a year. So the classes are read
- * here, ours and the game's: each method a hook names is there, with the call or field it waits for.
+ * here, ours and the game's: each method a hook names is there, with the call or field it waits for, and each field and
+ * method of the game's that a hook uses as its own (a shadow: one gone ends the game as it starts).
  */
 final class ClientHookTests {
     private ClientHookTests() {}
@@ -71,17 +72,43 @@ final class ClientHookTests {
             check(helper, mixin != null, each + " is a class of ours");
             hooks += (int) mixin.methods.stream().filter(method -> hook(method) != null).count();
             lost.addAll(lost(mixin, ClientHookTests::read));
+            lost.addAll(shadowsGone(mixin, ClientHookTests::read));
         }
-        check(helper, hooks >= 19, "the hooks read: " + hooks);
+        check(helper, hooks >= 23, "the hooks read: " + hooks);
         check(helper, lost.isEmpty(), "hooks with no place in this Minecraft: " + String.join(" | ", lost));
         // and one whose place went is told: the same hooks over game classes with nothing in them
-        for (String name : List.of("ChestRendererMixin", "IsXmasMixin", "LocalTimeMixin", "StatsScreenGeneralMixin", "GpuBackendMixin")) {
+        for (String name : List.of("ChestRendererMixin", "IsXmasMixin", "LocalTimeMixin", "StatsScreenGeneralMixin", "GpuBackendMixin", "MapRendererMixin")) {
             ClassNode mixin = read("dev/nookworks/mixin/client/" + name);
             check(helper, lost(mixin, game -> new ClassNode()).size() == targets(mixin).size(), name + " without its method is told");
         }
         check(helper, lost(read("dev/nookworks/mixin/client/StatsScreenGeneralMixin"), ClientHookTests::withoutCalls).size() == 1,
                 "a call gone from its method is told");
+        ClassNode music = read("dev/nookworks/mixin/client/MusicManagerMixin");
+        check(helper, lost(music, ClientHookTests::withoutCalls).size() == 2 && shadowsGone(music, game -> new ClassNode()).size() == 4,
+                "the music's two calls and four fields, gone, are told");
         helper.succeed();
+    }
+
+    /** The game's fields and methods {@code mixin} uses as its own (shadows) that are not in the game's class as {@code game} reads it. */
+    private static List<String> shadowsGone(ClassNode mixin, Function<String, @Nullable ClassNode> game) {
+        List<String> wanted = Stream.concat(
+                mixin.fields.stream().filter(field -> shadow(field.visibleAnnotations, field.invisibleAnnotations)).map(field -> field.name + ":" + field.desc),
+                mixin.methods.stream().filter(method -> shadow(method.visibleAnnotations, method.invisibleAnnotations)).map(method -> method.name + method.desc)).toList();
+        List<String> gone = new ArrayList<>();
+        for (String target : targets(mixin)) {
+            ClassNode in = game.apply(target);
+            for (String each : wanted) {
+                if (in == null || Stream.concat(in.fields.stream().map(field -> field.name + ":" + field.desc),
+                        in.methods.stream().map(method -> method.name + method.desc)).noneMatch(each::equals)) {
+                    gone.add(mixin.name.substring(mixin.name.lastIndexOf('/') + 1) + ": " + target + "." + each);
+                }
+            }
+        }
+        return gone;
+    }
+
+    private static boolean shadow(@Nullable List<AnnotationNode> visible, @Nullable List<AnnotationNode> invisible) {
+        return both(visible, invisible).stream().anyMatch(each -> each.desc.endsWith("/Shadow;"));
     }
 
     /** What the hooks of {@code mixin} look for and do not find in the game's classes as {@code game} reads them. */

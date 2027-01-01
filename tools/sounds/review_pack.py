@@ -1,4 +1,4 @@
-"""A folder to hand to another listener (a model that takes sound, as Gemini in Antigravity): the sounds as numbered
+"""A folder to hand to another listener (a model that takes sound): the sounds as numbered
 .wav files with nothing in their names, a paper saying what is asked, sheets to fill in, and a hearing test.
 
     python tools/sounds/review_pack.py OUT_DIR [--nooktech PATH/TO/nook_technology/mod]

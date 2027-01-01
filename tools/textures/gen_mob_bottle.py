@@ -101,7 +101,7 @@ if __name__ == "__main__":
                       (build(FILL, {ch: (g, g, g, 255) for ch, g in GREYS.items()}), "mob_bottle_contents"),
                       (build(FILL, {"S": (240, 240, 240, 255)}), "mob_bottle_spots"),
                       (build(FILL, {"Y": (255, 255, 255, 255)}), "mob_bottle_eyes")):
-        if not hand_finished.kept(OUT / f"{name}.png"):  # Gemini's redraw stands for the four (HAND_FINISHED.md)
+        if not hand_finished.kept(OUT / f"{name}.png"):  # an AI tool's redraw stands for the four (HAND_FINISHED.md)
             img.save(OUT / f"{name}.png")
     stale = OUT / "mob_bottle_filled.png"  # the glass of an earlier drawing, now mob_bottle.png's
     if stale.exists():

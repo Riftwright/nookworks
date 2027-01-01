@@ -1,6 +1,7 @@
 package dev.nookworks;
 
 import dev.nookworks.cooking.PotRecipe;
+import dev.nookworks.feature.BehindFrames;
 import dev.nookworks.feature.Squinting;
 import dev.nookworks.inventory.ChestSorting;
 import dev.nookworks.inventory.RecipeChoice;
@@ -261,6 +262,18 @@ public final class NookworksNetwork {
         }
     }
 
+    /** Client to server: the player's own "Open Through Frames and Signs", where it is off or changes ({@link BehindFrames#on}). */
+    public record OpensBehindFrames(boolean on) implements CustomPacketPayload {
+        public static final Type<OpensBehindFrames> TYPE = new Type<>(Nookworks.id("opens_behind_frames"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpensBehindFrames> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, OpensBehindFrames::on, OpensBehindFrames::new);
+
+        @Override
+        public Type<OpensBehindFrames> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Server to client: what the open crafting grid could make, one of each thing, and which it makes ({@code selected});
      * an empty list when it makes one thing or none (see {@link RecipeChoice}).
@@ -489,8 +502,9 @@ public final class NookworksNetwork {
         // Sealed Retort's recipes are sent with their reagents as items, not tags; and both sides list a sample's tags in the
         // Precision Sorter by their names (a line is ticked by its place in the list).
         // "16" after 1.17.0: a Vegetable Oil Cauldron keeps what it quenched (a new block-state property, so block-state ids
-        // differ).
-        var registrar = event.registrar("16");
+        // differ). "17" after 1.18.0: a Trading Counter's screen is told whether it stands in the house of one who minds it,
+        // and a client says when it does not open what is behind a frame (OpensBehindFrames).
+        var registrar = event.registrar("17");
         registrar.playToServer(StepWandMode.TYPE, StepWandMode.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player && BuildingWandItem.hasModes(player.getMainHandItem())
                     && payload.steps() != 0) {
@@ -561,6 +575,11 @@ public final class NookworksNetwork {
         registrar.playToServer(Squint.TYPE, Squint.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) {
                 Squinting.set(player, payload.on());
+            }
+        });
+        registrar.playToServer(OpensBehindFrames.TYPE, OpensBehindFrames.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) {
+                BehindFrames.set(player.getUUID(), payload.on());
             }
         });
         registrar.playToServer(SortChest.TYPE, SortChest.STREAM_CODEC, (payload, context) -> {

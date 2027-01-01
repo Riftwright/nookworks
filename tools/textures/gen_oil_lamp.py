@@ -21,6 +21,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import hand_finished
 import texkit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -172,7 +173,8 @@ def main():
     wick().save(ASSETS / "textures/block/oil_lamp_wick.png")
     oil_surface().save(ASSETS / "textures/block/oil_lamp_oil.png")
     flame().save(ASSETS / "textures/block/oil_lamp_flame.png")
-    item().save(ASSETS / "textures/item/oil_lamp.png")
+    if not hand_finished.kept(ASSETS / "textures/item/oil_lamp.png"):  # the author's own drawing stands for it
+        item().save(ASSETS / "textures/item/oil_lamp.png")
     variants = {}
     for oil in range(5):
         for lit in (False, True):

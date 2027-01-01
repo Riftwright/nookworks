@@ -1,5 +1,5 @@
 """The sounds of the mod that are computed (tools/sounds/sfx.py): no recording, no other mod's or Mojang's sound in them. Most of its
-sounds are the ones the user picked by ear on 2026-12-26 (picked.py); these eleven are what they kept then of the ones made
+sounds are the ones chosen on 2026-12-26 (picked.py); these eleven are what was kept then of the ones made
 here before, and they are made here still. (The other recipes are in the history, up to version 1.16.)
 
     python tools/sounds/gen_sounds.py [name-part ...] [--wav DIR]
@@ -22,7 +22,7 @@ ours against vanilla's whole library. What they taught is written at the head of
 struck thing of a few clean partials is an instrument, a ping is a bubble, a low sine sliding down is a drum, a clean glide
 is a "boing", low noise that swells and fades is an explosion, plain high noise is static - real things are noisier,
 denser and less even. The judges are no truth either (judge.py's control says how far each is right about vanilla's own
-sounds), and the user's own ear goes before them all.
+sounds), and the user's own word goes before them all.
 """
 import json
 import sys
@@ -300,7 +300,7 @@ SOUNDS = {
 
 
 # Held back: its recipe stays above to be worked on; its event goes on playing the vanilla sound it played (with the volume and
-# the pitch written here), and no file of it ships. The user's own ear, twice: 2026-11-10 (「実際に聞き比べて比較したい」, every sound
+# the pitch written here), and no file of it ships. The user's word, twice: 2026-11-10 (「実際に聞き比べて比較したい」, every sound
 # heard beside what it would replace) and 2026-12-26, when they kept it again beside a new one.
 HELD_BACK = {
     "block.water_pump.run": [("minecraft:block.water.ambient", 0.25, 1.3)],

@@ -91,7 +91,10 @@ final class PunchingBagTests {
         test("a_punching_bag_tells_what_struck_it_and_which_way", PunchingBagTests::kinds);
         test("a_punching_bag_wears_nothing", PunchingBagTests::wearsNothing);
         test("a_punching_bag_dressed_before_lays_it_beside_it", PunchingBagTests::dressedBefore);
-        test("a_punching_bag_dressed_before_loses_nothing_over_lava_or_a_chasm", 100, PunchingBagTests::dressedOverNothing);
+        test("a_punching_bag_dressed_before_loses_nothing_over_lava", 100, helper -> dressedOver(helper, "over lava"));
+        test("a_punching_bag_dressed_before_loses_nothing_in_lava", 100, helper -> dressedOver(helper, "in lava"));
+        test("a_punching_bag_dressed_before_loses_nothing_over_a_chasm", 100, helper -> dressedOver(helper, "over a chasm"));
+        test("a_punching_bag_dressed_before_lays_it_under_it_over_a_floor", 100, helper -> dressedOver(helper, "over a floor"));
         test("a_punching_bag_dressed_before_keeps_what_may_not_lie_there", 100, PunchingBagTests::dressedAndRefused);
         test("a_punching_bag_comes_down_by_either_button", PunchingBagTests::takenDown);
         test("a_punching_bag_taken_down_loses_nothing_with_a_full_inventory", PunchingBagTests::fullInventory);
@@ -444,43 +447,39 @@ final class PunchingBagTests {
         });
     }
 
-    /** Hung with lava under it, in lava, or over a chasm, what it wore stays in the air by it; over a floor it lies under it. */
-    private static void dressedOverNothing(GameTestHelper helper) {
+    /**
+     * Hung with lava under it, in lava, or over a chasm, what it wore stays in the air by it; over a floor it lies under it. One to a plot: the
+     * four stood in one once, three of them outside it, and where that was another chunk nobody kept ticking, the bag was not found or not yet bare.
+     */
+    private static void dressedOver(GameTestHelper helper, String where) {
         ServerLevel level = helper.getLevel();
-        record Hung(String where, PunchingBagEntity bag, boolean inTheAir) {}
-        List<Hung> all = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            BlockPos ceiling = new BlockPos(2 + 6 * (i % 2), i == 2 ? 20 : 6, 2 + 6 * (i / 2));
-            helper.setBlock(ceiling, Blocks.STONE);
-            for (BlockPos at : BlockPos.betweenClosed(ceiling.offset(-2, 0, -2), ceiling.offset(2, 0, 2))) {
-                BlockPos floor = at.atY(1);
-                boolean edge = Math.abs(at.getX() - ceiling.getX()) == 2 || Math.abs(at.getZ() - ceiling.getZ()) == 2;
-                if (i < 2) { // a pool, one deep, or up to over the bag's middle
-                    helper.setBlock(floor, Blocks.STONE);
-                    for (int y = 2; y <= (i == 0 ? 2 : 4); y++) {
-                        helper.setBlock(floor.atY(y), edge ? Blocks.STONE : Blocks.LAVA);
-                    }
-                } else if (i == 3) {
-                    helper.setBlock(floor, Blocks.STONE);
+        boolean inTheAir = !where.equals("over a floor");
+        BlockPos ceiling = new BlockPos(3, where.equals("over a chasm") ? 20 : 6, 3);
+        helper.setBlock(ceiling, Blocks.STONE);
+        for (BlockPos at : BlockPos.betweenClosed(ceiling.offset(-2, 0, -2), ceiling.offset(2, 0, 2))) {
+            BlockPos floor = at.atY(1);
+            boolean edge = Math.abs(at.getX() - ceiling.getX()) == 2 || Math.abs(at.getZ() - ceiling.getZ()) == 2;
+            if (!where.equals("over a chasm")) {
+                helper.setBlock(floor, Blocks.STONE);
+            }
+            if (where.endsWith("lava")) { // a pool, one deep, or up to over the bag's middle
+                for (int y = 2; y <= (where.equals("over lava") ? 2 : 4); y++) {
+                    helper.setBlock(floor.atY(y), edge ? Blocks.STONE : Blocks.LAVA);
                 }
             }
-            PunchingBagEntity bag = setUp(MockPlayers.inLevel(helper), PunchingBagItem.of(BagLeather.BLACK), helper.absolutePos(ceiling), Direction.DOWN);
-            check(helper, bag != null && bag.hanging(), "it hangs there: " + i);
-            bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
-            bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-            all.add(new Hung(List.of("over lava", "in lava", "over a chasm", "over a floor").get(i), bag, i < 3));
         }
+        PunchingBagEntity bag = setUp(MockPlayers.inLevel(helper), PunchingBagItem.of(BagLeather.BLACK), helper.absolutePos(ceiling), Direction.DOWN);
+        check(helper, bag != null && bag.hanging(), "it hangs there: " + bag);
+        bag.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+        bag.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
         helper.runAfterDelay(60, () -> {
-            for (Hung hung : all) {
-                PunchingBagEntity bag = hung.bag();
-                List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, bag.getBoundingBox().inflate(1.5));
-                check(helper, bare(bag) && lying.size() == 2 && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_HELMET))
-                        && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_CHESTPLATE)), hung.where() + " both are there still: " + lying);
-                check(helper, lying.stream().allMatch(item -> item.isNoGravity() == hung.inTheAir() && item.onGround() != hung.inTheAir() && !item.isInLava()
-                        && item.position().distanceTo(bag.position()) < (hung.where().equals("in lava") ? 4.0 : 1.6)), hung.where() + ": " + lying.stream().map(item -> item.position().subtract(bag.position())).toList());
-                hung.bag().discard();
-                lying.forEach(Entity::discard);
-            }
+            List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, bag.getBoundingBox().inflate(1.5));
+            check(helper, bare(bag) && lying.size() == 2 && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_HELMET))
+                    && lying.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND_CHESTPLATE)), "both are there still: " + lying + (bare(bag) ? "" : ", and it wears something"));
+            check(helper, lying.stream().allMatch(item -> item.isNoGravity() == inTheAir && item.onGround() != inTheAir && !item.isInLava()
+                    && item.position().distanceTo(bag.position()) < (where.equals("in lava") ? 4.0 : 1.6)), lying.stream().map(item -> item.position().subtract(bag.position())).toList().toString());
+            bag.discard();
+            lying.forEach(Entity::discard);
             helper.succeed();
         });
     }

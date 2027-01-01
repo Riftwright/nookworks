@@ -360,6 +360,19 @@ public final class AgentInput {
                     mc.getWindow().isFocused(), mc.mouseHandler.isMouseGrabbed(), mc.gui.screen(),
                     mc.options.keyJump.isDown(), mc.options.keyShift.isDown(), mc.player != null && mc.player.onGround(),
                     mc.getFps(), (SDLVideo.SDL_GetWindowFlags(handle) & SDLVideo.SDL_WINDOW_HIDDEN) != 0);
+            // the game's music and the discs heard: music (what plays, its volume, the wait for the next: in the log) | music play
+            // (the place's music now, or as the disc has it) | music wait TICKS (till the next) | music watch TICKS (a line a second)
+            case "music" -> {
+                if (a.length > 1) {
+                    switch (a[1]) {
+                        case "play" -> mc.getMusicManager().startPlaying(mc.getSituationalMusic());
+                        case "wait" -> set(net.minecraft.client.sounds.MusicManager.class, mc.getMusicManager(), "nextSongDelay", Integer.parseInt(a[2]));
+                        case "watch" -> musicWatch = Integer.parseInt(a[2]);
+                        default -> throw new IllegalArgumentException("music, music play, music wait TICKS or music watch TICKS");
+                    }
+                }
+                sayMusic(mc);
+            }
             // the field of view for the shots that follow (degrees, 30-110), as the slider sets it: fov <degrees>
             case "fov" -> mc.options.fov().set(Integer.parseInt(a[1]));
             case "orbit" -> orbit = a[1].equals("off") ? null
@@ -522,6 +535,9 @@ public final class AgentInput {
         Minecraft mc = Minecraft.getInstance();
         if (!ENABLED || mc.player == null) {
             return;
+        }
+        if (musicWatch > 0 && --musicWatch % 20 == 0) {
+            sayMusic(mc);
         }
         if (tlName != null && --tlCountdown <= 0) {
             tlCountdown = tlEvery;
@@ -812,6 +828,36 @@ public final class AgentInput {
             m.invoke(target, args);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("agent input: cannot call " + name, e);
+        }
+    }
+
+    /** How long the music is still written to the log, a line a second. */
+    private static int musicWatch;
+
+    private static void sayMusic(Minecraft mc) {
+        var music = mc.getMusicManager();
+        Class<?> owner = net.minecraft.client.sounds.MusicManager.class;
+        Nookworks.LOGGER.info("[music] {} volume={} next={} disc={}", music.getCurrentMusicTranslationKey(), get(owner, music, "currentGain"),
+                get(owner, music, "nextSongDelay"), dev.nookworks.client.JukeboxMusic.heard(mc));
+    }
+
+    private static Object get(Class<?> owner, Object target, String name) {
+        try {
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("agent input: cannot read " + name, e);
+        }
+    }
+
+    private static void set(Class<?> owner, Object target, String name, Object value) {
+        try {
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("agent input: cannot set " + name, e);
         }
     }
 

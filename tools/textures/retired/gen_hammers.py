@@ -1,4 +1,4 @@
-"""RETIRED 2026-11-21: the hammers are Grok's redraw now, chosen by the author (tools/textures/HAND_FINISHED.md).
+"""RETIRED 2026-11-21: the hammers are an AI tool's redraw now, chosen by the author (tools/textures/HAND_FINISHED.md).
 Kept for the record; it writes nothing (run with --preview OUT.png for a sheet of what it drew).
 
 Generate hammer item textures (16x16) for every material.

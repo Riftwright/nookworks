@@ -562,7 +562,8 @@ if __name__ == "__main__":
     ITEM.mkdir(parents=True, exist_ok=True)
     placed_metal(BAR, VELARIUM_BAR, "velarium_ingot", fleck=True)
     placed_metal(BAR, bar_shades(ZINC), "zinc_ingot")
-    placed_metal(BAR, bar_shades(BRASS), "brass_ingot")
+    if not hand_finished.kept(ITEM / "brass_ingot.png"):  # the author's own drawing stands for it
+        placed_metal(BAR, bar_shades(BRASS), "brass_ingot")
     placed_metal(NUGGET, VELARIUM_BAR, "velarium_nugget", fleck=True)
     placed_metal(BAR, RED_HOT_BAR, "red_hot_velarium_ingot")
     placed_metal(BAR, TEMPERED_BAR, "tempered_velarium_ingot", fleck=True)

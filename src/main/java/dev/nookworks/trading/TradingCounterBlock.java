@@ -52,7 +52,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * See {@link TradingCounterBlockEntity}. A shop counter, its front to whoever set it down and the villager's place behind
  * it. Waist high to look at, but as high as a fence to be climbed: a villager behind it does not hop over. A Mob Bottle
  * with a villager in it, clicked on it, lets the villager out behind it; an empty one takes the villager behind it back
- * into the bottle, by the bottle's own rules.
+ * into the bottle, by the bottle's own rules. So too one of those who mind the counters in their houses
+ * ({@link Shopkeeper}), who then lives in the house it stands in.
  */
 public class TradingCounterBlock extends HorizontalDirectionalBlock implements EntityBlock {
     private static final VoxelShape FENCE_HIGH = Shapes.box(0, 0, 0, 1, 1.5, 1);
@@ -111,7 +112,7 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
         return InteractionResult.SUCCESS;
     }
 
-    /** A Mob Bottle: a villager let out behind it, or taken back in. Anything else: the screen, as an empty hand opens it. */
+    /** A Mob Bottle: a villager, or one who minds counters, let out behind it, or taken back in. Anything else: the screen, as an empty hand opens it. */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
             BlockHitResult hit) {
@@ -119,7 +120,8 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         EntityType<?> held = MobBottleItem.captured(stack);
-        if (held != null && held != EntityTypes.VILLAGER) {
+        Shopkeeper.Houses houses = held == null ? null : Shopkeepers.of(held);
+        if (held != null && held != EntityTypes.VILLAGER && houses == null) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (!(level instanceof ServerLevel server) || HeldClick.repeats(player)) {
@@ -127,21 +129,36 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
         }
         BlockPos cell = TradingCounterBlockEntity.stand(pos, state);
         Villager there = TradingCounterBlockEntity.behind(level, pos, state);
+        TradingCounterBlockEntity counter = level.getBlockEntity(pos) instanceof TradingCounterBlockEntity be ? be : null;
+        if (counter != null) {
+            counter.seekAgain();
+        }
+        Shopkeeper keeper = counter == null ? null : counter.keptBy(server);
         if (held != null) {
-            Vec3 at = there == null ? roomBehind(server, cell) : null;
-            if (there != null) {
+            Vec3 at = there == null && keeper == null ? roomBehind(server, cell, held) : null;
+            if (keeper != null) {
+                player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.taken.house"));
+            } else if (there != null) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.taken"));
+            } else if (houses != null && Shopkeepers.at(server, cell) == null) {
+                player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.no_house"));
             } else if (at == null) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.no_room"));
             } else if (!player.mayBuild() || !Permission.mayPlace(server, cell, Direction.UP, player)) {
                 player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.not_yours"));
             } else {
-                boolean rescued = dev.nookworks.ifworld.IfWorld.KEY.equals(MobBottleItem.bottledIn(stack));
+                boolean rescued = houses == null && dev.nookworks.ifworld.IfWorld.KEY.equals(MobBottleItem.bottledIn(stack));
                 Entity out = MobBottleItem.letOut(server, stack, at, player.hasInfiniteMaterials()); // kept: a new one each time
                 if (out != null) {
                     if (rescued) {
                         // the pack's quest: a villager bottled in the If, brought home and set to work behind a counter
                         dev.nookworks.feature.ModAdvancements.quest(player, "rescued_trader");
+                    }
+                    if (houses != null) {
+                        houses.moveIn(server, cell, out);
+                        if (counter != null) {
+                            counter.seekAgain();
+                        }
                     }
                     HeldClick.mark(player); // the same press with the empty bottle would take it back
                     ItemStack empty = MobBottleItem.emptied(stack);
@@ -156,7 +173,17 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
             }
             return InteractionResult.SUCCESS;
         }
-        if (there == null) {
+        if (keeper != null) {
+            if (!TradingCounterBlockEntity.atCounter(keeper, cell)) {
+                player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.nobody.house"));
+            } else if (keeper.body().isTrading()) {
+                player.sendOverlayMessage(Component.translatable("gui.nookworks.trading_counter.status.dealing"));
+            } else if (!Permission.mayPlace(server, keeper.body().blockPosition(), Direction.UP, player)) {
+                player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.not_yours"));
+            } else {
+                MobBottleItem.tryCapture(player, hand, keeper.body());
+            }
+        } else if (there == null) {
             player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.nobody"));
         } else if (there.isTrading() || there.isSleeping()) {
             player.sendOverlayMessage(Component.translatable("message.nookworks.trading_counter.busy"));
@@ -171,13 +198,13 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
     }
 
     /**
-     * Where a villager let out behind the counter stands, or null with no room for one: on whatever floor is in the cell -
+     * Where a villager, or another of {@code type}, let out behind the counter stands, or null with no room for one: on whatever floor is in the cell -
      * a carpet, a bottom slab, a rail or a pressure plate, as trading halls have, where the counter serves it too - with
      * nothing in the way of its body, and no water about it, nor anything that burns (fire, lava, magma, a lit campfire).
      * (Two blocks of open air, as a Dock-a-Daemon Door's traveller needs, turned all of those halls down.) A whole block
      * in the cell would stand it above the cell, where the counter does not serve it.
      */
-    private static @Nullable Vec3 roomBehind(ServerLevel level, BlockPos cell) {
+    private static @Nullable Vec3 roomBehind(ServerLevel level, BlockPos cell, EntityType<?> type) {
         VoxelShape in = level.getBlockState(cell).getCollisionShape(level, cell);
         double floor = in.isEmpty() ? 0.0 : in.max(Direction.Axis.Y);
         if (floor >= 1.0) {
@@ -190,7 +217,7 @@ public class TradingCounterBlock extends HorizontalDirectionalBlock implements E
             }
         }
         Vec3 at = new Vec3(cell.getX() + 0.5, cell.getY() + floor, cell.getZ() + 0.5);
-        AABB body = EntityTypes.VILLAGER.getDimensions().makeBoundingBox(at);
+        AABB body = type.getDimensions().makeBoundingBox(at);
         if (!level.noCollision(body) || level.containsAnyLiquid(body) || level.getBlockStates(body).anyMatch(NodeEvaluator::isBurningBlock)) {
             return null;
         }

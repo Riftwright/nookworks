@@ -169,7 +169,7 @@ final class MenuFuzzTests {
     }
 
     /** A player whose drops are kept in a list, not thrown into the world. */
-    private static final class Fuzzer extends ServerPlayer {
+    static final class Fuzzer extends ServerPlayer {
         final List<ItemStack> dropped = new ArrayList<>();
         private int opened;
 
@@ -208,7 +208,7 @@ final class MenuFuzzTests {
         }
     }
 
-    private static Fuzzer player(GameTestHelper helper, BlockPos by) {
+    static Fuzzer player(GameTestHelper helper, BlockPos by) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
         Fuzzer player = new Fuzzer(server, helper.getLevel(), cookie);
