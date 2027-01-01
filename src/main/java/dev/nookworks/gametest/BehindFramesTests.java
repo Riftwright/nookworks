@@ -60,6 +60,7 @@ final class BehindFramesTests {
         ServerPlayer player = MockPlayers.inLevel(helper, GameType.SURVIVAL);
         Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(AT.north(2)));
         player.snapTo(spot.x, spot.y, spot.z, 0, 0);
+        player.setYHeadRot(0); // a new mob's head is up to 6 degrees aside, and it is the head that looks: four blocks off, past the frame one time in seven
         return player;
     }
 
