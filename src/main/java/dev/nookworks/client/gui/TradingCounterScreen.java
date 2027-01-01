@@ -3,6 +3,7 @@ package dev.nookworks.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import dev.nookworks.trading.TradingCounterBlockEntity;
@@ -35,7 +36,9 @@ import dev.nookworks.Clamp;
  * much of it is left in stock; on the right the villager, its level and experience, the payment and goods slots, whether
  * it has a workstation and how many restocks it has left today; under both, what the counter is doing or waits for.
  * A click on a row ticks or unticks it (on the server: the screen shows what comes back). Over the list's top right, a
- * round arrow re-rolls the trades of a villager never traded with - greyed, saying why, for any other.
+ * round arrow re-rolls the trades of a villager never traded with - greyed, saying why, for any other. In the house of one
+ * who minds it ({@link dev.nookworks.trading.Shopkeeper}) it shows neither that arrow nor what has to do with levels,
+ * workstations and demand, but when there is new stock.
  */
 public class TradingCounterScreen extends AbstractContainerScreen<TradingCounterMenu> {
     private static final Identifier TRADE_ARROW = Identifier.withDefaultNamespace("container/villager/trade_arrow");
@@ -99,6 +102,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     private final CutTexts cuts = new CutTexts();
     /** Ticks before the re-roll button takes another click: one click, not a run of them while the new list comes. */
     private int rerollWait;
+    private RerollButton reroll;
 
     public TradingCounterScreen(TradingCounterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 276, TradingCounterMenu.INVENTORY_Y + 82);
@@ -109,7 +113,8 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     @Override
     protected void init() {
         super.init();
-        this.addRenderableWidget(new RerollButton(this.leftPos + REROLL_X, this.topPos + REROLL_Y));
+        this.reroll = this.addRenderableWidget(new RerollButton(this.leftPos + REROLL_X, this.topPos + REROLL_Y));
+        this.reroll.setVisible(this.view().rerollOf() != TradingCounterBlockEntity.Reroll.NONE);
     }
 
     private TradingCounterView view() {
@@ -124,6 +129,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     protected void containerTick() {
         super.containerTick();
         this.scroll = Clamp.clamp(this.scroll, 0, this.maxScroll());
+        this.reroll.setVisible(this.view().rerollOf() != TradingCounterBlockEntity.Reroll.NONE);
         if (this.rerollWait > 0) {
             this.rerollWait--;
         }
@@ -132,7 +138,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     // ---- the re-roll button ----
 
     /**
-     * Draws the trades of the villager behind the counter again, as it would on taking its job afresh: only one never
+     * Draws the trades of whoever minds the counter again, a villager's as it would on taking its job afresh: only of one never
      * traded with, and the server checks all of it again. Greyed while it cannot, its tooltip saying why.
      */
     private final class RerollButton extends AbstractButton {
@@ -164,8 +170,8 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
             if (this.isHovered()) {
                 List<FormattedCharSequence> lines = new ArrayList<>();
                 lines.add(this.getMessage().getVisualOrderText());
-                Component more = why == TradingCounterBlockEntity.Reroll.OK ? why.text().copy().withStyle(ChatFormatting.GRAY)
-                        : why.text().copy().withStyle(ChatFormatting.RED);
+                Component more = why.text(screen.view().house()).copy()
+                        .withStyle(why == TradingCounterBlockEntity.Reroll.OK ? ChatFormatting.GRAY : ChatFormatting.RED);
                 lines.addAll(MachineStyle.wrap(screen.font, more, TIP_W));
                 g.setTooltipForNextFrame(screen.font, lines, mouseX, mouseY);
             }
@@ -302,7 +308,9 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         this.extractArrow(g, x + TradingCounterMenu.PAY_X + 56, y + TradingCounterMenu.GRID_Y + 22);
         this.extractXp(g, x, y);
         this.extractStatusDot(g, x + LIST_X, y + STATUS_Y + 1);
-        this.extractBox(g, x + RIGHT_X, y + PAUSE_Y, this.view().pauseWhenDear());
+        if (!this.view().house()) {
+            this.extractBox(g, x + RIGHT_X, y + PAUSE_Y, this.view().pauseWhenDear());
+        }
     }
 
     /** A widget before the slots lying round it ({@link DrawnSlot#widgetFirst}). */
@@ -314,7 +322,7 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     /** Whether the pointer is over "Stop when prices rise": its box or its words. */
     private boolean onPause(double mouseX, double mouseY) {
         int w = 12 + Math.min(RIGHT_W - 12, this.font.width(Component.translatable("gui.nookworks.trading_counter.pause_when_dear")));
-        return this.isHovering(RIGHT_X - 1, PAUSE_Y - 1, w + 2, 11, mouseX, mouseY);
+        return !this.view().house() && this.isHovering(RIGHT_X - 1, PAUSE_Y - 1, w + 2, 11, mouseX, mouseY);
     }
 
     /**
@@ -357,7 +365,9 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
     private static int tone(TradingCounterBlockEntity.Status status) {
         return switch (status) {
             case TRADING -> GOOD;
-            case NO_VILLAGER, NOT_A_TRADER, NOT_ALLOWED, NO_WORKSTATION -> BAD;
+            case NO_VILLAGER, NOT_A_TRADER, NOT_ALLOWED, NO_WORKSTATION, NOBODY_HOME, NO_HOUSE, NO_TRADES, HOUSE_AMISS, UPSET, CANNOT_COME ->
+                BAD;
+            case COMING -> GOOD;
             default -> WAIT;
         };
     }
@@ -376,8 +386,9 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         int y = this.topPos + LIST_Y;
         TradingCounterView view = this.view();
         if (view.offers().isEmpty()) {
-            Component hint = Component.translatable(view.villager().isEmpty() ? "gui.nookworks.trading_counter.hint"
-                    : "gui.nookworks.trading_counter.no_offers");
+            Component hint = view.hint().orElseGet(() -> Component.translatable(view.house() ? "gui.nookworks.trading_counter.hint.house"
+                    : view.villager().isEmpty() ? "gui.nookworks.trading_counter.hint"
+                    : "gui.nookworks.trading_counter.no_offers"));
             List<FormattedCharSequence> lines = MachineStyle.wrap(this.font, hint, ROW_W - 8);
             for (int i = 0; i < lines.size() && i < ROWS * 2; i++) {
                 g.text(this.font, lines.get(i), x + 4, y + 4 + i * 10, 0xFFFFFFFF, true);
@@ -472,13 +483,20 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         // the villager: its name and level, as its own screen titles it
         Component who = view.villager().<Component>map(name -> view.level() >= 1 && view.level() <= 5
                 ? Component.translatable("merchant.title", name, Component.translatable("merchant.level." + view.level()))
-                : name).orElse(Component.translatable("gui.nookworks.trading_counter.nobody").withColor(0x707070));
+                : name).orElse(Component.translatable(view.house() ? "gui.nookworks.trading_counter.nobody.house"
+                        : "gui.nookworks.trading_counter.nobody").withColor(0x707070));
         fitCentered(g, who, RIGHT_X + RIGHT_W / 2, LIST_Y + 1, RIGHT_W);
         g.text(this.font, Component.translatable("gui.nookworks.trading_counter.payment"), TradingCounterMenu.PAY_X - 1,
                 TradingCounterMenu.GRID_Y - 11, LABEL, false);
         g.text(this.font, Component.translatable("gui.nookworks.trading_counter.goods"), TradingCounterMenu.GOODS_X - 1,
                 TradingCounterMenu.GRID_Y - 11, LABEL, false);
-        if (view.villager().isPresent() && !view.offers().isEmpty()) { // (one with no trades has nothing to restock)
+        if (view.house()) {
+            if (view.restocksIn() > 0) {
+                Component stock = Component.translatable("gui.nookworks.trading_counter.restocks_in",
+                        String.format(Locale.ROOT, "%d:%02d", view.restocksIn() / 60, view.restocksIn() % 60));
+                this.cuts.text(g, this.font, stock, RIGHT_X, TradingCounterMenu.GRID_Y + 57, RIGHT_W, LABEL, false);
+            }
+        } else if (view.villager().isPresent() && !view.offers().isEmpty()) { // (one with no trades has nothing to restock)
             int y = TradingCounterMenu.GRID_Y + 57;
             Component workstation = view.workstation()
                     ? Component.translatable("gui.nookworks.trading_counter.workstation.yes")
@@ -491,8 +509,10 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
         }
         this.statusCut = MachineStyle.fitText(g, this.font, view.statusOf().text(), LIST_X + 11, STATUS_Y, this.imageWidth - LIST_X * 2 - 11,
                 LABEL, false);
-        MachineStyle.fitText(g, this.font, Component.translatable("gui.nookworks.trading_counter.pause_when_dear"), PAUSE_TEXT_X, PAUSE_Y + 1,
-                RIGHT_W - 12, LABEL, false);
+        if (!view.house()) {
+            MachineStyle.fitText(g, this.font, Component.translatable("gui.nookworks.trading_counter.pause_when_dear"), PAUSE_TEXT_X, PAUSE_Y + 1,
+                    RIGHT_W - 12, LABEL, false);
+        }
     }
 
     private void fitCentered(GuiGraphicsExtractor g, Component text, int middle, int y, int width) {
@@ -526,7 +546,8 @@ public class TradingCounterScreen extends AbstractContainerScreen<TradingCounter
             }
             List<Component> lines = new ArrayList<>();
             int left = Math.max(0, offer.getMaxUses() - offer.getUses());
-            lines.add(left == 0 ? Component.translatable("gui.nookworks.trading_counter.sold_out").withStyle(ChatFormatting.RED)
+            lines.add(left == 0 ? (this.view().house() ? TradingCounterBlockEntity.Status.RESTOCKING.text().copy()
+                    : Component.translatable("gui.nookworks.trading_counter.sold_out")).withStyle(ChatFormatting.RED)
                     : Component.translatable("gui.nookworks.trading_counter.stock", left, offer.getMaxUses()).withStyle(ChatFormatting.GRAY));
             g.setTooltipForNextFrame(this.font, lines, Optional.empty(), mouseX, mouseY);
             return;

@@ -82,7 +82,7 @@ new icon to keep goes in that list as well as here.
 | `flour.png` | Flour | the author (from my jute sack after their photo) | `gen_cooking.py` |
 | `tamagoyaki.png` | Tamagoyaki | the author (a slice before the roll; came as paste_item_2.png) | `gen_cooking.py` |
 | `rice_bran.png` | Rice Bran | the author (the cloth sack tied with a red cord, drawn smaller and centred) | `gen_rice.py` |
-| `velarium_hoe.png` | Velarium Hoe | the author (a Japanese hira-guwa after their photo: a broad blade at the top of a handle running down to the right; the item model turns it in first person so it is held as vanilla's are) | `gen_velarium_gear.py` |
+| `velarium_hoe.png` | Velarium Hoe | the author (2026-12-31: a slim curved blade on a handle running down to the left, held as vanilla's hoes are; before it, from 2026-11-21, a Japanese hira-guwa with the handle the other way) | `gen_velarium_gear.py` |
 | `velarium_pickaxe.png` | Velarium Pickaxe | the author (from the script's arc, the handle wound in teal) | `gen_velarium_gear.py` |
 | `cream_stew.png` | Cream Stew | the author | `gen_kitchen.py` |
 | `udon.png` | Udon | the author | `gen_kitchen.py` |
@@ -90,11 +90,16 @@ new icon to keep goes in that list as well as here.
 | `corn_kernels.png` | Corn Kernels | the author (2026-12-12: three glossy kernels) | `gen_kitchen.py` |
 | `grilled_corn.png` | Grilled Corn | the author (2026-12-12; one pixel, at 15,5, was at alpha 225: set to 255 with their leave, its colour untouched) | `gen_kitchen.py` |
 | `onion.png` | Onion | the author (2026-12-12: a golden bulb with a green shoot and its roots; came as onion2.png) | `gen_kitchen.py` |
+| `brass_ingot.png` | Brass Ingot | the author (2026-12-31) | `gen_materials.py` |
+| `donut.png`, `donut_dough.png` | Doughnut, Doughnut Dough | the author (2026-12-31; the ones set down as dishes stay the script's) | `gen_kitchen.py`, `gen_dishes_cooking.py` |
+| `oil_lamp.png` | Oil Lamp (the icon only) | the author (2026-12-31) | `gen_oil_lamp.py` |
+| `rare_seed.png` | Rare Seed | the author (2026-12-31) | `gen_dawnwood.py` |
+| `charred_lump.png` | Charred Lump | the author (2026-12-31) | `gen_dark_matter.py` |
 | `stone_hammer.png` | Stone Hammer | the author (redrawn three times the same day: a thicker handle, a darker mottled head so it reads apart from iron, then less gloss so it reads as stone) | `gen_hammers.py` (retired to `retired/`, writes nothing) |
-| `copper/iron/golden/diamond/netherite/velarium_hammer.png` | the other hammers | Grok's heads; the handle and grip copied pixel for pixel from the author's Stone Hammer (the author asked for the handles to match), the handle's end in the head's eye at 10,5 filled with the head's middle shade as the author's has none | `gen_hammers.py` (retired) |
-| `*_bottle_fill.png`, `methanol_fill.png`, `wood_vinegar_fill.png`, `*_bucket_fill.png` | the liquids in a glass bottle or a bucket (the models lay them under the vanilla bottle or over the vanilla bucket) | Gemini | `gen_oil.py`, `gen_experience.py`, `gen_mercury.py` |
-| `mob_bottle.png`, `mob_bottle_contents/eyes/spots.png` | Mob Bottle, empty and filled (the three inner layers tinted by the mob, as before) | Gemini | `gen_mob_bottle.py` |
+| `copper/iron/golden/diamond/netherite/velarium_hammer.png` | the other hammers | the heads an AI tool's redraw; the handle and grip copied pixel for pixel from the author's Stone Hammer (the author asked for the handles to match), the handle's end in the head's eye at 10,5 filled with the head's middle shade as the author's has none | `gen_hammers.py` (retired) |
+| `*_bottle_fill.png`, `methanol_fill.png`, `wood_vinegar_fill.png`, `*_bucket_fill.png` | the liquids in a glass bottle or a bucket (the models lay them under the vanilla bottle or over the vanilla bucket) | another AI tool | `gen_oil.py`, `gen_experience.py`, `gen_mercury.py` |
+| `mob_bottle.png`, `mob_bottle_contents/eyes/spots.png` | Mob Bottle, empty and filled (the three inner layers tinted by the mob, as before) | the same AI tool | `gen_mob_bottle.py` |
 
 The author's drawings came as unnamed files (`texture.png`, `texture_6.png`...) in the git-ignored `us_pic/`; the
-redraws kept our file names. Each was saved again here without its metadata. The ingots and the other icons stay the
-scripts' (the author: the ingots are fine as they are).
+redraws kept our file names. Each was saved again here without its metadata. The other icons stay the
+scripts', the ingots but the Brass Ingot among them.

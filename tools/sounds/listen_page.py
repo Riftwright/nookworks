@@ -1,4 +1,4 @@
-"""A page to listen to the mod's own sounds on, for the author to judge them by ear (a script cannot): every sound
+"""A page to listen to the mod's own sounds on, for the author to judge them (a script cannot): every sound
 with its variants on buttons, what it stood in for before, what it is meant to be, a verdict and a note for each that
 the page keeps and copies out as text.
 

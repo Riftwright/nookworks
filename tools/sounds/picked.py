@@ -1,6 +1,5 @@
-"""The sounds the user picked by ear on 2026-12-26: made with an AI sound model from a written list, one
-prompt a take, in three rounds, and heard one by one on a page beside what played there until then (DECISIONS.md, docs/decisions/sounds.md,
-"Every sound heard and picked").
+"""The sounds chosen on 2026-12-26, made ready for the mod from the takes they were delivered as, in three rounds
+(DECISIONS.md, docs/decisions/sounds.md, "Every sound heard and picked").
 
 From the repo root (numpy, scipy, and ffmpeg on the PATH):
     python tools/sounds/picked.py RECORDINGS [name-part ...]

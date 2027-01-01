@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * のになったり止まったりしてるのも変」). Started from the Motor's client tick when the player is near enough to hear it,
  * it stops as the Motor stops, is oiled (the Oil Can quiets it, as before), goes, or the player leaves its world. The
  * machine sound settings' volume is its volume (0, none); no more than {@link #MAX} play at once, the nearest first come.
- * The sound is a loop of our own the user picked by ear (block.motor.run, one file, 3 s, made to loop whole): steady hum
+ * The sound is a loop of our own (block.motor.run, one file, 3 s, made to loop whole): steady hum
  * only, no attack and no tail, so it is faded in and out here over {@link #FADE} ticks (a hum started or cut hard
  * clicks), at one pitch, the loudness theirs in sounds.json times the work-sound setting.
  */

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.19.0 (2027-01-01)
+- 1.19.0: a chest opens through the item frame or the sign on its front, the game's music gives way to a jukebox, and a map shows which way you face. 1.19.0 clients and servers join only each other (the network version is 17)
+- Added: a chest opens through the item frame or the sign on its front, as it does through a label; so do a barrel, a furnace, a crafting table, our machines and whatever else opens a screen. **Sneak to turn what is in the frame, or to edit the sign.** An empty frame still takes what you hold, and dye, a Glow Ink Sac and Honeycomb still go on the sign. Vanilla's item frames and ours alike. A map in a frame, a poster, a photo and a painting cover what is behind them, as before. "Open Through Frames and Signs" in the settings, on the Storage page, turns it off, each player for themselves.
+- Added: the game's music fades out while a jukebox plays near you, and none starts over the disc. Vanilla plays both at once. It comes back as it always does once the disc has ended or is taken out. Other mods' jukeboxes count too; note blocks and goat horns do not. "Jukebox: Music Fades Out" in the settings, on the Sound and Looks page, turns it off, each player for themselves.
+- Added: on a map in your hand, a light falls from your own marker the way you are facing, and turns as you do; from the dot at the edge too, while you are off the map. Not in the Nether, where the markers spin. "Maps: Light Where You Face" in the settings, on the Sound and Looks page, turns it off, each player for themselves.
+- Changed: an ordinary map keeps your dot at its edge however far away you are, as an explorer map does. In vanilla it is gone about 320 blocks from the middle of the smallest map. "Maps: Your Dot from Any Distance" in a world's list of features turns it off.
+- Added, for add-ons: whoever lives in a house of another mod's can mind the Trading Counter set in it. They go about as they like, come to the counter when a checked trade is paid for, and sell from there. A Mob Bottle holding one, clicked on the counter of an empty house, moves them in. The re-roll button draws their trades anew until somebody has traded with them, and an empty counter says, in that mod's words, what a house of theirs needs. A villager's counter works as before.
+- Added, for add-ons: the Electric Stove heats an add-on's machine that says it has something to heat (the block capability `nookworks:wants_heat`).
+- Changed: new icons for the Brass Ingot, the Doughnut and its dough, the Oil Lamp, the Velarium Hoe, the Rare Seed and the Charred Lump.
+
 ## 1.18.0 (2026-12-27)
 - 1.18.0: a quenched ingot waits in the oil cauldron until it is drawn out, sand sifts into dried kelp, and the Punching Bag wears no armor. 1.18.0 clients and servers join only each other (the network version is 16)
 - Added: sand sifts into dried kelp, about one block in twenty, so Energy Cables can be made far from the sea. Red sand has none.

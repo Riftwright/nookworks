@@ -14,11 +14,13 @@ ITEMS = {
     "sulfur_dust", "flour", "tamagoyaki", "rice_bran", "velarium_hoe", "velarium_pickaxe",
     # and on 2026-12-12
     "corn", "corn_kernels", "grilled_corn", "onion",
-    # the hammers: the stone one the author's own drawing, the others Grok's heads on its handle, 2026-11-21
+    # and on 2026-12-31 (with the Velarium Hoe drawn again)
+    "brass_ingot", "donut", "donut_dough", "oil_lamp", "rare_seed", "charred_lump",
+    # the hammers: the stone one the author's own drawing, the others an AI tool's heads on its handle, 2026-11-21
     # (gen_hammers.py, which drew them before, is retired)
     "stone_hammer", "copper_hammer", "iron_hammer", "golden_hammer", "diamond_hammer", "netherite_hammer",
     "velarium_hammer",
-    # Gemini's redraw of the liquids in bottles and buckets and of the Mob Bottle, chosen on 2026-11-21
+    # another AI tool's redraw of the liquids in bottles and buckets and of the Mob Bottle, chosen on 2026-11-21
     "biodiesel_bottle_fill", "biodiesel_bucket_fill", "experience_bucket_fill", "liquid_experience_bottle_fill",
     "mercury_bucket_fill", "methanol_bucket_fill", "methanol_fill", "vegetable_oil_bottle_fill",
     "vegetable_oil_bucket_fill", "wood_vinegar_bucket_fill", "wood_vinegar_fill",

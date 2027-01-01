@@ -76,6 +76,7 @@ public final class NookworksConfig {
     public static final ModConfigSpec.BooleanValue FAST_LEAF_DECAY;
     public static final ModConfigSpec.BooleanValue INSTANT_LEAF_DECAY;
     public static final ModConfigSpec.DoubleValue TRADER_VILLAGE_MAP_CHANCE;
+    public static final ModConfigSpec.BooleanValue FAR_MAP_DOTS;
     public static final ModConfigSpec.DoubleValue MACHINE_ENERGY;
     public static final ModConfigSpec.DoubleValue MACHINE_TIME;
     public static final ModConfigSpec.DoubleValue GENERATOR_OUTPUT;
@@ -222,6 +223,10 @@ public final class NookworksConfig {
                 "been in one (a cartographer, who would sell one, lives in a village). 0 never; 1 every trader. The price is the",
                 "trade nookworks:wandering_trader/village_map.")
                 .translation(key("traderVillageMapChance")).defineInRange("traderVillageMapChance", 0.5, 0.0, 1.0);
+
+        FAR_MAP_DOTS = BUILDER.comment("However far a player is from what a map shows, their dot stays at its edge, as on an explorer map. Off, an",
+                "ordinary map loses it two and a half times its breadth from its middle, as in vanilla.")
+                .translation(key("farMapDots")).define("farMapDots", true);
 
         END_SEED_MOD_FLOWERS = BUILDER.comment("An End Seed may also open into other mods' flowers - every flower their blocks tag as",
                 "minecraft:small_flowers or minecraft:flowers - with a small flower's or a tall flower's share of the draw. Off, only",

@@ -8,7 +8,9 @@ import com.google.gson.JsonObject;
 import dev.nookworks.NookworksConfig;
 import dev.nookworks.NookworksStartupConfig;
 import dev.nookworks.client.ChristmasChests;
+import dev.nookworks.client.JukeboxMusic;
 import dev.nookworks.client.NookworksClientConfig;
+import dev.nookworks.client.OwnMarker;
 import dev.nookworks.client.SettingsGroups;
 import dev.nookworks.client.settings.SettingsModel.Entry;
 import dev.nookworks.client.settings.SettingsModel.Group;
@@ -23,13 +25,21 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.level.saveddata.maps.MapDecorationType;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -50,6 +60,175 @@ final class SettingsScreenTests {
         NookworksGameTests.test("a_setting_of_how_a_feature_works_knows_its_feature", SettingsScreenTests::featuresOfSettings);
         NookworksGameTests.test("a_name_on_two_lines_goes_on_where_a_word_begins", SettingsScreenTests::nameBreaks);
         NookworksGameTests.test("a_chest_keeps_its_usual_look_at_christmas_when_told", SettingsScreenTests::christmasChests);
+        NookworksGameTests.test("the_games_music_gives_way_to_a_disc_by_how_loud_it_is", SettingsScreenTests::jukeboxMusic);
+        NookworksGameTests.test("ones_own_marker_is_told_from_the_others_on_a_map", SettingsScreenTests::ownMarker);
+        NookworksGameTests.test("ones_own_dot_is_told_from_the_others_off_a_map", SettingsScreenTests::ownDot);
+        NookworksGameTests.test("a_map_keeps_ones_dot_however_far_off", SettingsScreenTests::farDots);
+    }
+
+    /** The map light's marker ({@link OwnMarker}), against markers as the game itself places them: every zoom, on both sides of the world's middle, every way. */
+    private static void ownMarker(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(20261230L);
+        for (int scale = 0; scale <= MapItemSavedData.MAX_SCALE; scale++) {
+            int pixel = 1 << scale;
+            for (int i = 0; i < 400; i++) {
+                double x = (random.nextDouble() - 0.5) * 20000.0;
+                double z = (random.nextDouble() - 0.5) * 20000.0;
+                float yaw = (random.nextFloat() - 0.5F) * 2000.0F; // a player's own goes past a whole turn, the server's does not
+                MapItemSavedData map = MapItemSavedData.createFresh(x, z, (byte) scale, true, false, Level.OVERWORLD);
+                String at = "zoom " + scale + " at " + x + ", " + z + " facing " + yaw;
+                OwnMarker own = new OwnMarker();
+                own.add(x, z, yaw);
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "me", x, z, Mth.wrapDegrees(yaw), null);
+                MapDecoration mine = map.getDecorations().iterator().next();
+                check(helper, own.on(map.getDecorations(), scale) == mine, "one's own is known, " + at);
+                if (!mine.type().is(MapDecorationTypes.PLAYER)) { // the outermost pixel: a dot (ownDot)
+                    continue;
+                }
+                // a friend beside one, facing away; one at the same spot; one on the far side of the map facing alike
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "beside", x + pixel, z, Mth.wrapDegrees(yaw + 180.0F), null);
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "there", x, z, Mth.wrapDegrees(yaw + 90.0F), null);
+                double across = mine.x() < 0 ? 20.0 * pixel : -20.0 * pixel;
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "alike", x + across, z, Mth.wrapDegrees(yaw), null);
+                map.addDecoration(MapDecorationTypes.RED_BANNER, null, "banner", x, z, Mth.wrapDegrees(yaw), null);
+                check(helper, own.on(map.getDecorations(), scale) == mine, "one's own is known among others, " + at);
+                map.removeDecoration("me");
+                check(helper, own.on(map.getDecorations(), scale) == null, "nobody else's is taken for it, " + at);
+            }
+        }
+        // the marker comes late: one has run on and turned since, and another now stands where it lies, facing as one does now
+        OwnMarker own = new OwnMarker();
+        MapItemSavedData map = MapItemSavedData.createFresh(0.0, 0.0, (byte) 0, true, false, Level.OVERWORLD);
+        check(helper, own.on(map.getDecorations(), 0) == null, "nothing on an empty map");
+        for (int tick = 0; tick < 20; tick++) {
+            own.add(tick, 0.0, tick * 9.0F);
+        }
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "other", 10.0, 0.0, 171.0, null);
+        check(helper, own.on(map.getDecorations(), 0) == null, "another where one was, facing as one does only now");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 10.0, 0.0, 90.0, null);
+        MapDecoration late = own.on(map.getDecorations(), 0);
+        check(helper, late != null && late.rot() == 4, "one's own of half a second ago is known: " + late);
+        for (int tick = 0; tick < 40; tick++) {
+            own.add(19.0, 0.0, 171.0F);
+        }
+        check(helper, own.on(map.getDecorations(), 0) == null, "one left behind is not taken for it for long");
+        own.add(19.0, 0.0, 171.0F);
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 19.0, 0.0, 171.0, null);
+        check(helper, own.on(map.getDecorations(), 0) != null, "and is again once it keeps up");
+        own.forget();
+        check(helper, own.on(map.getDecorations(), 0) == null, "forgotten");
+        helper.succeed();
+    }
+
+    /** The same off the map, where one is a dot at its edge: every zoom, all round it, near and far, every way. */
+    private static void ownDot(GameTestHelper helper) {
+        RandomSource random = RandomSource.create(20261231L);
+        for (int scale = 0; scale <= MapItemSavedData.MAX_SCALE; scale++) {
+            int size = 128 << scale;
+            for (int i = 0; i < 400; i++) {
+                boolean far = random.nextBoolean(); // the small dot, and an explorer's map
+                double middleX = (random.nextInt(20) - 10) * size + size / 2 - 64;
+                double middleZ = (random.nextInt(20) - 10) * size + size / 2 - 64;
+                MapItemSavedData map = MapItemSavedData.createFresh(middleX, middleZ, (byte) scale, true, far, Level.OVERWORLD);
+                double reach = far ? 4000.0 : 2.4 * size;
+                double x;
+                double z;
+                do {
+                    x = middleX + (random.nextDouble() - 0.5) * 2.0 * reach;
+                    z = middleZ + (random.nextDouble() - 0.5) * 2.0 * reach;
+                } while (Math.abs(x - middleX) < size / 2 && Math.abs(z - middleZ) < size / 2);
+                float yaw = (random.nextFloat() - 0.5F) * 2000.0F;
+                String at = "zoom " + scale + " at " + x + ", " + z + " off the map about " + middleX + ", " + middleZ + " facing " + yaw;
+                OwnMarker own = new OwnMarker();
+                own.add(x, z, yaw);
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "me", x, z, Mth.wrapDegrees(yaw), null);
+                MapDecoration mine = map.getDecorations().iterator().next();
+                check(helper, !mine.type().is(MapDecorationTypes.PLAYER) && own.on(map.getDecorations(), scale) == mine, "one's own dot is known, " + at);
+                // friends beside one, facing otherwise
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "away", x, z, Mth.wrapDegrees(yaw + 180.0F), null);
+                map.addDecoration(MapDecorationTypes.PLAYER, null, "aside", x, z, Mth.wrapDegrees(yaw + 90.0F), null);
+                map.addDecoration(MapDecorationTypes.RED_BANNER, null, "banner", middleX, middleZ, Mth.wrapDegrees(yaw), null);
+                check(helper, own.on(map.getDecorations(), scale) == mine, "one's own dot is known among others, " + at);
+                map.removeDecoration("me");
+                check(helper, own.on(map.getDecorations(), scale) == null, "nobody else's dot is taken for it, " + at);
+            }
+        }
+        // of a dot at the side and one at the corner that both fit, the one that tells more
+        MapItemSavedData map = MapItemSavedData.createFresh(0.0, 0.0, (byte) 0, true, false, Level.OVERWORLD);
+        OwnMarker own = new OwnMarker();
+        own.add(100.0, 20.0, 90.0F);
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "corner", -100.0, -100.0, 90.0, null);
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 100.0, 20.0, 90.0, null);
+        MapDecoration side = own.on(map.getDecorations(), 0);
+        check(helper, side != null && side.x() == 127 && side.y() == 40, "the dot at one's own height: " + side);
+        map.removeDecoration("me");
+        // one left at a corner (another dimension's map): not lit again and again as one looks round, once one has turned from it
+        MapDecoration left = own.on(map.getDecorations(), 0);
+        check(helper, left != null, "nothing tells it from one's own yet");
+        for (int tick = 0; tick < 40; tick++) {
+            own.add(100.0, 20.0, 0.0F);
+            own.on(map.getDecorations(), 0);
+        }
+        own.add(100.0, 20.0, 90.0F);
+        check(helper, own.on(map.getDecorations(), 0) == null, "a dot that did not turn with one is not one's own");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "corner", -100.0, -100.0, 90.0, null);
+        check(helper, own.on(map.getDecorations(), 0) != null, "a new one may be");
+        own.leave(map.getDecorations());
+        own.add(100.0, 20.0, 90.0F);
+        check(helper, own.on(map.getDecorations(), 0) == null, "one left behind in another world is not, from the first");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "corner", -100.0, -100.0, 90.0, null);
+        check(helper, own.on(map.getDecorations(), 0) != null, "back there, it is once it is new");
+        // one left on the map itself, where one stands in the other world too (through the If Mirror)
+        map.removeDecoration("corner");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 20.0, 20.0, 90.0, null);
+        own.leave(map.getDecorations());
+        own.add(20.0, 20.0, 90.0F);
+        check(helper, own.on(map.getDecorations(), 0) == null, "one left on the map is not one's own in the other world");
+        map.removeDecoration("me");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 20.0, 20.0, 90.0, null);
+        check(helper, own.on(map.getDecorations(), 0) != null, "back on it, it is once it is new");
+        own.forget();
+        check(helper, own.on(map.getDecorations(), 0) == null, "forgotten");
+        helper.succeed();
+    }
+
+    /** An ordinary map far off ({@code farMapDots}): the dot of an explorer's map, and none with the setting off, as in vanilla; nearer by and for all else as ever. */
+    private static void farDots(GameTestHelper helper) {
+        boolean before = NookworksConfig.FAR_MAP_DOTS.get();
+        try {
+            for (boolean on : new boolean[] {true, false}) {
+                NookworksConfig.FAR_MAP_DOTS.set(on);
+                for (int scale = 0; scale <= MapItemSavedData.MAX_SCALE; scale++) {
+                    int pixel = 1 << scale;
+                    String at = "zoom " + scale + ", switched " + (on ? "on" : "off");
+                    MapItemSavedData map = MapItemSavedData.createFresh(0.0, 0.0, (byte) scale, true, false, Level.OVERWORLD);
+                    double x = map.centerX;
+                    double z = map.centerZ;
+                    check(helper, marked(map, x, z).is(MapDecorationTypes.PLAYER), "on the map, " + at);
+                    check(helper, marked(map, x + 319.0 * pixel, z).is(MapDecorationTypes.PLAYER_OFF_MAP), "off it, " + at);
+                    var far = marked(map, x + 321.0 * pixel, z);
+                    check(helper, on ? far != null && far.is(MapDecorationTypes.PLAYER_OFF_LIMITS) : far == null, "far off it, " + at + ": " + far);
+                    far = marked(map, x, z - 1_000_000.0);
+                    check(helper, on ? far != null && far.is(MapDecorationTypes.PLAYER_OFF_LIMITS) : far == null, "very far off it, " + at + ": " + far);
+                    check(helper, marked(map, x, z).is(MapDecorationTypes.PLAYER), "back on it, " + at);
+                    map.removeDecoration("me");
+                    map.addDecoration(MapDecorationTypes.RED_BANNER, null, "banner", x + 1000.0 * pixel, z, 0.0, null);
+                    check(helper, !map.getDecorations().iterator().hasNext(), "a banner off the map is not marked, " + at);
+                    MapItemSavedData explorers = MapItemSavedData.createFresh(0.0, 0.0, (byte) scale, true, true, Level.OVERWORLD);
+                    check(helper, marked(explorers, x + 321.0 * pixel, z).is(MapDecorationTypes.PLAYER_OFF_LIMITS), "an explorer's map as ever, " + at);
+                }
+            }
+        } finally {
+            NookworksConfig.FAR_MAP_DOTS.set(before);
+        }
+        helper.succeed();
+    }
+
+    /** What a player there is marked by on {@code map}; null where they are not. */
+    private static Holder<MapDecorationType> marked(MapItemSavedData map, double x, double z) {
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", x, z, 0.0, null);
+        var markers = map.getDecorations().iterator();
+        return markers.hasNext() ? markers.next().type() : null;
     }
 
     /**
@@ -250,6 +429,26 @@ final class SettingsScreenTests {
         }
         check(helper, CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide) == 8, "at the last word that fits: " + CjkLines.nameBreak("ディスペンサーで液体を注ぐ", 18, wide));
         check(helper, CjkLines.nameBreak("とても長くて二行にも入らない名前", 10, wide) == 0, "too long for two lines");
+        helper.succeed();
+    }
+
+    /**
+     * How much the game's music keeps of its volume beside a jukebox (the user, 2026-12-29), whose sound reaches 64
+     * blocks: nothing where the disc is well heard, more and more towards where it fades away, all of it beyond. That the
+     * hooks find their places in the client's code: ClientHookTests. That they fade it: seen in a game (the agent's "music").
+     */
+    private static void jukeboxMusic(GameTestHelper helper) {
+        float last = -1.0F;
+        for (int distance = 0; distance <= 80; distance++) {
+            float heard = JukeboxMusic.loudness(4.0F, distance, 64.0F);
+            float keeps = JukeboxMusic.musicKeeps(heard);
+            check(helper, distance <= 48 ? keeps == 0.0F : distance < 64 ? keeps > last && keeps < 1.0F : keeps == 1.0F && heard == 0.0F,
+                    distance + " blocks from a jukebox the music keeps " + keeps + ", the disc at " + heard);
+            last = keeps;
+        }
+        float faint = JukeboxMusic.musicKeeps(JukeboxMusic.loudness(0.1F, 0.0, 16.0F));
+        check(helper, faint > 0.0F && faint < 1.0F, "beside a disc another mod plays very low, it is lowered, not gone: " + faint);
+        check(helper, JukeboxMusic.musicKeeps(0.0F) == 1.0F, "with no disc nothing is taken from it");
         helper.succeed();
     }
 

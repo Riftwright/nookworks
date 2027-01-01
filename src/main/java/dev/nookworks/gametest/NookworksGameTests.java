@@ -111,6 +111,7 @@ public final class NookworksGameTests {
         IfTests.register();
         BarterTests.register();
         TradeTests.register();
+        ShopkeeperTests.register();
         SoundTests.register();
         SaveCompat.register();
         PermissionTests.register();
@@ -145,6 +146,7 @@ public final class NookworksGameTests {
         RecipeChoiceTests.register();
         CameraTests.register();
         FrameTests.register();
+        BehindFramesTests.register();
         BugHunt3Tests.register();
         BiodieselTests.register();
         EndSeedTests.register();

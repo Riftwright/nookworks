@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The sounds of our own. Each is defined in assets/nookworks/sounds.json: most play the takes the user picked by ear on
+ * The sounds of our own. Each is defined in assets/nookworks/sounds.json: most play the takes chosen on
  * 2026-12-26 (tools/sounds/picked.py), eleven are computed for the mod (tools/sounds/gen_sounds.py), and the rest play one
  * of vanilla's by its event (so no sound file of Mojang's is carried) at a volume and pitch of its own. A resource pack can
  * replace any. Each has a subtitle in every language.

@@ -3,6 +3,7 @@ package dev.nookworks.gametest;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import static dev.nookworks.gametest.NookworksGameTests.check;
+import static dev.nookworks.gametest.NookworksGameTests.settleLight;
 import static dev.nookworks.gametest.NookworksGameTests.test;
 
 import java.io.ByteArrayInputStream;
@@ -699,14 +700,22 @@ final class TotalReviewTests {
         level.setBlock(spawner, Blocks.SPAWNER.defaultBlockState(), Block.UPDATE_CLIENTS);
         double[] alone = new double[1];
         helper.startSequence().thenExecuteAfter(40, () -> {
+            settleRoom(helper, room, spawner); // the light worked out, in time and not in ticks
             alone[0] = dark(level, spawner);
             level.setBlock(spawner.above(), beside, Block.UPDATE_CLIENTS);
         }).thenExecuteAfter(40, () -> {
+            settleRoom(helper, room, spawner);
             double with = dark(level, spawner);
             check(helper, alone[0] > 0.9, "a dark room by itself (the control): " + alone[0]);
             check(helper, with > alone[0] * 0.95, "as dark with it: " + Math.round(100 * with) + " % of the tries, "
                     + Math.round(100 * alone[0]) + " % without");
         }).thenSucceed();
+    }
+
+    /** The light of every chunk the room stands in. */
+    private static void settleRoom(GameTestHelper helper, List<BlockPos> room, BlockPos middle) {
+        room.stream().filter(p -> Math.abs(p.getX() - middle.getX()) == 5 && Math.abs(p.getZ() - middle.getZ()) == 5 && p.getY() == middle.getY())
+                .forEach(corner -> settleLight(helper, helper.relativePos(corner)));
     }
 
     /** The share of a spawner's tries that come out dark enough for a zombie: BaseSpawner.serverTick's draw of the place. */
@@ -791,6 +800,7 @@ final class TotalReviewTests {
         AfterTest.undo(helper, () -> level.removeBlock(at, false));
         BlockState anchor = ModBlocks.WARP_ANCHOR.get().defaultBlockState();
         helper.startSequence().thenExecuteAfter(20, () -> {
+            settleLight(helper, helper.relativePos(at)); // the glowstone's light there, in time and not in ticks
             // set straight into the section, as a chunk is read: no light is asked about
             LevelChunk chunk = level.getChunkAt(at);
             chunk.getSection(chunk.getSectionIndex(at.getY())).setBlockState(at.getX() & 15, at.getY() & 15, at.getZ() & 15, anchor);
@@ -799,7 +809,8 @@ final class TotalReviewTests {
             WarpAnchorBlockEntity entity = new WarpAnchorBlockEntity(at, anchor);
             level.getChunkAt(at).addAndRegisterBlockEntity(entity);
             entity.onLoad();
-        }).thenWaitUntil(() -> check(helper, level.getBrightness(LightLayer.BLOCK, at.above()) == 0, // (light has a thread of its own)
+            settleLight(helper, helper.relativePos(at));
+        }).thenWaitUntil(() -> check(helper, level.getBrightness(LightLayer.BLOCK, at.above()) == 0,
                 "gone once it has loaded: " + level.getBrightness(LightLayer.BLOCK, at.above()))).thenSucceed();
     }
 

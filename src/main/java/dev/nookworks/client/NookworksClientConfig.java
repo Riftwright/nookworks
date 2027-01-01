@@ -53,6 +53,10 @@ public final class NookworksClientConfig {
             .comment("A short sound from a machine near you that has stopped for a reason to see to (out of fuel or power, its output",
                     "blocked, a tank full...): once, after it has stood stopped two seconds for want of fuel or power, half a minute for the rest.")
             .translation(sound("machineStopCue")).define("machineStopCue", true);
+    // the user, 2026-12-29: 「ジュークボックスで音楽ならしたら、ワールドBGMフェードアウトすればいいのに」 (client/JukeboxMusic)
+    public static final ModConfigSpec.BooleanValue JUKEBOX_FADES_MUSIC = BUILDER
+            .comment("While a jukebox is heard, the game's music fades out and no new music starts. Off: both play at once, as vanilla has it.")
+            .translation(sound("jukeboxFadesMusic")).define("jukeboxFadesMusic", true);
 
     // the Standing Mirror under a shader pack (the user, 2026-11-11: the pack's look in the mirror); a switch, as the
     // packs differ and not all can be tried
@@ -78,6 +82,17 @@ public final class NookworksClientConfig {
     public static final ModConfigSpec.BooleanValue PUNCHING_BAG_NUMBERS = BUILDER
             .comment("The damage a blow does is written in the air beside a Punching Bag.")
             .translation(Nookworks.MODID + ".configuration.punchingBagNumbers").define("punchingBagNumbers", true);
+
+    // the user, 2026-12-29, of the marker on a map: 「向いてる方がライト照らしたみたいに表示すればいいと思うんだ」 (client/MapLight)
+    public static final ModConfigSpec.BooleanValue MAP_LIGHT = BUILDER
+            .comment("On a map in your hand, a light falls from your own marker the way you are facing. Not in the Nether, where markers spin.")
+            .translation(Nookworks.MODID + ".configuration.mapLight").define("mapLight", true);
+
+    // a chest opens through what hangs on its front (the user, 2026-12-29); what is meant for which: feature/BehindFrames
+    public static final ModConfigSpec.BooleanValue OPEN_BEHIND_FRAMES = BUILDER
+            .comment("Using an item frame with something in it, or a wall sign, opens the chest, the machine or the workbench it hangs on.",
+                    "Sneak to turn what is in the frame, or to write on the sign.")
+            .translation(Nookworks.MODID + ".configuration.openBehindFrames").define("openBehindFrames", true);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

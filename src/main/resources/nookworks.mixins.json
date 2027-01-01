@@ -46,7 +46,8 @@
     "PlayerAdvancementsMixin",
     "ServerRecipeBookMixin",
     "SecondaryPoiSensorMixin",
-    "HarvestFarmlandMixin"
+    "HarvestFarmlandMixin",
+    "MapItemSavedDataMixin"
   ],
   "client": [
     "client.CreateWorldScreenMixin",
@@ -64,6 +65,8 @@
     "client.ChestRendererMixin",
     "client.IsXmasMixin",
     "client.LocalTimeMixin",
+    "client.MusicManagerMixin",
+    "client.MapRendererMixin",
     "client.GpuBackendMixin",
     "client.EntityRendererAccessor"
   ],
