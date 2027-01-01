@@ -83,6 +83,7 @@ public final class MapLight {
                 || !NookworksClientConfig.SPEC.isLoaded() || !NookworksClientConfig.MAP_LIGHT.get()) {
             return null;
         }
+        OWN.here(player.getX(), player.getZ(), player.getYRot());
         MapDecoration own = OWN.on(map.getDecorations(), map.scale);
         return own == null ? null : new Beam(own.x() / 2.0F + 64.0F, own.y() / 2.0F + 64.0F,
                 (player.getViewYRot(minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true)) + 90.0F) * Mth.DEG_TO_RAD);

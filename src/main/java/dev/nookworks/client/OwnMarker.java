@@ -31,9 +31,13 @@ public final class OwnMarker {
     /** What a dot at an edge counts, above any that is on the map, and one at a corner above that: of two that fit, the one that tells more. */
     private static final double EDGE = 1000.0;
 
-    private final double[] x = new double[REMEMBERS];
-    private final double[] z = new double[REMEMBERS];
-    private final int[] turned = new int[REMEMBERS];
+    /** Behind the remembered ticks: where one is at this moment ({@link #here}). */
+    private static final int HERE = REMEMBERS;
+
+    private final double[] x = new double[REMEMBERS + 1];
+    private final double[] z = new double[REMEMBERS + 1];
+    private final int[] turned = new int[REMEMBERS + 1];
+    private boolean here;
     private int known;
     private int last;
     /** The dots that did not keep up with one, by which they are another's, and every marker left behind, on the map too. One's own is a new one whenever it changes. */
@@ -42,20 +46,35 @@ public final class OwnMarker {
     /** Where one is this tick, and one's yaw. */
     public void add(double atX, double atZ, float yaw) {
         last = (last + 1) % REMEMBERS;
-        x[last] = atX;
-        z[last] = atZ;
-        turned[last] = sixteenth(yaw);
+        set(last, atX, atZ, yaw);
         known = Math.min(known + 1, REMEMBERS);
+    }
+
+    /**
+     * Where one is as the map is drawn, which may be between two ticks. Set down elsewhere at a stroke (a Hub Stone, {@code /tp}),
+     * one's dot there can be in before the tick that remembers the place: without this it fitted nothing and was held to be another's for good.
+     */
+    public void here(double atX, double atZ, float yaw) {
+        set(HERE, atX, atZ, yaw);
+        here = true;
+    }
+
+    private void set(int i, double atX, double atZ, float yaw) {
+        x[i] = atX;
+        z[i] = atZ;
+        turned[i] = sixteenth(yaw);
     }
 
     public void forget() {
         known = 0;
+        here = false;
         others.clear();
     }
 
     /** One has gone to another world or come back to life, and these are left behind: until they are new again, none of them is one's own. */
     public void leave(Iterable<MapDecoration> markers) {
         known = 0;
+        here = false;
         markers.forEach(others::add);
     }
 
@@ -88,14 +107,14 @@ public final class OwnMarker {
         boolean anyY = outside && atEdge(marker.y());
         double tells = (anyX ? EDGE : 0.0) + (anyY ? EDGE : 0.0);
         double least = Double.MAX_VALUE;
-        for (int late = 0; late < known; late++) {
-            int i = Math.floorMod(last - late, REMEMBERS);
+        for (int late = here ? -1 : 0; late < known; late++) {
+            int i = late < 0 ? HERE : Math.floorMod(last - late, REMEMBERS);
             int turn = Math.abs(marker.rot() - turned[i]);
             turn = Math.min(turn, 16 - turn);
             int x = anyX ? 0 : Math.abs(marker.x() - place(this.x[i], scale));
             int y = anyY ? 0 : Math.abs(marker.y() - place(z[i], scale));
             if (turn <= TURNED && x <= NEAR && y <= NEAR) {
-                least = Math.min(least, tells + x + y + turn + late * LATE);
+                least = Math.min(least, tells + x + y + turn + Math.max(late, 0) * LATE);
             }
         }
         return least;

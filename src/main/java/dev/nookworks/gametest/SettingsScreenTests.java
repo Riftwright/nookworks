@@ -189,6 +189,16 @@ final class SettingsScreenTests {
         check(helper, own.on(map.getDecorations(), 0) != null, "back on it, it is once it is new");
         own.forget();
         check(helper, own.on(map.getDecorations(), 0) == null, "forgotten");
+        // set down far off at a stroke, standing still: the dot there is drawn before the next tick, and is one's own then and after
+        for (int tick = 0; tick < 40; tick++) {
+            own.add(20.0, 20.0, 0.0F);
+        }
+        map.removeDecoration("me");
+        map.addDecoration(MapDecorationTypes.PLAYER, null, "me", 4000.0, 20.0, 90.0, null);
+        own.here(4000.0, 20.0, 90.0F);
+        check(helper, own.on(map.getDecorations(), 0) != null, "the dot where one was set down, between two ticks");
+        own.add(4000.0, 20.0, 90.0F);
+        check(helper, own.on(map.getDecorations(), 0) != null, "and after the tick");
         helper.succeed();
     }
 
